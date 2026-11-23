@@ -5,6 +5,9 @@ options:
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
+  # The Xcode the project was last checked against: older, Xcode warned «Update to recommended
+  # settings» on every open (2026-11-22). The settings it asks for are the ones below.
+  xcodeVersion: "27.0"
 packages:
   CentavoCore:
     path: Packages/CentavoCore
@@ -20,6 +23,10 @@ settings:
     CENTAVO_COMMIT: "local"
     # Drops code nothing calls from the binary.
     DEAD_CODE_STRIPPING: YES
+    # Recommended by Xcode 27: scripts run sandboxed (there are none), and the asset catalog's
+    # colors and images get their SwiftUI symbols too.
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
     # The CI's Xcode is older and slower at type-checking than the Mac's: a long chain of
     # modifiers that builds here can fail there («unable to type-check this expression in
     # reasonable time»). Any expression over 300 ms is warned about, and `Tools/verify.sh` fails

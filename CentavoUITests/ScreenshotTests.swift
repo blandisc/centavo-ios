@@ -347,13 +347,13 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertTrue(app.buttons["mas-detalles"].waitForExistence(timeout: 5), "No está «Más detalles»")
         for _ in 0..<4 where !app.buttons["tipo"].exists { app.swipeUp() }
         XCTAssertTrue(app.buttons["tipo"].waitForExistence(timeout: 5), "No está «Tipo»")
-        for _ in 0..<4 where !app.buttons["motivo"].isHittable { app.swipeUp() }
+        // «No cuenta» is a switch under «Tipo» (2026-11-22), with no reason to pick.
+        let uncounted = app.switches["no-cuenta"]
+        for _ in 0..<4 where !uncounted.isHittable { app.swipeUp() }
+        XCTAssertTrue(uncounted.waitForExistence(timeout: 5), "No está el interruptor «No cuenta»")
+        XCTAssertEqual(uncounted.value as? String, "1", "El Uber de la demo no cuenta: el interruptor debe estar encendido")
+        XCTAssertFalse(app.buttons["motivo"].exists, "Ya no se pide el motivo")
         snap("nc-01-hoja-no-cuenta")
-        let reason = app.buttons["motivo"].exists ? app.buttons["motivo"]
-            : app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Motivo'")).firstMatch
-        reason.tap()
-        sleep(1)
-        snap("nc-02-motivo-abierto")
     }
 
     func testNoCuentaLista() {

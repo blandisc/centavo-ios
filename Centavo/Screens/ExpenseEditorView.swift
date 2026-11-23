@@ -50,7 +50,7 @@ struct ExpenseEditorView: View {
     @State private var currency = CurrencyPreference.current
     /// A refund is saved as a negative amount (the decimal pad has no minus key).
     @State private var isRefund = false
-    /// Counts toward the budget unless «Tipo» is «No cuenta».
+    /// Counts toward the budget unless «No cuenta» is on.
     @State private var counts = true
     /// Why it doesn't count; kept while «Tipo» goes back and forth.
     @State private var reason = UncountedReason.reimbursed
@@ -157,39 +157,30 @@ struct ExpenseEditorView: View {
 
     private enum Creating: String, Identifiable { case category, source; var id: String { rawValue } }
 
-    /// «Tipo»: one choice instead of two switches. Refund and «No cuenta» keep their meaning:
-    /// a refund is a negative amount; «No cuenta» stays in the list with nothing counted.
+    /// «Tipo»: «Gasto» or «Devolución» (a refund is a negative amount). «No cuenta» is a switch
+    /// of its own under it (owner, 2026-11-22): either one can be left out of the budget, and it
+    /// stays in the list with nothing counted. The reason is no longer asked.
     private enum Kind: Hashable, CaseIterable {
-        case expense, refund, uncounted
+        case expense, refund
         var title: String {
             switch self {
             case .expense: String(localized: "Gasto")
             case .refund: String(localized: "Devolución")
-            case .uncounted: String(localized: "No cuenta")
             }
         }
     }
 
     private var kind: Binding<Kind> {
-        Binding(get: { !counts ? .uncounted : isRefund ? .refund : .expense }, set: { new in
-            let pastedRefund = refundFromPaste
+        Binding(get: { isRefund ? .refund : .expense }, set: { new in
             // Picked by hand: no longer the paste's to undo.
             refundFromPaste = false
-            switch new {
-            case .expense:
-                isRefund = false
-                counts = true
-            case .refund:
-                isRefund = true
-                counts = true
-            case .uncounted:
-                counts = false
-                // A stored refund that doesn't count keeps its sign; a new one is an expense,
-                // unless its minus was pasted: «-$50» then «No cuenta» saved +50 (2026-11-18).
-                let keepsPastedSign = expense == nil && pastedRefund && isRefund
-                isRefund = (expense?.amount ?? 0) < 0 || keepsPastedSign
-            }
+            isRefund = new == .refund
         })
+    }
+
+    /// The «No cuenta» switch: on is left out of the budget.
+    private var uncounted: Binding<Bool> {
+        Binding(get: { !counts }, set: { counts = !$0 })
     }
 
     private var customCategories: [LabeledIcon] { UserCatalog.decode(storedCategories) }
@@ -321,6 +312,7 @@ struct ExpenseEditorView: View {
         }
         var parts = [day]
         parts.append(kind.wrappedValue.title)
+        if !counts { parts.append(String(localized: "No cuenta")) }
         if repeatsMonthly || expense?.isRepeat == true { parts.append(String(localized: "Fijo")) }
         return parts
     }
@@ -795,12 +787,11 @@ struct ExpenseEditorView: View {
                     ForEach(Kind.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .accessibilityIdentifier("tipo")
-                if !counts {
-                    TicketMenuPicker("Motivo", selection: $reason, value: reason.title) {
-                        ForEach(UncountedReason.allCases) { Text($0.title).tag($0) }
-                    }
-                    .accessibilityIdentifier("motivo")
+                Toggle(isOn: uncounted) {
+                    SectionLabel("No cuenta")
                 }
+                .tint(Theme.brass)
+                .accessibilityIdentifier("no-cuenta")
                 DatePicker(selection: chosenDate, in: ...AppClock.now) {
                     SectionLabel("Fecha")
                 }
@@ -819,13 +810,10 @@ struct ExpenseEditorView: View {
         } footer: {
             if showsDetails {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    switch kind.wrappedValue {
-                    case .refund:
-                        HintText("Una devolución resta de lo que llevas.")
-                    case .uncounted:
+                    if !counts {
                         HintText(uncountedHint)
-                    case .expense:
-                        EmptyView()
+                    } else if isRefund {
+                        HintText("Una devolución resta de lo que llevas.")
                     }
                     if repeatsMonthly {
                         HintText(FixedWording.howItRepeats(rule, from: shownDate, day: askedDay))
@@ -852,18 +840,21 @@ struct ExpenseEditorView: View {
         return String(localized: "Se anotó solo, de un gasto fijo.")
     }
 
-    /// «Llegó de Wallet · 28 oct 14:32», and the text exactly as it came, under what Wallet sent.
+    /// «Llegó de Wallet · 28 oct 14:32 · «American Express México…»», one paragraph that fills
+    /// the line: the text as it came, its own line breaks read as spaces (owner, 2026-11-22: it
+    /// started on a line of its own and broke again inside).
     @ViewBuilder private var walletOrigin: some View {
         if let expense, expense.rawAmount != nil || expense.rawNotice != nil {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                HintText("Llegó de Wallet · \(Self.stamp(expense.date))")
-                if let notice = expense.rawNotice?.trimmingCharacters(in: .whitespacesAndNewlines), !notice.isEmpty {
-                    HintText("«\(notice)»")
+            let stamp = Self.stamp(expense.date)
+            Group {
+                if let notice = expense.rawNotice.map(WalletNotice.oneLine), !notice.isEmpty {
+                    HintText("Llegó de Wallet · \(stamp) · «\(notice)»")
                 } else if let raw = expense.rawAmount {
-                    HintText("Monto como llegó: \(raw)")
+                    HintText("Llegó de Wallet · \(stamp) · Monto como llegó: \(raw)")
+                } else {
+                    HintText("Llegó de Wallet · \(stamp)")
                 }
             }
-            .accessibilityElement(children: .combine)
             .accessibilityIdentifier("llego-de-wallet")
         }
     }

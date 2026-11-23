@@ -193,14 +193,14 @@
         }
       }
     },
-    "%@ se cobra cada mes (%@). Márcalo como fijo y se anotará solo." : {
-      "comment" : "Nota del mes: el comercio y el monto de un cargo que llega cada mes",
+    "%@ se cobra cada mes: %@, unos %@ al año." : {
+      "comment" : "Nota del mes: el comercio, el monto de un cargo que llega cada mes y lo que suma en un año",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ charges you every month (%2$@). Mark it as fixed and it’ll be added on its own."
+            "value" : "%1$@ charges you every month: %2$@, about %3$@ a year."
           }
         }
       }
@@ -7069,6 +7069,30 @@
         }
       }
     },
+    "Llegó de Wallet · %@ · Monto como llegó: %@" : {
+      "comment" : "Under the expense: when the Wallet payment came and the amount as it came",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Came from Wallet · %1$@ · Amount as it came: %2$@"
+          }
+        }
+      }
+    },
+    "Llegó de Wallet · %@ · «%@»" : {
+      "comment" : "Under the expense: when the Wallet payment came and its notice exactly as it came",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Came from Wallet · %1$@ · “%2$@”"
+          }
+        }
+      }
+    },
     "Llegó igual a otro pago de hace unos minutos. Si es el mismo, bórrala; si fueron dos compras, toca arriba." : {
       "comment" : "Expense sheet: footer of the possible duplicate",
       "extractionState" : "manual",
@@ -7789,18 +7813,6 @@
         }
       }
     },
-    "Monto como llegó: %@" : {
-      "comment" : "Expense sheet: footer; %@ is the raw amount Wallet sent",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amount as it came: %@"
-          }
-        }
-      }
-    },
     "Mosaico" : {
       "comment" : "«···» menu, «Vista»: mosaic view",
       "extractionState" : "manual",
@@ -7821,18 +7833,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show when adding"
-          }
-        }
-      }
-    },
-    "Motivo" : {
-      "comment" : "Expense sheet: menu label: why it doesn’t count",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reason"
           }
         }
       }
@@ -8097,6 +8097,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Doesn’t count"
+          }
+        }
+      }
+    },
+    "No cuentan" : {
+      "comment" : "Search suggestion: every expense left out of the budget («No cuenta»). The search reads it in either language",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not counted"
           }
         }
       }

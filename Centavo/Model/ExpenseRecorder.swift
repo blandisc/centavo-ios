@@ -110,9 +110,12 @@ enum ExpenseRecorder {
     static func pinBareDollars(in context: ModelContext, primary: String? = CurrencyPreference.chosen) throws -> Int {
         // No main currency chosen yet (a new phone, before iCloud brings it): nothing to pin to.
         guard let primary else { return 0 }
-        let rows = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate {
-            $0.currencyMarker == nil || $0.currencyMarker == "$"
-        }))
+        // Typed and in stages: inline, the CI's compiler took over 500 ms on it (2026-11-22).
+        let dollar: String? = "$"
+        let bare = #Predicate<Expense> { expense in
+            expense.currencyMarker == nil || expense.currencyMarker == dollar
+        }
+        let rows = try context.fetch(FetchDescriptor<Expense>(predicate: bare))
         var pinned = 0
         for expense in rows where CurrencyResolver.isAmbiguous(expense.currencyMarker) {
             expense.currencyMarker = CurrencyResolver.pinned(expense.currencyMarker, primary: primary)

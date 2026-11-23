@@ -82,7 +82,7 @@ import Testing
             record(129, "Spotify", Self.day(15)),
         ])
         let fact = try #require(facts.first { $0.kind == .subscription })
-        #expect(fact.line == "Spotify se cobra cada mes ($129.00). Márcalo como fijo y se anotará solo.")
+        #expect(fact.line == "Spotify se cobra cada mes: $129.00, unos $1,548.00 al año.")
     }
 
     @Test func notASubscription() {

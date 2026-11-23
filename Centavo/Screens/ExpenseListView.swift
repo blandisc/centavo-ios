@@ -1074,10 +1074,21 @@ private struct TopSearch: ViewModifier {
     @Binding var text: String
     let settle: (String) -> Void
     private let prompt = String(localized: "Comercio, mes o monto…")
+    /// What the suggestion writes in the field; `ExpenseSearch` reads it in either language.
+    private static let uncounted = String(localized: "No cuentan")
 
     func body(content: Content) -> some View {
         content
             .searchable(text: $text, prompt: prompt)
+            .searchSuggestions {
+                // One tap to every expense left out of the budget, every month, to check they
+                // are the right ones (owner, 2026-11-22).
+                if text.isEmpty {
+                    Label(Self.uncounted, systemImage: "nosign")
+                        .searchCompletion(Self.uncounted)
+                        .accessibilityIdentifier("buscar-no-cuentan")
+                }
+            }
             .searchToolbarBehavior(.minimize)
             .task(id: text) {
                 let typed = text
@@ -2166,7 +2177,7 @@ private struct LedgerRow: View {
 
     /// «No cuenta» goes first, so the line says it and not only the strike; why it doesn't
     /// count is in the expense sheet (the list keeps one short line, owner 2026-10-29).
-    /// VoiceOver hears the reason too, and «no cuenta para el presupuesto» with the amount.
+    /// VoiceOver hears «no cuenta para el presupuesto» with the amount.
     private func meta(spoken: Bool = false, withCard: Bool = true) -> String? {
         var parts: [String?] = []
         // A Wallet payment identical to one minutes before says so first (2026-11-02).
@@ -2178,7 +2189,8 @@ private struct LedgerRow: View {
             }
         }
         if isUncounted {
-            parts.append(spoken ? expense.reason?.title : String(localized: "No cuenta"))
+            // The reason is no longer asked (2026-11-22): an old one would be heard and not seen.
+            parts.append(String(localized: "No cuenta"))
         }
         if isRefund { parts.append(String(localized: "Devolución")) }
         if expense.isFixed { parts.append(String(localized: "Fijo")) }
@@ -2522,14 +2534,16 @@ struct DayGroup: Identifiable {
     /// What went that day in the month's currency (refunds subtract, what doesn't count adds
     /// nothing); others ride apart. `spoken`: for VoiceOver, the currency by its name in English
     /// («230.00 Mexican pesos»), the same text in Spanish (2026-11-19).
-    func total(in primary: String, spoken: Bool = false) -> String? {
+    /// `whole`: what they were charged, counted or not («No cuentan» in the search).
+    func total(in primary: String, spoken: Bool = false, whole: Bool = false) -> String? {
+        let part: (Expense) -> Decimal = whole ? { $0.amount } : { $0.counted }
         let mine = items.filter { CurrencyResolver.isoCode(for: $0.currencyMarker, primary: primary) == primary }
         // A day only in other money still says how much: «USD 24.99».
         guard !mine.isEmpty else {
             guard let first = items.first else { return nil }
             let code = CurrencyResolver.isoCode(for: first.currencyMarker, primary: primary)
             let same = items.filter { CurrencyResolver.isoCode(for: $0.currencyMarker, primary: primary) == code }
-            let sum = same.reduce(Decimal(0)) { $0 + $1.counted }
+            let sum = same.reduce(Decimal(0)) { $0 + part($1) }
             let number = plainAmount(sum.magnitude)
             let label = String((code ?? first.currencyMarker ?? "").prefix(4))
             let sign = sum < 0 ? "+" : ""
@@ -2538,7 +2552,7 @@ struct DayGroup: Identifiable {
             }
             return sign + (label.isEmpty ? number : "\(label) \(number)")
         }
-        let sum = mine.reduce(Decimal(0)) { $0 + $1.counted }
+        let sum = mine.reduce(Decimal(0)) { $0 + part($1) }
         // Money that came back reads like the ledger's refunds: «+$230.00».
         let sign = sum < 0 ? "+" : ""
         if spoken { return sign + spokenMoney(sum.magnitude, isoCode: primary, label: primary) }

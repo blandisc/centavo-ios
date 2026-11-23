@@ -35,6 +35,26 @@ import Testing
         return expenses.filter { ExpenseSearch.matches($0, wanted) }.map(\.amount)
     }
 
+    // MARK: «No cuentan» (owner, 2026-11-22)
+
+    @Test func noCuentanFindsOnlyWhatIsLeftOut() {
+        let left = SearchableExpense(merchant: "UBER *TRIP", readableName: "Uber", amount: 250,
+                                     date: Self.day(12, month: 10), isUncounted: true)
+        let counted = SearchableExpense(merchant: "Starbucks", amount: 65, date: Self.day(18, month: 10))
+        for text in ["No cuentan", "no cuenta", "Not counted", "doesn’t count"] {
+            let asked = query(text)
+            #expect(asked.uncounted, "«\(text)» pide los que no cuentan")
+            #expect(asked.words.isEmpty && !asked.isEmpty)
+            #expect(ExpenseSearch.matches(left, asked))
+            #expect(!ExpenseSearch.matches(counted, asked))
+        }
+        // With words too: «uber no cuentan».
+        #expect(ExpenseSearch.matches(left, query("uber no cuentan")))
+        #expect(!ExpenseSearch.matches(left, query("starbucks no cuentan")))
+        // «cuenta» alone is a word to find, not the filter.
+        #expect(!query("cuenta").uncounted)
+    }
+
     @Test func readsTheExampleFromThePitch() {
         let wanted = query("uber de octubre arriba de 200")
         #expect(wanted.words == ["uber"])

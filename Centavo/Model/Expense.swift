@@ -122,7 +122,7 @@ final class Expense {
         let placeholder: String? = merchant == Self.noMerchant ? Self.shownMerchant(merchant) : nil
         let readable = displayName ?? placeholder
         return SearchableExpense(merchant: merchant, readableName: readable, category: category,
-                                 card: card, amount: amount, date: date)
+                                 card: card, amount: amount, date: date, isUncounted: isUncounted)
     }
 
     /// As the category rule sees it: a suggestion is shown but never remembered as a choice.

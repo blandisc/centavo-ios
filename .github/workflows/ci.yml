@@ -137,7 +137,7 @@ jobs:
       - name: Correr las pruebas de datos
         run: |
           xcodebuild test -project Centavo.xcodeproj -scheme Centavo \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -destination "id=${{ steps.sim.outputs.udid }},arch=arm64" \
             -only-testing:CentavoTests \
             CODE_SIGNING_ALLOWED=NO -jobs 4
 
@@ -200,7 +200,7 @@ jobs:
       - name: Correr las pruebas de interfaz
         run: |
           xcodebuild test -project Centavo.xcodeproj -scheme Centavo \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -destination "id=${{ steps.sim.outputs.udid }},arch=arm64" \
             ${{ matrix.parte.pruebas }} \
             -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/result.xcresult \
@@ -212,7 +212,7 @@ jobs:
           mkdir -p build/capturas
           xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/capturas
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ${{ matrix.parte.artefacto }}
@@ -262,7 +262,7 @@ jobs:
       - name: Correr las pruebas
         run: |
           xcodebuild test -project Centavo.xcodeproj -scheme Centavo \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -destination "id=${{ steps.sim.outputs.udid }},arch=arm64" \
             -only-testing:CentavoUITests/ScreenshotTests -only-testing:CentavoUITests/FlowTests/testSinMiDineroNoHayPestanas \
             -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/result.xcresult \
@@ -279,7 +279,7 @@ jobs:
         id: nombre
         run: echo "valor=capturas-$(echo '${{ matrix.iphone }}' | tr -c 'A-Za-z0-9' '-' | tr -s '-')" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: ${{ steps.nombre.outputs.valor }}
@@ -319,7 +319,7 @@ jobs:
       - name: Correr las capturas en inglés
         run: |
           xcodebuild test -project Centavo.xcodeproj -scheme Centavo \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -destination "id=${{ steps.sim.outputs.udid }},arch=arm64" \
             -only-testing:CentavoUITests/EnglishScreenshotTests \
             -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/result.xcresult \
@@ -331,7 +331,7 @@ jobs:
           mkdir -p build/capturas
           xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/capturas
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: capturas-ingles
@@ -400,7 +400,7 @@ jobs:
           TEST_RUNNER_CENTAVO_GUIA_IDIOMA: ${{ inputs.guia }}
         run: |
           xcodebuild test -project Centavo.xcodeproj -scheme Centavo \
-            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -destination "id=${{ steps.sim.outputs.udid }},arch=arm64" \
             -only-testing:CentavoUITests/GuideScreenshotsTests \
             -resultBundlePath build/result.xcresult \
             CODE_SIGNING_ALLOWED=NO -jobs 4
@@ -416,7 +416,7 @@ jobs:
         if: always()
         run: python3 Tools/guia-aros.py build/capturas "${{ inputs.guia }}" --salida build/capturas/imagesets
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: always()
         with:
           name: guia-atajos-${{ inputs.guia }}

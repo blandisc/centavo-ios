@@ -213,4 +213,13 @@ import Testing
     func moneyThatCameInInEnglishIsNotSpending(text: String) {
         #expect(WalletNotice.parse(text) == nil)
     }
+
+    /// Quoted under an expense and in the pending payments, a notice fills the line: Wallet's
+    /// own line breaks are spaces there (owner, 2026-11-22).
+    @Test func aQuotedNoticeIsOneLine() {
+        #expect(WalletNotice.oneLine("American Express México\nCompra de $230.00\n\n  en Oxxo ") ==
+                "American Express México Compra de $230.00 en Oxxo")
+        let pending = PendingPayment(kind: .unread, text: "Amex\nCompra en Oxxo", date: Date())
+        #expect(!pending.display.contains("\n"))
+    }
 }

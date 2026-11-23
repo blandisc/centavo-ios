@@ -10,6 +10,12 @@
             "state" : "translated",
             "value" : "Al día"
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día"
+          }
         }
       }
     },
@@ -22,6 +28,12 @@
             "state" : "translated",
             "value" : "To confirm it’s you before showing or changing your backup password, restoring it, or copying your data."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para confirmar que eres tú antes de mostrar o cambiar la contraseña del respaldo, restaurarlo o copiar tus datos."
+          }
         }
       }
     },
@@ -33,6 +45,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To save where you paid for each expense, the way Wallet shows it. Only if you turn on “Save where you pay”."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para guardar dónde pagaste cada gasto, como lo muestra Wallet. Solo si enciendes «Guardar dónde pagas»."
           }
         }
       }

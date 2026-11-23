@@ -1065,3 +1065,8 @@ Personas en el simulador (iPhone 18 Pro Max y SE 3.ª gen.): español, inglés, 
 - **Widgets:** ninguna letra abajo de 12 (eran de 8 a 11) y el «+» se toca en 44 (el círculo sigue de 36 y de 26).
 - **Un ícono, una idea:** «Importar CSV» es `tray.and.arrow.down`, «Guardar una copia» es `externaldrive` y «Hacer corte» es `checklist`; el «+» solo agrega (el lint lo revisa).
 - **Pendiente de decidir (dueño):** juntar tamaños de letra de la app (hoy 12: 54, 44, 40, 32, 28, 22, 20, 17, 15, 14, 13 y 12) cambia lo aprobado de «Noche ticket»; no se hizo.
+
+## 2026-11-22 · «No cuenta» es un interruptor, sin motivo
+Pedido del dueño. En la hoja del gasto, «Tipo» ofrece solo «Gasto» y «Devolución», y «No cuenta» es un interruptor debajo: una devolución también puede no contar. El motivo (Me lo reembolsan, Entre mis cuentas, Otro) ya no se pregunta ni se dice en VoiceOver; se sigue guardando el que tenía cada gasto, y el CSV conserva su columna, para no cambiar el esquema de iCloud.
+- **Filtro «No cuentan»:** vive en la búsqueda, no en «Hoy»: es una sugerencia al abrirla y lee «no cuentan», «no cuenta», «not counted» o «doesn’t count» junto con otras palabras. Abarca todos los meses y suma los montos reales (contados, todo sería $0).
+- **Nota del mes de un cargo mensual:** dice lo que suma en un año en vez de «Márcalo como fijo»; lo que la tarjeta cobra sola no necesita marcarse.

@@ -165,7 +165,8 @@ final class HomeModel {
             let found = candidates.filter { ExpenseSearch.matches($0.searchable, parsed) }
             // What they add up to, like a tapped day or category («3 gastos · $234.50»; fourth
             // QA round, 2026-11-19): in the month's currency, the others apart.
-            let total = DayGroup(day: now, items: found).total(in: key.currency)
+            // «No cuentan» adds up what was left out: counted, they would all be $0.
+            let total = DayGroup(day: now, items: found).total(in: key.currency, whole: parsed.uncounted)
             return HomeSearch(count: found.count, total: total, groups: DayGroup.split(found))
         }
     }
@@ -229,6 +230,10 @@ final class HomeModel {
         let newestFirst = [SortDescriptor(\Expense.date, order: .reverse)]
         guard query.category == nil else { return FetchDescriptor(sortBy: newestFirst) }
         let lettered = query.words.filter { $0.contains { !$0.isNumber && $0 != "." } }
+        // «No cuentan» alone: only those, from the store, not every expense ever.
+        if query.uncounted, lettered.isEmpty {
+            return FetchDescriptor(predicate: leftOut, sortBy: newestFirst)
+        }
         let wordy = lettered.compactMap { word in narrowing(word, display: display) }
         if let word = wordy.max(by: { $0.word.count < $1.word.count }) {
             return FetchDescriptor(predicate: word.predicate, sortBy: newestFirst)
@@ -250,6 +255,12 @@ final class HomeModel {
                                    sortBy: newestFirst)
         }
         return FetchDescriptor(sortBy: newestFirst)
+    }
+
+    /// «No cuenta»: none of it counts (`CountedAmount.isUncounted`).
+    private static var leftOut: Predicate<Expense> {
+        let none: Decimal? = 0
+        return #Predicate<Expense> { expense in expense.countedAmount == none }
     }
 
     /// A year's days, a name with the year in it, or an amount the year is part of: `matches`

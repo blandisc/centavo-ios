@@ -33,6 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APP_CATALOG = "Centavo/Resources/Localizable.xcstrings"
 WIDGET_CATALOG = "CentavoWidgets/Localizable.xcstrings"
 SHORTCUTS_CATALOG = "Centavo/Resources/AppShortcuts.xcstrings"
+INFOPLIST_CATALOG = "Centavo/Resources/InfoPlist.xcstrings"
 
 IGNORED_PREFIXES = ("Centavo/Screens/Money/", "Centavo/Debug/", "CentavoTests/", "CentavoUITests/",
                     "Packages/CentavoCore/Tests/")
@@ -310,6 +311,17 @@ def main(argv):
         if literal not in normalized_app:
             shown = literal.replace(PLACEHOLDER, "%@")
             missing.setdefault(source_rel, set()).add((APP_CATALOG, shown))
+
+    # The name under the icon and the permission texts: their keys are names
+    # («CFBundleDisplayName»), not Spanish, so without a value in «es» the iPhone in Spanish
+    # showed the key itself under the icon (owner, 2026-11-22).
+    info = load_catalog(INFOPLIST_CATALOG)
+    for key, entry in info.items():
+        for language in ("es", "en"):
+            unit = entry.get("localizations", {}).get(language, {}).get("stringUnit", {})
+            checked += 1
+            if not unit.get("value", "").strip():
+                missing.setdefault(INFOPLIST_CATALOG, set()).add((f"{INFOPLIST_CATALOG} («{language}»)", key))
 
     if not missing:
         print(f"check-l10n: OK, {checked} textos con inglés ({files} archivos .stringsdata).")

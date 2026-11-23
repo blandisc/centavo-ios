@@ -132,13 +132,16 @@ public enum SpendingFacts {
             let steady = sorted.allSatisfy { ($0.amount - latest.amount).magnitude <= latest.amount * Decimal(0.05) }
             guard monthly, steady else { continue }
             let figure = money(latest.amount)
+            let yearly = money(latest.amount * 12)
             let name = latest.name
-            let line = String(localized: "\(name) se cobra cada mes (\(figure)). Márcalo como fijo y se anotará solo.",
-                              bundle: .main, comment: "Nota del mes: el comercio y el monto de un cargo que llega cada mes")
+            // What it costs over a year, not «márcalo como fijo»: a charge the card already
+            // makes on its own needs no marking (owner, 2026-11-22).
+            let line = String(localized: "\(name) se cobra cada mes: \(figure), unos \(yearly) al año.",
+                              bundle: .main, comment: "Nota del mes: el comercio, el monto de un cargo que llega cada mes y lo que suma en un año")
             facts.append(SpendingFact(
                 kind: .subscription, key: "fijo|\(merchantKey)",
                 line: line,
-                figures: [figure]
+                figures: [figure, yearly]
             ))
         }
         return facts

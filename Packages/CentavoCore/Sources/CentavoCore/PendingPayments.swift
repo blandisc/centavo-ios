@@ -96,7 +96,7 @@ public struct PendingPayment: Codable, Equatable, Identifiable, Sendable {
     /// language of the moment it was kept, and after a change of the iPhone's language it read
     /// «$319 en Google» in English. One kept before has its parts, so it is put together too.
     public var display: String {
-        guard kind == .unsaved, let amount, let merchant else { return text }
+        guard kind == .unsaved, let amount, let merchant else { return WalletNotice.oneLine(text) }
         return Self.line(amount: amount, merchant: merchant)
     }
 

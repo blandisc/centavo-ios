@@ -10,6 +10,12 @@ import Foundation
 /// Atajos may hand the notification over as one text or as title and body apart, so this reads
 /// lines, whichever way they come.
 public struct WalletNotice: Equatable, Sendable {
+    /// What Wallet sent, as one line: its line breaks and runs of spaces become one space, so a
+    /// quoted notice fills the line instead of breaking where Wallet did (owner, 2026-11-22).
+    public static func oneLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
     public let amount: ParsedAmount
     /// The exact line the amount came from, kept as the capture's raw text.
     public let amountText: String

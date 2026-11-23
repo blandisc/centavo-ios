@@ -18,6 +18,9 @@ public struct SearchQuery: Equatable, Sendable {
     /// The year asked for («uber octubre 2024», 2026-11-18): before, «2024» was looked for in
     /// the names and the amount, and the months of other years could not be found.
     public var year: Int?
+    /// «no cuentan», «not counted»: only what is left out of the budget, to check it all at
+    /// once, every month (owner, 2026-11-22).
+    public var uncounted = false
 
     public init(words: [String] = [], category: String? = nil, minAmount: Decimal? = nil,
                 maxAmount: Decimal? = nil, interval: DateInterval? = nil) {
@@ -29,7 +32,7 @@ public struct SearchQuery: Equatable, Sendable {
     }
 
     public var isEmpty: Bool {
-        words.isEmpty && category == nil && minAmount == nil && maxAmount == nil && interval == nil
+        words.isEmpty && category == nil && minAmount == nil && maxAmount == nil && interval == nil && !uncounted
     }
 }
 
@@ -41,9 +44,12 @@ public struct SearchableExpense: Equatable, Sendable {
     public var card: String?
     public var amount: Decimal
     public var date: Date
+    /// «No cuenta»: left out of the budget.
+    public var isUncounted: Bool
 
     public init(merchant: String, readableName: String? = nil, category: String? = nil,
-                card: String? = nil, amount: Decimal, date: Date) {
+                card: String? = nil, amount: Decimal, date: Date, isUncounted: Bool = false) {
+        self.isUncounted = isUncounted
         self.merchant = merchant
         self.readableName = readableName
         self.category = category
@@ -65,6 +71,11 @@ public enum ExpenseSearch {
         var index = 0
         while index < words.count {
             let word = words[index]
+            if let length = uncountedPhrase(at: index, in: words) {
+                query.uncounted = true
+                index += length
+                continue
+            }
             if let named = Self.month(named: word) {
                 month = named
                 query.monthWord = word
@@ -97,6 +108,7 @@ public enum ExpenseSearch {
     }
 
     public static func matches(_ expense: SearchableExpense, _ query: SearchQuery) -> Bool {
+        if query.uncounted, !expense.isUncounted { return false }
         let amount = expense.amount.magnitude
         if let min = query.minAmount, query.inclusive ? amount < min : amount <= min { return false }
         if let max = query.maxAmount, query.inclusive ? amount > max : amount >= max { return false }
@@ -125,6 +137,21 @@ public enum ExpenseSearch {
     }
 
     private enum Bound { case min, max }
+
+    /// What «No cuenta» is said as, in both languages; the words are already folded.
+    private static let uncountedPhrases: [[String]] = [
+        ["no", "cuentan"], ["no", "cuenta"], ["no", "contados"], ["no", "contado"],
+        ["not", "counted"], ["doesnt", "count"], ["doesn't", "count"], ["dont", "count"], ["doesn’t", "count"], ["don’t", "count"],
+        ["don't", "count"], ["uncounted"],
+    ]
+
+    /// How many words «no cuentan» takes at `index`, if it is there.
+    private static func uncountedPhrase(at index: Int, in words: [String]) -> Int? {
+        for phrase in uncountedPhrases where index + phrase.count <= words.count {
+            if Array(words[index..<(index + phrase.count)]) == phrase { return phrase.count }
+        }
+        return nil
+    }
 
     /// Words that put a bound on the amount, and whether the bound counts itself: «desde 200»
     /// and «hasta 100» do, «más de 200» doesn't.

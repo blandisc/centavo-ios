@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 ### Changed
+- El nombre bajo el ícono vuelve a decir «Al día» (en español aparecía «CFBundleDisplayName»); los permisos de Face ID y ubicación también vuelven a leerse en español.
+- Editar gasto: «Tipo» es solo «Gasto» o «Devolución», y debajo un interruptor «No cuenta». Ya no se pregunta el motivo.
+- «Llegó de Wallet» y el texto que mandó Wallet van en un solo párrafo que llena el renglón, sin saltos de línea a la mitad; igual en los pagos pendientes.
+- La nota del mes de un cargo que se repite dice cuánto suma en un año («Spotify se cobra cada mes: $129.00, unos $1,548.00 al año.») en vez de pedirte marcarlo como fijo.
+- Búsqueda: al abrirla, «No cuentan» muestra todos los gastos que dejaste fuera del presupuesto, de todos los meses, con lo que suman; también se puede escribir «no cuentan» con otras palabras («uber no cuentan»).
 - Cuando algo no se guarda, el aviso trae «Intentar otra vez» y lo reintenta ahí mismo; «Ahora no» lo cierra. Si reintentar no sirve (un archivo rechazado), dice «Entendido, cerrar».
 - Los botones dicen qué hacen: «Ver el siguiente paso» y «Ahora no» en la bienvenida, «Ver la siguiente historia» en «Cómo funciona», «Entendido, cerrar» en los avisos del respaldo; nunca «Aceptar», «Siguiente», «Continuar» ni «Omitir» solos.
 - En las preguntas, los dos botones dicen qué hacen: «¿Restaurar este respaldo?» ofrece «Conservar lo de este iPhone», «¿Reemplazar el corte?» «Conservar el otro corte», «¿No usas Wallet?» «Seguir con el aviso»; Siri, al borrar el último gasto, ofrece «Conservarlo».
