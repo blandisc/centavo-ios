@@ -9,6 +9,7 @@ struct CentavoApp: App {
         TicketFont.dressSegmentedControls()
         if Store.syncsBudget { BudgetSync.start() }
         WidgetBridge.start()
+        DailyBackup.warmOwnCloud()
         #if DEBUG
         // The UI tests wait for every animation to settle; without them each step is quicker.
         if ProcessInfo.processInfo.arguments.contains("-centavo-sin-animaciones") {

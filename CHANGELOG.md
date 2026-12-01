@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Changed
+- Respaldo: con iCloud ya no hay que elegir carpeta; se guarda solo en iCloud Drive › Al día. En un iPhone nuevo, «Restaurar respaldo» (o «¿Ya usabas Al día?» en la bienvenida) abre directo el más reciente; «Elegir otro respaldo» deja escoger uno anterior. Quien ya eligió una carpeta la conserva.
 - El nombre bajo el ícono vuelve a decir «Al día» (en español aparecía «CFBundleDisplayName»); los permisos de Face ID y ubicación también vuelven a leerse en español.
 - Editar gasto: «Tipo» es solo «Gasto» o «Devolución», y debajo un interruptor «No cuenta». Ya no se pregunta el motivo.
 - «Llegó de Wallet» y el texto que mandó Wallet van en un solo párrafo que llena el renglón, sin saltos de línea a la mitad; igual en los pagos pendientes.

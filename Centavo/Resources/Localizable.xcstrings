@@ -5017,6 +5017,17 @@
         }
       }
     },
+    "Elegir otro respaldo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another backup"
+          }
+        }
+      }
+    },
     "Elegir ícono" : {
       "comment" : "Payments and categories: menu button of a card that came from Wallet",
       "extractionState" : "manual",
@@ -10321,6 +10332,17 @@
         }
       }
     },
+    "Se guarda solo en tu iCloud, sin que elijas nada: si cambias o pierdes el iPhone, en el nuevo lo recuperas desde aquí. Se guardan los últimos 30 días y uno por mes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's saved to your iCloud on its own, with nothing to set up: if you change or lose your iPhone, you get it back from here on the new one. The last 30 days and one per month are kept."
+          }
+        }
+      }
+    },
     "Se guardaron tus gastos, pero no todos tus datos: una parte no se pudo abrir. Cierra Al día por completo, vuelve a abrirla y respalda otra vez. Si sigue igual, en ··· › Ajustes › Respaldo diario restaura el respaldo más reciente que dice «solo-gastos»: regresa tus gastos como estaban al guardarse, y lo que no abría queda guardado aparte en este iPhone, sin borrarse. Un respaldo diario anterior regresaría tus gastos al día en que se hizo." : {
       "comment" : "Backup error (DailyBackup.Failure.moneyUnreadable, «Mi dinero» hidden), shown in alerts and said by Siri: names the «solo-gastos» file to restore. «solo-gastos» is part of the file name and stays as is.",
       "extractionState" : "manual",
@@ -12957,6 +12979,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "francs"
+          }
+        }
+      }
+    },
+    "iCloud Drive › Al día" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud Drive › Al día"
           }
         }
       }

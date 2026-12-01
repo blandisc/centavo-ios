@@ -1,6 +1,7 @@
 import CentavoCore
 import Foundation
 import LocalAuthentication
+import os
 import Security
 import SwiftData
 
@@ -89,11 +90,77 @@ enum DailyBackup {
     // MARK: Status
 
     static var lastBackup: Date? { UserDefaults.standard.object(forKey: lastKey) as? Date }
-    static var folderName: String? { UserDefaults.standard.string(forKey: folderNameKey) }
+    /// The picked folder's name, or Al día's own in iCloud Drive when none was picked (R1).
+    static var folderName: String? {
+        if let picked = UserDefaults.standard.string(forKey: folderNameKey) { return picked }
+        return folderSource == .ownCloud ? String(localized: "iCloud Drive › Al día") : nil
+    }
     /// A password that can't be read right now (the phone locked since it was turned on) still
     /// counts as set up: the warning in «Hoy» should still show.
     static var isSetUp: Bool {
-        BackupPassword.lookup() != .missing && UserDefaults.standard.data(forKey: folderKey) != nil
+        BackupPassword.lookup() != .missing && folderSource != .none
+    }
+
+    // MARK: Al día's own folder in iCloud (2026-12-01, R1)
+
+    /// Where the backup goes: a picked folder, Al día's own in iCloud Drive, or nowhere yet.
+    /// «Own iCloud» only once the folder really resolved for the iCloud account signed in now:
+    /// a build without iCloud (the free one) or an account switched mid-session counts as none
+    /// (independent review, 2026-12-01). Never waits on iCloud: it reads what `resolveOwnCloud`
+    /// found, off the main thread.
+    static var folderSource: BackupFolderSource {
+        BackupFolderSource.decide(hasPickedFolder: UserDefaults.standard.data(forKey: folderKey) != nil,
+                                  cloudAvailable: ownCloudFolder != nil)
+    }
+
+    /// The folder found, and for which iCloud account (its identity token, archived).
+    private static let ownCloudCache = OSAllocatedUnfairLock<(account: Data, folder: URL)?>(initialState: nil)
+
+    /// The iCloud account signed in now, archived so it can be compared and kept; `nil` signed out.
+    private static var account: Data? {
+        guard let token = FileManager.default.ubiquityIdentityToken else { return nil }
+        return try? NSKeyedArchiver.archivedData(withRootObject: token, requiringSecureCoding: true)
+    }
+
+    /// «Documents» in Al día's iCloud container (Archivos: iCloud Drive › Al día), as last found
+    /// for the account signed in now. Never looks it up itself: `nil` until `resolveOwnCloud` ran.
+    static var ownCloudFolder: URL? {
+        guard let account else { return nil }
+        return ownCloudCache.withLock { $0?.account == account ? $0?.folder : nil }
+    }
+
+    /// Looks the folder up for the account signed in now. It can wait on iCloud: never on the
+    /// main thread (`warmOwnCloud`, `runNow`, restoring).
+    @discardableResult
+    nonisolated static func resolveOwnCloud() -> URL? {
+        guard let account, let container = FileManager.default.url(forUbiquityContainerIdentifier: nil) else {
+            ownCloudCache.withLock { $0 = nil }
+            return nil
+        }
+        let documents = container.appending(path: "Documents", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: documents, withIntermediateDirectories: true)
+        ownCloudCache.withLock { $0 = (account, documents) }
+        return documents
+    }
+
+    /// At launch, and whenever the iCloud account changes, off the main thread.
+    static func warmOwnCloud() {
+        Task.detached(priority: .utility) {
+            resolveOwnCloud()
+            for await _ in NotificationCenter.default.notifications(named: .NSUbiquityIdentityDidChange) {
+                resolveOwnCloud()
+            }
+        }
+    }
+
+    /// The newest daily backup in Al día's own iCloud folder, to offer a phone that restores
+    /// (a new iPhone, a reinstall): `nil` when there's none and the person picks a file.
+    /// Looks the folder up, so off the main thread.
+    nonisolated static func newestInOwnCloud(now: Date = AppClock.now) -> URL? {
+        guard let folder = resolveOwnCloud(),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)),
+              let newest = BackupFolderSource.newestToRestore(names, now: now) else { return nil }
+        return folder.appending(path: newest)
     }
 
     static var lastFailure: Date? { UserDefaults.standard.object(forKey: failedKey) as? Date }
@@ -234,7 +301,11 @@ enum DailyBackup {
     }
 
     private static func folder() throws -> URL {
-        guard let bookmark = UserDefaults.standard.data(forKey: folderKey) else { throw Failure.noFolder }
+        guard let bookmark = UserDefaults.standard.data(forKey: folderKey) else {
+            // None picked: Al día's own folder in iCloud Drive (R1).
+            guard folderSource == .ownCloud, let own = ownCloudFolder else { throw Failure.noFolder }
+            return own
+        }
         var stale = false
         guard let url = try? URL(resolvingBookmarkData: bookmark, options: [], relativeTo: nil,
                                  bookmarkDataIsStale: &stale) else { throw Failure.folderGone }
@@ -308,6 +379,11 @@ enum DailyBackup {
         guard !isRunning else { throw Failure.busy }
         isRunning = true
         defer { isRunning = false }
+        // A cold launch from Atajos may run before the launch's lookup ends: looked up here too,
+        // off the main thread, so the night's backup finds Al día's iCloud folder.
+        if UserDefaults.standard.data(forKey: folderKey) == nil {
+            _ = await Task.detached(priority: .userInitiated) { resolveOwnCloud() }.value
+        }
         do {
             let password = try BackupPassword.current()
             let payload: BackupPayload

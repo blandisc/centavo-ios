@@ -60,6 +60,19 @@
 			</dict>
 		</dict>
 	</array>
+	<!-- The daily backup's own folder (2026-12-01): Archivos shows it as iCloud Drive › Al día. -->
+	<key>NSUbiquitousContainers</key>
+	<dict>
+		<key>iCloud.com.blandisc.centavo</key>
+		<dict>
+			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
+			<true/>
+			<key>NSUbiquitousContainerName</key>
+			<string>Al día</string>
+			<key>NSUbiquitousContainerSupportedFolderLevels</key>
+			<string>None</string>
+		</dict>
+	</dict>
 	<!-- Spanish first, and English from the String Catalogs in Resources (2026-11-18). -->
 	<key>CFBundleLocalizations</key>
 	<array>

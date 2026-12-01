@@ -310,7 +310,7 @@ struct BackupSettingsView: View {
         } header: {
             Text("Dónde se guarda").ticketCaption()
         } footer: {
-            HintText("Elige o crea una carpeta «Al día» en iCloud Drive: así el respaldo vive fuera de este iPhone. Se guardan los últimos 30 días y uno por mes.")
+            HintText(folderHint)
         }
         .listRowBackground(Theme.surface)
     }
@@ -472,6 +472,14 @@ struct BackupSettingsView: View {
         }
     }
 
+    /// Under «Carpeta»: with none picked and iCloud on, the backup already goes to iCloud (R1).
+    private var folderHint: String {
+        if DailyBackup.folderSource == .ownCloud {
+            return String(localized: "Se guarda solo en tu iCloud, sin que elijas nada: si cambias o pierdes el iPhone, en el nuevo lo recuperas desde aquí. Se guardan los últimos 30 días y uno por mes.")
+        }
+        return String(localized: "Elige o crea una carpeta «Al día» en iCloud Drive: así el respaldo vive fuera de este iPhone. Se guardan los últimos 30 días y uno por mes.")
+    }
+
     private var restoreSection: some View {
         Section {
             Button { Task { await startRestoring() } } label: {
@@ -479,6 +487,14 @@ struct BackupSettingsView: View {
             }
             .disabled(working)
             .accessibilityIdentifier("respaldo-restaurar")
+            // The newest in iCloud opens by itself (R1); an older one, or one elsewhere, from here.
+            if DailyBackup.folderSource != .none {
+                Button { Task { await startRestoring(pickingFile: true) } } label: {
+                    IconRow("Elegir otro respaldo", systemImage: "doc") { EmptyView() }
+                }
+                .disabled(working)
+                .accessibilityIdentifier("respaldo-elegir-otro")
+            }
         } footer: {
             HintText("Primero confirmas que eres tú. Antes de restaurar ves de qué día es y cuántos gastos trae. Nada cambia hasta que confirmas, y antes se guarda una copia de lo que hay en este iPhone en una carpeta que puedas abrir en Archivos.")
         }
@@ -564,8 +580,14 @@ struct BackupSettingsView: View {
     }
 
     /// Restoring opens a backup with the saved password and replaces everything: the owner first.
-    private func startRestoring() async {
+    /// With backups in Al día's own iCloud folder, the newest opens at once (R1): its day and
+    /// count show before anything changes. Otherwise, or `pickingFile`, Archivos picks the file.
+    private func startRestoring(pickingFile: Bool = false) async {
         guard await OwnerCheck.confirm(reason: String(localized: "Para restaurar un respaldo.")) else { return }
+        if !pickingFile, let newest = await Task.detached(operation: { DailyBackup.newestInOwnCloud() }).value {
+            open(newest, password: BackupPassword.read())
+            return
+        }
         // Left on by a picker that never came up: off first, a moment, then on again, or setting
         // it would change nothing and the picker would never show.
         if choosingFile {

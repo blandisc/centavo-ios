@@ -264,3 +264,26 @@ public enum BackupCloud {
     }
 }
 
+
+/// Where the daily backup goes (2026-12-01, R1): a folder the person picked wins; without one,
+/// Al día's own folder in iCloud Drive, with nothing to set up; without iCloud (signed out, or a
+/// build with no iCloud), nowhere until one is picked.
+public enum BackupFolderSource: Equatable, Sendable {
+    case picked, ownCloud, none
+
+    public static func decide(hasPickedFolder: Bool, cloudAvailable: Bool) -> BackupFolderSource {
+        if hasPickedFolder { return .picked }
+        return cloudAvailable ? .ownCloud : .none
+    }
+
+    /// The backup to offer a phone that is restoring: the newest daily one in Al día's own iCloud
+    /// folder, or `nil` to let the person pick a file. Names may still be iCloud placeholders
+    /// («.name.icloud»): the visible name counts.
+    public static func newestToRestore(_ names: [String], now: Date = .now) -> String? {
+        let visible = names.map { name -> String in
+            guard name.hasPrefix("."), name.hasSuffix(".icloud") else { return name }
+            return String(name.dropFirst().dropLast(".icloud".count))
+        }
+        return BackupRetention.newestDaily(visible, now: now)
+    }
+}
