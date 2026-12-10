@@ -277,7 +277,8 @@ struct FixedExpensesView: View {
             }
             .frame(height: Theme.Size.legendDot)
             .accessibilityHidden(true)
-            HStack {
+            // With the largest text the two figures go one under the other, whole.
+            AdaptiveStack {
                 summaryFigure("Ya cobrado", money(arrived, primary))
                 Spacer()
                 summaryFigure("Por venir", money(coming, primary), trailing: true)

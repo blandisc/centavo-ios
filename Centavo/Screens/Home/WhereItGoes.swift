@@ -344,7 +344,7 @@ private struct ShareBarLine: View {
             } else {
                 HStack(spacing: Theme.Space.s) {
                     icon
-                    name.lineLimit(1)
+                    name.lineLimit(2)
                     Spacer(minLength: Theme.Space.s)
                     amountText.layoutPriority(1)
                     percent.frame(minWidth: percentWidth, alignment: .trailing)

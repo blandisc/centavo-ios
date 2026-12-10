@@ -97,9 +97,19 @@ public enum MoneyMath {
     }
 
     /// «2026-10»: one cut per calendar month, and the month is its identity.
+    /// Always Gregorian (in the given calendar's time zone): the key is stored and compared as
+    /// text, so a phone set to the Buddhist or Japanese calendar must not write «2569-12» or
+    /// «0008-12» next to the «2026-11» cuts already there.
     public static func monthKey(of date: Date, calendar: Calendar = .current) -> String {
-        let parts = calendar.dateComponents([.year, .month], from: date)
+        let parts = gregorian(like: calendar).dateComponents([.year, .month], from: date)
         return String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
+    }
+
+    /// A Gregorian calendar with `calendar`'s time zone, for month keys and month arithmetic.
+    public static func gregorian(like calendar: Calendar) -> Calendar {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        return gregorian
     }
 
     /// A rate or an exchange rate as typed: digits with one decimal point or comma, never

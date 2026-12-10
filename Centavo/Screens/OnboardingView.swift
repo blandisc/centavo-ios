@@ -537,7 +537,7 @@ struct OnboardingView: View {
                         .foregroundStyle(Theme.brass)
                         .contentTransition(.numericText())
                 } else {
-                    Text("Tus fijos pasan tu presupuesto por \(whole(fixedTotal - budget)).")
+                    Text("Tus fijos pasan el presupuesto por \(whole(fixedTotal - budget)).")
                         .font(.ticket(.footnote)).foregroundStyle(Theme.danger)
                 }
             }
@@ -699,7 +699,7 @@ struct OnboardingView: View {
     }
     private func overBudgetText(budget: Decimal) -> String {
         let over = whole(fixedTotal - budget)
-        return String(localized: "Tus fijos pasan tu presupuesto por \(over). Ajústalo en «··· › Presupuesto».")
+        return String(localized: "Tus fijos pasan el presupuesto por \(over). Ajústalo en «··· › Presupuesto».")
     }
 
     /// «Presupuesto $8,000 · fijos $2,000», or the budget alone.

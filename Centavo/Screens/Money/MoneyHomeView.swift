@@ -468,7 +468,7 @@ struct MoneyHead: View {
     /// «sep» for «2026-09».
     static func monthName(_ key: String) -> String {
         let parts = key.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 2, let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: 1))
+        guard parts.count == 2, let date = MoneyMath.gregorian(like: .current).date(from: DateComponents(year: parts[0], month: parts[1], day: 1))
         else { return key }
         return date.formatted(.dateTime.month(.abbreviated).locale(mexico)).replacingOccurrences(of: ".", with: "")
     }
@@ -476,7 +476,7 @@ struct MoneyHead: View {
     /// «septiembre» for «2026-09».
     static func fullMonthName(_ key: String) -> String {
         let parts = key.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 2, let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: 1))
+        guard parts.count == 2, let date = MoneyMath.gregorian(like: .current).date(from: DateComponents(year: parts[0], month: parts[1], day: 1))
         else { return key }
         return date.formatted(.dateTime.month(.wide).locale(mexico))
     }

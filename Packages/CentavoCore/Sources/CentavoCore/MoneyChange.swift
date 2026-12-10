@@ -47,6 +47,7 @@ extension MoneyMath {
     /// that; never a month before the latest finished cut, which would go behind it.
     public static func cutMonths(now: Date, latest: String?, lateDays: Int = 7,
                                  calendar: Calendar = .current) -> [String] {
+        let calendar = gregorian(like: calendar)
         let this = monthKey(of: now, calendar: calendar)
         let last = calendar.date(byAdding: .month, value: -1, to: now).map { monthKey(of: $0, calendar: calendar) } ?? this
         let ordered = calendar.component(.day, from: now) <= lateDays ? [last, this] : [this, last]

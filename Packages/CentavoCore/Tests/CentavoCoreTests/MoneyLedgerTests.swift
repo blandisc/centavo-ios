@@ -107,3 +107,29 @@ struct MoneyLedgerTests {
         #expect(MoneyMath.decimal(".") == nil)
     }
 }
+
+@Suite("El mes de un corte no depende del calendario del teléfono")
+struct MoneyMonthKeyCalendarTests {
+    let date = Date(timeIntervalSince1970: 1_796_000_000) // 30 nov 2026, UTC
+
+    func calendar(_ id: Calendar.Identifier) -> Calendar {
+        var calendar = Calendar(identifier: id)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }
+
+    @Test("Budista y japonés escriben el mismo mes que el gregoriano", arguments: [Calendar.Identifier.buddhist, .japanese])
+    func sameKey(_ id: Calendar.Identifier) {
+        #expect(MoneyMath.monthKey(of: date, calendar: calendar(id)) == MoneyMath.monthKey(of: date, calendar: calendar(.gregorian)))
+        #expect(MoneyMath.cutMonths(now: date, latest: "2026-10", calendar: calendar(id))
+                == MoneyMath.cutMonths(now: date, latest: "2026-10", calendar: calendar(.gregorian)))
+    }
+
+    @Test("La zona horaria del calendario sí cuenta: el corte es el mes de la persona")
+    func timeZoneCounts() {
+        var mexico = Calendar(identifier: .gregorian)
+        mexico.timeZone = TimeZone(identifier: "America/Mexico_City")!
+        let firstUTC = Date(timeIntervalSince1970: 1_796_083_200) // 1 dic 2026 00:00 UTC
+        #expect(MoneyMath.monthKey(of: firstUTC, calendar: mexico) == "2026-11")
+    }
+}

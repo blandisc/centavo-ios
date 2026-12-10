@@ -9,6 +9,9 @@
 - La pantalla «Al día no pudo abrir tus gastos» dice «Intentar otra vez», igual que el aviso de error.
 - Un aviso de «Compra devuelta» ya no guarda esa frase como la tarjeta.
 - Bienvenida: saltar un paso dice siempre «Ahora no» (antes, abajo decía «Después»).
+- Mi dinero: con el iPhone en calendario budista o japonés, los cortes quedan en el mes correcto.
+- En «A dónde se va» el nombre largo de una categoría ocupa dos líneas en vez de cortarse con letra grande; en Fijos, «Ya cobrado» y «Por venir» se apilan con letra muy grande.
+- La bienvenida dice «Tus fijos pasan el presupuesto», como la pantalla principal y los widgets.
 ### Changed
 - Respaldo: con iCloud ya no hay que elegir carpeta; se guarda solo en iCloud Drive › Al día. En un iPhone nuevo, «Restaurar respaldo» (o «¿Ya usabas Al día?» en la bienvenida) abre directo el más reciente; «Elegir otro respaldo» deja escoger uno anterior. Quien ya eligió una carpeta la conserva.
 - El nombre bajo el ícono vuelve a decir «Al día» (en español aparecía «CFBundleDisplayName»); los permisos de Face ID y ubicación también vuelven a leerse en español.

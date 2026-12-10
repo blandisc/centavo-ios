@@ -287,7 +287,7 @@ enum MoneyStore {
     /// makes it), the exchange rates into that cut, the incomes apart. All or nothing.
     static func addAll(_ lines: [MoneyLineToSave], rates: [String: Decimal], in context: ModelContext,
                        mainCurrency: String, now: Date = AppClock.now) throws {
-        var order = ((try? context.fetch(activeAccounts))?.map(\.order).max() ?? -1) + 1
+        var order = (try context.fetch(activeAccounts).map(\.order).max() ?? -1) + 1
         let accounts = lines.filter { $0.subtype != .income }
         var cut: MoneyCut?
         if !accounts.isEmpty {
@@ -408,7 +408,7 @@ enum MoneyStore {
     @discardableResult
     static func add(_ account: MoneyAccount, balance: Decimal, rate: Decimal?, in context: ModelContext,
                     mainCurrency: String, now: Date = AppClock.now, defaults: UserDefaults = .standard) throws -> MoneyCut {
-        let order = ((try? context.fetch(activeAccounts))?.map(\.order).max() ?? -1) + 1
+        let order = (try context.fetch(activeAccounts).map(\.order).max() ?? -1) + 1
         account.order = order
         context.insert(account)
         let cut: MoneyCut

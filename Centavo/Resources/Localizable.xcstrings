@@ -11904,7 +11904,7 @@
       }
     },
     "Tus fijos pasan el presupuesto por %@." : {
-      "comment" : "Siri and the Shortcuts notice after a payment (MonthStatus): money.",
+      "comment" : "Siri and the Shortcuts notice after a payment (MonthStatus): money. Also the welcome (OnboardingView), page 3.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11915,19 +11915,7 @@
         }
       }
     },
-    "Tus fijos pasan tu presupuesto por %@." : {
-      "comment" : "Bienvenida (OnboardingView): aviso en la página 3; %@ es el monto.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your fixed expenses go over your budget by %@."
-          }
-        }
-      }
-    },
-    "Tus fijos pasan tu presupuesto por %@. Ajústalo en «··· › Presupuesto»." : {
+    "Tus fijos pasan el presupuesto por %@. Ajústalo en «··· › Presupuesto»." : {
       "comment" : "Bienvenida (OnboardingView): página final; %@ es el monto.",
       "extractionState" : "manual",
       "localizations" : {
