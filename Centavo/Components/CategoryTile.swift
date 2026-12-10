@@ -46,11 +46,10 @@ struct CategoryTile: View {
     @ScaledMetric(relativeTo: .body) private var shortHeight = Theme.Size.categoryTile
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// The brass fill fades in when the choice changes (owner, 2026-12-09, AN-B): only the
-    /// fill, never the grid; with «Reducir movimiento» it changes at once.
-    @State private var shownSelected: Bool?
-    private var lit: Bool { shownSelected ?? selected }
+    /// The brass fill changes at once (owner, 2026-12-10): a fade left the old name fading
+    /// out dark-on-grey while the new one was still filling in, and the choice felt late.
+    /// The light tap in the sheet says it took.
+    private var lit: Bool { selected }
 
     private var symbolColor: Color { lit ? Theme.onBrass : isAction ? Theme.brass : color }
     private var nameColor: Color { lit ? Theme.onBrass : isAction ? Theme.brass : Theme.ink }
@@ -122,11 +121,6 @@ struct CategoryTile: View {
         }
         .opacity(dimmed ? Theme.Opacity.unselected : Theme.Opacity.visible)
         .contentShape(Rectangle())
-        .onChange(of: selected) { _, new in
-            withAnimation(Theme.Motion.animation(Theme.Motion.select, reduceMotion: reduceMotion)) {
-                shownSelected = new
-            }
-        }
     }
 }
 

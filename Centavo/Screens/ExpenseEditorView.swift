@@ -785,26 +785,29 @@ struct ExpenseEditorView: View {
         return HStack(spacing: Theme.Space.m) {
                 SectionLabel("Cuándo")
                 Spacer(minLength: Theme.Space.s)
-                Picker("Cuándo", selection: day) {
-                    Text("Ayer").tag(QuickDay?.some(.yesterday))
-                    Text("Hoy").tag(QuickDay?.some(.today))
-                }
-                .pickerStyle(.segmented)
-                .fixedSize()
-                .accessibilityIdentifier("cuando")
-                Button { showsCalendar = true } label: {
-                    HStack(spacing: Theme.Space.xs) {
-                        Image(systemName: "calendar")
-                            .font(Theme.Symbol.regular)
-                        // Another day says which, so the empty «Ayer | Hoy» is not a mystery.
-                        if day.wrappedValue == nil {
-                            Text(shown.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)))
-                                .font(.ticket(.footnote))
+                // Three keys in one strip, drawn like the category tiles (owner, 2026-12-10: the
+                // system's grey segmented control looked foreign): the chosen one in brass.
+                HStack(spacing: Theme.Space.none) {
+                    dayKey("Ayer", on: day.wrappedValue == .yesterday) { day.wrappedValue = .yesterday }
+                    dayKey("Hoy", on: day.wrappedValue == .today) { day.wrappedValue = .today }
+                    Button { showsCalendar = true } label: {
+                        HStack(spacing: Theme.Space.xs) {
+                            Image(systemName: "calendar")
+                                .font(Theme.Symbol.regular)
+                            // Another day says which, so the empty «Ayer | Hoy» is not a mystery.
+                            if day.wrappedValue == nil {
+                                Text(shown.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)))
+                                    .font(.ticket(.detail))
+                            }
                         }
+                        .foregroundStyle(day.wrappedValue == nil ? Theme.onBrass : Theme.brass)
+                        .padding(.horizontal, Theme.Space.m)
+                        .frame(minWidth: Theme.Size.tapTarget, minHeight: Theme.Size.tapTarget)
+                        .background(day.wrappedValue == nil ? Theme.brass : Color.clear,
+                                    in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+                        .contentShape(Rectangle())
                     }
-                    .foregroundStyle(Theme.brass)
-                }
-                .buttonStyle(.tapTarget)
+                    .buttonStyle(.plain)
                 .accessibilityLabel("Elegir otra fecha")
                 .accessibilityIdentifier("fecha-calendario")
                 // A sheet, not a popover: on the Duo's small screen the popover squeezed the
@@ -827,8 +830,34 @@ struct ExpenseEditorView: View {
                     .presentationDragIndicator(.visible)
                     .presentationBackground(Theme.background)
                 }
+                }
+                .padding(Theme.Space.xxs)
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.Radius.control + Theme.Space.xxs))
+                .fixedSize()
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("cuando")
             }
             .frame(minHeight: Theme.Size.tapTarget)
+    }
+
+    /// One key of «Cuándo»: its word in the ticket's letter, filled in brass when chosen.
+    /// It changes at once, with a light tap, like the category tiles.
+    private func dayKey(_ title: LocalizedStringResource, on: Bool, pick: @escaping () -> Void) -> some View {
+        Button(action: pick) {
+            Text(title)
+                .font(.ticket(.detail))
+                .lineLimit(1)
+                .fixedSize()
+                .foregroundStyle(on ? Theme.onBrass : Theme.ink)
+                .padding(.horizontal, Theme.Space.m)
+                .frame(minWidth: Theme.Size.tapTarget, minHeight: Theme.Size.tapTarget)
+                .background(on ? Theme.brass : Color.clear,
+                            in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: on) { _, new in new }
     }
 
     private enum QuickDay: Hashable { case yesterday, today }
