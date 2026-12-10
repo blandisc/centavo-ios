@@ -348,7 +348,15 @@ struct CatalogSettingsView: View {
     private func rename(_ kind: Renamed, from old: String, to new: String) -> Bool {
         guard old != new else { return true }
         let field: ReferenceWritableKeyPath<Expense, String?> = kind == .card ? \.card : \.category
-        let all = (try? context.fetch(FetchDescriptor<Expense>())) ?? []
+        // Only the expenses that have that field at all, and a fetch that fails is a failed
+        // rename (not «no expenses»): otherwise the catalog changes and the expenses keep the
+        // old name. Accents and case can't go in a store predicate, so the exact comparison
+        // stays in memory, over the narrowed list.
+        let descriptor = kind == .card
+            ? FetchDescriptor<Expense>(predicate: #Predicate { $0.card != nil })
+            : FetchDescriptor<Expense>(predicate: #Predicate { $0.category != nil })
+        let all: [Expense]
+        do { all = try context.fetch(descriptor) } catch { return false }
         let matching = all.filter { $0[keyPath: field].map { UserCatalog.same($0, old) } ?? false }
         if !matching.isEmpty {
             for expense in matching { expense[keyPath: field] = new }
