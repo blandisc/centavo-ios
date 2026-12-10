@@ -37,9 +37,8 @@ struct MonthBar: View {
             // Right under the boleto, the one sentence that judges the month. With «Acumular»
             // there is none (the figure already says it); choosing «Repartir» fades it in.
             if let line = verdictLine {
+                // Already there on opening (owner, 2026-12-10): only the figure counts in.
                 verdict(line)
-                    .opacity(shown ? Theme.Opacity.visible : Theme.Opacity.hidden)
-                    .animation(reduceMotion ? nil : Theme.Motion.Entrance.codeLine, value: shown)
                     // Right over the tear line it sits close, the line's own height is room
                     // enough (owner, 2026-11-08).
                     .padding(.bottom, showsExpected ? Theme.Space.none : Theme.Space.s)

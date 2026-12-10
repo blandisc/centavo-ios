@@ -245,8 +245,6 @@ extension Theme {
         enum Entrance {
             /// «Cada día del mes» on Hoy: in almost at once (owner, 2026-11-08: it took 1.3 s).
             static let code: Animation = .easeOut(duration: 0.3).delay(0.1)
-            /// The rhythm's sentence under it, right after.
-            static let codeLine: Animation = .easeOut(duration: 0.3).delay(0.25)
         }
 
         /// Runs `body` with no animation at all: a filter that swaps a list must not fade the old
