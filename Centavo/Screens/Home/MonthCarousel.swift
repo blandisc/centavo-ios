@@ -44,15 +44,27 @@ struct MonthCarousel: View {
     /// `Theme.Motion.fold`, in a transaction of its own so the list under the carousel moves with
     /// it. Animated only here, the list jumped to its end at once and, as the sum closed, slid
     /// under what was still folding (owner, 2026-11-08). The first measure is not animated.
+    /// Until the screen has settled, a page's height is set, not animated (owner, 2026-12-10):
+    /// as the pages measured themselves on opening, the page dots and the Wallet line under
+    /// them slid up into place.
+    @State private var settled = false
+
     private func setHeight(_ height: CGFloat, of page: Int) {
-        guard heights[page] != nil, heights[page] != height, !reduceMotion else {
+        guard settled, heights[page] != nil, heights[page] != height, !reduceMotion else {
             heights[page] = height
             return
         }
         withAnimation(Theme.Motion.fold) { heights[page] = height }
     }
 
-    var body: some View { pages }
+    var body: some View {
+        pages
+            .task {
+                // The first layout passes of the screen (fonts, the boleto's entrance) are over by then.
+                try? await Task.sleep(for: .seconds(Theme.Motion.settleSeconds))
+                settled = true
+            }
+    }
 
     private var calendarPage: some View {
         CalendarPage(model: calendarModel, selectedDay: selectedDay, onSelectDay: onSelectDay, currency: currency)
