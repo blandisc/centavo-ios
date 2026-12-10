@@ -62,6 +62,8 @@ struct ExpenseEditorView: View {
     /// moment of «Guardar»: opened at 23:58 on the 31st and saved after midnight, it landed in
     /// the month that had ended and seemed lost (2026-11-18).
     @State private var dateChosen = false
+    /// «Cuándo»'s calendar, for a day other than yesterday or today (owner, 2026-12-10).
+    @State private var showsCalendar = false
     /// The date is only the one proposed for the month being browsed (its last second, from
     /// «+» in a past month), not picked: «Se repite» doesn't take its day and hour (2026-11-19).
     @State private var dateProposed = false
@@ -301,17 +303,10 @@ struct ExpenseEditorView: View {
         return AppClock.now
     }
 
-    /// What «Más detalles» holds, said on its row while it is closed: «Hoy · Gasto».
+    /// What «Más detalles» holds, said on its row while it is closed: «Gasto · Fijo».
     private var detailsParts: [String] {
-        let day: String
-        let shown = shownDate
-        if AppClock.isToday(shown) {
-            day = String(localized: "Hoy")
-        } else {
-            day = shown.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current))
-        }
-        var parts = [day]
-        parts.append(kind.wrappedValue.title)
+        // The day lives in «Cuándo», in view (2026-12-10): not said twice.
+        var parts = [kind.wrappedValue.title]
         if repeatsMonthly || expense?.isRepeat == true { parts.append(String(localized: "Fijo")) }
         return parts
     }
@@ -326,8 +321,8 @@ struct ExpenseEditorView: View {
     }
 
     private var detailsHint: String {
-        if showsDetails { return String(localized: "Oculta el tipo, la fecha y si se repite") }
-        return String(localized: "Muestra el tipo, la fecha y si se repite")
+        if showsDetails { return String(localized: "Oculta el tipo y si se repite") }
+        return String(localized: "Muestra el tipo y si se repite")
     }
 
     /// The sheet's title: a new expense or one being corrected.
@@ -797,13 +792,49 @@ struct ExpenseEditorView: View {
                 .pickerStyle(.segmented)
                 .fixedSize()
                 .accessibilityIdentifier("cuando")
+                Button { showsCalendar = true } label: {
+                    HStack(spacing: Theme.Space.xs) {
+                        Image(systemName: "calendar")
+                            .font(Theme.Symbol.regular)
+                        // Another day says which, so the empty «Ayer | Hoy» is not a mystery.
+                        if day.wrappedValue == nil {
+                            Text(shown.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)))
+                                .font(.ticket(.footnote))
+                        }
+                    }
+                    .foregroundStyle(Theme.brass)
+                }
+                .buttonStyle(.tapTarget)
+                .accessibilityLabel("Elegir otra fecha")
+                .accessibilityIdentifier("fecha-calendario")
+                // A sheet, not a popover: on the Duo's small screen the popover squeezed the
+                // month into one column (2026-12-10).
+                .sheet(isPresented: $showsCalendar) {
+                    VStack(alignment: .leading, spacing: Theme.Space.m) {
+                        SectionLabel("Fecha")
+                        DatePicker("Fecha", selection: Binding(get: { shownDate }, set: { new in
+                            chosenDate.wrappedValue = new
+                            showsCalendar = false
+                        }), in: ...AppClock.now, displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                        .labelsHidden()
+                        .tint(Theme.brass)
+                        .accessibilityIdentifier("fecha")
+                        Spacer(minLength: Theme.Space.none)
+                    }
+                    .padding(Theme.Space.screen)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(Theme.background)
+                    .preferredColorScheme(.dark)
+                }
             }
             .frame(minHeight: Theme.Size.tapTarget)
     }
 
     private enum QuickDay: Hashable { case yesterday, today }
 
-    /// «Tipo», «Fecha» and «Se repite»: closed until asked for, or open when they are set.
+    /// «Tipo» and «Se repite»: closed until asked for, or open when they are set.
     private var detailsSection: some View {
         Section {
             Button {
@@ -838,10 +869,6 @@ struct ExpenseEditorView: View {
                     ForEach(Kind.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .accessibilityIdentifier("tipo")
-                DatePicker(selection: chosenDate, in: ...AppClock.now) {
-                    SectionLabel("Fecha")
-                }
-                .accessibilityIdentifier("fecha")
                 if expense?.isRepeat != true {
                     Toggle(isOn: repeatsChoice) {
                         SectionLabel("Se repite")

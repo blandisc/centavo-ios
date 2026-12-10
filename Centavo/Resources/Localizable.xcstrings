@@ -5039,6 +5039,16 @@
         }
       }
     },
+    "Elegir otra fecha" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick another date"
+          }
+        }
+      }
+    },
     "Elegir otro respaldo" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7858,14 +7868,12 @@
         }
       }
     },
-    "Muestra el tipo, la fecha y si se repite" : {
-      "comment" : "Expense sheet: VoiceOver hint of «Más detalles»",
-      "extractionState" : "manual",
+    "Muestra el tipo y si se repite" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shows the type, the date, and whether it repeats"
+            "value" : "Shows the type and whether it repeats"
           }
         }
       }
@@ -8878,14 +8886,12 @@
         }
       }
     },
-    "Oculta el tipo, la fecha y si se repite" : {
-      "comment" : "Expense sheet: VoiceOver hint of «Más detalles»",
-      "extractionState" : "manual",
+    "Oculta el tipo y si se repite" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hides the type, the date, and whether it repeats"
+            "value" : "Hides the type and whether it repeats"
           }
         }
       }

@@ -212,6 +212,10 @@ final class FlowTests: XCTestCase {
         yesterday.tap()
         XCTAssertTrue(app.buttons["Ayer"].isSelected, "«Ayer» no quedó marcado")
         snap("flujo-cuando-ayer")
+        // Another day: the calendar beside «Ayer | Hoy» (2026-12-10).
+        app.buttons["fecha-calendario"].tap()
+        require(app.datePickers["fecha"], "El botón del calendario no abrió el calendario")
+        snap("flujo-cuando-calendario")
     }
 
     /// «Mi dinero» off for the launch (owner, 2026-11-18): no tabs, the «+» still at the bottom
