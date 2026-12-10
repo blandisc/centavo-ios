@@ -826,7 +826,6 @@ struct ExpenseEditorView: View {
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
                     .presentationBackground(Theme.background)
-                    .preferredColorScheme(.dark)
                 }
             }
             .frame(minHeight: Theme.Size.tapTarget)

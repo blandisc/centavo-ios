@@ -1087,3 +1087,4 @@ Pedido del dueño: «se reacomodan todas… esa animación no me gusta para nada
 
 - 2026-12-10 · Hoja del gasto: AN-B (al elegir categoría solo el dorado aparece suave en 0.12 s con un toque leve; nada se reacomoda; con «Reducir movimiento», de golpe), AY-B (renglón «Cuándo» con Ayer/Hoy a la vista; otra fecha en «Más detalles»), OR-A (las 5 más usadas, fijas todo el día). Widgets: lo propuesto se queda.
 - 2026-12-10 · «Cuándo»: Ayer | Hoy y un ícono de calendario al lado que abre una hoja con el mes para otra fecha; «Fecha» sale de «Más detalles» (ya no se dice dos veces).
+- 2026-12-10 · «Cuándo»: Ayer | Hoy y un ícono de calendario al lado que abre una hoja con el mes para otra fecha; «Fecha» sale de «Más detalles» (ya no se dice dos veces).
