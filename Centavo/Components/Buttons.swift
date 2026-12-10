@@ -54,6 +54,20 @@ struct TapTargetButtonStyle: ButtonStyle {
     }
 }
 
+/// A tile or key that answers the finger as it lands (owner, 2026-12-10: picking a category
+/// felt stuck): it sinks a touch while pressed, before the choice lands on lifting the finger.
+struct TilePressButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? Theme.Size.pressedScale : Theme.Size.barFullScale)
+            .animation(Theme.Motion.press, value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == TilePressButtonStyle {
+    static var tilePress: TilePressButtonStyle { TilePressButtonStyle() }
+}
+
 extension ButtonStyle where Self == TapTargetButtonStyle {
     static var tapTarget: TapTargetButtonStyle { TapTargetButtonStyle() }
 }

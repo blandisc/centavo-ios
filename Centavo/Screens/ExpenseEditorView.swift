@@ -855,7 +855,7 @@ struct ExpenseEditorView: View {
                             in: RoundedRectangle(cornerRadius: Theme.Radius.control))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.tilePress)
         .accessibilityAddTraits(on ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: on) { _, new in new }
     }
@@ -1034,8 +1034,8 @@ struct ExpenseEditorView: View {
     private func moreCategories(_ names: [String]) -> some View {
         ArrivingRow(leaving: fadingCategories) { shown in
             LazyVGrid(columns: categoryGridColumns, spacing: Theme.Space.s) {
-                ForEach(Array(names.enumerated()), id: \.element) { index, name in
-                    categoryButton(name).arriving(shown: shown, order: index)
+                ForEach(names, id: \.self) { name in
+                    categoryButton(name).arriving(shown: shown)
                 }
             }
         }
@@ -1152,7 +1152,7 @@ struct ExpenseEditorView: View {
             CategoryTile(name: CategoryStyle.shown(name), icon: icon, color: tint, selected: selected,
                          isAction: isAction)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.tilePress)
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(identifier ?? "\(kind)-\(name)")
     }
@@ -1905,29 +1905,21 @@ private struct ArrivingRow<Content: View>: View {
 }
 
 private extension View {
-    /// One of the categories «Ver más» brings: it fades in and settles down a few points into its
-    /// place, a beat after the one before it, so the rest unfold as a wave that follows the room
-    /// opening instead of all popping in at once (owner, 2026-11-15: «sale muy de repente»).
-    /// Leaving, it takes the fold's own quick fade (`revealOut`), all together.
-    func arriving(shown: Bool, order: Int) -> some View {
-        modifier(Arriving(shown: shown, order: order))
+    /// The categories «Ver más» brings: all together, one quick fade once the room is open
+    /// (owner, 2026-12-10: one by one did not please, and the per-tile delay also slowed every
+    /// later pick in that area). The animation rides only on `shown`, never on a choice.
+    func arriving(shown: Bool) -> some View {
+        modifier(Arriving(shown: shown))
     }
 }
 
 private struct Arriving: ViewModifier {
     let shown: Bool
-    let order: Int
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .opacity(shown ? Theme.Opacity.visible : Theme.Opacity.hidden)
-            .scaleEffect(shown || reduceMotion ? Theme.Size.barFullScale : Theme.Size.chipArriveScale)
-            .offset(y: shown || reduceMotion ? Theme.Space.none : Theme.Space.chipArriveDrop)
-            .transaction { transaction in
-                guard shown else { return }
-                transaction.animation = reduceMotion ? Theme.Motion.revealIn
-                    : Theme.Motion.chipArrive.delay(Theme.Motion.chipArriveStart + Double(order) * Theme.Motion.chipStagger)
-            }
+            .animation(shown ? Theme.Motion.revealIn : Theme.Motion.revealOut, value: shown)
     }
 }

@@ -204,10 +204,22 @@ final class FlowTests: XCTestCase {
         let after = layout()
         XCTAssertEqual(before, after, "Al elegir una categoría se movieron las demás")
         XCTAssertTrue(tiles.element(boundBy: 1).isSelected, "No quedó elegida la que tocaste")
+        // «Ver más»: the rest arrive together, and one of them takes a pick at once (2026-12-10:
+        // a per-tile delay held every pick there).
+        let shownCount = tiles.count
+        app.buttons["ver-todas-categorias"].tap()
+        let extra = tiles.element(boundBy: shownCount)
+        require(extra, "«Ver más» no trajo más categorías")
+        extra.tap()
+        XCTAssertTrue(extra.isSelected, "La de «Ver más» no quedó elegida")
+        snap("flujo-categorias-ver-mas")
 
-        let uncounted = app.switches["no-cuenta"]
-        for _ in 0..<4 where !uncounted.isHittable { app.swipeUp() }
+        // Swiped on the form, not the keypad over its lower half.
         let yesterday = app.buttons["Ayer"]
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
+        for _ in 0..<8 where !(yesterday.exists && yesterday.isHittable) {
+            top.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
+        }
         require(yesterday, "No está «Ayer» junto a «No cuenta»")
         yesterday.tap()
         XCTAssertTrue(app.buttons["Ayer"].isSelected, "«Ayer» no quedó marcado")
