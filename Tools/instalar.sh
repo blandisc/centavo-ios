@@ -8,7 +8,7 @@
 # The free account's signature lasts 7 days: run it again to renew it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-iphone="${CENTAVO_IPHONE:-00008150-000145922192401C}"
+iphone="${CENTAVO_IPHONE:-00008160-001A0D5626C0000A}"
 team="${CENTAVO_TEAM:-B7KRCF776Z}"
 data="${CENTAVO_DEVICE_DERIVED_DATA:-/tmp/dd-centavo-device}"
 
