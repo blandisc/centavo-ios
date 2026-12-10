@@ -203,7 +203,7 @@ public struct WalletNotice: Equatable, Sendable {
     /// The past forms too (2026-12-09): «Reembolsado», «Te devolvieron», «Compra devuelta» and
     /// «Refunded» counted the money back as one more purchase, twice the error.
     static let refunds = ["reembolso", "reembolsado", "reembolsada", "devolucion", "devuelto", "devuelta",
-                          "te devolvieron", "te devolvimos", "reverso", "reversion", "cargo cancelado",
+                          "te devolvieron", "te devolvimos", "compra devuelta", "reverso", "reversion", "cargo cancelado",
                           "compra cancelada", "refund", "refunded", "returned", "reversal"]
     /// Money that came in from someone: not spending at all.
     static let received = ["recibiste", "te enviaron", "te envio", "te mando", "deposito recibido",

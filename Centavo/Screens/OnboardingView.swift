@@ -161,7 +161,7 @@ struct OnboardingView: View {
     }
 
     /// The one wide button that moves on, and under it the other way. Wallet's page: set it up
-    /// or «Después», down here like every page so they never fall under the fold with large
+    /// or «Ahora no», down here like every page so they never fall under the fold with large
     /// text. The end: «Ver mi día» (or the guide, when that was chosen) and «Cómo funciona».
     private var bottomBar: some View {
         VStack(spacing: Theme.Space.m) {
@@ -175,13 +175,13 @@ struct OnboardingView: View {
             .ticketProminent()
             .accessibilityIdentifier(page == 3 ? "bienvenida-configurar" : "bienvenida-siguiente")
             if page == 3 {
-                SecondaryButton("Después", identifier: "bienvenida-despues") {
+                SecondaryButton("Ahora no", identifier: "bienvenida-despues") {
                     guard !moving else { return }
                     save(); go(to: pages - 1)
                 }
             } else if page == pages - 1 {
                 if thenGuide {
-                    SecondaryButton("Después", identifier: "bienvenida-despues") { finish(.home) }
+                    SecondaryButton("Ahora no", identifier: "bienvenida-despues") { finish(.home) }
                 } else {
                     SecondaryButton("Cómo funciona · 1 min", identifier: "bienvenida-tutorial") { finish(.tutorial) }
                 }

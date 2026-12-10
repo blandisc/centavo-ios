@@ -27,6 +27,17 @@ struct RevisionDineroDicTests {
         }
     }
 
+    /// En una sola línea, o con «Compra devuelta» arriba: el comercio sale limpio y esa frase no es la tarjeta.
+    @Test func reembolsoEnUnaLineaYCompraDevuelta() throws {
+        let one = try #require(WalletNotice.parse("Te devolvieron $50.00 en Amazon"))
+        #expect(one.amount.value == -50)
+        #expect(one.merchant == "Amazon")
+        let back = try #require(WalletNotice.parse("Compra devuelta\nLiverpool\nMXN 899.00"))
+        #expect(back.amount.value == -899)
+        #expect(back.merchant == "Liverpool")
+        #expect(back.card == nil)
+    }
+
     /// Una cifra dañada en un respaldo no vuelve como otra cifra: el archivo no pasa por entero.
     @Test func cifraDanadaDelRespaldoNoSeLee() {
         for bad in ["1.2.3", "5-3", "-", ".", "--5", "12-", "1.", ".5", "1e5", ""] {
