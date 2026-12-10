@@ -29,5 +29,10 @@ xcodebuild -project Centavo.xcodeproj -scheme Centavo -configuration Release \
   CURRENT_PROJECT_VERSION="$build" CENTAVO_COMMIT="$commit" -jobs 4 -quiet build
 app="$data/Build/Products/Release-iphoneos/Centavo.app"
 echo "Peso: $(du -sh "$app" | cut -f1)"
+# Without the App Group the app opens an empty store and the expenses seem gone (2026-12-10).
+if ! codesign -d --entitlements - "$app" 2>/dev/null | grep -q "group.com.blandisc.centavo"; then
+  echo "instalar: la firma no trae el App Group; no se instala para no esconder tus gastos." >&2
+  exit 1
+fi
 xcrun devicectl device install app --device "$iphone" "$app"
 echo "instalar: OK ($(/usr/libexec/PlistBuddy -c 'Print :CentavoCommit' "$app/Info.plist"))"
