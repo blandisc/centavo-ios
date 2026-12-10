@@ -9,6 +9,11 @@ extension Theme.Size {
     /// Scaled. The height of every tile of «Pagos y categorías» (as wide as the expense sheet's,
     /// `categoryGridMinimum`: three across): a symbol and two lines of name.
     static let catalogTileHeight: CGFloat = 78
+    /// The width of «Cuándo»'s calendar card on wide screens (open Duo, iPad): a month, no more.
+    static let calendarCard: CGFloat = 380
+    /// Its height: the title and six weeks of the month, none cut (a popover sizes to the
+    /// picker's smaller ideal and dropped the last week).
+    static let calendarCardHeight: CGFloat = 440
 }
 
 extension Theme.Size {

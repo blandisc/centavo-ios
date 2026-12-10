@@ -790,7 +790,12 @@ struct ExpenseEditorView: View {
                 HStack(spacing: Theme.Space.none) {
                     dayKey("Ayer", on: day.wrappedValue == .yesterday) { day.wrappedValue = .yesterday }
                     dayKey("Hoy", on: day.wrappedValue == .today) { day.wrappedValue = .today }
-                    Button { showsCalendar = true } label: {
+                    Button {
+                        // The keypad would leave the month no room (open Duo, 2026-12-10).
+                        amountFocused = false
+                        merchantFocused = false
+                        showsCalendar = true
+                    } label: {
                         HStack(spacing: Theme.Space.xs) {
                             Image(systemName: "calendar")
                                 .font(Theme.Symbol.regular)
@@ -810,9 +815,9 @@ struct ExpenseEditorView: View {
                     .buttonStyle(.plain)
                 .accessibilityLabel("Elegir otra fecha")
                 .accessibilityIdentifier("fecha-calendario")
-                // A sheet, not a popover: on the Duo's small screen the popover squeezed the
-                // month into one column (2026-12-10).
-                .sheet(isPresented: $showsCalendar) {
+                // A card by the icon on wide screens (open Duo, iPad); on an iPhone, a sheet from below:
+                // a popover there squeezed the month into one column (2026-12-10).
+                .popover(isPresented: $showsCalendar) {
                     VStack(alignment: .leading, spacing: Theme.Space.m) {
                         SectionLabel("Fecha")
                         DatePicker("Fecha", selection: Binding(get: { shownDate }, set: { new in
@@ -823,10 +828,15 @@ struct ExpenseEditorView: View {
                         .labelsHidden()
                         .tint(Theme.brass)
                         .accessibilityIdentifier("fecha")
-                        Spacer(minLength: Theme.Space.none)
                     }
                     .padding(Theme.Space.screen)
-                    .presentationDetents([.large])
+                    // As big as the month, no more (owner, 2026-12-10: on the open Duo a
+                    // large card held a small calendar): half the screen on an iPhone, a card
+                    // fitted to it on wider screens.
+                    .frame(idealWidth: Theme.Size.calendarCard, maxWidth: Theme.Size.calendarCard,
+                           minHeight: Theme.Size.calendarCardHeight)
+                    .presentationCompactAdaptation(.sheet)
+                    .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
                     .presentationBackground(Theme.background)
                 }

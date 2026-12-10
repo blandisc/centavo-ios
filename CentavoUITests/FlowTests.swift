@@ -195,7 +195,8 @@ final class FlowTests: XCTestCase {
         func layout() -> [String] {
             let all = tiles.allElementsBoundByIndex
             guard let origin = all.first?.frame.origin else { return [] }
-            return all.map { "\($0.identifier)@\(Int($0.frame.minX - origin.x)),\(Int($0.frame.minY - origin.y))" }
+            // Rounded: a scroll that ends between pixels is not a tile moving.
+            return all.map { "\($0.identifier)@\(Int(($0.frame.minX - origin.x).rounded())),\(Int(($0.frame.minY - origin.y).rounded()))" }
         }
         let before = layout()
         XCTAssertGreaterThan(before.count, 3, "Faltan categorías")
