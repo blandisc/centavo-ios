@@ -275,7 +275,7 @@ struct BackupSettingsView: View {
                 .accessibilityIdentifier("respaldo-guardar-contrasena")
                 if hasPassword {
                     Button(action: cancelChanging) {
-                        Text("Cancelar")
+                        Text("Conservar la contraseña")
                             .font(.ticket(.body))
                             .foregroundStyle(Theme.muted)
                             .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
@@ -466,7 +466,7 @@ struct BackupSettingsView: View {
             } header: {
                 Text("Copias de antes de restaurar").ticketCaption()
             } footer: {
-                HintText("Lo que había en este iPhone justo antes de restauraciones anteriores. Quedaron guardadas dentro de Al día, donde Archivos no las muestra. Toca una para restaurarla o para guardarla en Archivos (al guardarla sale de esta lista). Se abren con la contraseña del respaldo que tenías ese día.")
+                HintText("Lo que había en este iPhone justo antes de restauraciones anteriores. Quedaron guardadas dentro de Al día, donde Archivos no las muestra. Toca una para restaurarla, guardarla en Archivos (al guardarla sale de esta lista) o borrarla. Se abren con la contraseña del respaldo que tenías ese día.")
             }
             .listRowBackground(Theme.surface)
         }

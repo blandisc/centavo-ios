@@ -144,116 +144,9 @@ struct CatalogSettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    LazyVGrid(columns: columns, spacing: Theme.Space.s) {
-                        ForEach(sources) { source in
-                            let isDefault = UserCatalog.same(source.name, defaultSource)
-                            Menu {
-                                if !isDefault {
-                                    Button("Usar por defecto", systemImage: "star") { defaultSource = source.name }
-                                }
-                                Button("Editar", systemImage: "pencil") { editing = .source(source) }
-                                ColorMenu(selection: color(source.name, .source))
-                                Button("Borrar", systemImage: "trash", role: .destructive) {
-                                    confirmingRemoval = .source(source)
-                                }
-                            } label: {
-                                CategoryTile(name: CategoryStyle.shown(source.name), icon: source.icon, color: colors.source(source.name),
-                                            badge: isDefault ? "star.fill" : nil, twoLines: true)
-                            }
-                            .accessibilityLabel(Self.sourceLabel(source.name, isDefault: isDefault))
-                            .accessibilityIdentifier("fuente-\(source.name)")
-                        }
-                        ForEach(detectedCards, id: \.self) { card in
-                            Menu {
-                                Button("Usar por defecto", systemImage: "star") {
-                                    save(LabeledIcon(name: card, icon: Self.guessIcon(card)), replacing: nil)
-                                    defaultSource = card
-                                }
-                                Button("Elegir ícono", systemImage: "square.grid.2x2") {
-                                    editing = .source(LabeledIcon(name: card, icon: Self.guessIcon(card)))
-                                }
-                                ColorMenu(selection: color(card, .source))
-                            } label: {
-                                CategoryTile(name: CategoryStyle.shown(card), icon: Self.guessIcon(card), color: colors.source(card),
-                                            badge: "wave.3.right", twoLines: true)
-                            }
-                            .accessibilityLabel("\(CategoryStyle.shown(card)), llegó en tus pagos")
-                            .accessibilityIdentifier("fuente-\(card)")
-                        }
-                        Button { editing = .source(nil) } label: {
-                            CategoryTile(name: "Nueva", icon: "plus", isAction: true, twoLines: true)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Nueva forma de pago")
-                        .accessibilityIdentifier("agregar-fuente")
-                    }
-                    .padding(.vertical, Theme.Space.xs)
-                } header: {
-                    Text("Formas de pago").ticketCaption()
-                } footer: {
-                    sourcesFooter
-                }
-                .listRowBackground(Theme.surface)
-
-                Section {
-                    LazyVGrid(columns: columns, spacing: Theme.Space.s) {
-                        ForEach(allCategories, id: \.name) { item in
-                            let shown = shows(item.name)
-                            Menu {
-                                Button(Self.visibilityTitle(shown: shown.wrappedValue),
-                                       systemImage: shown.wrappedValue ? "eye.slash" : "eye") {
-                                    withAnimation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion)) {
-                                        shown.wrappedValue.toggle()
-                                    }
-                                }
-                                ColorMenu(selection: color(item.name, .category))
-                                if item.isCustom, let custom = categories.first(where: { $0.name == item.name }) {
-                                    Button("Editar", systemImage: "pencil") { editing = .category(custom) }
-                                    Button("Borrar", systemImage: "trash", role: .destructive) {
-                                        confirmingRemoval = .category(custom)
-                                    }
-                                }
-                            } label: {
-                                CategoryTile(name: CategoryStyle.shown(item.name), icon: item.icon, color: colors.category(item.name),
-                                            badge: shown.wrappedValue ? nil : "eye.slash",
-                                            dimmed: !shown.wrappedValue, twoLines: true)
-                            }
-                            .accessibilityLabel(Self.categoryLabel(item.name, shown: shown.wrappedValue))
-                            .accessibilityIdentifier("mostrar-\(item.name)")
-                        }
-                        Button { editing = .category(nil) } label: {
-                            CategoryTile(name: "Nueva", icon: "plus", isAction: true, twoLines: true)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Nueva categoría")
-                        .accessibilityIdentifier("agregar-categoria")
-                    }
-                    .padding(.vertical, Theme.Space.xs)
-                } header: {
-                    Text("Categorías").ticketCaption()
-                } footer: {
-                    HintText("Toca una para ocultarla al anotar, o para cambiar las tuyas. Ocultarla o borrarla no cambia los gastos que ya la tienen; cambiarle el nombre, sí.")
-                }
-                .listRowBackground(Theme.surface)
-
-                Section {
-                    NavigationLink {
-                        Deferred { MerchantRulesView() }
-                    } label: {
-                        IconRow("Lo que recuerdo", systemImage: "bookmark") {
-                            Text(rememberedText)
-                                .font(.ticket(.detail))
-                                .foregroundStyle(Theme.muted)
-                        }
-                    }
-                    .accessibilityIdentifier("lo-que-recuerdo")
-                } header: {
-                    Text("Comercios").ticketCaption()
-                } footer: {
-                    HintText("El nombre y la categoría que le pusiste a cada comercio. Lo que vuelva a llegar igual se anota así.")
-                }
-                .listRowBackground(Theme.surface)
+                sourcesSection
+                categoriesSection
+                merchantsSection
             }
             .ticketForm()
             .navigationBarTitleDisplayMode(.inline)
@@ -264,49 +157,7 @@ struct CatalogSettingsView: View {
                         .font(.ticket(.footnoteStrong))
                 }
             }
-            .sheet(item: $editing) { item in
-                switch item {
-                case .source(let source):
-                    LabeledIconSheet(title: "Forma de pago",
-                                     prompt: "BBVA, Nu, Efectivo…", icons: UserCatalog.sourceIcons,
-                                     taken: sources.map(\.name), initial: source,
-                                     // One that only arrived in payments isn't in the list: nothing to delete.
-                                     onDelete: source.flatMap { item in
-                                         sources.contains { UserCatalog.same($0.name, item.name) } ? { remove(item) } : nil
-                                     },
-                                     deleteQuestion: source.map { removalQuestion(.source($0)) },
-                                     isDefault: source.map { UserCatalog.same($0.name, defaultSource) }
-                                        ?? sources.isEmpty,
-                                     onSetDefault: setDefault, colorKind: .source,
-                                     siblings: sources.map(\.name) + detectedCards, commit: { saved in
-                        // The expenses first: if they can't be saved, nothing else changes.
-                        if let source {
-                            guard rename(.card, from: source.name, to: saved.name) else { return false }
-                        }
-                        save(saved, replacing: source)
-                        return true
-                    }, onSave: { _ in })
-                case .category(let category):
-                    LabeledIconSheet(title: Self.categorySheetTitle(isNew: category == nil),
-                                     prompt: "Mascotas, Gimnasio…", icons: UserCatalog.categoryIcons,
-                                     taken: categories.map(\.name) + CategoryStyle.common.map(\.name),
-                                     initial: category,
-                                     onDelete: category.map { item in { removeCategory(item) } },
-                                     deleteQuestion: category.map { removalQuestion(.category($0)) },
-                                     colorKind: .category, siblings: allCategories.map(\.name), commit: { saved in
-                        var list = categories
-                        if let category, let index = list.firstIndex(of: category) {
-                            // The expenses first: if they can't be saved, nothing else changes.
-                            guard rename(.category, from: category.name, to: saved.name) else { return false }
-                            list[index] = saved
-                            UserCatalog.renameCategory(category.name, to: saved.name)
-                        } else { list.append(saved) }
-                        storedCategories = UserCatalog.encode(list, keepingUnreadFrom: storedCategories)
-                        UserCatalog.markDeleted(saved.name, false)
-                        return true
-                    }, onSave: { _ in })
-                }
-            }
+            .sheet(item: $editing) { editor($0) }
             .confirmsRemoval(of: $confirmingRemoval, question: removalQuestion) { item in
                 switch item {
                 case .source(let source?): remove(source)
@@ -319,6 +170,170 @@ struct CatalogSettingsView: View {
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in
                 used = UsedNames.read(in: context)
             }
+        }
+    }
+
+    // MARK: Sections (apart from `body`: one long chain took the CI's compiler too long)
+
+    private var sourcesSection: some View {
+        Section {
+            LazyVGrid(columns: columns, spacing: Theme.Space.s) {
+                ForEach(sources) { source in
+                    let isDefault = UserCatalog.same(source.name, defaultSource)
+                    Menu {
+                        if !isDefault {
+                            Button("Usar por defecto", systemImage: "star") { defaultSource = source.name }
+                        }
+                        Button("Editar", systemImage: "pencil") { editing = .source(source) }
+                        ColorMenu(selection: color(source.name, .source))
+                        Button("Borrar", systemImage: "trash", role: .destructive) {
+                            confirmingRemoval = .source(source)
+                        }
+                    } label: {
+                        CategoryTile(name: CategoryStyle.shown(source.name), icon: source.icon, color: colors.source(source.name),
+                                    badge: isDefault ? "star.fill" : nil, twoLines: true)
+                    }
+                    .accessibilityLabel(Self.sourceLabel(source.name, isDefault: isDefault))
+                    .accessibilityIdentifier("fuente-\(source.name)")
+                }
+                ForEach(detectedCards, id: \.self) { card in
+                    Menu {
+                        Button("Usar por defecto", systemImage: "star") {
+                            save(LabeledIcon(name: card, icon: Self.guessIcon(card)), replacing: nil)
+                            defaultSource = card
+                        }
+                        Button("Elegir ícono", systemImage: "square.grid.2x2") {
+                            editing = .source(LabeledIcon(name: card, icon: Self.guessIcon(card)))
+                        }
+                        ColorMenu(selection: color(card, .source))
+                    } label: {
+                        CategoryTile(name: CategoryStyle.shown(card), icon: Self.guessIcon(card), color: colors.source(card),
+                                    badge: "wave.3.right", twoLines: true)
+                    }
+                    .accessibilityLabel("\(CategoryStyle.shown(card)), llegó en tus pagos")
+                    .accessibilityIdentifier("fuente-\(card)")
+                }
+                Button { editing = .source(nil) } label: {
+                    CategoryTile(name: "Nueva", icon: "plus", isAction: true, twoLines: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Nueva forma de pago")
+                .accessibilityIdentifier("agregar-fuente")
+            }
+            .padding(.vertical, Theme.Space.xs)
+        } header: {
+            Text("Formas de pago").ticketCaption()
+        } footer: {
+            sourcesFooter
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    private var categoriesSection: some View {
+        Section {
+            LazyVGrid(columns: columns, spacing: Theme.Space.s) {
+                ForEach(allCategories, id: \.name) { item in
+                    let shown = shows(item.name)
+                    Menu {
+                        Button(Self.visibilityTitle(shown: shown.wrappedValue),
+                               systemImage: shown.wrappedValue ? "eye.slash" : "eye") {
+                            withAnimation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion)) {
+                                shown.wrappedValue.toggle()
+                            }
+                        }
+                        ColorMenu(selection: color(item.name, .category))
+                        if item.isCustom, let custom = categories.first(where: { $0.name == item.name }) {
+                            Button("Editar", systemImage: "pencil") { editing = .category(custom) }
+                            Button("Borrar", systemImage: "trash", role: .destructive) {
+                                confirmingRemoval = .category(custom)
+                            }
+                        }
+                    } label: {
+                        CategoryTile(name: CategoryStyle.shown(item.name), icon: item.icon, color: colors.category(item.name),
+                                    badge: shown.wrappedValue ? nil : "eye.slash",
+                                    dimmed: !shown.wrappedValue, twoLines: true)
+                    }
+                    .accessibilityLabel(Self.categoryLabel(item.name, shown: shown.wrappedValue))
+                    .accessibilityIdentifier("mostrar-\(item.name)")
+                }
+                Button { editing = .category(nil) } label: {
+                    CategoryTile(name: "Nueva", icon: "plus", isAction: true, twoLines: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Nueva categoría")
+                .accessibilityIdentifier("agregar-categoria")
+            }
+            .padding(.vertical, Theme.Space.xs)
+        } header: {
+            Text("Categorías").ticketCaption()
+        } footer: {
+            HintText("Toca una para ocultarla al anotar, o para cambiar las tuyas. Ocultarla o borrarla no cambia los gastos que ya la tienen; cambiarle el nombre, sí.")
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    private var merchantsSection: some View {
+        Section {
+            NavigationLink {
+                Deferred { MerchantRulesView() }
+            } label: {
+                IconRow("Lo que recuerdo", systemImage: "bookmark") {
+                    Text(rememberedText)
+                        .font(.ticket(.detail))
+                        .foregroundStyle(Theme.muted)
+                }
+            }
+            .accessibilityIdentifier("lo-que-recuerdo")
+        } header: {
+            Text("Comercios").ticketCaption()
+        } footer: {
+            HintText("El nombre y la categoría que le pusiste a cada comercio. Lo que vuelva a llegar igual se anota así.")
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    /// The sheet of a card or a category, new or to change.
+    @ViewBuilder private func editor(_ item: Editing) -> some View {
+        switch item {
+        case .source(let source):
+            LabeledIconSheet(title: "Forma de pago",
+                             prompt: "BBVA, Nu, Efectivo…", icons: UserCatalog.sourceIcons,
+                             taken: sources.map(\.name), initial: source,
+                             // One that only arrived in payments isn't in the list: nothing to delete.
+                             onDelete: source.flatMap { item in
+                                 sources.contains { UserCatalog.same($0.name, item.name) } ? { remove(item) } : nil
+                             },
+                             deleteQuestion: source.map { removalQuestion(.source($0)) },
+                             isDefault: source.map { UserCatalog.same($0.name, defaultSource) }
+                                ?? sources.isEmpty,
+                             onSetDefault: setDefault, colorKind: .source,
+                             siblings: sources.map(\.name) + detectedCards, commit: { saved in
+                // The expenses first: if they can't be saved, nothing else changes.
+                if let source {
+                    guard rename(.card, from: source.name, to: saved.name) else { return false }
+                }
+                save(saved, replacing: source)
+                return true
+            }, onSave: { _ in })
+        case .category(let category):
+            LabeledIconSheet(title: Self.categorySheetTitle(isNew: category == nil),
+                             prompt: "Mascotas, Gimnasio…", icons: UserCatalog.categoryIcons,
+                             taken: categories.map(\.name) + CategoryStyle.common.map(\.name),
+                             initial: category,
+                             onDelete: category.map { item in { removeCategory(item) } },
+                             deleteQuestion: category.map { removalQuestion(.category($0)) },
+                             colorKind: .category, siblings: allCategories.map(\.name), commit: { saved in
+                var list = categories
+                if let category, let index = list.firstIndex(of: category) {
+                    // The expenses first: if they can't be saved, nothing else changes.
+                    guard rename(.category, from: category.name, to: saved.name) else { return false }
+                    list[index] = saved
+                    UserCatalog.renameCategory(category.name, to: saved.name)
+                } else { list.append(saved) }
+                storedCategories = UserCatalog.encode(list, keepingUnreadFrom: storedCategories)
+                UserCatalog.markDeleted(saved.name, false)
+                return true
+            }, onSave: { _ in })
         }
     }
 

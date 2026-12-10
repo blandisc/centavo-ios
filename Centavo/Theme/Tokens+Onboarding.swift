@@ -10,6 +10,9 @@ extension Theme.Size {
     /// About one title line tall: short titles («Conecta el importe») still fit on one line
     /// on an iPhone 17 Pro at the default text size, with `Theme.Space.m` beside them.
     static let stepEmblem: CGFloat = 44
+    /// Scaled. The brass circle with an action's number over each screenshot of the iOS 27
+    /// guide («1», «2»): a little more than one line of `.bodyStrong`.
+    static let stepBadge: CGFloat = 26
     /// How far above its place the Wallet notice of the welcome's demo starts, before it drops.
     static let noticeDrop: CGFloat = 36
     /// How small the notice gets as it folds into the list (fraction of its size).
@@ -29,11 +32,11 @@ extension Theme.Size {
     static let companionCard = CGSize(width: 360, height: 480)
     /// Pixels per point of the floating guide's card.
     static let companionScale: CGFloat = 2
-    /// Scaled. Width and height of the floating guide's thumbnail on a guide step (3:4).
     /// The least height between the bars of the Wallet guide (dock included) for a step's
     /// picture to go before its written taps. Below it (iPhone SE about 380 pt, 13 mini about
     /// 500) the taps go first, or they started past the bottom edge; a Pro Max has some 620.
     static let guideRoomyHeight: CGFloat = 600
+    /// Scaled. Width and height of the floating guide's thumbnail on a guide step (3:4).
     static let companionThumbWidth: CGFloat = 66
     static let companionThumbHeight: CGFloat = 88
     /// The most height the floating guide's instruction may take; past it the instruction

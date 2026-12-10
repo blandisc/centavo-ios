@@ -87,7 +87,7 @@ struct MoneyImportView: View {
         }
         .alert("¿Salir sin agregar?", isPresented: $confirmingLeave) {
             Button("Seguir revisando", role: .cancel) {}
-            Button("Salir", role: .destructive) { dismiss() }
+            Button("Salir sin agregar", role: .destructive) { dismiss() }
         } message: {
             Text("Se pierden las correcciones de esta revisión.")
         }
@@ -221,10 +221,10 @@ struct MoneyImportView: View {
         Button("Pegar otra respuesta") {
             if changed { confirmingRestart = true } else { restart() }
         }
-            .font(.ticket(.label))
-            .foregroundStyle(Theme.muted)
-            .buttonStyle(.tapTarget)
-            .frame(maxWidth: .infinity)
+        .font(.ticket(.label))
+        .foregroundStyle(Theme.muted)
+        .buttonStyle(.tapTarget)
+        .frame(maxWidth: .infinity)
     }
 
     private var rates: some View {

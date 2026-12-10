@@ -77,7 +77,6 @@ enum ArtGeo {
     static let ring: [CGFloat] = [5, 6]
     static let soft: Double = 0.18
     static let glow: Double = 0.14
-    static let label: CGFloat = 7
 }
 
 func artStroke(_ color: Color, _ lw: CGFloat = ArtGeo.hair, dash: [CGFloat] = []) -> StrokeStyle {

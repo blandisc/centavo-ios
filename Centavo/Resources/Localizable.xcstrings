@@ -3565,6 +3565,18 @@
         }
       }
     },
+    "Conservar la contraseña" : {
+      "comment" : "Backup screen (BackupSettingsView): button that stops changing the password and keeps the current one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the password"
+          }
+        }
+      }
+    },
     "Conservar lo de este iPhone" : {
       "comment" : "Backup screen: «Restore this backup?» alert, the button that keeps what is on this iPhone.",
       "extractionState" : "manual",
@@ -7296,14 +7308,14 @@
         }
       }
     },
-    "Lo que había en este iPhone justo antes de restauraciones anteriores. Quedaron guardadas dentro de Al día, donde Archivos no las muestra. Toca una para restaurarla o para guardarla en Archivos (al guardarla sale de esta lista). Se abren con la contraseña del respaldo que tenías ese día." : {
+    "Lo que había en este iPhone justo antes de restauraciones anteriores. Quedaron guardadas dentro de Al día, donde Archivos no las muestra. Toca una para restaurarla, guardarla en Archivos (al guardarla sale de esta lista) o borrarla. Se abren con la contraseña del respaldo que tenías ese día." : {
       "comment" : "Backup screen (BackupSettingsView): copies footer.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What was on this iPhone right before earlier restores. They were saved inside Al día, where Files doesn’t show them. Tap one to restore it or save it to Files (once saved, it leaves this list). They open with the backup password you had that day."
+            "value" : "What was on this iPhone right before earlier restores. They were saved inside Al día, where Files doesn’t show them. Tap one to restore it, save it to Files (once saved, it leaves this list) or delete it. They open with the backup password you had that day."
           }
         }
       }
@@ -10100,6 +10112,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Going out"
+          }
+        }
+      }
+    },
+    "Salir sin agregar" : {
+      "comment" : "Money import review (MoneyImportView): destructive button in «¿Salir sin agregar?».",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leave without adding"
           }
         }
       }

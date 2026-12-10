@@ -52,46 +52,9 @@ struct GuideFrame: Identifiable {
     }
 }
 
-/// A step's pictures, one under the other, each with its instruction right above it: a
-/// still picture per action reads better than a loop that moves on before you are done.
-struct GuideFrameSequence: View {
-    let frames: [GuideFrame]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            ForEach(Array(frames.enumerated()), id: \.element.id) { index, frame in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        if frame.isResult {
-                            Image(systemName: "checkmark.circle.fill")
-                                .foregroundStyle(Theme.brass)
-                                .accessibilityHidden(true)
-                        } else if frames.filter({ !$0.isResult }).count > 1 {
-                            Text("\(index + 1)")
-                                .font(.ticket(15, weight: .semibold, relativeTo: .body))
-                                .foregroundStyle(Theme.onBrass)
-                                .frame(minWidth: 26, minHeight: 26)
-                                .background(Theme.brass, in: Circle())
-                                .accessibilityHidden(true)
-                        }
-                        // Ink for results too: gray read poorly in the research (2026-10-29).
-                        Text(frame.caption)
-                            .font(.ticket(15, weight: frame.isResult ? .regular : .semibold, relativeTo: .body))
-                            .foregroundStyle(Theme.ink)
-                            .lineSpacing(3)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    // A picture of another app: it grows a little with the text, then stops.
-                    FrameView(frame: frame)
-                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
-                        .accessibilityHidden(true)
-                }
-            }
-        }
-    }
-}
-
-private struct FrameView: View {
+/// The screenshot of Atajos itself, as Atajos draws it (its own corner and line): the step's
+/// numbers and captions around it are Al día's, in `GuideFrameSequence`.
+struct GuideFramePhoto: View {
     let frame: GuideFrame
 
     var body: some View {

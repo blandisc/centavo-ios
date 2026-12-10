@@ -39,13 +39,13 @@ struct MoneyAccountSheet: View {
         case .receivable: owedSubtype
         }
     }
-    /// The rate typed now won't change the latest cut (a past month's, which keeps its own):
-    /// it waits for the next cut, and the sheet says so.
     /// Added after the latest cut's month: its money may have come out of another account,
     /// still shown with its balance at that cut (independent review).
     private var opensAfterLatest: Bool {
         isNew && MoneyStore.latestCut(in: context).map { $0.month < MoneyMath.monthKey(of: AppClock.now) } == true
     }
+    /// The rate typed now won't change the latest cut (a past month's, which keeps its own):
+    /// it waits for the next cut, and the sheet says so.
     private var rateWaits: Bool { isNew && isForeign && MoneyStore.rateWaits(for: currency, in: context) }
     /// The same seven as the first time (`MoneyCurrency.offered`), and the main one if it isn't.
     private var currencies: [String] {

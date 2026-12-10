@@ -12,6 +12,9 @@
 - Mi dinero: con el iPhone en calendario budista o japonés, los cortes quedan en el mes correcto.
 - En «A dónde se va» el nombre largo de una categoría ocupa dos líneas en vez de cortarse con letra grande; en Fijos, «Ya cobrado» y «Por venir» se apilan con letra muy grande.
 - La bienvenida dice «Tus fijos pasan el presupuesto», como la pantalla principal y los widgets.
+- Guía de Wallet: las instrucciones sobre cada captura y su número crecen con la letra grande y usan los espacios del sistema.
+- Los botones dicen qué hacen: «Conservar la contraseña» en el cambio de contraseña y «Salir sin agregar» al importar en Mi dinero; el pie de las copias de antes de restaurar menciona que también se pueden borrar.
+- Mi dinero: el aviso de error escribe el menú «··· › Ajustes», como el resto de la app.
 ### Changed
 - Respaldo: con iCloud ya no hay que elegir carpeta; se guarda solo en iCloud Drive › Al día. En un iPhone nuevo, «Restaurar respaldo» (o «¿Ya usabas Al día?» en la bienvenida) abre directo el más reciente; «Elegir otro respaldo» deja escoger uno anterior. Quien ya eligió una carpeta la conserva.
 - El nombre bajo el ícono vuelve a decir «Al día» (en español aparecía «CFBundleDisplayName»); los permisos de Face ID y ubicación también vuelven a leerse en español.

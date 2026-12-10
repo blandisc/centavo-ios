@@ -65,7 +65,10 @@ RULES = [
     ("font-system-size", re.compile(r"\.font\(\s*\.system\("),
      "tamaño de fuente fijo: usa .font(.ticket(.rol)) (TicketStyle)", False),
     ("font-ticket-size", re.compile(r"\.ticket\(\s*-?\d"),
-     "tamaño de letra con número: usa un rol de TicketStyle, p. ej. .ticket(.body)", False),
+     "tamaño de letra con número: usa un rol de TicketStyle, p. ej. .ticket(.body)",
+     # Also in the drawings (2026-12-09): they copy Atajos' type with .system; the ticket's
+     # letter in them is Al día's own words (a step's caption, its number), so it takes a role.
+     True),
     ("font-system-style", re.compile(
         r"\.font\(\s*\.(largeTitle|title|title2|title3|headline|subheadline|body|callout|"
         r"footnote|caption|caption2)\b"),
@@ -122,6 +125,7 @@ BARE_RE = re.compile(r'"(' + "|".join(BARE_WORDS) + r')"')
 CANCEL_ROLE_RE = re.compile(r'Button\(\s*"Cancelar"\s*,\s*role:\s*\.cancel')
 FIELD_RE = re.compile(r"(?<![\w.])(?:SecureField|TextField)\(")
 DENY_RE = re.compile(r'denyLabel:\s*"Cancelar"')
+MENU_WORD_RE = re.compile(r'"[^"]*\bMás ›')
 
 
 # One icon, one idea (audit CT-5, 2026-11-20): «+» only adds, and the down arrow said both
@@ -147,6 +151,12 @@ def copy_problems_raw(raw: str):
         out.append(("bare-button-word",
                     f"«{word}» solo: un botón dice qué hace con su objeto («Ver el siguiente paso», "
                     "«Ahora no», «Entendido, cerrar», «Intentar otra vez»)"))
+    # One name for the menu on screen (2026-12-09): «··· › Ajustes», as its button shows; one
+    # text said «Más › Ajustes», a name that only VoiceOver uses (`spokenMenuPath` says it).
+    if MENU_WORD_RE.search(code):
+        out.append(("menu-path",
+                    "«Más ›» en un texto: en pantalla el menú es «··· ›»; VoiceOver lo dice con "
+                    ".spokenMenuPath(…)"))
     if DENY_RE.search(code):
         out.append(("cancel-in-question",
                     "«Cancelar» al confirmar con Siri: di qué hace («Conservarlo»)"))

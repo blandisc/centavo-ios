@@ -32,6 +32,8 @@ struct MoneyOnboardingView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private static let draftID = UUID()
+    /// A row opening, closing or being saved: the one fold of «Mi dinero».
+    private var rowMotion: Animation? { Theme.Motion.animation(Theme.Motion.Money.row, reduceMotion: reduceMotion) }
 
     private var page: MoneyStep { MoneyStep(rawValue: step) ?? .have }
     private var rows: [MoneyAccount] { accounts.filter { page.subtypes.contains(MoneySubtype.of($0)) } }
@@ -138,9 +140,9 @@ struct MoneyOnboardingView: View {
             if open == Self.draftID {
                 MoneyRow(title: draft.name.isEmpty ? draft.subtype.newTitle : draft.name,
                          subtitle: draft.subtype.short, swatch: Theme.brass, figure: nil, isOpen: true,
-                         toggle: { withAnimation(Theme.Motion.animation(Theme.Motion.Money.row, reduceMotion: reduceMotion)) { open = nil } }) {
+                         toggle: { withAnimation(rowMotion) { open = nil } }) {
                     MoneyRowEditor(draft: $draft, mainCurrency: mainCurrency, isNew: true,
-                                   done: { save(nil) }, remove: { withAnimation(Theme.Motion.animation(Theme.Motion.Money.row, reduceMotion: reduceMotion)) { open = nil } })
+                                   done: { save(nil) }, remove: { withAnimation(rowMotion) { open = nil } })
                 }
             }
             // Its own phrase for each kind (2026-11-11): «Agregar» glued to the kind's name gave
@@ -347,7 +349,7 @@ struct MoneyOnboardingView: View {
 
     /// A new row of `subtype`; a row already half-written keeps what it has and only changes kind.
     private func startNew(_ subtype: MoneySubtype) {
-        withAnimation(Theme.Motion.animation(Theme.Motion.Money.row, reduceMotion: reduceMotion)) {
+        withAnimation(rowMotion) {
             if open == Self.draftID && draft.hasContent {
                 draft.subtype = subtype
             } else {
@@ -358,7 +360,7 @@ struct MoneyOnboardingView: View {
     }
 
     private func toggle(_ account: MoneyAccount) {
-        withAnimation(Theme.Motion.animation(Theme.Motion.Money.row, reduceMotion: reduceMotion)) {
+        withAnimation(rowMotion) {
             if open == account.id { open = nil; return }
             draft = MoneyRowDraft(account: account, balance: cuts.last?.shownEntry(for: account)?.balance,
                                   rate: cuts.last?.rateTable[account.currency])
@@ -382,7 +384,7 @@ struct MoneyOnboardingView: View {
                 new.institution = draft.trimmedInstitution
                 try MoneyStore.add(new, balance: balance, rate: draft.exchange, in: context, mainCurrency: mainCurrency)
             }
-            withAnimation(Theme.Motion.animation(Theme.Motion.Money.row, reduceMotion: reduceMotion)) { open = nil }
+            withAnimation(rowMotion) { open = nil }
             return true
         } catch {
             problem = SaveProblem(title: "No se guardó la cuenta", retry: { _ = save(account) })
@@ -393,7 +395,7 @@ struct MoneyOnboardingView: View {
     private func remove(_ account: MoneyAccount) {
         do {
             try MoneyStore.remove(account, in: context)
-            withAnimation(Theme.Motion.animation(Theme.Motion.Money.row, reduceMotion: reduceMotion)) { open = nil }
+            withAnimation(rowMotion) { open = nil }
         } catch {
             problem = SaveProblem(title: "No se quitó la cuenta", retry: { remove(account) })
         }

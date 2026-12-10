@@ -84,7 +84,6 @@ struct MoneyHomeView: View {
             .sheet(item: $editingIncome) {
                 MoneyIncomeSheet(income: $0, mainCurrency: latest?.mainCurrency ?? main).moneyPrivacyCover()
             }
-
             .problemAlert(problem: $problem)
             .onMoneyCovered { problem = nil; choosingMonth = false }
         }

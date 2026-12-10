@@ -366,7 +366,7 @@ private struct ConnectAnimation: View {
     private func frame(_ phase: Phase) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(caption(phase))
-                .font(.ticket(12, weight: .semibold, relativeTo: .footnote))
+                .font(.ticket(.label))
                 .foregroundStyle(Theme.brass)
                 .contentTransition(.opacity)
             // The list of the bubble's data opens over the action, as Atajos' menu does,

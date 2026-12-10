@@ -244,15 +244,20 @@ struct MoneySignature: View {
 }
 
 struct MoneyStoreErrorView: View {
+    private static let advice = String(localized: "Tus gastos de «Hoy» están bien. Cierra Al día por completo y vuelve a abrirla. Si sigue igual, restaurar un respaldo en «··· › Ajustes › Respaldo diario» lo arregla: «Mi dinero» que no abre se guarda aparte en este iPhone, sin borrarse. Restaurar también regresa tus gastos al día de ese respaldo.")
+
     var body: some View {
         VStack(spacing: Theme.Space.m) {
             Text("«Mi dinero» no pudo abrir")
                 .font(.ticket(.heading))
                 .foregroundStyle(Theme.ink)
-            Text("Tus gastos de «Hoy» están bien. Cierra Al día por completo y vuelve a abrirla. Si sigue igual, restaurar un respaldo en Más › Ajustes › Respaldo diario lo arregla: «Mi dinero» que no abre se guarda aparte en este iPhone, sin borrarse. Restaurar también regresa tus gastos al día de ese respaldo.")
+            // The menu is «···» everywhere else (2026-12-09: this one said «Más ›»); VoiceOver
+            // still hears «Más» (`MenuPath`).
+            Text(Self.advice)
                 .font(.ticket(.callout))
                 .foregroundStyle(Theme.muted)
                 .multilineTextAlignment(.center)
+                .spokenMenuPath(Self.advice)
         }
         .padding(.horizontal, Theme.Space.screen)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
