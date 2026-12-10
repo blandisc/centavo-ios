@@ -12,8 +12,8 @@ public enum MoneyImport {
         case lent = "me_deben", coming = "por_caer"
         case income = "ingreso"
 
-        public var isDebt: Bool { self == .card || self == .loan || self == .otherDebt }
-        public var isAsset: Bool { self == .account || self == .investment }
+        var isDebt: Bool { self == .card || self == .loan || self == .otherDebt }
+        var isAsset: Bool { self == .account || self == .investment }
         public var takesRate: Bool { self == .account || self == .investment || self == .card || self == .loan }
     }
 
@@ -261,8 +261,7 @@ public enum MoneyImport {
     }
 
     static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
-            .trimmingCharacters(in: .whitespaces)
+        TextFold.fold(text).trimmingCharacters(in: .whitespaces)
     }
 
     // MARK: Splitting

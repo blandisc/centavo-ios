@@ -162,14 +162,6 @@ enum UserCatalog {
         saveColors(tags, key: key)
     }
 
-    /// A category or card was renamed: it keeps its color.
-    static func renameColor(_ old: String, to new: String, key: String) {
-        guard !same(old, new) else { return }
-        var tags = ColorTags(stored: UserDefaults.standard.string(forKey: key) ?? "")
-        tags.rename(old, to: new)
-        saveColors(tags, key: key)
-    }
-
     private static func saveColors(_ tags: ColorTags, key: String) {
         let stored = tags.stored
         UserDefaults.standard.set(stored, forKey: key)

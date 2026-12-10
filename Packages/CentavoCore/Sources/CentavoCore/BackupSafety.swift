@@ -83,7 +83,7 @@ public struct BackupSafetyCopy: Equatable, Sendable, Identifiable {
 }
 
 extension BackupRetention {
-    public static let safetyPrefix = "al-dia-antes-de-restaurar-"
+    static let safetyPrefix = "al-dia-antes-de-restaurar-"
 
     /// When a copy «antes de restaurar» was taken, from its name; `nil` for any other file, or
     /// for a date that doesn't exist.

@@ -13,7 +13,7 @@ public enum RecurringSchedule {
     ///   - day: the day asked for, when it differs from the anchor's: a fixed expense on the
     ///     31st that started in a 30-day month is still on the 31st where the month has one.
     ///   - after: the last month already logged (the original's own month at first).
-    public static func dueDates(anchor: Date, day: Int? = nil, after: Date, now: Date,
+    static func dueDates(anchor: Date, day: Int? = nil, after: Date, now: Date,
                                 calendar: Calendar = .current) -> [Date] {
         let day = day ?? calendar.component(.day, from: anchor)
         let time = calendar.dateComponents([.hour, .minute], from: anchor)

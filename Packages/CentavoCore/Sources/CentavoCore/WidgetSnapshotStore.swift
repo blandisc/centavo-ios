@@ -16,7 +16,7 @@ public struct WidgetSnapshotStore: Sendable {
     static let account = "snapshot"
 
     public let appGroup: String
-    public let keychainGroup: String?
+    let keychainGroup: String?
 
     public init(appGroup: String = WidgetSnapshotStore.appGroup,
                 keychainGroup: String? = Bundle.main.object(forInfoDictionaryKey: WidgetSnapshotStore.keychainGroupKey) as? String) {

@@ -100,7 +100,7 @@ public enum CSVImporter {
     /// column existed: leaving an expense out of the budget is never a guess.
     private static func isNo(_ text: String?) -> Bool {
         guard let text else { return false }
-        return text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        return TextFold.fold(text)
             == CSVExporter.uncountedText.lowercased()
     }
 

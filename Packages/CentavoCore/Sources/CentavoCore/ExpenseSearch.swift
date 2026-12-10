@@ -9,7 +9,7 @@ public struct SearchQuery: Equatable, Sendable {
     public var minAmount: Decimal?
     public var maxAmount: Decimal?
     /// Whether the bounds count themselves: «desde 200» and «hasta 100» do, «más de 200» doesn't.
-    public var inclusive = false
+    var inclusive = false
     /// The month asked for, the last one of that name that already came; with a year, that
     /// month of that year; a year alone, the whole year.
     public var interval: DateInterval?
@@ -247,6 +247,6 @@ public enum ExpenseSearch {
     }
 
     static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.fold(text)
     }
 }

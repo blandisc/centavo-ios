@@ -57,13 +57,13 @@ public struct MonthCode: Equatable, Sendable {
     /// Every payment of the month, counted or not: the ticket's folio.
     public let payments: Int
     /// What went a day so far, on average; `nil` before the first day is over.
-    public let averagePerDay: Decimal?
+    let averagePerDay: Decimal?
     /// What a day may spend besides the fixed charges (`BudgetPace.dailyBase`); `nil` without
     /// a budget, or with no margin.
     public let limitPerDay: Decimal?
     /// The fixed charges take the whole budget: there is no limit a day to measure against,
     /// so no day is «over» (all red would say nothing) and the code says «sin margen».
-    public let hasNoMargin: Bool
+    let hasNoMargin: Bool
 
     /// `days[0]` is the 1st. `today` is the day of the month for this month, `nil` for one that
     /// is over (every day happened).

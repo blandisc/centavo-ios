@@ -5,7 +5,7 @@ import Foundation
 /// shorter than the densest stories take to read).
 public enum StoryTiming {
     public static let base: Double = 4
-    public static let perWord: Double = 0.25
+    static let perWord: Double = 0.25
     public static let longest: Double = 14
 
     public static func words(in text: String) -> Int {

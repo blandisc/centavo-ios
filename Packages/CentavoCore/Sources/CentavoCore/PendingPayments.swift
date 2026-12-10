@@ -30,7 +30,7 @@ public struct PendingPayment: Codable, Equatable, Identifiable, Sendable {
     /// money Wallet charged, kept until the person removes it, whatever its text looks like
     /// («American Express México» has no figure). Absent (`nil`) in what earlier versions kept
     /// (independent review, 2026-11-19).
-    public var isCharge: Bool?
+    var isCharge: Bool?
 
     public init(id: UUID = UUID(), kind: Kind, text: String, date: Date,
                 amount: String? = nil, merchant: String? = nil, card: String? = nil, spentOn: Date? = nil,
@@ -47,7 +47,7 @@ public struct PendingPayment: Codable, Equatable, Identifiable, Sendable {
     }
 
     /// The longest text kept of a notice: a line of a notification, not a document.
-    public static let maxText = 80
+    static let maxText = 80
 
     /// A notice the capture couldn't read, if it is worth keeping.
     ///
@@ -114,7 +114,7 @@ public struct PendingPayment: Codable, Equatable, Identifiable, Sendable {
     /// Only a name arrived, with no figure and no currency («Oxxo»): the one kind of notice a
     /// good payment from the same shop may take away by itself (`PendingPayments.settling`).
     /// One with a figure or a currency is money that didn't read, and only the person removes it.
-    public var isNameOnly: Bool {
+    var isNameOnly: Bool {
         kind == .unread && !text.contains(where: \.isNumber) && !WalletNotice.mentionsMoney(text)
     }
 
@@ -124,7 +124,7 @@ public struct PendingPayment: Codable, Equatable, Identifiable, Sendable {
     /// 2026-11-19: a charge whose figure didn't read went after 30 days).
     /// Only what is known not to be a charge: one kept by an earlier version (`nil`) stays, as
     /// a charge would (independent review, 2026-11-19).
-    public var mayAgeOut: Bool { isNameOnly && isCharge == false }
+    var mayAgeOut: Bool { isNameOnly && isCharge == false }
 
     /// What the sheet of a new expense starts with for this payment: all that was read of one
     /// that couldn't be saved; of a notice with no amount, its text as the shop when it looks
@@ -199,7 +199,7 @@ public struct ExpensePrefill: Equatable, Sendable {
 /// «Hoy», used to drop them with no warning; 2026-11-19, the notices too).
 public enum PendingPayments {
     public static let limit = 20
-    public static let keepDays = 30
+    static let keepDays = 30
 
     /// What is still waiting at `now`, newest first.
     public static func current(_ list: [PendingPayment], now: Date) -> [PendingPayment] {

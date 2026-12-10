@@ -137,6 +137,6 @@ public enum MerchantName {
     private static func same(_ left: String, _ right: String) -> Bool { fold(left) == fold(right) }
 
     private static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.fold(text)
     }
 }

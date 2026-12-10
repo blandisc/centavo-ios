@@ -45,7 +45,7 @@ public enum QuickEntryParser {
     /// What the model read, checked against the sentence: each part is used only when it is
     /// really in what was said, as whole words («45» is not in «450»). The plain reading of
     /// the day and the card wins when it found one: «antes de ayer» must not become «ayer».
-    public static func refine(_ base: QuickEntry, sentence: String, amount: String?, merchant: String?,
+    static func refine(_ base: QuickEntry, sentence: String, amount: String?, merchant: String?,
                               when: String?, payment: String?, sources: [String], now: Date,
                               calendar: Calendar = .current) -> QuickEntry {
         var entry = base
@@ -574,6 +574,6 @@ public enum QuickEntryParser {
     }
 
     static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.fold(text)
     }
 }

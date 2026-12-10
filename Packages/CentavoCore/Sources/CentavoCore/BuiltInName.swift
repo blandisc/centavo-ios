@@ -43,7 +43,7 @@ public enum BuiltInName {
     /// Whether `word` is part of the translation of one of the app's own names that is not its
     /// Spanish («groc» in «Groceries»): a search for it also looks at what is stored in Spanish.
     /// Always `false` in Spanish.
-    public static func inTranslation(_ word: String, display: (String) -> String = BuiltInName.localized) -> Bool {
+    static func inTranslation(_ word: String, display: (String) -> String = BuiltInName.localized) -> Bool {
         let wanted = fold(word)
         guard !wanted.isEmpty else { return false }
         return all.contains { name in
@@ -99,7 +99,6 @@ public enum BuiltInName {
     }
 
     private static func fold(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespaces)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.trimmed(text)
     }
 }

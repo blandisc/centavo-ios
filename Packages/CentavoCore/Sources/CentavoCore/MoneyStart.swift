@@ -12,7 +12,7 @@ import Foundation
 public enum MoneyStart {
     /// How much older than the cut an account may be and still be «of the same instant»: the
     /// account is made a moment before the cut that takes it.
-    public static let slack: TimeInterval = 2
+    static let slack: TimeInterval = 2
 
     /// A finished cut, with when each of its accounts was created.
     public struct Cut<ID: Hashable> {
@@ -31,7 +31,7 @@ public enum MoneyStart {
 
     /// Whether a cut made on `cutDate` holds only opening balances: none of its accounts
     /// existed before it, so nobody reviewed them in a cut.
-    public static func isStart(cutDate: Date, accountsCreated: [Date]) -> Bool {
+    static func isStart(cutDate: Date, accountsCreated: [Date]) -> Bool {
         accountsCreated.allSatisfy { $0 >= cutDate.addingTimeInterval(-slack) }
     }
 

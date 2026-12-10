@@ -35,7 +35,14 @@ struct MoneyCutSheet: View {
 
     /// The cut this one starts from: the same month's (being redone) or the one before. Never a
     /// later month's, when the cut is for the month that just ended.
-    private var previous: MoneyCut? { MoneyStore.cut(before: draft.month, in: context) }
+    /// Looked up once when the sheet opens (every row asked the store again on each redraw).
+    private var previous: MoneyCut? {
+        previousLoaded ? loadedPrevious : MoneyStore.cut(before: draft.month, in: context)
+    }
+    @State private var loadedPrevious: MoneyCut?
+    @State private var previousLoaded = false
+    /// The cursor waiting for a row to scroll in: cancelled if another goes first or the sheet closes.
+    @State private var revealTask: Task<Void, Never>?
 
     private var entries: [MoneyEntry] {
         (draft.entries ?? []).filter { $0.account != nil }
@@ -67,99 +74,108 @@ struct MoneyCutSheet: View {
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-            Form {
-                // No income yet (none imported): the cut asks for it (2026-11-01). Optional.
-                if incomes.isEmpty {
-                    Section {
-                        Button { addingIncome = true } label: {
-                            LinkActionLabel("Agregar lo que te entra", systemImage: "plus", alignment: .leading)
-                        }
-                        .accessibilityIdentifier("corte-agregar-ingreso")
-                    } header: {
-                        Text("¿Cuánto te entra al mes?").ticketCaption()
-                    } footer: {
-                        HintText("Tu sueldo o lo que cobras cada mes, ya sin impuestos. Es opcional y no suma a tu patrimonio.")
-                    }
-                    .listRowBackground(Theme.surface)
-                }
-                if !foreign.isEmpty {
-                    Section {
-                        ForEach(foreign, id: \.self) { code in rateRow(code) }
-                    } header: {
-                        Text("Tipo de cambio de hoy").ticketCaption()
-                    }
-                    .listRowBackground(Theme.surface)
-                }
-                section("¿Cuánto hay hoy?", kinds: [.account, .investment])
-                section("¿Cuánto te deben hoy?", kinds: [.receivable])
-                section("¿Cuánto debes hoy?", kinds: [.debt])
+                form
+                    .toolbar { toolbar(proxy) }
+                    // One bar stuck to the keyboard (owner, 2026-11-11): the system's floated as
+                    // loose capsules, over the «Sin cambio» of the row being filled.
+                    .keyboardBar { keyboardButtons }
+                    .modifier(questions)
+                    .sheet(isPresented: $addingIncome) { MoneyIncomeSheet(income: nil, mainCurrency: draft.mainCurrency).moneyPrivacyCover() }
+                    .onAppear(perform: load)
+                    .onDisappear { revealTask?.cancel() }
+                    .onChange(of: ratesReviewed) { _, now in draft.reviewedRates = MoneyWords.encodeCodes(now) }
+                    .onMoneyCovered { confirmingDiscard = false; problem = nil; replacing = nil }
+            }
+        }
+    }
+
+    // MARK: Parts (split so the CI's compiler type-checks each one apart)
+
+    private var form: some View {
+        Form {
+            // No income yet (none imported): the cut asks for it (2026-11-01). Optional.
+            if incomes.isEmpty { incomeSection }
+            if !foreign.isEmpty {
                 Section {
-                    DestructiveRowButton("Descartar corte", identifier: "corte-descartar") { confirmingDiscard = true }
-                } footer: {
-                    HintText("Corte de \(MoneyHead.fullMonthName(draft.month)). Si sales sin guardar, te espera como lo dejaste.")
+                    ForEach(foreign, id: \.self) { code in rateRow(code) }
+                } header: {
+                    Text("Tipo de cambio de hoy").ticketCaption()
                 }
                 .listRowBackground(Theme.surface)
             }
-            .ticketForm()
-            .foregroundStyle(Theme.ink)
-            .navigationBarTitleDisplayMode(.inline)
-            // Short, or iOS pushes it off center beside «Cerrar» (≤ ~18 characters).
-            .ticketBarTitle("Corte del mes")
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    if pending == 0 {
-                        Button("Guardar", action: save)
-                            .font(.ticket(.footnoteStrong))
-                            .accessibilityIdentifier("corte-guardar")
-                    } else {
-                        // Not a dead «Guardar»: it takes you to what is left (owner, 2026-11-11).
-                        Button { goToPending(proxy) } label: {
-                            HStack(spacing: Theme.Space.xxs) {
-                                Text("\(pending) sin revisar")
-                                Image(systemName: "arrow.down").accessibilityHidden(true)
-                            }
-                            .font(.ticket(.footnoteStrong))
-                            .frame(minHeight: Theme.Size.tapTarget)
-                            .contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("\(pending) sin revisar. Ir al siguiente")
-                        .accessibilityIdentifier("corte-pendientes")
+            section("¿Cuánto hay hoy?", kinds: [.account, .investment])
+            section("¿Cuánto te deben hoy?", kinds: [.receivable])
+            section("¿Cuánto debes hoy?", kinds: [.debt])
+            Section {
+                DestructiveRowButton("Descartar corte", identifier: "corte-descartar") { confirmingDiscard = true }
+            } footer: {
+                HintText("Corte de \(MoneyHead.fullMonthName(draft.month)). Si sales sin guardar, te espera como lo dejaste.")
+            }
+            .listRowBackground(Theme.surface)
+        }
+        .ticketForm()
+        .foregroundStyle(Theme.ink)
+        .navigationBarTitleDisplayMode(.inline)
+        // Short, or iOS pushes it off center beside «Cerrar» (≤ ~18 characters).
+        .ticketBarTitle("Corte del mes")
+    }
+
+    private var incomeSection: some View {
+        Section {
+            Button { addingIncome = true } label: {
+                LinkActionLabel("Agregar lo que te entra", systemImage: "plus", alignment: .leading)
+            }
+            .accessibilityIdentifier("corte-agregar-ingreso")
+        } header: {
+            Text("¿Cuánto te entra al mes?").ticketCaption()
+        } footer: {
+            HintText("Tu sueldo o lo que cobras cada mes, ya sin impuestos. Es opcional y no suma a tu patrimonio.")
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    @ToolbarContentBuilder
+    private func toolbar(_ proxy: ScrollViewProxy) -> some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cerrar") { dismiss() }
+        }
+        ToolbarItem(placement: .confirmationAction) {
+            if pending == 0 {
+                Button("Guardar", action: save)
+                    .font(.ticket(.footnoteStrong))
+                    .accessibilityIdentifier("corte-guardar")
+            } else {
+                // Not a dead «Guardar»: it takes you to what is left (owner, 2026-11-11).
+                Button { goToPending(proxy) } label: {
+                    HStack(spacing: Theme.Space.xxs) {
+                        Text("\(pending) sin revisar")
+                        Image(systemName: "arrow.down").accessibilityHidden(true)
                     }
+                    .font(.ticket(.footnoteStrong))
+                    .frame(minHeight: Theme.Size.tapTarget)
+                    .contentShape(Rectangle())
                 }
-            }
-            // One bar stuck to the keyboard (owner, 2026-11-11): the system's floated as loose
-            // capsules, over the «Sin cambio» of the row being filled.
-            .keyboardBar {
-                if let id = focus, let entry = entries.first(where: { $0.account?.id == id }) {
-                    Button("Sin cambio") { keep(entry) }
-                        .accessibilityIdentifier("corte-teclado-sin-cambio")
-                }
-                Button("Siguiente cuenta") { focus = nextPending(after: focus) }
-                    .accessibilityIdentifier("corte-teclado-siguiente")
-            }
-            // The one way to ask before something goes away (owner, 2026-11-11).
-            .confirmsRemoval(isPresented: $confirmingDiscard, question: {
-                TicketQuestion(title: "¿Descartar el corte?", name: "Corte de \(MoneyHead.fullMonthName(draft.month))",
-                               note: "Se borra lo que escribiste en este corte. Tus cortes pasados no cambian.",
-                               verb: "Descartar")
-            }, onConfirm: discard)
-            .alert("¿Reemplazar el corte de \(MoneyHead.fullMonthName(draft.month))?",
-                   isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } })) {
-                Button("Conservar el otro corte", role: .cancel) {}
-                Button("Reemplazar", role: .destructive) { save(replacing: true) }
-            } message: {
-                Text("Ese mes ya tiene un corte, hecho el \(replacing?.formatted(.dateTime.day().month(.wide).locale(MoneyHead.mexico)) ?? ""). Si lo reemplazas, cuenta este y el otro se quita.")
-            }
-            .problemAlert(problem: $problem)
-            .sheet(isPresented: $addingIncome) { MoneyIncomeSheet(income: nil, mainCurrency: draft.mainCurrency).moneyPrivacyCover() }
-            .onAppear(perform: load)
-            .onChange(of: ratesReviewed) { _, now in draft.reviewedRates = MoneyWords.encodeCodes(now) }
-            .onMoneyCovered { confirmingDiscard = false; problem = nil; replacing = nil }
+                .accessibilityLabel("\(pending) sin revisar. Ir al siguiente")
+                .accessibilityIdentifier("corte-pendientes")
             }
         }
+    }
+
+    @ViewBuilder
+    private var keyboardButtons: some View {
+        if let id = focus, let entry = entries.first(where: { $0.account?.id == id }) {
+            Button("Sin cambio") { keep(entry) }
+                .accessibilityIdentifier("corte-teclado-sin-cambio")
+        }
+        Button("Siguiente cuenta") { focus = nextPending(after: focus) }
+            .accessibilityIdentifier("corte-teclado-siguiente")
+    }
+
+    /// The questions the sheet can ask: discard, replace the month's cut, or a failure.
+    private var questions: CutQuestions {
+        CutQuestions(month: MoneyHead.fullMonthName(draft.month), confirmingDiscard: $confirmingDiscard,
+                     replacing: $replacing, problem: $problem, onDiscard: discard,
+                     onReplace: { save(replacing: true) })
     }
 
     // MARK: Rows
@@ -371,6 +387,10 @@ struct MoneyCutSheet: View {
     /// 2026-11-02: the balances already looked at and the movements were saved but the fields
     /// opened empty), and the rates already looked at stay looked at, with their value shown.
     private func load() {
+        if !previousLoaded {
+            loadedPrevious = MoneyStore.cut(before: draft.month, in: context)
+            previousLoaded = true
+        }
         let reviewed = MoneyWords.decodeCodes(draft.reviewedRates).intersection(foreign)
         ratesReviewed.formUnion(reviewed)
         for code in foreign where rateTexts[code] == nil {
@@ -423,8 +443,10 @@ struct MoneyCutSheet: View {
         withAnimation(Theme.Motion.animation(Theme.Motion.page, reduceMotion: reduceMotion)) {
             proxy.scrollTo(row, anchor: .center)
         }
-        Task { @MainActor in
+        revealTask?.cancel()
+        revealTask = Task { @MainActor in
             try? await Task.sleep(for: .seconds(Theme.Motion.Money.pendingReveal))
+            guard !Task.isCancelled else { return }
             takeCursor()
         }
     }
@@ -445,13 +467,39 @@ struct MoneyCutSheet: View {
     private func save(replacing: Bool) {
         do {
             try MoneyStore.finish(draft, replacing: replacing, in: context)
-            draft.reviewedRates = ""
-            try? context.save()
             dismiss()
         } catch MoneyStore.CutProblem.monthHasCut(let date) {
             self.replacing = date
         } catch {
             problem = SaveProblem(title: "No se guardó el corte", retry: { save(replacing: replacing) })
         }
+    }
+}
+
+/// The cut's questions as one modifier, apart from the sheet's body.
+private struct CutQuestions: ViewModifier {
+    let month: String
+    @Binding var confirmingDiscard: Bool
+    @Binding var replacing: Date?
+    @Binding var problem: SaveProblem?
+    let onDiscard: () -> Void
+    let onReplace: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            // The one way to ask before something goes away (owner, 2026-11-11).
+            .confirmsRemoval(isPresented: $confirmingDiscard, question: {
+                TicketQuestion(title: "¿Descartar el corte?", name: "Corte de \(month)",
+                               note: "Se borra lo que escribiste en este corte. Tus cortes pasados no cambian.",
+                               verb: "Descartar")
+            }, onConfirm: onDiscard)
+            .alert("¿Reemplazar el corte de \(month)?",
+                   isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } })) {
+                Button("Conservar el otro corte", role: .cancel) {}
+                Button("Reemplazar", role: .destructive, action: onReplace)
+            } message: {
+                Text("Ese mes ya tiene un corte, hecho el \(replacing?.formatted(.dateTime.day().month(.wide).locale(MoneyHead.mexico)) ?? ""). Si lo reemplazas, cuenta este y el otro se quita.")
+            }
+            .problemAlert(problem: $problem)
     }
 }

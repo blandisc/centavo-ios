@@ -120,7 +120,7 @@ struct MoneyAccountSheet: View {
                 }
 
                 Section {
-                    TicketTextField("Nombre", text: $name, prompt: namePrompt, identifier: "cuenta-nombre")
+                    TicketTextField("Nombre", text: $name, prompt: kind.namePrompt, identifier: "cuenta-nombre")
                     TicketTextField("Institución", text: $institution, prompt: "Institución · opcional (Nu, BBVA…)",
                                     identifier: "cuenta-institucion")
                     if isNew {
@@ -235,15 +235,6 @@ struct MoneyAccountSheet: View {
         case .investment: "Sube y baja, como un fondo o acciones. En cada corte escribes cuánto vale."
         case .receivable: "Un préstamo que hiciste o un bono que aún no te pagan. Suma marcado «por caer»."
         case .debt: "Lo que debes hoy en una tarjeta o un préstamo, no su límite."
-        }
-    }
-
-    private var namePrompt: String {
-        switch kind {
-        case .account: "Nu cajita, BBVA nómina…"
-        case .investment: "Fondo GBM, acciones…"
-        case .receivable: "Préstamo a Ana, bono anual…"
-        case .debt: "Amex, préstamo del auto…"
         }
     }
 

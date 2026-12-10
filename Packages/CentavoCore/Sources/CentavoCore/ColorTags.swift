@@ -58,8 +58,7 @@ public struct ColorTags: Codable, Equatable, Sendable {
     }
 
     static func key(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.trimmed(name, newlines: true)
     }
 
     private static func wrap(_ index: Int) -> Int { ((index % count) + count) % count }

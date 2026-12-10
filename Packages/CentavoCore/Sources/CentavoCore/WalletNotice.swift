@@ -33,8 +33,7 @@ public struct WalletNotice: Equatable, Sendable {
             .components(separatedBy: .newlines)
             .map { $0.trimmingCharacters(in: .whitespaces.union(invisibles)) }
             .filter { !$0.isEmpty }
-        let folded = lines.joined(separator: " ")
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
+        let folded = TextFold.fold(lines.joined(separator: " "))
         if isMoneyIn(folded) { return nil }
         let isRefund = refunds.contains(where: folded.contains)
         // The last line with money: a concept like "OXXO 123 MTY" can look like an amount too.
@@ -90,7 +89,7 @@ public struct WalletNotice: Equatable, Sendable {
 
     /// «en La Docena», «at Google», «Compra en Oxxo»: only the place.
     static func withoutJoiner(_ text: String) -> String {
-        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
+        let folded = TextFold.fold(text)
         for joiner in ["compra en ", "pago en ", "cargo en ", "en ", "at ", "@ "] where folded.hasPrefix(joiner) {
             let rest = String(text.dropFirst(joiner.count)).trimmingCharacters(in: .whitespaces)
             return rest.isEmpty ? text : rest
@@ -101,9 +100,9 @@ public struct WalletNotice: Equatable, Sendable {
     /// A notice `parse` could not read (a bank or format it doesn't know), as the on-device
     /// model read it. Trusted only when the amount is literally in the notice with a real
     /// currency, the merchant is too, and it is not money coming in.
-    public static func rescue(_ text: String, merchant: String?, card: String?,
+    static func rescue(_ text: String, merchant: String?, card: String?,
                               amountFragment: String) -> WalletNotice? {
-        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
+        let folded = TextFold.fold(text)
         if isMoneyIn(folded) { return nil }
         let figure = amountFragment.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !figure.isEmpty, containsWhole(figure, in: text),
@@ -138,8 +137,7 @@ public struct WalletNotice: Equatable, Sendable {
     }
 
     private static func withoutRefundWord(_ line: String) -> String? {
-        let folded = line.folding(options: [.caseInsensitive, .diacriticInsensitive],
-                                  locale: Locale(identifier: "es_MX"))
+        let folded = TextFold.fold(line)
         // The longest word that opens the line: «Refunded» is not «refund» plus «ed».
         guard let word = refunds.filter({ folded.hasPrefix($0) }).max(by: { $0.count < $1.count }) else { return line }
         var rest = String(line.dropFirst(word.count)).trimmingCharacters(in: .whitespaces.union(.punctuationCharacters))
@@ -182,8 +180,7 @@ public struct WalletNotice: Equatable, Sendable {
     }
 
     private static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
-            .trimmingCharacters(in: .whitespaces)
+        TextFold.fold(text).trimmingCharacters(in: .whitespaces)
     }
 
     /// Banks and card issuers in Mexico, anywhere in the line.
@@ -225,7 +222,7 @@ public struct WalletNotice: Equatable, Sendable {
     /// A notice that carries a currency code (or symbol) next to a figure and isn't money coming
     /// in: if it couldn't be read it's kept to say so, never dropped in silence (2026-11-02).
     public static func mentionsMoney(_ text: String) -> Bool {
-        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "es_MX"))
+        let folded = TextFold.fold(text)
         guard !isMoneyIn(folded), text.contains(where: \.isNumber) else { return false }
         if text.contains(where: { "$€£¥₱₩₹".contains($0) }) { return true }
         let tokens = text.components(separatedBy: CharacterSet.letters.inverted)

@@ -14,13 +14,13 @@ public struct ParsedAmount: Equatable, Sendable {
 
     /// More than two decimals (`8333.333`): no account or card holds a fraction of a cent, so
     /// a figure like that is a calculation pasted whole, to be checked before it is kept.
-    public var hasMoreThanCents: Bool { value != MoneyMath.cents(value) }
+    var hasMoreThanCents: Bool { value != MoneyMath.cents(value) }
 }
 
 public enum AmountParser {
     /// More integer digits than this is not an amount, it is a typo (or an attack): no
     /// card statement has a trillion pesos on it, and `Decimal` silently rounds past 38.
-    public static let maxIntegerDigits = 12
+    static let maxIntegerDigits = 12
 
     /// Characters that sit around an amount without being part of it or of its currency:
     /// signs, brackets, spaces of every width, the apostrophes Swiss formats group with,
@@ -61,7 +61,7 @@ public enum AmountParser {
     /// comma (`7,5`). Two points, or a comma after the point (`1.234,56`), are rejected: that is
     /// another format, and guessing it could be off a thousand times. Signs and currency
     /// markers read as in `parse`; check `hasMoreThanCents` before keeping it as money.
-    public static func parsePointDecimal(_ raw: String) -> ParsedAmount? {
+    static func parsePointDecimal(_ raw: String) -> ParsedAmount? {
         read(raw, pointDecimal: true)
     }
 
@@ -128,7 +128,7 @@ public enum AmountParser {
     /// and Libyan dinars, as iOS writes them): «JOD 1.250» is one and a quarter, never 1,250, and
     /// «BHD 0.750» is three quarters (2026-11-02, second audit). Not the Iraqi dinar: iOS writes it
     /// with no decimals (independent review).
-    public static let threeDecimalCurrencies: Set<String> = ["KWD", "BHD", "OMR", "JOD", "TND", "LYD"]
+    static let threeDecimalCurrencies: Set<String> = ["KWD", "BHD", "OMR", "JOD", "TND", "LYD"]
 
     /// `parse`'s rule: the last separator is decimal before one or two digits, a group before
     /// three. With a currency that has three decimals, three digits after it are decimals too.

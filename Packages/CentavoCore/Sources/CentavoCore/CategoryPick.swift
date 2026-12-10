@@ -30,6 +30,6 @@ public enum CategoryPick {
     }
 
     static func fold(_ text: String) -> String {
-        text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.fold(text)
     }
 }

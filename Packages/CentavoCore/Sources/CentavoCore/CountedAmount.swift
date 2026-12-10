@@ -51,7 +51,7 @@ public enum UncountedReason: String, CaseIterable, Identifiable, Sendable {
 
     /// The column «Motivo» of the CSV: Spanish whatever the iPhone's language, so a file
     /// reads back the same anywhere.
-    public var csvTitle: String {
+    var csvTitle: String {
         switch self {
         case .reimbursed: "Me lo reembolsan"
         case .betweenAccounts: "Entre mis cuentas"
@@ -70,7 +70,6 @@ public enum UncountedReason: String, CaseIterable, Identifiable, Sendable {
     }
 
     private static func fold(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.trimmed(text, newlines: true)
     }
 }

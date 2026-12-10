@@ -16,7 +16,7 @@ public struct OverspendPlan: Equatable, Sendable {
         /// What it spends each day after today.
         public let perDay: Decimal
         /// How far over the budget the month closes.
-        public let closesOver: Decimal
+        let closesOver: Decimal
 
         public init(perDay: Decimal, closesOver: Decimal) {
             self.perDay = perDay
@@ -27,12 +27,12 @@ public struct OverspendPlan: Equatable, Sendable {
     /// How far over the budget it is right now.
     public let over: Decimal
     /// Days of the month after today.
-    public let daysAfterToday: Int
+    let daysAfterToday: Int
     /// Fixed expenses still to come this month: they arrive even if nothing else is spent.
-    public let fixedToCome: Decimal
+    let fixedToCome: Decimal
     public let stop: Path
-    public let budgetRate: Path
-    public let currentRate: Path
+    let budgetRate: Path
+    let currentRate: Path
 
     /// `nil` unless the month is over its budget.
     public init?(pace: BudgetPace) {

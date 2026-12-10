@@ -41,7 +41,7 @@ public enum CSVExporter {
     /// What «Cuenta» says: whether the expense counts toward the budget. When only part of it
     /// counts, «Cuenta» holds that part as an amount (`600.00`): an older importer reads it as
     /// «Sí», this one gets the part back.
-    public static let countsText = "Sí", uncountedText = "No"
+    static let countsText = "Sí", uncountedText = "No"
 
     /// Oldest first, so the file reads like a ledger.
     ///

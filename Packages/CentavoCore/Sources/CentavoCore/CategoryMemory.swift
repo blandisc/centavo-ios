@@ -117,7 +117,6 @@ public enum CategoryMemory {
 
     /// Case, accents and padding don't make two names different.
     static func fold(_ name: String) -> String {
-        name.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.trimmed(name, newlines: true)
     }
 }

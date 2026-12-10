@@ -663,10 +663,10 @@ extension MoneySubtype {
         }
     }
 
+    /// More precise than its kind's where the subtype says more (a card, a loan…).
     var namePrompt: String {
         switch self {
-        case .account: "Nu cajita, BBVA nómina…"
-        case .investment: "Fondo GBM, acciones…"
+        case .account, .investment: kind.namePrompt
         case .card: "Amex, Nu, BBVA…"
         case .loan: "Auto, casa, personal…"
         case .other: "Mamá, renta pendiente…"

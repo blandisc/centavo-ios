@@ -1,4 +1,4 @@
-import CentavoCore
+@testable import CentavoCore
 import Testing
 
 @Suite("Cuánto dura cada historia de «Cómo funciona»")

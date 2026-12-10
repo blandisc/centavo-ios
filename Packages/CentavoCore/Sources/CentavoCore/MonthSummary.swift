@@ -104,8 +104,7 @@ public enum MonthSummarizer {
             guard amount.value != 0 || amount.excluded == 0 else { continue }
             let name = amount.category?.trimmingCharacters(in: .whitespacesAndNewlines)
             let named = (name?.isEmpty ?? true) ? nil : name
-            let key = named?.folding(options: [.caseInsensitive, .diacriticInsensitive],
-                                     locale: nil)
+            let key = named.map(TextFold.fold)
             byCategory[key, default: 0] += amount.value
             categoryNames[key] = named
         }
@@ -162,7 +161,7 @@ public struct CategoryShare: Equatable, Sendable {
     /// What was spent there, in the primary currency.
     public var amount: Decimal = 0
     /// The smaller categories this line gathers («Otras»); empty for a real category.
-    public var members: [String?] = []
+    var members: [String?] = []
 
     public var isRest: Bool { !members.isEmpty }
     public var restCount: Int { members.count }
@@ -223,6 +222,6 @@ public struct CategoryShare: Equatable, Sendable {
     static func key(_ category: String?) -> String? {
         guard let name = category?.trimmingCharacters(in: .whitespacesAndNewlines),
               !name.isEmpty else { return nil }
-        return name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        return TextFold.fold(name)
     }
 }

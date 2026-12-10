@@ -55,7 +55,6 @@ public enum MerchantSuggestions {
     }
 
     fileprivate static func fold(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespaces)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.trimmed(text)
     }
 }

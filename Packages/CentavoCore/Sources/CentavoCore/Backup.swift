@@ -9,7 +9,7 @@ public struct BackupPayload: Codable, Equatable, Sendable {
     /// Bumped when the shape changes in a way an older app cannot read. 2 (2026-10-31) adds
     /// «Mi dinero»: an app that only knows 1 refuses it instead of restoring without it. 3
     /// (2026-11-01) adds each line's subtype and institution, and the incomes.
-    public static let currentFormat = 3
+    static let currentFormat = 3
 
     public var format: Int
     public var createdAt: Date
@@ -49,7 +49,7 @@ public struct BackupPayload: Codable, Equatable, Sendable {
         return try encoder.encode(clean)
     }
 
-    public static func decoded(from data: Data) throws -> BackupPayload {
+    static func decoded(from data: Data) throws -> BackupPayload {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .deferredToDate
         // Read the format first, so a newer file says so instead of failing on a field.
@@ -286,8 +286,8 @@ public enum BackupError: Error, Equatable, Sendable {
 /// good. Names that aren't Al día backups are never touched.
 public enum BackupRetention {
     public static let prefix = "al-dia-"
-    public static let fileExtension = "aldia"
-    public static let dailyKept = 30
+    static let fileExtension = "aldia"
+    static let dailyKept = 30
 
     /// The calendar every name is written with: always Gregorian, on this phone's clock. A phone
     /// set to the Japanese or Buddhist calendar wrote «0008-…» or «2569-…» and broke the cleanup;
@@ -334,9 +334,9 @@ public enum BackupRetention {
         "\(prefix)reemplazado-\(stamp(date, timeZone: timeZone, withTime: true)).\(fileExtension)"
     }
 
-    public static let asidePrefix = "al-dia-aparte-"
+    static let asidePrefix = "al-dia-aparte-"
     /// How many apart files stay: the newest ones.
-    public static let asideKept = 5
+    static let asideKept = 5
 
     /// «2026-03-07T210500» in an apart file's name, or `nil` for any other file.
     public static func asideStamp(of name: String) -> String? {

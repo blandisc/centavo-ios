@@ -223,7 +223,6 @@ public enum SpendingFacts {
     }
 
     static func key(_ text: String) -> String {
-        text.trimmingCharacters(in: .whitespacesAndNewlines)
-            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.trimmed(text, newlines: true)
     }
 }

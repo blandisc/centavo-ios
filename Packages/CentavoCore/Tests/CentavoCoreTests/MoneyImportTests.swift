@@ -1,4 +1,4 @@
-import CentavoCore
+@testable import CentavoCore
 import Foundation
 import Testing
 

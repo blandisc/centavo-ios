@@ -45,7 +45,7 @@ public struct AllowanceDemo: Equatable, Sendable {
     public static let spending: [Decimal] = [70, 140, 70, 60, 130, 100, 80]
 
     public let mode: AllowanceMode
-    public let budgetPerDay: Decimal
+    let budgetPerDay: Decimal
     public let days: [Day]
     public let moves: [Move]
 

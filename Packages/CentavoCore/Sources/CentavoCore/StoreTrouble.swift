@@ -10,7 +10,7 @@ public enum StoreTrouble: Equatable, Sendable {
     case unknown
 
     /// Under this much free room, a store that doesn't open is taken as «no room» (bytes).
-    public static let lowSpace: Int64 = 50_000_000
+    static let lowSpace: Int64 = 50_000_000
 
     /// One error in the chain: its domain and code, as `NSError` gives them.
     public struct Code: Equatable, Sendable {

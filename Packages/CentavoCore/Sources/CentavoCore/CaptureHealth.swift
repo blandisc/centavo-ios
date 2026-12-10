@@ -28,9 +28,9 @@ public enum CaptureHealth: Equatable, Sendable {
     }
 
     /// Days without a payment before it is worth a look. Two quiet days are normal.
-    public static let quietAfterDays = 3
+    static let quietAfterDays = 3
     /// How long the first payment is celebrated.
-    public static let firstShownFor: TimeInterval = 24 * 3600
+    static let firstShownFor: TimeInterval = 24 * 3600
 
     /// - Parameters:
     ///   - guideOpened: when the setup guide was last opened on this iPhone, if ever.
@@ -74,10 +74,10 @@ public enum CaptureProof: Equatable, Sendable {
 
     /// How long one setup lasts: opening the guide again within it carries on, so a payment
     /// that arrived while the person was in Atajos or at the store still counts.
-    public static let sessionLength: TimeInterval = 24 * 3600
+    static let sessionLength: TimeInterval = 24 * 3600
     /// A proof older than this, on coming back to the guide, is old news: whoever returns
     /// came to check again.
-    public static let freshProof: TimeInterval = 3600
+    static let freshProof: TimeInterval = 3600
 
     /// - Parameters:
     ///   - sessionStart: when the guide was opened for this setup (`sessionStart(previous:arrivedHere:now:)`).

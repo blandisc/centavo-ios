@@ -5,7 +5,7 @@ import Foundation
 /// «OXXO 5678» are still two places.
 public enum MerchantKey {
     public static func normalized(_ name: String) -> String {
-        name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        TextFold.fold(name)
             .split(whereSeparator: \.isWhitespace)
             .joined(separator: " ")
     }

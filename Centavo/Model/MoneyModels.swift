@@ -176,6 +176,19 @@ final class MoneyEntry {
     }
 }
 
+extension MoneyKind {
+    /// The «Nombre» field's example, one per kind: «Nueva cuenta» uses it as is, and each
+    /// subtype of the first setup starts from it (`MoneySubtype.namePrompt`).
+    var namePrompt: String {
+        switch self {
+        case .account: "Nu cajita, BBVA nómina…"
+        case .investment: "Fondo GBM, acciones…"
+        case .receivable: "Préstamo a Ana, bono anual…"
+        case .debt: "Amex, préstamo del auto…"
+        }
+    }
+}
+
 /// What a line is within its kind, for the words and the drawing that go with it.
 enum MoneySubtype: String, CaseIterable {
     case account = "cuenta", investment = "inversion"
@@ -508,13 +521,6 @@ enum MoneyStore {
         MoneyMath.cutMonths(now: now, latest: latest, lateDays: lateCutDays, calendar: calendar)
     }
 
-    /// The finished cut of a month, if it has one: the one made by hand when the month also
-    /// holds the starting point.
-    static func finishedCut(of month: String, in context: ModelContext) throws -> MoneyCut? {
-        try context.fetch(FetchDescriptor<MoneyCut>(predicate: #Predicate { $0.month == month && !$0.isDraft },
-                                                    sortBy: [SortDescriptor(\.date, order: .reverse)])).first
-    }
-
     /// The cut being written, if there's one (of any month): it's finished or dropped before a
     /// new one starts, so nothing typed is left behind in an old month.
     static func openDraft(in context: ModelContext) throws -> MoneyCut? {
@@ -628,6 +634,9 @@ enum MoneyStore {
         }
         draft.isDraft = false
         draft.date = now
+        // The rates looked at only matter while it's a draft; cleared in the same save, so a
+        // failure can't leave a finished cut half written.
+        draft.reviewedRates = ""
         do { try context.save() } catch { context.rollback(); throw error }
         clearPending(through: month, defaults: defaults)
     }

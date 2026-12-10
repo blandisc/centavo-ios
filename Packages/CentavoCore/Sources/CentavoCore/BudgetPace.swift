@@ -40,9 +40,9 @@ public struct BudgetPace: Equatable, Sendable {
     /// charged plus one `dailyBase` per day so far, today included. «Podrías llevar».
     public let expectedToDate: Decimal
     /// Spent as a share of the budget, held to 0...1 so it can size a bar.
-    public let spentFraction: Double
+    let spentFraction: Double
     /// How much of the month has gone by, 0...1.
-    public let paceFraction: Double
+    let paceFraction: Double
     /// The month's amount per day: (budget − `fixedMonth`) ÷ days in the month. Not rounded.
     public let dailyBase: Decimal
     /// Fixed expenses of the month: the ones already charged (`fixedSpent`) and the ones still
@@ -109,14 +109,14 @@ public struct BudgetPace: Equatable, Sendable {
     public var isOverBudget: Bool { spent > budget }
     /// How far past the budget the month is, in whole units rounded up (it is worse to say
     /// «te pasaste $0» over 40 centavos): «Te pasaste $X». Zero while within it.
-    public var overBudgetShown: Decimal { isOverBudget ? Self.whole(spent - budget, .up) : 0 }
+    var overBudgetShown: Decimal { isOverBudget ? Self.whole(spent - budget, .up) : 0 }
     /// The month's fixed expenses take the whole budget or more (second audit, 2026-11-02):
     /// by how much (zero when they take exactly all of it), or `nil`. Then there is nothing to
     /// cut into days: «Tus fijos pasan el presupuesto por $3,000», never «Hoy te pasaste».
     public var fixedOverBudget: Decimal? { fixedMonth >= budget ? fixedMonth - budget : nil }
     public var isFixedOverBudget: Bool { fixedOverBudget != nil }
     /// What was spent outside the fixed expenses this month.
-    public var variableSpent: Decimal { spent - fixedSpent }
+    var variableSpent: Decimal { spent - fixedSpent }
     /// «Te pasaste»: with the fixed expenses within the budget, the month went past it; with
     /// them past it (`isFixedOverBudget`), only once something outside them was spent, since
     /// nothing was left for it (independent review, 2026-11-02). Charging the fixed expenses

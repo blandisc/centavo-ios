@@ -123,7 +123,7 @@ public enum MoneyTyping {
     /// A saved balance back in its field, as it would be typed.
     public static func text(_ value: Decimal) -> String { BackupNumber.text(value) }
 
-    public static func signedText(_ value: Decimal?) -> String {
+    static func signedText(_ value: Decimal?) -> String {
         guard let value else { return "" }
         return value < 0 ? "−" + text(-value) : text(value)
     }

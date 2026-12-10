@@ -26,7 +26,7 @@ public enum BackupPlan: Equatable, Sendable {
 
     /// Fewer than this many, and fewer than half, is not a few deleted: a new iPhone, or one
     /// before iCloud brought its data (2026-11-02, independent review).
-    public static let muchFewer = 5
+    static let muchFewer = 5
 
     /// Why tonight's file can't take today's name, or `nil` when it can. The file of the day is
     /// looked at first: it's the one that would be written over.
@@ -135,7 +135,7 @@ public struct BackupAsideNote: Equatable, Sendable, Codable {
     /// «el respaldo del 10 nov», with the year when it isn't this one; «el respaldo anterior»
     /// when the day isn't known. The Spanish phrase `reason` is made of; the screens use
     /// `reason`, written whole in each language.
-    public func otherBackup(now: Date, timeZone: TimeZone = .current) -> String {
+    func otherBackup(now: Date, timeZone: TimeZone = .current) -> String {
         guard let day = shownDay(now: now, timeZone: timeZone) else { return "el respaldo anterior" }
         return "el respaldo del " + day
     }
@@ -244,7 +244,7 @@ public enum BackupCloudState: Equatable, Sendable {
 
 public enum BackupCloud {
     /// More than this going up is a file that isn't going to make it (iCloud full, no network).
-    public static let stuckAfter: TimeInterval = 24 * 60 * 60
+    static let stuckAfter: TimeInterval = 24 * 60 * 60
 
     /// The newest file failed to go up, or has been going up for over a day.
     public static func isStuck(_ state: BackupCloudState?, writtenAt: Date?, now: Date) -> Bool {

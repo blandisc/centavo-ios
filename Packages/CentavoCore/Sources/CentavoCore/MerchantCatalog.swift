@@ -64,7 +64,7 @@ public enum MerchantCatalog {
 
     /// Lowercased, accent-free words; punctuation splits («Sam's» → sams, «AT&T» → at t).
     static func tokens(_ text: String) -> [String] {
-        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        let folded = TextFold.fold(text)
             .replacingOccurrences(of: "'", with: "").replacingOccurrences(of: "’", with: "")
         return folded.components(separatedBy: CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
     }
