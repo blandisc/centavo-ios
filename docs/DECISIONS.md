@@ -1073,3 +1073,14 @@ Pedido del dueño. En la hoja del gasto, «Tipo» ofrece solo «Gasto» y «Devo
 
 ## 2026-12-01 · El respaldo va solo a iCloud (R1)
 Al cambiar de iPhone, el dueño eligió R1 entre dos opciones (lienzo: https://claude.ai/artifact/XFXpwsW8oiPgY91sEP3pKd): el respaldo diario se guarda solo en la carpeta de Al día en iCloud Drive, sin elegir carpeta, y un iPhone nuevo recupera el más reciente con «Restaurar respaldo». Una carpeta elegida a mano sigue mandando. Los gastos siguen viviendo en cada iPhone: sincronizarlos entre aparatos (R2) quedó para después, encima de esto. La contraseña del respaldo sigue sin viajar: en el iPhone nuevo se escribe una vez.
+
+## 2026-12-09 · Hoja del gasto: categorías quietas, «No cuenta» a la vista, «Ayer»
+Pedido del dueño: «se reacomodan todas… esa animación no me gusta para nada… que se guarde el orden entre esas tarjetas». Modifica «Categorías» de 2026-10-29 (la sugerida o la elegida ya no van primero) y el «No cuenta» dentro de «Más detalles» (2026-10-29, 2026-11-22).
+- **Orden estable:** las 5 más usadas (con poco historial, las de siempre), tomadas **una vez al día** (`CategoryOrderMemo`, en `CentavoCore`, en memoria: un día nuevo o abrir la app de nuevo lo vuelve a tomar). Guardar un gasto no sube su categoría hasta otro día. Se eligió el uso y no el catálogo porque las de uso son las que la persona toca; fijarlo por día da lo mismo que pidió (la misma tarjeta tras tarjeta) sin perder que se adapte.
+- **Tocar una no mueve ninguna:** solo cambia la marca, sin animación (`CategoryShortlist.stable`). La que el gasto ya tenía, la sugerida, la que llenó el comercio o una nueva, si no están entre las 5, se agregan **al final**, nunca al principio. Una elegida en «Ver más» se queda ahí.
+- **«No cuenta» sale de «Más detalles»:** es su propio renglón (el mismo interruptor) debajo de «Forma de pago», con su explicación debajo al encenderlo. «Más detalles» ya no se abre solo por un gasto que no cuenta ni lo menciona en su resumen.
+- **«Ayer» y «Hoy»** (`TicketChip`) bajo «Fecha», en «Más detalles»; el del día elegido va marcado. Cambian el día y dejan la hora de ahora.
+
+## 2026-12-09 · Widgets: «Fijos de más» y vistas previas de cada estado
+- **Cuando los fijos pasan el presupuesto, el widget dice «FIJOS DE MÁS / $3,000 / sobre el presupuesto»** (en la línea de la bloqueada, «Al día · fijos de más $3,000»). Antes se leía «Tus fijos pasan por $3,000 el presupuesto», con el orden roto; la frase completa de la app («Tus fijos pasan el presupuesto por…») no cabe en el rótulo del pequeño. VoiceOver sigue diciendo la frase completa de la app.
+- **`CentavoWidgets/WidgetPreviews.swift`** (solo DEBUG) recorre en el lienzo de Xcode cada familia con todos los estados: normal, cifra larga, hoy te pasaste, te pasaste del mes, fijos de más, sin presupuesto, día sin gastos, datos de hace días y sin abrir la app.

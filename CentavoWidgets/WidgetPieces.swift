@@ -84,7 +84,7 @@ enum DayState {
         case .overToday:
             return String(localized: "Hoy te pasaste")
         case .fixedOverBudget:
-            if figure > 0 { return String(localized: "Tus fijos pasan por") }
+            if figure > 0 { return String(localized: "Fijos de más") }
             return String(localized: "Hoy puedes gastar")
         case .normal:
             return String(localized: "Hoy puedes gastar")
@@ -213,7 +213,7 @@ struct Verdict: View {
         case .overBudget:
             return Text("del presupuesto").foregroundStyle(ink.muted)
         case .fixedOverBudget(let pace):
-            if (pace.fixedOverBudgetShown ?? 0) > 0 { return Text("el presupuesto").foregroundStyle(ink.muted) }
+            if (pace.fixedOverBudgetShown ?? 0) > 0 { return Text("sobre el presupuesto").foregroundStyle(ink.muted) }
             return Text("tus fijos se llevan todo").foregroundStyle(ink.muted)
         case .overToday(let pace), .normal(let pace):
             guard let rhythm = pace.rhythm else {

@@ -145,14 +145,14 @@
         }
       }
     },
-    "Al día · fijos pasan por %@" : {
+    "Al día · fijos de más %@" : {
       "comment" : "Inline Lock Screen widget: fixed expenses go past the budget by this much (LockView)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al día · fixed over by %@"
+            "value" : "Al día · fixed over %@"
           }
         }
       }
@@ -381,6 +381,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fixed %@"
+          }
+        }
+      }
+    },
+    "Fijos de más" : {
+      "comment" : "Widget caption over the amount fixed expenses go past the budget; the line under the figure says «sobre el presupuesto» (DayState.caption)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed over"
           }
         }
       }
@@ -805,18 +817,6 @@
         }
       }
     },
-    "Tus fijos pasan por" : {
-      "comment" : "Widget caption over the amount fixed expenses go past the budget; the line under the figure says «on your budget» (DayState.caption)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixed go over by"
-          }
-        }
-      }
-    },
     "Tus fijos se llevan todo el presupuesto" : {
       "comment" : "VoiceOver for the widgets when fixed expenses take the whole budget (DayState.spoken)",
       "extractionState" : "manual",
@@ -961,18 +961,6 @@
         }
       }
     },
-    "el presupuesto" : {
-      "comment" : "Widget line under the figure: «Tus fijos pasan por / $500 / el presupuesto» (Verdict)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "on your budget"
-          }
-        }
-      }
-    },
     "hoy" : {
       "comment" : "Small word under the Lock Screen ring: the figure is today's, uppercase (LockView.ringWord)",
       "extractionState" : "manual",
@@ -1005,6 +993,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "month"
+          }
+        }
+      }
+    },
+    "sobre el presupuesto" : {
+      "comment" : "Widget line under the figure: «Fijos de más / $500 / sobre el presupuesto» (Verdict)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "over your budget"
           }
         }
       }

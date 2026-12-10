@@ -312,7 +312,6 @@ struct ExpenseEditorView: View {
         }
         var parts = [day]
         parts.append(kind.wrappedValue.title)
-        if !counts { parts.append(String(localized: "No cuenta")) }
         if repeatsMonthly || expense?.isRepeat == true { parts.append(String(localized: "Fijo")) }
         return parts
     }
@@ -346,6 +345,7 @@ struct ExpenseEditorView: View {
                 categorySection
                 othersSection
                 sourceSection
+                countsSection
                 detailsSection
 
                 if showsDetails, !removesPlace, let expense, let latitude = expense.latitude, let longitude = expense.longitude {
@@ -458,7 +458,10 @@ struct ExpenseEditorView: View {
         }
         .onAppear(perform: load)
         // After `load`, once the sheet is up: the history it suggests from.
-        .task { await readHistory() }
+        .task {
+            if let kept = Self.categoryOrder.kept(for: Self.orderDay) { knownCategories = kept }
+            await readHistory()
+        }
         .sheet(item: $creating) { kind in
             switch kind {
             case .category:
@@ -752,6 +755,35 @@ struct ExpenseEditorView: View {
         .listRowBackground(Theme.surface)
     }
 
+    /// «No cuenta» in view, under the card (owner, 2026-12-09): it was behind «Más detalles».
+    private var countsSection: some View {
+        Section {
+            Toggle(isOn: uncounted) {
+                SectionLabel("No cuenta")
+            }
+            .tint(Theme.brass)
+            .accessibilityIdentifier("no-cuenta")
+        } footer: {
+            if !counts { HintText(uncountedHint) }
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    /// «Ayer» and «Hoy» one tap away under «Fecha» (owner, 2026-12-09). «Hoy» keeps the time.
+    private var quickDays: some View {
+        let shown = shownDate
+        let calendar = Calendar.current
+        let today = AppClock.now
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        return HStack(spacing: Theme.Space.s) {
+            TicketChip("Ayer", selected: calendar.isDate(shown, inSameDayAs: yesterday),
+                       identifier: "fecha-ayer") { chosenDate.wrappedValue = yesterday }
+            TicketChip("Hoy", selected: calendar.isDate(shown, inSameDayAs: today),
+                       identifier: "fecha-hoy") { chosenDate.wrappedValue = AppClock.now }
+            Spacer(minLength: Theme.Space.none)
+        }
+    }
+
     /// «Tipo», «Fecha» and «Se repite»: closed until asked for, or open when they are set.
     private var detailsSection: some View {
         Section {
@@ -787,15 +819,11 @@ struct ExpenseEditorView: View {
                     ForEach(Kind.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .accessibilityIdentifier("tipo")
-                Toggle(isOn: uncounted) {
-                    SectionLabel("No cuenta")
-                }
-                .tint(Theme.brass)
-                .accessibilityIdentifier("no-cuenta")
                 DatePicker(selection: chosenDate, in: ...AppClock.now) {
                     SectionLabel("Fecha")
                 }
                 .accessibilityIdentifier("fecha")
+                quickDays
                 if expense?.isRepeat != true {
                     Toggle(isOn: repeatsChoice) {
                         SectionLabel("Se repite")
@@ -810,9 +838,7 @@ struct ExpenseEditorView: View {
         } footer: {
             if showsDetails {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    if !counts {
-                        HintText(uncountedHint)
-                    } else if isRefund {
+                    if isRefund {
                         HintText("Una devolución resta de lo que llevas.")
                     }
                     if repeatsMonthly {
@@ -890,8 +916,17 @@ struct ExpenseEditorView: View {
         let offered = CategoryStyle.offered(known: Array(knownCategories.prefix(8)),
                                             custom: customCategories, current: category,
                                             hidden: UserCatalog.decodeNames(storedHidden))
-        return CategoryShortlist.split(offered: offered, mostUsed: knownCategories,
-                                       pinned: [suggestedCategory ?? ""] + pinnedCategories + [category])
+        // The same order from one sheet to the next (owner, 2026-12-09): picking one marks it,
+        // nothing moves. What the expense had, the suggestion or a new one go at the end.
+        return CategoryShortlist.stable(offered: offered, mostUsed: knownCategories,
+                                        extra: pinnedCategories + [suggestedCategory ?? "",
+                                                                   categoryAutofilled ? category : ""])
+    }
+
+    /// The most-used order taken once a day for every sheet (`CategoryOrderMemo`).
+    @MainActor private static var categoryOrder = CategoryOrderMemo()
+    private static var orderDay: String {
+        AppClock.now.formatted(.iso8601.year().month().day())
     }
 
     /// How many fit side by side, measured from the grid: what of the rest fills the last row
@@ -936,10 +971,16 @@ struct ExpenseEditorView: View {
     private func categoryButton(_ name: String) -> some View {
         categoryChip(name, icon: CategoryStyle.icon(for: name, custom: customCategories),
                      selected: category == name, tint: colors.category(name)) {
-            category = category == name ? "" : name
-            categoryAutofilled = false
-            categoryCleared = category.isEmpty
-            if showsAllCategories, !category.isEmpty { pinnedCategories.append(name) }
+            // Only the mark changes: no tile moves, so nothing animates (owner, 2026-12-09).
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+                // One filled in from the merchant keeps its square when another is picked.
+                if categoryAutofilled, !category.isEmpty { pinnedCategories.append(category) }
+                category = category == name ? "" : name
+                categoryAutofilled = false
+                categoryCleared = category.isEmpty
+            }
         }
     }
 
@@ -1276,7 +1317,7 @@ struct ExpenseEditorView: View {
         }
         refreshMerchant(expense.merchant)
         // Anything set in «Más detalles» is shown, not hidden behind it.
-        showsDetails = isRefund || !counts || repeatsMonthly || expense.isRepeat == true
+        showsDetails = isRefund || repeatsMonthly || expense.isRepeat == true
             || (expense.latitude != nil && expense.longitude != nil)
     }
 
@@ -1375,7 +1416,7 @@ struct ExpenseEditorView: View {
         pastExpenses = read.past
         merchantIndex = read.index
         latestCategories = read.latest
-        knownCategories = read.known
+        knownCategories = Self.categoryOrder.order(for: Self.orderDay, fresh: read.known)
         knownCards = read.cards
         siblings = read.siblings.compactMap { context.model(for: $0) as? Expense }
         refreshMerchant(merchant)

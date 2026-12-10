@@ -16,6 +16,7 @@
 - Los botones dicen qué hacen: «Conservar la contraseña» en el cambio de contraseña y «Salir sin agregar» al importar en Mi dinero; el pie de las copias de antes de restaurar menciona que también se pueden borrar.
 - Mi dinero: el aviso de error escribe el menú «··· › Ajustes», como el resto de la app.
 ### Changed
+- Hoja del gasto: las categorías ya no se reacomodan al tocar una; solo cambia cuál está marcada, y el orden es el mismo de un gasto a otro durante el día. «No cuenta» queda a la vista, debajo de la forma de pago (ya no dentro de «Más detalles»), y bajo «Fecha» hay «Ayer» y «Hoy» a un toque.
 - Respaldo: con iCloud ya no hay que elegir carpeta; se guarda solo en iCloud Drive › Al día. En un iPhone nuevo, «Restaurar respaldo» (o «¿Ya usabas Al día?» en la bienvenida) abre directo el más reciente; «Elegir otro respaldo» deja escoger uno anterior. Quien ya eligió una carpeta la conserva.
 - El nombre bajo el ícono vuelve a decir «Al día» (en español aparecía «CFBundleDisplayName»); los permisos de Face ID y ubicación también vuelven a leerse en español.
 - Editar gasto: «Tipo» es solo «Gasto» o «Devolución», y debajo un interruptor «No cuenta». Ya no se pregunta el motivo.

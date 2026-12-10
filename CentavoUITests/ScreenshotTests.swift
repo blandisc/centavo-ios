@@ -341,13 +341,8 @@ final class ScreenshotTests: XCTestCase {
         if !app.textFields["monto"].waitForExistence(timeout: 5), row.exists { row.tap() }
         if !app.textFields["monto"].waitForExistence(timeout: 5) { print(app.debugDescription) }
         XCTAssertTrue(app.textFields["monto"].exists, "No abrió el gasto")
-        // «Tipo: No cuenta» opens «Más detalles» by itself; on CI's smaller iPhone even its row is
-        // below the fold, and the form only makes rows once scrolled to.
-        for _ in 0..<4 where !app.buttons["mas-detalles"].exists { app.swipeUp() }
-        XCTAssertTrue(app.buttons["mas-detalles"].waitForExistence(timeout: 5), "No está «Más detalles»")
-        for _ in 0..<4 where !app.buttons["tipo"].exists { app.swipeUp() }
-        XCTAssertTrue(app.buttons["tipo"].waitForExistence(timeout: 5), "No está «Tipo»")
-        // «No cuenta» is a switch under «Tipo» (2026-11-22), with no reason to pick.
+        // «No cuenta» is a switch in view under the card, out of «Más detalles» (2026-12-09); on
+        // CI's smaller iPhone its row is below the fold, and the form only makes rows once scrolled to.
         let uncounted = app.switches["no-cuenta"]
         for _ in 0..<4 where !uncounted.isHittable { app.swipeUp() }
         XCTAssertTrue(uncounted.waitForExistence(timeout: 5), "No está el interruptor «No cuenta»")

@@ -30,3 +30,29 @@ import Testing
         #expect(split.rest.isEmpty)
     }
 }
+
+@Suite struct CategoryStableOrderTests {
+    private let offered = ["Despensa", "Comida", "Café", "Transporte", "Servicios", "Ropa", "Salud", "Mascotas"]
+
+    @Test func theChosenOneDoesNotJumpToTheFront() {
+        let before = CategoryShortlist.stable(offered: offered, mostUsed: ["Ropa", "Café"], extra: [], count: 3)
+        let after = CategoryShortlist.stable(offered: offered, mostUsed: ["Ropa", "Café"], extra: ["Café"], count: 3)
+        #expect(before.shown == ["Ropa", "Café", "Despensa"])
+        #expect(after.shown == before.shown)
+    }
+
+    @Test func anExtraOutsideGoesAtTheEnd() {
+        let split = CategoryShortlist.stable(offered: offered, mostUsed: ["Ropa"], extra: ["Mascotas", ""], count: 2)
+        #expect(split.shown == ["Ropa", "Despensa", "Mascotas"])
+        #expect(!split.rest.contains("Mascotas"))
+    }
+
+    @Test func theOrderIsKeptForTheDay() {
+        var memo = CategoryOrderMemo()
+        #expect(memo.kept(for: "2026-12-09") == nil)
+        #expect(memo.order(for: "2026-12-09", fresh: ["Ropa", "Café"]) == ["Ropa", "Café"])
+        // A save in between made «Café» the most used: same day, same order.
+        #expect(memo.order(for: "2026-12-09", fresh: ["Café", "Ropa"]) == ["Ropa", "Café"])
+        #expect(memo.order(for: "2026-12-10", fresh: ["Café", "Ropa"]) == ["Café", "Ropa"])
+    }
+}
