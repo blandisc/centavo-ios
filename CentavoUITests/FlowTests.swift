@@ -181,6 +181,39 @@ final class FlowTests: XCTestCase {
         snap("flujo-anotar")
     }
 
+    /// Picking a category moves none of them (owner, 2026-12-09), and «Cuándo» puts the
+    /// expense on yesterday in one tap, in the same card as «No cuenta».
+    func testElegirCategoriaNoMueveNingunaYAyerEstaALaVista() {
+        let app = launch(demo: true)
+        app.buttons["Anotar gasto"].tap()
+        let amountField = require(app.textFields["monto"], "No abrió la hoja de gasto")
+        amountField.tap()
+        amountField.typeAmount("84")
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'categoria-'"))
+        require(tiles.firstMatch, "No están las categorías")
+        // Where each tile sits against the first one: the form may scroll, the grid must not change.
+        func layout() -> [String] {
+            let all = tiles.allElementsBoundByIndex
+            guard let origin = all.first?.frame.origin else { return [] }
+            return all.map { "\($0.identifier)@\(Int($0.frame.minX - origin.x)),\(Int($0.frame.minY - origin.y))" }
+        }
+        let before = layout()
+        XCTAssertGreaterThan(before.count, 3, "Faltan categorías")
+        tiles.element(boundBy: 3).tap()
+        tiles.element(boundBy: 1).tap()
+        let after = layout()
+        XCTAssertEqual(before, after, "Al elegir una categoría se movieron las demás")
+        XCTAssertTrue(tiles.element(boundBy: 1).isSelected, "No quedó elegida la que tocaste")
+
+        let uncounted = app.switches["no-cuenta"]
+        for _ in 0..<4 where !uncounted.isHittable { app.swipeUp() }
+        let yesterday = app.buttons["Ayer"]
+        require(yesterday, "No está «Ayer» junto a «No cuenta»")
+        yesterday.tap()
+        XCTAssertTrue(app.buttons["Ayer"].isSelected, "«Ayer» no quedó marcado")
+        snap("flujo-cuando-ayer")
+    }
+
     /// «Mi dinero» off for the launch (owner, 2026-11-18): no tabs, the «+» still at the bottom
     /// and opening the sheet, and the last row never stuck under it.
     func testSinMiDineroNoHayPestanas() {

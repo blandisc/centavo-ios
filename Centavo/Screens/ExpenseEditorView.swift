@@ -346,7 +346,6 @@ struct ExpenseEditorView: View {
                 othersSection
                 sourceSection
                 countsSection
-                whenSection
                 detailsSection
 
                 if showsDetails, !removesPlace, let expense, let latitude = expense.latitude, let longitude = expense.longitude {
@@ -759,6 +758,7 @@ struct ExpenseEditorView: View {
     /// «No cuenta» in view, under the card (owner, 2026-12-09): it was behind «Más detalles».
     private var countsSection: some View {
         Section {
+            whenRow
             Toggle(isOn: uncounted) {
                 SectionLabel("No cuenta")
             }
@@ -770,9 +770,9 @@ struct ExpenseEditorView: View {
         .listRowBackground(Theme.surface)
     }
 
-    /// «Cuándo»: «Ayer» and «Hoy» in view, beside «No cuenta» (owner, 2026-12-09, AY-B).
+    /// «Cuándo»: «Ayer» and «Hoy» in view, in the same card as «No cuenta» (owner, 2026-12-09, AY-B).
     /// Another day still goes through «Fecha» in «Más detalles»; then neither is marked.
-    private var whenSection: some View {
+    private var whenRow: some View {
         let calendar = Calendar.current
         let today = AppClock.now
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
@@ -787,8 +787,7 @@ struct ExpenseEditorView: View {
             case nil: break
             }
         })
-        return Section {
-            HStack(spacing: Theme.Space.m) {
+        return HStack(spacing: Theme.Space.m) {
                 SectionLabel("Cuándo")
                 Spacer(minLength: Theme.Space.s)
                 Picker("Cuándo", selection: day) {
@@ -800,8 +799,6 @@ struct ExpenseEditorView: View {
                 .accessibilityIdentifier("cuando")
             }
             .frame(minHeight: Theme.Size.tapTarget)
-        }
-        .listRowBackground(Theme.surface)
     }
 
     private enum QuickDay: Hashable { case yesterday, today }
