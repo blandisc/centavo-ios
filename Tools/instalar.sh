@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Installs Al día on the owner's iPhone as the app a person gets: the Release build (optimized,
-# symbols stripped), signed with the free developer account (no iCloud: CentavoGratis.entitlements).
+# symbols stripped), with the app's full entitlements (paid account since 2026-11-18).
+# Never install without the App Group: SwiftData keeps the expenses in the group's container,
+# so an install without it opens an empty store and the expenses seem gone (2026-12-10).
 # The Debug build that the Mac compiles all day is five times heavier and not optimized.
 #
 # Usage: Tools/instalar.sh            (the iPhone connected and unlocked)
@@ -22,7 +24,7 @@ if [[ -n "$(git status --porcelain)" ]]; then commit="$commit+"; fi
 xcodegen generate -q
 xcodebuild -project Centavo.xcodeproj -scheme Centavo -configuration Release \
   -destination "id=$iphone" -derivedDataPath "$data" -allowProvisioningUpdates \
-  DEVELOPMENT_TEAM="$team" CODE_SIGN_ENTITLEMENTS=Centavo/CentavoGratis.entitlements \
+  DEVELOPMENT_TEAM="$team" \
   DEPLOYMENT_POSTPROCESSING=YES \
   CURRENT_PROJECT_VERSION="$build" CENTAVO_COMMIT="$commit" -jobs 4 -quiet build
 app="$data/Build/Products/Release-iphoneos/Centavo.app"
