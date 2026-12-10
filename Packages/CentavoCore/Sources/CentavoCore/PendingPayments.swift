@@ -63,6 +63,17 @@ public struct PendingPayment: Codable, Equatable, Identifiable, Sendable {
                               isCharge: always)
     }
 
+    /// A charge whose amount didn't read, from the automation that also brings the shop and the
+    /// card («Registrar gasto»): the notice as it came, or, when «Importe» arrived empty, what the
+    /// shop and the card say of it (2026-12-09: an empty «Importe» with «Oxxo» kept nothing, and
+    /// the payment vanished with only an error in Atajos, where nobody sees it). `nil` only when
+    /// nothing at all arrived.
+    public static func unreadCharge(_ amount: String, merchant: String?, card: String?, date: Date,
+                                    id: UUID = UUID()) -> PendingPayment? {
+        unread(amount, always: true, date: date, id: id)
+            ?? unsaved(amount: "", merchant: merchant, card: card, date: date, id: id)
+    }
+
     /// A payment that read and couldn't be saved: «$319 en Google». `nil` with nothing to show.
     /// `spentOn`: the day that was said, when one was (see `spentOn`).
     public static func unsaved(amount: String, merchant: String?, card: String?, date: Date,

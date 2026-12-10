@@ -257,8 +257,14 @@ public enum BackupNumber {
         NSDecimalNumber(decimal: value).description(withLocale: posix)
     }
 
+    /// Only what `text(_:)` writes: an optional minus, digits, and one point with digits after
+    /// it. `Decimal(string:)` reads as far as it can and stops (2026-12-09): a damaged «1.2.3»
+    /// came back as 1.2, «5-3» as 5 and a lone «-» as 0, and the file still passed as whole.
     public static func value(_ text: String) -> Decimal? {
-        guard !text.isEmpty, text.allSatisfy({ $0.isNumber || $0 == "." || $0 == "-" }) else { return nil }
+        let body = text.hasPrefix("-") ? text.dropFirst() : Substring(text)
+        let parts = body.split(separator: ".", omittingEmptySubsequences: false)
+        guard (1...2).contains(parts.count),
+              parts.allSatisfy({ !$0.isEmpty && $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return nil }
         return Decimal(string: text, locale: posix)
     }
 }

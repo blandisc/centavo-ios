@@ -4717,7 +4717,7 @@
         }
       }
     },
-    "El iPhone casi no tiene espacio libre, y sin espacio Al día no puede abrir tus gastos. Libera espacio en Ajustes › General › Almacenamiento del iPhone y toca «Intentar de nuevo». Tus gastos deberían seguir en este iPhone. No desinstales la app: perderías tus gastos." : {
+    "El iPhone casi no tiene espacio libre, y sin espacio Al día no puede abrir tus gastos. Libera espacio en Ajustes › General › Almacenamiento del iPhone y toca «Intentar otra vez». Tus gastos deberían seguir en este iPhone. No desinstales la app: perderías tus gastos." : {
       "comment" : "Pantalla de error al abrir los gastos: el iPhone no tiene espacio",
       "extractionState" : "manual",
       "localizations" : {
@@ -6656,18 +6656,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try again. Without a password, nothing can be backed up."
-          }
-        }
-      }
-    },
-    "Intentar de nuevo" : {
-      "comment" : "Store error screen (StoreErrorView): button.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Try again"
           }
         }
       }
@@ -11832,7 +11820,7 @@
       }
     },
     "Tu «+» se abrirá al reintentar." : {
-      "comment" : "Screen shown when the app’s data can’t be opened: a widget’s or Control Center’s «+» (add expense) tapped meanwhile opens once «Intentar de nuevo» works",
+      "comment" : "Screen shown when the app’s data can’t be opened: a widget’s or Control Center’s «+» (add expense) tapped meanwhile opens once «Intentar otra vez» works",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
@@ -11975,7 +11963,7 @@
         }
       }
     },
-    "Tus gastos deberían seguir en este iPhone. Toca «Intentar de nuevo». Si sigue igual, cierra Al día por completo y ábrela otra vez, o reinicia el iPhone. No desinstales la app: perderías tus gastos." : {
+    "Tus gastos deberían seguir en este iPhone. Toca «Intentar otra vez». Si sigue igual, cierra Al día por completo y ábrela otra vez, o reinicia el iPhone. No desinstales la app: perderías tus gastos." : {
       "comment" : "Pantalla de error al abrir los gastos: causa desconocida",
       "extractionState" : "manual",
       "localizations" : {

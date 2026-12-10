@@ -39,7 +39,7 @@ struct LogExpenseIntent: AppIntent {
             if CaptureText.amount(in: amount) != nil {
                 UnreadNotice.noteUnsaved(amount: amount, merchant: merchant, card: card)
             } else {
-                UnreadNotice.note(amount, always: true)
+                UnreadNotice.note(amount, always: true, merchant: merchant, card: card)
             }
         }
         // A store that failed to open earlier in this launch gets one more try before the
@@ -85,7 +85,7 @@ struct LogExpenseIntent: AppIntent {
             // Seen for real: the whole Wallet payment connected here arrives as just the
             // merchant's name. Say how to fix the automation, not only that it failed.
             // Kept for «Hoy» too, like the notice automation does: Atajos may fail out of sight.
-            UnreadNotice.note(amount, always: true, justSaved: UnreadNotice.justSavedShops(in: context))
+            UnreadNotice.note(amount, always: true, merchant: merchant, card: card, justSaved: UnreadNotice.justSavedShops(in: context))
             throw $amount.needsValueError(
                 "No llegó un monto, llegó «\(amount)». En Atajos, toca la burbuja de «Importe» y elige «Importe» del pago de Wallet (no el pago completo)."
             )

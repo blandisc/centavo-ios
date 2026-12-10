@@ -17,7 +17,7 @@ struct StoreErrorView: View {
     /// A «+» (widget or control) came while the store was down: it opens once it is back.
     var opensLink = false
 
-    /// «Intentar de nuevo» was tapped and it still doesn't open.
+    /// «Intentar otra vez» was tapped and it still doesn't open.
     @State private var stillShut = false
     /// The folder with the copy, waiting for the person to say where it goes.
     @State private var copy: URL?
@@ -45,7 +45,7 @@ struct StoreErrorView: View {
                         .accessibilityIdentifier("error-base-causa")
                 }
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    Button(action: tryAgain) { PrimaryButtonLabel("Intentar de nuevo", systemImage: "arrow.clockwise") }
+                    Button(action: tryAgain) { PrimaryButtonLabel("Intentar otra vez", systemImage: "arrow.clockwise") }
                         .ticketProminent()
                         .accessibilityIdentifier("error-base-reintentar")
                     if stillShut {

@@ -1626,7 +1626,7 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(cause.label.contains("no se borró nada"), cause.label)
         XCTAssertFalse(cause.label.contains("espacio"), cause.label)
         // Dos salidas: reintentar sin cerrar la app y sacar una copia de los datos.
-        let retry = require(app.buttons["error-base-reintentar"], "No hay «Intentar de nuevo»")
+        let retry = require(app.buttons["error-base-reintentar"], "No hay «Intentar otra vez»")
         require(app.buttons["error-base-copia"], "No hay «Guardar una copia de mis datos»")
         XCTAssertFalse(app.buttons["Restaurar respaldo"].exists, "Sin almacén no hay dónde restaurar")
         snap("flujo-error-base")
@@ -1641,8 +1641,8 @@ final class FlowTests: XCTestCase {
         let app = launchBroken(["-centavo-broken-store-una-vez", "-centavo-demo", "-monthlyBudget", "8000"])
         require(app.staticTexts["Al día no pudo abrir tus gastos"],
                 "No mostró la pantalla de error de la base")
-        require(app.buttons["error-base-reintentar"], "No hay «Intentar de nuevo»").tap()
-        require(app.buttons["Anotar gasto"], "«Intentar de nuevo» no abrió la app", timeout: 20)
+        require(app.buttons["error-base-reintentar"], "No hay «Intentar otra vez»").tap()
+        require(app.buttons["Anotar gasto"], "«Intentar otra vez» no abrió la app", timeout: 20)
         XCTAssertFalse(app.staticTexts["Al día no pudo abrir tus gastos"].exists)
     }
 

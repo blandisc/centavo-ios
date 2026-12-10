@@ -278,7 +278,7 @@ Para una pantalla que no es formulario (p. ej. una página de bienvenida): `Scro
 | Un espacio de 12 (`Theme.Space` con 12, o un paso fuera de 4·8·16·24·32·48·64) | `Theme.Space.s` (8) o `Theme.Space.m` (16) |
 | Un `.frame` de menos de 44 antes de `.contentShape` (área de toque chica) | El dibujo chico dentro de un `.frame` de `Theme.Size.tapTarget` |
 | Un rol de letra de menos de 12 pt (app o widget) | 12 es el piso: `TicketStyle.detail`/`.micro`, `WidgetTextStyle.smallest` |
-| «Cancelar» en negritas | Letra normal (`.footnote`); solo lo que guarda va en negritas |
+| «Cancelar» o «Cerrar» en negritas | Letra normal (`.footnote`); solo lo que guarda va en negritas |
 | `LinkActionLabel` con `.ticketOutline()` | El enlace de agregar va solo dentro de una lista; el botón lleno, solo en una pantalla vacía; el cuadrito punteado, solo en una cuadrícula |
 | `Image(systemName: "chevron.right")` al final de un renglón | `RowChevron()`, `RowChevron(.discloses(abierto))` o `RowChevron(.folds(abierto))`: chica y gris tenue. La de una frase («Ver 6 más ⌄») va con su frase y `// ds-allow` |
 | `TextField` sin `.ticketField()` | `.ticketField()` (o `TicketTextField`): la letra, el espaciado y la tinta del ticket |

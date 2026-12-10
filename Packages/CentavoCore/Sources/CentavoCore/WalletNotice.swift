@@ -140,7 +140,8 @@ public struct WalletNotice: Equatable, Sendable {
     private static func withoutRefundWord(_ line: String) -> String? {
         let folded = line.folding(options: [.caseInsensitive, .diacriticInsensitive],
                                   locale: Locale(identifier: "es_MX"))
-        guard let word = refunds.first(where: { folded.hasPrefix($0) }) else { return line }
+        // The longest word that opens the line: «Refunded» is not «refund» plus «ed».
+        guard let word = refunds.filter({ folded.hasPrefix($0) }).max(by: { $0.count < $1.count }) else { return line }
         var rest = String(line.dropFirst(word.count)).trimmingCharacters(in: .whitespaces.union(.punctuationCharacters))
         for joiner in ["de ", "en ", "from ", "at ", "for "] where rest.lowercased().hasPrefix(joiner) {
             rest = String(rest.dropFirst(joiner.count))
@@ -199,8 +200,11 @@ public struct WalletNotice: Equatable, Sendable {
 
     /// Money back from a purchase: it is logged, as a refund. In Spanish and in English, the
     /// language Wallet writes in when the iPhone is set to it.
-    static let refunds = ["reembolso", "devolucion", "reverso", "reversion", "cargo cancelado",
-                          "compra cancelada", "refund", "returned", "reversal"]
+    /// The past forms too (2026-12-09): «Reembolsado», «Te devolvieron», «Compra devuelta» and
+    /// «Refunded» counted the money back as one more purchase, twice the error.
+    static let refunds = ["reembolso", "reembolsado", "reembolsada", "devolucion", "devuelto", "devuelta",
+                          "te devolvieron", "te devolvimos", "reverso", "reversion", "cargo cancelado",
+                          "compra cancelada", "refund", "refunded", "returned", "reversal"]
     /// Money that came in from someone: not spending at all.
     static let received = ["recibiste", "te enviaron", "te envio", "te mando", "deposito recibido",
                            "you received", "sent you", "received from"]

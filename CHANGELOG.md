@@ -1,6 +1,12 @@
 # Changelog
 
 ## [Unreleased]
+### Fixed
+- Un pago de Wallet con el importe vacío ya no se pierde: queda pendiente en «Hoy» con su comercio y su tarjeta.
+- Los reembolsos en pasado («Reembolsado», «Te devolvieron», «Refunded») restan en vez de sumar como compra, y el comercio sale limpio.
+- Un respaldo con una cifra dañada se avisa como dañado en vez de restaurar otro monto.
+- «Corte del mes»: «Cerrar» va con letra normal; solo «Guardar» resalta.
+- La pantalla «Al día no pudo abrir tus gastos» dice «Intentar otra vez», igual que el aviso de error.
 ### Changed
 - Respaldo: con iCloud ya no hay que elegir carpeta; se guarda solo en iCloud Drive › Al día. En un iPhone nuevo, «Restaurar respaldo» (o «¿Ya usabas Al día?» en la bienvenida) abre directo el más reciente; «Elegir otro respaldo» deja escoger uno anterior. Quien ya eligió una carpeta la conserva.
 - El nombre bajo el ícono vuelve a decir «Al día» (en español aparecía «CFBundleDisplayName»); los permisos de Face ID y ubicación también vuelven a leerse en español.

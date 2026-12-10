@@ -107,7 +107,7 @@ struct MoneyCutSheet: View {
             .ticketBarTitle("Corte del mes")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cerrar") { dismiss() }.font(.ticket(.footnoteStrong))
+                    Button("Cerrar") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     if pending == 0 {

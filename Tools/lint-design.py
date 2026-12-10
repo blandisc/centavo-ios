@@ -464,10 +464,12 @@ def lint_file(path: Path):
             found.append(("ticket-field",
                           "campo de texto sin .ticketField(): todos llevan la letra y el espaciado del "
                           "ticket (o usa TicketTextField)"))
-        if re.search(r'Button\(\s*"Cancelar"', raw) \
+        # «Cerrar» too (2026-12-09): in «Corte del mes» it went bold beside «Guardar» and both
+        # weighed the same.
+        if re.search(r'Button\(\s*"(Cancelar|Cerrar)"', raw) \
                 and any("footnoteStrong" in c for c in codes[n - 1:n + 4]):
             found.append(("cancel-weight",
-                          "«Cancelar» en negritas: va con letra normal; lo fuerte es solo lo que guarda"))
+                          "«Cancelar» o «Cerrar» en negritas: va con letra normal; lo fuerte es solo lo que guarda"))
         if "LinkActionLabel(" in code and any("ticketOutline" in c for c in codes[n - 1:n + 4]):
             found.append(("link-outline",
                           "enlace de agregar con recuadro punteado: dentro de una lista va solo, sin recuadro"))

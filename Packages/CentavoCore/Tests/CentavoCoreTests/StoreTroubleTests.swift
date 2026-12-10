@@ -42,7 +42,7 @@ struct StoreTroubleTests {
             #expect(!trouble.explanation.contains("siguen guardados"))
             #expect(trouble.explanation.contains("deberían seguir en este iPhone"))
             #expect(trouble.explanation.contains("No desinstales la app"))
-            #expect(trouble.explanation.contains("«Intentar de nuevo»"))
+            #expect(trouble.explanation.contains("«Intentar otra vez»"))
         }
         #expect(StoreTrouble.noSpace.explanation.contains("espacio"))
         #expect(!StoreTrouble.unknown.explanation.contains("espacio"))

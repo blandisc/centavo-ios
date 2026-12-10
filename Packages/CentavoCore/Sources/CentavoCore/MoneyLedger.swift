@@ -110,7 +110,9 @@ public enum MoneyMath {
         let pieces = text.split(separator: ".", omittingEmptySubsequences: false)
         guard text.contains(where: \.isNumber), pieces.count <= 2,
               pieces.allSatisfy({ $0.allSatisfy(\.isNumber) }) else { return nil }
-        return BackupNumber.value(text.hasPrefix(".") ? "0" + text : text)
+        // «.5» and «18.» as typed: the figure the point stands beside (`BackupNumber` reads only
+        // what it writes).
+        return BackupNumber.value((text.hasPrefix(".") ? "0" : "") + text + (text.hasSuffix(".") ? "0" : ""))
     }
 
     /// How a cut's yield hint reads: the previous balance × the yearly rate × days ÷ 365.

@@ -164,7 +164,7 @@ enum Store {
         return result
     }
 
-    /// «Intentar de nuevo» (2026-11-11): opens the store again without closing the app, only
+    /// «Intentar otra vez» (2026-11-11): opens the store again without closing the app, only
     /// if it failed before. One that's open is handed back as it is, never opened a second
     /// time (two containers on one file is how data gets damaged).
     @discardableResult
@@ -193,7 +193,7 @@ enum Store {
             #if DEBUG
             attempts += 1
             let arguments = ProcessInfo.processInfo.arguments
-            // `-centavo-broken-store-una-vez`: only the first try fails, to see «Intentar de nuevo» work.
+            // `-centavo-broken-store-una-vez`: only the first try fails, to see «Intentar otra vez» work.
             let failsNow = DemoData.isBrokenStoreRequested
                 && !(attempts > 1 && arguments.contains("-centavo-broken-store-una-vez"))
             if failsNow {
@@ -231,7 +231,7 @@ enum Store {
 
     /// Whether an App Intent found the store failing since the app last looked (2026-11-18). It
     /// is how a failure before the first unlock looks: Wallet ran the automation with the phone
-    /// still locked, and the error screen stayed up after unlocking until «Intentar de nuevo».
+    /// still locked, and the error screen stayed up after unlocking until «Intentar otra vez».
     /// The app tries again by itself when it comes to the front (`CentavoApp`); a failure the
     /// app met on its own, in sight, still waits for the button.
     static func takeFailedOutOfSight() -> Bool {

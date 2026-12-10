@@ -18,10 +18,10 @@ struct CentavoApp: App {
         #endif
     }
 
-    /// What `Store.opened` said, kept here so «Intentar de nuevo» can swap the error for the app.
+    /// What `Store.opened` said, kept here so «Intentar otra vez» can swap the error for the app.
     @State private var store = Store.opened
     /// A widget's «+» or the control's «Anotar gasto» that came while the store was down: kept,
-    /// and opened again once «Intentar de nuevo» brings the app back (2026-11-18).
+    /// and opened again once «Intentar otra vez» brings the app back (2026-11-18).
     @State private var pendingLink: URL?
     /// When it came: one older than `linkLasts` is let go, not opened minutes later out of the
     /// blue (2026-11-19).
@@ -49,7 +49,7 @@ struct CentavoApp: App {
     /// A store that failed for an intent with the phone locked (`Store.takeFailedOutOfSight`) is
     /// opened again when the app comes to the front (2026-11-18): the data was fine, and the
     /// error screen offered to save a copy of it. Only once per such failure; one that fails
-    /// again with the phone unlocked keeps the screen and its «Intentar de nuevo».
+    /// again with the phone unlocked keeps the screen and its «Intentar otra vez».
     private func retryAfterIntent(_ phase: ScenePhase) {
         guard phase == .active, case .failure = store, Store.takeFailedOutOfSight() else { return }
         _ = retryStore()

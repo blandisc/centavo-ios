@@ -34,9 +34,13 @@ enum UnreadNotice {
     /// that brought only a name from one of them is that same payment, told by the other
     /// automation, and is not kept, unless that payment already took one (2026-11-19: the
     /// second purchase at the same shop was lost; `PendingPayments.isSettled`).
-    static func note(_ text: String, always: Bool = false, justSaved: [[String]] = [],
-                     now: Date = AppClock.now, defaults: UserDefaults = .standard) {
-        guard let payment = PendingPayment.unread(text, always: always, date: now) else { return }
+    /// `merchant`, `card`: what the same automation brought besides (`PendingPayment.unreadCharge`),
+    /// so an empty «Importe» still leaves the shop pending. Only with `always`.
+    static func note(_ text: String, always: Bool = false, merchant: String? = nil, card: String? = nil,
+                     justSaved: [[String]] = [], now: Date = AppClock.now, defaults: UserDefaults = .standard) {
+        let read = always ? PendingPayment.unreadCharge(text, merchant: merchant, card: card, date: now)
+            : PendingPayment.unread(text, date: now)
+        guard let payment = read else { return }
         let paired = pairings(defaults: defaults)
         guard PendingPayments.isSettled(payment, among: justSaved, paired: paired, at: now),
               let shops = justSaved.first(where: { PendingPayments.isSettled(payment, by: $0, at: now) }) else {
