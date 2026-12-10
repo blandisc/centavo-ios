@@ -3853,6 +3853,16 @@
         }
       }
     },
+    "Cuándo" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When"
+          }
+        }
+      }
+    },
     "Cuánto" : {
       "comment" : "Bienvenida (OnboardingView): etiqueta del campo del monto del gasto fijo.",
       "extractionState" : "manual",

@@ -346,6 +346,7 @@ struct ExpenseEditorView: View {
                 othersSection
                 sourceSection
                 countsSection
+                whenSection
                 detailsSection
 
                 if showsDetails, !removesPlace, let expense, let latitude = expense.latitude, let longitude = expense.longitude {
@@ -769,20 +770,41 @@ struct ExpenseEditorView: View {
         .listRowBackground(Theme.surface)
     }
 
-    /// «Ayer» and «Hoy» one tap away under «Fecha» (owner, 2026-12-09). «Hoy» keeps the time.
-    private var quickDays: some View {
-        let shown = shownDate
+    /// «Cuándo»: «Ayer» and «Hoy» in view, beside «No cuenta» (owner, 2026-12-09, AY-B).
+    /// Another day still goes through «Fecha» in «Más detalles»; then neither is marked.
+    private var whenSection: some View {
         let calendar = Calendar.current
         let today = AppClock.now
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
-        return HStack(spacing: Theme.Space.s) {
-            TicketChip("Ayer", selected: calendar.isDate(shown, inSameDayAs: yesterday),
-                       identifier: "fecha-ayer") { chosenDate.wrappedValue = yesterday }
-            TicketChip("Hoy", selected: calendar.isDate(shown, inSameDayAs: today),
-                       identifier: "fecha-hoy") { chosenDate.wrappedValue = AppClock.now }
-            Spacer(minLength: Theme.Space.none)
+        let shown = shownDate
+        let day: Binding<QuickDay?> = Binding(get: {
+            calendar.isDate(shown, inSameDayAs: today) ? .today
+                : calendar.isDate(shown, inSameDayAs: yesterday) ? .yesterday : nil
+        }, set: { new in
+            switch new {
+            case .yesterday: chosenDate.wrappedValue = yesterday
+            case .today: chosenDate.wrappedValue = AppClock.now
+            case nil: break
+            }
+        })
+        return Section {
+            HStack(spacing: Theme.Space.m) {
+                SectionLabel("Cuándo")
+                Spacer(minLength: Theme.Space.s)
+                Picker("Cuándo", selection: day) {
+                    Text("Ayer").tag(QuickDay?.some(.yesterday))
+                    Text("Hoy").tag(QuickDay?.some(.today))
+                }
+                .pickerStyle(.segmented)
+                .fixedSize()
+                .accessibilityIdentifier("cuando")
+            }
+            .frame(minHeight: Theme.Size.tapTarget)
         }
+        .listRowBackground(Theme.surface)
     }
+
+    private enum QuickDay: Hashable { case yesterday, today }
 
     /// «Tipo», «Fecha» and «Se repite»: closed until asked for, or open when they are set.
     private var detailsSection: some View {
@@ -823,7 +845,6 @@ struct ExpenseEditorView: View {
                     SectionLabel("Fecha")
                 }
                 .accessibilityIdentifier("fecha")
-                quickDays
                 if expense?.isRepeat != true {
                     Toggle(isOn: repeatsChoice) {
                         SectionLabel("Se repite")
@@ -982,6 +1003,8 @@ struct ExpenseEditorView: View {
                 categoryCleared = category.isEmpty
             }
         }
+        // A light tap when it becomes the chosen one (AN-B).
+        .sensoryFeedback(.selection, trigger: category == name) { _, new in new }
     }
 
     /// «Nueva categoría» writes a new one; «Ver más» opens the rest. A row of their own under

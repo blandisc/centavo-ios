@@ -46,9 +46,14 @@ struct CategoryTile: View {
     @ScaledMetric(relativeTo: .body) private var shortHeight = Theme.Size.categoryTile
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The brass fill fades in when the choice changes (owner, 2026-12-09, AN-B): only the
+    /// fill, never the grid; with «Reducir movimiento» it changes at once.
+    @State private var shownSelected: Bool?
+    private var lit: Bool { shownSelected ?? selected }
 
-    private var symbolColor: Color { selected ? Theme.onBrass : isAction ? Theme.brass : color }
-    private var nameColor: Color { selected ? Theme.onBrass : isAction ? Theme.brass : Theme.ink }
+    private var symbolColor: Color { lit ? Theme.onBrass : isAction ? Theme.brass : color }
+    private var nameColor: Color { lit ? Theme.onBrass : isAction ? Theme.brass : Theme.ink }
 
     private var symbol: some View {
         Image(systemName: icon)
@@ -96,10 +101,10 @@ struct CategoryTile: View {
         }
         .padding(.horizontal, large ? Theme.Space.m : Theme.Space.xs)
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: large ? nil : height)
-        .background(selected ? Theme.brass : isAction ? Color.clear : Theme.raised,
+        .background(lit ? Theme.brass : isAction ? Color.clear : Theme.raised,
                     in: RoundedRectangle(cornerRadius: Theme.Radius.control))
         .overlay {
-            if !selected {
+            if !lit {
                 RoundedRectangle(cornerRadius: Theme.Radius.control)
                     .strokeBorder(isAction ? Theme.brassLow : Theme.hairline,
                                   style: StrokeStyle(lineWidth: Theme.Stroke.hairline,
@@ -117,6 +122,11 @@ struct CategoryTile: View {
         }
         .opacity(dimmed ? Theme.Opacity.unselected : Theme.Opacity.visible)
         .contentShape(Rectangle())
+        .onChange(of: selected) { _, new in
+            withAnimation(Theme.Motion.animation(Theme.Motion.select, reduceMotion: reduceMotion)) {
+                shownSelected = new
+            }
+        }
     }
 }
 

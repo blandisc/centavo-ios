@@ -1084,3 +1084,5 @@ Pedido del dueño: «se reacomodan todas… esa animación no me gusta para nada
 ## 2026-12-09 · Widgets: «Fijos de más» y vistas previas de cada estado
 - **Cuando los fijos pasan el presupuesto, el widget dice «FIJOS DE MÁS / $3,000 / sobre el presupuesto»** (en la línea de la bloqueada, «Al día · fijos de más $3,000»). Antes se leía «Tus fijos pasan por $3,000 el presupuesto», con el orden roto; la frase completa de la app («Tus fijos pasan el presupuesto por…») no cabe en el rótulo del pequeño. VoiceOver sigue diciendo la frase completa de la app.
 - **`CentavoWidgets/WidgetPreviews.swift`** (solo DEBUG) recorre en el lienzo de Xcode cada familia con todos los estados: normal, cifra larga, hoy te pasaste, te pasaste del mes, fijos de más, sin presupuesto, día sin gastos, datos de hace días y sin abrir la app.
+
+- 2026-12-10 · Hoja del gasto: AN-B (al elegir categoría solo el dorado aparece suave en 0.12 s con un toque leve; nada se reacomoda; con «Reducir movimiento», de golpe), AY-B (renglón «Cuándo» con Ayer/Hoy a la vista; otra fecha en «Más detalles»), OR-A (las 5 más usadas, fijas todo el día). Widgets: lo propuesto se queda.
