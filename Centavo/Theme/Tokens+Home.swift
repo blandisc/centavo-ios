@@ -9,8 +9,12 @@ extension Theme.Size {
     static let barFullScale: CGFloat = 1
     /// A tile held under the finger (`TilePressButtonStyle`).
     static let pressedScale: CGFloat = 0.95
-    /// Distance between the hatch's diagonal lines.
-    static let hatchSpacing: CGFloat = 5
+    /// How many categories «En qué se va» shows before «2 más ⌄» (H2, 2026-12-22).
+    static let shareFirstLines = 3
+    /// The line under the tab in use («Boleto / Calendario»).
+    static let tabUnderline: CGFloat = 1.5
+    /// Room on either side of «hoy» under the boleto before «1» or the month's last day gives way.
+    static let axisClearance: CGFloat = 34
 
     /// Scaled. Height of the split bar in «En qué se va».
     static let shareBar: CGFloat = 10
@@ -19,16 +23,12 @@ extension Theme.Size {
     /// Scaled. Width of a category's icon column under the bar: the same as `Size.glyph`, so
     /// the names start on the line of the Wallet row and the day headers.
     static let shareIconColumn: CGFloat = 14
-    /// Scaled. Least width of the share column under the bar.
-    static let sharePercentColumn: CGFloat = 40
     /// Scaled. Least height of a category line under the bar. Drawn at 29 pt on purpose, not the
     /// 44 pt of a row (owner's decision, 2026-11-11): five lines fit without scrolling and they sit
     /// flush against each other. Touched at 44 (X4-B, 2026-11-20): the first and the last reach
     /// out by the rest, and a touch in between goes to the nearest line (`ShareBarChart`).
     static let shareRow: CGFloat = 29
-    /// Scaled. Height of «En qué se va», the bar's and the mosaic's the same, so choosing one or the
-    /// other in «Más» moves nothing below it: the bar (10) and its gap (`Space.m`, 16 since X3-B) over
-    /// five lines of 29. As tall as the calendar page, so the space over the page dots is the same on both.
+    /// Scaled. Height of the mosaic of «En qué se va».
     static let shareChartHeight: CGFloat = 171
     /// The tallest the chart may grow with Dynamic Type.
     static let shareChartMaxHeight: CGFloat = 260
@@ -47,11 +47,7 @@ extension Theme.Size {
     /// (halfway through it; none at rest).
     static let carouselFold: CGFloat = 28
 
-    /// How far the page dots shift toward the dot's side to look centered.
-    static let pageDotShift: CGFloat = 3
-
-    /// Scaled. Height of «Menos devoluciones», the line under «En qué se va»: the chart gives
-    /// it up, with the gap over it, so the page is as tall with money returned as without.
+    /// Scaled. Height of «Menos devoluciones», the line under «En qué se va».
     static let shareReturnedLine: CGFloat = 16
 }
 
@@ -63,11 +59,13 @@ extension Theme.Opacity {
 extension Theme.Space {
     /// −10 pt. Pulls a 44 pt row into the air around it.
     static let tuck: CGFloat = -10
-    /// −4 pt, above and below. The hero figure's line is taller than its digits (about 18 pt of
-    /// air over them and 15 under, measured): trimmed so the caption and the verdict sit a breath
-    /// from the figure (about 14 pt, ink to ink, measured on the simulator), closer than one
-    /// section is to the next (about 26 pt).
-    static let heroTrim: CGFloat = -4
+    /// The hero figure's line is taller than its digits (22 pt of air over them and 19 under, at
+    /// 68 pt): trimmed so its caption and the sentence under it sit close to the figure and read
+    /// as one block (H7, 2026-12-22).
+    static let heroTrimTop: CGFloat = -14
+    static let heroTrim: CGFloat = -10
+    /// 2 pt. Between a tab's word and the line under it («Boleto / Calendario»).
+    static let tabLine: CGFloat = 2
 }
 
 extension Theme.Motion {
@@ -142,8 +140,8 @@ extension Theme.Space {
 
 // The boleto (`MonthCodeView`).
 extension Theme.Size {
-    /// Scaled. Height of the boleto's cells: what a day may spend.
-    static let monthCode: CGFloat = 34
+    /// Scaled. Height of the boleto's cells: what a day may spend (34 until 2026-12-22, H3).
+    static let monthCode: CGFloat = 44
     /// How far a finger may drift while it holds the boleto before the hold fails and the swipe
     /// is the carousel's.
     static let scrubSlop: CGFloat = 8
@@ -158,7 +156,7 @@ extension Theme.Size {
     /// Past the first or the last page the pages follow the finger at this fraction, like the
     /// edge of any iOS scroll.
     static let pageEdgeResistance: CGFloat = 0.3
-    /// The red tick over a day past its limit.
+    /// The tick over a day past its limit, only with «Diferenciar sin color».
     static let monthCodeTick: CGFloat = 3
     /// Room the carousel leaves over its top for the boleto's day card, which rises over the
     /// line above it.

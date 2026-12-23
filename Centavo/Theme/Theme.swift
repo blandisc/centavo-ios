@@ -48,7 +48,9 @@ enum Theme {
     /// in the list, «En qué se va», «Pagos y categorías» and the widget. Eight, all readable
     /// on `background`; with more names than colors some repeat, which is why the name is
     /// always written beside it. The order is the order the color row shows them.
-    static let categories: [Color] = [Color(hex: 0xC2861F), Color(hex: 0x1E9C73),
+    /// The first is a darker amber since 2026-12-22 (S2, it was 0xC2861F): next to brass, which
+    /// means «touch this» or «the figure», it read as the same color. 4.5:1 on `background`.
+    static let categories: [Color] = [Color(hex: 0xB26F20), Color(hex: 0x1E9C73),
                                       Color(hex: 0x4C86D9), Color(hex: 0xE07A9A),
                                       Color(hex: 0x9B7FE0), Color(hex: 0x2BB3C0),
                                       Color(hex: 0xE0743F), Color(hex: 0xA6B04A)]

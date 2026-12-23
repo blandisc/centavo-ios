@@ -469,6 +469,18 @@
         }
       }
     },
+    "%lld más" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more"
+          }
+        }
+      }
+    },
     "%lld pagos" : {
       "comment" : "Hoy · boleto (one bar per day): day card, joined with « · »",
       "extractionState" : "manual",
@@ -921,6 +933,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "4 · Choose “%@”"
+          }
+        }
+      }
+    },
+    "5 min" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "5 min"
           }
         }
       }
@@ -2593,6 +2617,18 @@
         }
       }
     },
+    "Boleto" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ticket"
+          }
+        }
+      }
+    },
     "Bolsa" : {
       "comment" : "VoiceOver name of an icon to pick: bag",
       "extractionState" : "manual",
@@ -2905,6 +2941,18 @@
         }
       }
     },
+    "Cada pago con Apple Pay se puede anotar solo." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every Apple Pay payment can be logged on its own."
+          }
+        }
+      }
+    },
     "Cada pago que haces acercando el iPhone llega por Atajos y se anota. Lo demás, con «+»." : {
       "comment" : "Capture copy (CaptureCopy): «Cómo funciona», iOS 26",
       "extractionState" : "manual",
@@ -2937,6 +2985,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every payment you make by holding up your iPhone logs itself; for everything else, use “+”. You just watch the number."
+          }
+        }
+      }
+    },
+    "Cada pago que haces acercando el iPhone se puede anotar solo." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every payment you make by holding your iPhone near the reader can be logged on its own."
           }
         }
       }
@@ -3513,6 +3573,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connect the amount"
+          }
+        }
+      }
+    },
+    "Conectar" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect"
           }
         }
       }
@@ -5027,6 +5099,18 @@
         }
       }
     },
+    "Elegir categoría" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a category"
+          }
+        }
+      }
+    },
     "Elegir otra" : {
       "comment" : "Backup screen (BackupSettingsView): alert button: pick another folder.",
       "extractionState" : "manual",
@@ -5212,6 +5296,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In the row above the keyboard, find “Notification” again, the one with the bell, and tap it."
+          }
+        }
+      }
+    },
+    "En qué se fue" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Where it went"
           }
         }
       }
@@ -6160,6 +6256,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gas pump"
+          }
+        }
+      }
+    },
+    "Gastaste en %@" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You spent in %@"
           }
         }
       }
@@ -7280,6 +7388,42 @@
         }
       }
     },
+    "Llevas **%@** de %@ · %lld días" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ve spent **%@** of %@ · %lld days"
+          }
+        }
+      }
+    },
+    "Llevas **%@** de %@ · último día" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You’ve spent **%@** of %@ · last day"
+          }
+        }
+      }
+    },
+    "Llevas en %@" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spent in %@"
+          }
+        }
+      }
+    },
     "Llevas más de 3 días sin respaldo. Revísalo en ··· › Ajustes › Respaldo diario." : {
       "comment" : "Backup warning on «Hoy» (DailyBackup.notice): ",
       "extractionState" : "manual",
@@ -7970,6 +8114,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "More"
+          }
+        }
+      }
+    },
+    "Más %@ en otra moneda" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus %@ in another currency"
+          }
+        }
+      }
+    },
+    "Más %@ en otras monedas" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus %@ in other currencies"
           }
         }
       }
@@ -9040,6 +9208,18 @@
         }
       }
     },
+    "Paga acercando el iPhone y aparecerá aquí solo." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay by holding your iPhone near the reader and it will show up here on its own."
+          }
+        }
+      }
+    },
     "Paga acercando el iPhone y aparecerá aquí solo. ¿Te quedaste a medias? Toca para abrir la guía." : {
       "comment" : "Capture copy (CaptureCopy): waiting for the first payment, iOS 26 (only tap-to-pay payments). The guide opens on its first step.",
       "extractionState" : "manual",
@@ -9096,6 +9276,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pay for something with Apple Pay to check."
+          }
+        }
+      }
+    },
+    "Paga algo con Apple Pay y aparecerá aquí solo." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pay for something with Apple Pay and it will show up here on its own."
           }
         }
       }
@@ -9676,6 +9868,30 @@
         }
       }
     },
+    "Quedan **%@** de %@ · %lld días" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**%@** left of %@ · %lld days"
+          }
+        }
+      }
+    },
+    "Quedan **%@** de %@ · último día" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**%@** left of %@ · last day"
+          }
+        }
+      }
+    },
     "Quincena" : {
       "comment" : "Repeat picker: segment: the 15th and the last day of the month",
       "extractionState" : "manual",
@@ -10080,6 +10296,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check that the dates and amounts look the way they do in Al día’s export."
+          }
+        }
+      }
+    },
+    "Revisar" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check"
           }
         }
       }
@@ -10647,6 +10875,18 @@
         }
       }
     },
+    "Si pagaste acercando el iPhone, revisa el atajo. Las compras en línea no se anotan solas." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you paid by holding your iPhone near the reader, check the shortcut. Online purchases aren’t logged on their own."
+          }
+        }
+      }
+    },
     "Si pagaste acercando el iPhone, toca para revisar el atajo. Las compras en línea no se anotan solas." : {
       "comment" : "Hoy · Wallet line under the carousel: panel detail after days without Wallet payments, iOS 26 (only tap-to-pay payments come in).",
       "extractionState" : "manual",
@@ -10719,6 +10959,18 @@
         }
       }
     },
+    "Si sí pagaste, revisa el atajo." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you did pay, check the shortcut."
+          }
+        }
+      }
+    },
     "Si sí pagaste, toca para revisar el atajo." : {
       "comment" : "Hoy · Wallet line under the carousel: panel detail",
       "extractionState" : "manual",
@@ -10743,6 +10995,18 @@
         }
       }
     },
+    "Si ya pagaste acercando el iPhone, revísalo." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you’ve already paid by holding your iPhone near the reader, check it."
+          }
+        }
+      }
+    },
     "Si ya pagaste acercando el iPhone, toca para revisarlo." : {
       "comment" : "Capture copy (CaptureCopy): nothing arrived days after the guide, iOS 26",
       "extractionState" : "manual",
@@ -10751,6 +11015,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "If you already paid by holding your iPhone near the reader, tap to check it."
+          }
+        }
+      }
+    },
+    "Si ya pagaste con Apple Pay, revísalo." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you’ve already paid with Apple Pay, check it."
           }
         }
       }
@@ -11247,6 +11523,18 @@
         }
       }
     },
+    "Te pasaste **%@** de %@" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You went **%@** over %@"
+          }
+        }
+      }
+    },
     "Te pasaste **%@** del presupuesto" : {
       "comment" : "Hoy · month line and breakdown under the boleto: verdict; keep the ** around the part shown in color",
       "extractionState" : "manual",
@@ -11279,6 +11567,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You went over your budget by %@."
+          }
+        }
+      }
+    },
+    "Te pasaste hoy" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You went over today"
+          }
+        }
+      }
+    },
+    "Te pasaste hoy %@" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You went over today by %@"
           }
         }
       }
@@ -11343,6 +11655,30 @@
         }
       }
     },
+    "Te quedan **%@** de %@." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have **%@** left of %@."
+          }
+        }
+      }
+    },
+    "Te quedan **%@** de %@. Con **%@** al día llegas a fin de mes." : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have **%@** left of %@. At **%@** a day you’ll make it to month’s end."
+          }
+        }
+      }
+    },
     "Te quedaron %@." : {
       "comment" : "Hoy · budget ticket: VoiceOver, a past month",
       "extractionState" : "manual",
@@ -11351,6 +11687,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You had %@ left."
+          }
+        }
+      }
+    },
+    "Te sobraron **%@** de %@" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You had **%@** left of %@"
           }
         }
       }
@@ -11823,6 +12171,18 @@
         }
       }
     },
+    "Tu presupuesto era de **%@**" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your budget was **%@**"
+          }
+        }
+      }
+    },
     "Tu presupuesto, menos tus fijos, entre los días del mes. A eso se suma o resta lo que te sobró o te pasaste antes: esa es la cifra de arriba, y baja con cada pago." : {
       "comment" : "Cómo funciona (TutorialView): texto de la historia 1 con presupuesto.",
       "extractionState" : "manual",
@@ -12219,6 +12579,18 @@
         }
       }
     },
+    "Ver %lld categorías más" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show %lld more categories"
+          }
+        }
+      }
+    },
     "Ver %lld más" : {
       "comment" : "Expense sheet: button that shows the rest of the categories",
       "extractionState" : "manual",
@@ -12227,6 +12599,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show %lld more"
+          }
+        }
+      }
+    },
+    "Ver como" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View as"
           }
         }
       }
@@ -12279,6 +12663,18 @@
         }
       }
     },
+    "Ver la guía" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See the guide"
+          }
+        }
+      }
+    },
     "Ver la siguiente historia" : {
       "comment" : "«How it works» stories: the main button that goes to the next story.",
       "extractionState" : "manual",
@@ -12299,6 +12695,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Show less"
+          }
+        }
+      }
+    },
+    "Ver menos categorías" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show fewer categories"
           }
         }
       }
@@ -12999,6 +13407,18 @@
         }
       }
     },
+    "hoy" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today"
+          }
+        }
+      }
+    },
     "iCloud Drive › Al día" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13126,6 +13546,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "uber in october"
+          }
+        }
+      }
+    },
+    "ver cuenta" : {
+      "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "see the math"
           }
         }
       }

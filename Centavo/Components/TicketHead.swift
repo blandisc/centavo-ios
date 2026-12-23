@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The ticket's head over a perforation, the same on «Hoy» and on «Mi dinero»: at one end the
 /// day («JUE 29 DE OCT») and at the other the folio, like the number printed on a ticket
-/// («N.º 042», «CORTE N.º 003»), its digits in brass. With an accessibility text size the two
+/// («N.º 042», «CORTE N.º 003»), all of it quiet (S1 and S2, 2026-12-22): the figure under it leads. With an accessibility text size the two
 /// stay on one line while they fit and otherwise go on two tidy lines, day over folio, instead
 /// of being cut («VIE 2… N.º 0…» said nothing) or broken into three.
 struct TicketHead: View {
@@ -58,7 +58,7 @@ struct TicketHead: View {
 
     @ViewBuilder private var folioText: some View {
         if number > 0 {
-            Text("\(folio) \(Text(String(format: "%03d", number)).foregroundStyle(Theme.brass))")
+            Text("\(folio) \(String(format: "%03d", number))")
                 .monospacedDigit()
                 .accessibilityLabel(spoken)
                 .accessibilityIdentifier(folioIdentifier ?? "")
@@ -98,10 +98,10 @@ struct TicketHead: View {
 
     var body: some View {
         layout
-            .font(.ticket(.microStrong))
-            .tracking(Theme.Tracking.label)
+            .font(.ticket(.micro))
+            .tracking(Theme.Tracking.caption)
             .textCase(.uppercase)
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(Theme.muted)
             .padding(.bottom, Theme.Space.s)
             .overlay(alignment: .bottom) { Perforation() }
     }

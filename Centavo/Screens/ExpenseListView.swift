@@ -109,6 +109,8 @@ struct ExpenseListView: View {
     /// What «Anotar otra vez» just wrote down, kept a few seconds so it can be taken back.
     @State private var lastCopy: CopiedExpense?
     @State private var importMessage: String?
+    /// The search field is open, with or without words in it.
+    @State private var searchOpen = false
     /// A file read whose rows include some that look repeated: asked about before saving.
     @State private var pendingImport: PendingImport?
     /// A change made here (delete, undo, a category) that couldn't be saved.
@@ -239,7 +241,7 @@ struct ExpenseListView: View {
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting, model.openRow != nil { model.openRow = nil }
             }
-            .modifier(TopSearch(text: Bindable(model).searchText) { model.query = $0 })
+            .modifier(TopSearch(text: Bindable(model).searchText, isOpen: $searchOpen) { model.query = $0 })
             .modifier(RefreshesOnSave(model: model))
             .modifier(CountsStore(newest: newestRows.first?.persistentModelID,
                                   oldest: oldestRows.first?.persistentModelID, recount: countStore))
@@ -272,16 +274,17 @@ struct ExpenseListView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
-                        // The view, at the menu's first level as it was (owner, 2026-10-30).
-                        Section("Vista") {
-                            Picker("Vista", selection: $whereItGoesStyle) {
+                        // Three groups, the first two with their name (B1, 2026-12-22): how the
+                        // month is seen, what the month has, and the app's own.
+                        Section("Ver como") {
+                            Picker("Ver como", selection: $whereItGoesStyle.animation(reduceMotion ? nil : Theme.Motion.restyle)) {
                                 ForEach(WhereItGoesStyle.allCases) { style in
                                     Label(style.title, systemImage: style.icon).tag(style.rawValue)
                                 }
                             }
                             .pickerStyle(.inline)
                         }
-                        Section {
+                        Section("Tu mes") {
                             // One line each, no word broken in two (owner, 2026-11-11): the sheet already says
                             // «del mes», and the ways of paying are still inside «Categorías».
                             Button("Presupuesto", systemImage: "target") { showingBudget = true }
@@ -306,6 +309,8 @@ struct ExpenseListView: View {
                     // the «+» laid over it covered the field (iPhone SE, 2026-11-18). Both in the
                     // system's bottom bar instead, as Notes does: search, then the brass «+».
                     DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                    // Not while searching (B2, 2026-12-22): the field takes the whole bar.
+                    if !searchOpen {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         // With its name, not a bare symbol: the iPhone Duo stands the bar on
@@ -314,6 +319,7 @@ struct ExpenseListView: View {
                             Label("Anotar gasto", systemImage: "plus")
                                 .foregroundStyle(Theme.brass)
                         }
+                    }
                     }
                 }
                 // ‹ › up top since «Mi dinero» put tabs at the bottom (2026-10-31). Only the
@@ -690,6 +696,7 @@ private struct HomeContent: View, Equatable {
                 HomeHeader(
                     month: month, searchCount: search?.count, searchTotal: search?.total, storeIsEmpty: storeIsEmpty,
                     viewed: viewed, now: now, isCurrent: isCurrent, currency: primary, note: note,
+                    style: WhereItGoesStyle(rawValue: settings.whereItGoesStyle) ?? .bar,
                     selectedDay: selectedDay, selectedCategory: selectedCategory,
                     showsCapture: isCurrent && !settings.ignoresWallet,
                     health: health, pending: pending,
@@ -737,6 +744,7 @@ private struct HomeHeader: View {
     let isCurrent: Bool
     let currency: String
     let note: String?
+    let style: WhereItGoesStyle
     let selectedDay: Int?
     let selectedCategory: CategoryShare?
     let showsCapture: Bool
@@ -778,6 +786,11 @@ private struct HomeHeader: View {
         return total.label + amount.formatted(.number.precision(.fractionLength(0)))
     }
 
+    /// Whether `BudgetPage` has anything to draw.
+    private var showsPanel: Bool {
+        month.pace == nil || (!month.shares.isEmpty && style != .hidden) || note != nil
+    }
+
     var body: some View {
         let summary = month.summary
         let pace = month.pace
@@ -794,7 +807,7 @@ private struct HomeHeader: View {
                 ReceiptHead(date: isCurrent ? now : viewed, isCurrent: isCurrent, payments: month.code.payments)
                     .ticketRow(bottom: Theme.Space.xxl)
                 HeroTotal(summary: summary, viewed: viewed, now: now, isCurrentMonth: isCurrent,
-                          pace: pace, entrance: entrance)
+                          pace: pace, wholeMoney: wholeMoney, entrance: entrance)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     // The boleto follows close (owner, 2026-10-30: «mira el espacio»); the carousel adds
                     // its own room to swipe on.
@@ -806,10 +819,9 @@ private struct HomeHeader: View {
                 }
             }
             // Under the figure, the carousel in every view (owner, 2026-10-30): on the left the
-            // boleto with its line right under it (the rhythm, the tear line «cuenta») and «En qué
-            // se va» in Lista or Mosaico; on the right only the calendar. A budget with nothing
-            // written down yet has it too, empty: its days to come dashed, today outlined, the
-            // same as any other day of the month (owner, 2026-11-11).
+            // boleto, on the right the calendar, the tabs under both, and then «En qué se va» in
+            // Lista or Mosaico. A budget with nothing written down yet has it too, empty: its days
+            // to come hollow, today outlined, the same as any other day (owner, 2026-11-11).
             // Never while searching, the store empty or not (2026-11-18: an empty store with a
             // budget kept it under the search's results).
             if searchCount == nil, !storeIsEmpty || pace != nil {
@@ -821,27 +833,25 @@ private struct HomeHeader: View {
                     pace: pace,
                     isCurrentMonth: isCurrent,
                     outside: summary.outside,
-                    shares: month.shares,
-                    returned: month.returned,
-                    note: note,
-                    selectedCategory: selectedCategory,
-                    onSelectCategory: actions.selectCategory,
-                    entrance: entrance,
-                    onSetBudget: actions.setBudget,
                     currency: currency,
-                    budgetHeader: AnyView(VStack(alignment: .leading, spacing: Theme.Space.s) {
-                        MonthCodeView(code: month.code, selectedDay: selectedDay, onSelectDay: actions.selectDay,
-                                      onScrubbing: { model.scrubbing = $0 }, wholeMoney: wholeMoney,
-                                      month: viewed, entrance: entrance)
-                        BudgetPage(spent: summary.primary, pace: pace, isCurrentMonth: isCurrent,
-                                   outside: summary.outside, entrance: entrance, onSetBudget: actions.setBudget,
-                                   part: .top)
-                    }),
+                    wholeMoney: wholeMoney,
                     motion: model.carousel
-                )
+                ) {
+                    MonthCodeView(code: month.code, selectedDay: selectedDay, onSelectDay: actions.selectDay,
+                                  onScrubbing: { model.scrubbing = $0 }, wholeMoney: wholeMoney,
+                                  month: viewed, entrance: entrance)
+                }
                 // Edge to edge: each page keeps its own margin, so a swipe shows a gap
                 // between them instead of two pages touching.
-                .ticketRow(bottom: isCurrent ? Theme.Space.none : Theme.Space.xl, horizontal: Theme.Space.none)
+                .ticketRow(horizontal: Theme.Space.none)
+                if showsPanel {
+                    BudgetPage(spent: summary.primary, pace: pace, isCurrentMonth: isCurrent,
+                               shares: month.shares, returned: month.returned, note: note, style: style,
+                               selectedCategory: selectedCategory, onSelectCategory: actions.selectCategory,
+                               onSetBudget: actions.setBudget)
+                        .padding(.top, Theme.Space.xxl)
+                        .ticketRow()
+                }
             }
             // Payments the capture couldn't write down: said with or without expenses, above the
             // empty ticket too (the first payment may be the one that didn't read; 2026-11-11).
@@ -858,16 +868,18 @@ private struct HomeHeader: View {
                 // «Avisar si no llegan pagos» off: the empty screen stops asking to connect Wallet
                 // too, as Ajustes says (2026-10-29).
                 let wallet: WalletCard? = showsCapture ? WalletCard(health, pending: !pending.isEmpty) : nil
-                EmptyTicket(hasBudget: pace != nil, wallet: wallet,
+                EmptyTicket(code: pace == nil ? month.code : nil, day: now, wallet: wallet,
                             onAdd: actions.add, onBudget: actions.setBudget, onSetup: actions.setup,
                             onIgnoreWallet: actions.ignoreWallet)
                     .ticketRow()
             } else if searchCount == nil {
-                // The Wallet line stays between the carousel and the list, not under «Hoy»:
+                // Only when something is wrong, or the first payment just came (H8, 2026-12-22): a
+                // line every day to say that all is well was one more to read. The last payment is
+                // still in «Conectar Wallet». Between the carousel and the list, not under «Hoy»:
                 // it is about the capture, not about today's expenses (owner, 2026-10-21).
                 // With payments pending, «Wallet sin conectar» or «sin pagos» would contradict the
-                // notice above, which already leads to the guide: only the quiet line stays.
-                if showsCapture, pending.isEmpty || health.isRecent {
+                // notice above, which already leads to the guide.
+                if showsCapture, pending.isEmpty, CaptureHealthRow.shows(health) {
                     CaptureHealthRow(health: health, openGuide: actions.openGuideFromWarning,
                                      ignoreWallet: actions.ignoreWallet)
                         .ticketRow()
@@ -933,7 +945,7 @@ private struct HomeLedger: View {
     var body: some View {
         LazyVStack(alignment: .leading, spacing: Theme.Space.none) {
             ForEach(groups) { group in
-                // A thin brass line where a new day starts: «Hoy · 19 oct», «Ayer», «vie 17 oct».
+                // A thin line where a new day starts: «Hoy · 19 oct», «Ayer», «vie 17 oct».
                 DayDivider(group: group, primaryCurrency: primaryCurrency, now: now)
                     .ticketRow()
                 ForEach(group.items) { expense in
@@ -1077,6 +1089,7 @@ private struct CatalogsSheet: ViewModifier {
 /// Each letter redraws only this modifier, not the screen.
 private struct TopSearch: ViewModifier {
     @Binding var text: String
+    @Binding var isOpen: Bool
     let settle: (String) -> Void
     private let prompt = String(localized: "Comercio, mes o monto…")
     /// What the suggestion writes in the field; `ExpenseSearch` reads it in either language.
@@ -1084,7 +1097,7 @@ private struct TopSearch: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .searchable(text: $text, prompt: prompt)
+            .searchable(text: $text, isPresented: $isOpen, prompt: prompt)
             .searchSuggestions {
                 // One tap to every expense left out of the budget, every month, to check they
                 // are the right ones (owner, 2026-11-22).
@@ -1705,17 +1718,19 @@ private struct HeroTotal: View {
     let now: Date
     let isCurrentMonth: Bool
     let pace: BudgetPace?
+    let wholeMoney: (Decimal) -> String
     /// Remembers the count-up, so it plays when the app opens and not when the row is rebuilt.
     let entrance: Entrance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(summary: MonthSummary, viewed: Date, now: Date, isCurrentMonth: Bool, pace: BudgetPace?,
-         entrance: Entrance) {
+         wholeMoney: @escaping (Decimal) -> String, entrance: Entrance) {
         self.summary = summary
         self.viewed = viewed
         self.now = now
         self.isCurrentMonth = isCurrentMonth
         self.pace = pace
+        self.wholeMoney = wholeMoney
         self.entrance = entrance
         _counted = State(initialValue: entrance.heroFigure)
     }
@@ -1744,72 +1759,47 @@ private struct HeroTotal: View {
         return pace.overspentShown
     }
 
-    private func wholeText(_ amount: Decimal) -> String {
-        if let iso = summary.primary.isoCode {
-            return amount.formatted(currencyStyle(iso).precision(.fractionLength(0)))
-        }
-        return summary.primary.label + amount.formatted(.number.precision(.fractionLength(0)))
-    }
-
     /// Today already went past its share: the figure says by how much, in red.
     private var isOverToday: Bool { (allowance ?? 0) < 0 }
 
     private var allowanceValue: Double { NSDecimalNumber(decimal: (allowance ?? 0).magnitude).doubleValue }
 
     /// The figure on its way up: whole money, like the final one.
-    private var countedText: String {
-        let amount = Decimal(counted.rounded(.down))
-        if let iso = summary.primary.isoCode {
-            return amount.formatted(currencyStyle(iso).precision(.fractionLength(0)))
-        }
-        return summary.primary.label + amount.formatted(.number.precision(.fractionLength(0)))
-    }
+    private var countedText: String { wholeMoney(Decimal(counted.rounded(.down))) }
 
-    private var allowanceText: String {
-        let amount = (allowance ?? 0).magnitude
-        if let iso = summary.primary.isoCode {
-            return amount.formatted(currencyStyle(iso).precision(.fractionLength(0)))
-        }
-        return summary.primary.label + amount.formatted(.number.precision(.fractionLength(0)))
-    }
+    private var allowanceText: String { wholeMoney((allowance ?? 0).magnitude) }
 
-    /// "TOTAL MXN AL 13/10" this month; "TOTAL MXN · SEP 2026" for one that is over.
+    /// «Llevas en diciembre» this month (H6); «Gastaste en noviembre» for one that is over (E3),
+    /// with its year when it is another. In words: «Total MXN al 20/12» read like a statement.
     private var caption: String {
-        let label = summary.primary.label
         if isCurrentMonth {
-            let day = shortDate(now)
-            return String(localized: "Total \(label) al \(day)")
+            let month = now.formatted(.dateTime.month(.wide).locale(Locale.current))
+            return String(localized: "Llevas en \(month)")
         }
-        let month = viewed.formatted(.dateTime.month(.abbreviated).year().locale(Locale.current))
-        return String(localized: "Total \(label) · \(month)")
-    }
-
-    /// `caption` as VoiceOver says it: a comma, not the drawn «·» (2026-11-18).
-    private var spokenCaption: String {
-        guard !isCurrentMonth else { return caption }
-        let label = summary.primary.label
-        let month = viewed.formatted(.dateTime.month(.abbreviated).year().locale(Locale.current))
-        return String(localized: "Total \(label), \(month)")
+        let sameYear = Calendar.current.isDate(viewed, equalTo: now, toGranularity: .year)
+        let style = Date.FormatStyle.dateTime.month(.wide).locale(Locale.current)
+        let month = viewed.formatted(sameYear ? style : style.year())
+        return String(localized: "Gastaste en \(month)")
     }
 
     /// Over the figure: today still has room, or went past it.
     private var allowanceTitle: String {
-        if isOverToday { return String(localized: "Hoy te pasaste") }
+        if isOverToday { return String(localized: "Te pasaste hoy") }
         return String(localized: "Hoy puedes gastar")
     }
 
     /// The caption and the figure, said as one sentence.
     private var spokenAllowance: String {
         let amount = allowanceText
-        if isOverToday { return String(localized: "Hoy te pasaste \(amount)") }
+        if isOverToday { return String(localized: "Te pasaste hoy \(amount)") }
         return String(localized: "Hoy puedes gastar \(amount)")
     }
 
-    /// «+ USD 24.99 en otra moneda», under the month's total.
+    /// «Más USD 24.99 en otra moneda», under the month's total.
     private var othersLine: String {
         let others = othersText
-        if summary.others.count > 1 { return String(localized: "+ \(others) en otras monedas") }
-        return String(localized: "+ \(others) en otra moneda")
+        if summary.others.count > 1 { return String(localized: "Más \(others) en otras monedas") }
+        return String(localized: "Más \(others) en otra moneda")
     }
 
     private var totalText: AttributedString {
@@ -1833,9 +1823,9 @@ private struct HeroTotal: View {
     }
 
     var body: some View {
-        // The caption and the figure are one group, closer to each other than the sections are,
-        // with a breath between them (owner, 2026-10-30).
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
+        // The caption, the figure and its sentence are one block (H7, 2026-12-22): closer to each
+        // other than anything else on the page.
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
             if allowance != nil {
                 Text(allowanceTitle)
                     // Read with the figure, as one sentence.
@@ -1862,12 +1852,12 @@ private struct HeroTotal: View {
                     }
 
             } else if let fixedExcess {
-                FixedOverBudgetHero(excess: fixedExcess, text: wholeText(fixedExcess))
+                FixedOverBudgetHero(excess: fixedExcess, text: wholeMoney(fixedExcess))
             } else if let overage {
                 // The month went past its budget: the figure that matters now is by how much.
                 Text("Te pasaste del presupuesto")
                     .ticketCaption(strong: true)
-                Text(wholeText(overage))
+                Text(wholeMoney(overage))
                     .accessibilityIdentifier("te-pasaste")
                     .heroFigure()
                     .foregroundStyle(Theme.danger)
@@ -1875,13 +1865,15 @@ private struct HeroTotal: View {
                     .animation(reduceMotion ? nil : Theme.Motion.quick, value: overage)
             } else {
                 Text(verbatim: caption).ticketCaption(strong: true)
-                    .accessibilityLabel(spokenCaption)
                 Text(totalText)
                     .accessibilityIdentifier("total-mes")
                     .heroFigure()
                     .foregroundStyle(Theme.ink)
                     .contentTransition(.numericText())
                     .animation(reduceMotion ? nil : Theme.Motion.quick, value: summary.primary.amount)
+            }
+            if let pace {
+                HeroPhrase(pace: pace, isCurrentMonth: isCurrentMonth, wholeMoney: wholeMoney)
             }
             // Adding currencies together would be a lie, so they ride along separately, under the
             // month's total; with «Hoy puedes gastar» on top they would only crowd it (each one
@@ -1940,7 +1932,7 @@ private struct FixedOverBudgetHero: View {
 /// connected.
 struct WalletCard: Equatable {
     let title: String
-    let detail: String
+    let detail: String?
     /// «No uso Wallet» goes under it: it asks to connect or check Wallet (2026-11-19).
     let offersOptOut: Bool
 
@@ -1953,7 +1945,7 @@ struct WalletCard: Equatable {
         case .never:
             guard !pending else { return nil }
             title = String(localized: "Conectar Wallet")
-            detail = CaptureCopy.connect
+            detail = nil
             offersOptOut = true
         case .waiting:
             guard !pending else { return nil }
@@ -1979,9 +1971,15 @@ struct WalletCard: Equatable {
     }
 }
 
+/// The screen before the first expense (E1, 2026-12-22): the same ticket as any other day, at
+/// zero, with one brass action and the two things worth setting up as quiet rows. It was a
+/// dashed box with two more boxes inside.
 private struct EmptyTicket: View {
-    let hasBudget: Bool
-    /// `nil` with «Avisar si no llegan pagos» off: no card asks to connect Wallet (2026-11-18).
+    /// The month's days for the ticket at zero; `nil` with a budget, whose figure and boleto are
+    /// already above.
+    let code: MonthCode?
+    let day: Date
+    /// `nil` with «Avisar si no llegan pagos» off: nothing asks to connect Wallet (2026-11-18).
     /// Also `nil` when it would contradict the payments pending above (`WalletCard.init`).
     let wallet: WalletCard?
     let onAdd: () -> Void
@@ -1990,8 +1988,6 @@ private struct EmptyTicket: View {
     /// «No uso Wallet» (`WalletCard.offersOptOut`), asked first (`walletOptOut`).
     let onIgnoreWallet: () -> Void
 
-    private typealias Empty = Theme.Motion.Money.Empty
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var askingOptOut = false
 
     private var lead: String {
@@ -1999,158 +1995,117 @@ private struct EmptyTicket: View {
         return CaptureCopy.emptyLead
     }
 
+    private var zero: String {
+        Decimal(0).formatted(currencyStyle(CurrencyPreference.current).precision(.fractionLength(0)))
+    }
+
     var body: some View {
-        // Only what moves follows the clock: the text and the button are drawn once.
-        VStack(alignment: .leading, spacing: Theme.Space.ml) {
-            Text("Tu mes empieza aquí")
-                .ticketCaption(strong: true)
-            if !hasBudget { monthStrip }
-            // Only a drawing (hidden from VoiceOver): with the largest text it had no room and
-            // broke «TU PRIMER GASTO» into pieces (2026-11-18).
-            if !typeSize.isAccessibilitySize {
-                PlayOnceClock(until: Empty.end) { t in
-                    ghostRow(moneySpan(t, Empty.ghost.lowerBound, Empty.ghost.upperBound))
-                }
+        VStack(alignment: .leading, spacing: Theme.Space.xxl) {
+            if let code {
+                atZero(code)
+            } else {
+                leadText
             }
-            Text(lead)
-                .font(.ticket(.callout))
-                .lineSpacing(Theme.Space.xxs)
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
             Button(action: onAdd) {
                 PrimaryButtonLabel("Anotar un gasto", systemImage: "plus")
             }
             .ticketProminent()
             .accessibilityIdentifier("vacio-anotar")
-            .padding(.top, Theme.Space.xs)
-            steps
-            if wallet?.offersOptOut == true {
-                SecondaryButton("No uso Wallet", identifier: "vacio-no-uso-wallet") { askingOptOut = true }
+            VStack(alignment: .leading, spacing: Theme.Space.none) {
+                steps
+                if wallet?.offersOptOut == true {
+                    Button { askingOptOut = true } label: {
+                        Text("No uso Wallet")
+                            .font(.ticket(.footnote))
+                            .foregroundStyle(Theme.muted)
+                    }
+                    .buttonStyle(.tapTarget)
                     .accessibilityHint("Deja de pedirte que conectes Wallet")
+                    .accessibilityIdentifier("vacio-no-uso-wallet")
+                }
             }
         }
-        .padding(Theme.Space.xlx)
+        .padding(.top, code == nil ? Theme.Space.xxl : Theme.Space.none)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .ticketOutline(.emphasis)
         .walletOptOut(isAsking: $askingOptOut, confirm: onIgnoreWallet)
     }
 
-    /// The month's days, empty and dashed; today outlined, breathing a few times, then at rest.
-    private var monthStrip: some View {
-        let calendar = Calendar.current
-        let days = calendar.range(of: .day, in: .month, for: AppClock.now)?.count ?? 30
-        let today = calendar.component(.day, from: AppClock.now)
-        return HStack(spacing: Theme.Size.monthBarCellGap) {
-            ForEach(1...days, id: \.self) { day in
-                RoundedRectangle(cornerRadius: Theme.Radius.bar)
-                    .strokeBorder(day == today ? Theme.ink : Theme.hairline,
-                                  style: StrokeStyle(lineWidth: day == today ? Theme.Stroke.emphasis : Theme.Stroke.hairline,
-                                                     dash: day == today ? [] : Theme.Dash.dotted))
-                    // Each breath fades down and back up, so the last one ends at rest.
-                    .breathes(day == today, times: Empty.breaths, seconds: Empty.breathSeconds,
-                              low: Theme.Opacity.unselected)
+    /// The ticket's head, a quiet zero with its sentence, and the month still to print.
+    private func atZero(_ code: MonthCode) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xxl) {
+            ReceiptHead(date: day, isCurrent: true, payments: 0)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                Text("Tu mes empieza aquí").ticketCaption(strong: true)
+                Text(verbatim: zero)
+                    .heroFigure()
+                    .foregroundStyle(Theme.faint)
+                    .accessibilityHidden(true)
+                leadText
             }
+            // Only a drawing here: there is no day to read yet.
+            MonthCodeView(code: code, selectedDay: nil, onSelectDay: { _ in }, onScrubbing: { _ in },
+                          wholeMoney: { _ in "" }, month: day, entrance: Entrance())
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
-        .frame(height: Theme.Size.emptyStrip)
-        .accessibilityHidden(true)
     }
 
-    /// Where the first expense will land: printed once, then faint.
-    private func ghostRow(_ shown: Double) -> some View {
-        let lift = Theme.Size.entranceRise * CGFloat(1 - shown)
-        return HStack(spacing: Theme.Space.m) {
-            RoundedRectangle(cornerRadius: Theme.Radius.control)
-                .strokeBorder(Theme.outline, style: StrokeStyle(lineWidth: Theme.Stroke.hairline, dash: Theme.Dash.dotted))
-                .frame(width: Theme.Size.rowTile, height: Theme.Size.rowTile)
-            Text("Tu primer gasto")
-                .rowName()
-            Spacer(minLength: Theme.Space.s)
-            Text("$0.00").font(.ticket(.body)).monospacedDigit()
-        }
-        .foregroundStyle(Theme.faint)
-        .padding(.top, Theme.Space.s)
-        .overlay(alignment: .top) { Perforation() }
-        .opacity(Theme.Opacity.paceBehind * shown)
-        .offset(y: -lift)
-        .accessibilityHidden(true)
+    private var leadText: some View {
+        Text(lead)
+            .font(.ticket(.callout))
+            .foregroundStyle(Theme.muted)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// The cards are built once; only each one's drawing follows the clock (audit 2026-11-02:
-    /// one clock around both cards rebuilt their buttons and layout 30 times a second).
     @ViewBuilder private var steps: some View {
-        let wallet = Empty.wallet
-        if self.wallet == nil {
-            if !hasBudget { budgetCard(Empty.budget, wide: true) }
-        } else if hasBudget {
-            walletCard(wallet, wide: true)
-        } else {
-            let budget = Empty.budget
-            // Side by side when they fit; one under the other on a narrow phone or large text.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: Theme.Space.s) {
-                    budgetCard(budget, wide: false)
-                    walletCard(wallet, wide: false)
+        if wallet != nil || code != nil {
+            VStack(spacing: Theme.Space.none) {
+                if let wallet {
+                    EmptyStepRow(title: wallet.title, detail: wallet.detail,
+                                 trailing: wallet.detail == nil ? String(localized: "5 min") : nil,
+                                 identifier: "vacio-wallet", action: onSetup)
                 }
-                VStack(spacing: Theme.Space.s) {
-                    budgetCard(budget, wide: true)
-                    walletCard(wallet, wide: true)
+                if wallet != nil, code != nil {
+                    Perforation().padding(.horizontal, Theme.Space.m)
+                }
+                if code != nil {
+                    EmptyStepRow(title: String(localized: "Fijar presupuesto"),
+                                 identifier: "vacio-presupuesto", action: onBudget)
                 }
             }
+            .ticketPanel()
         }
-    }
-
-    private func budgetCard(_ progress: ClosedRange<Double>, wide: Bool) -> some View {
-        EmptyStepCard(kind: .budget, title: String(localized: "Fijar presupuesto"),
-                      detail: String(localized: "Para saber cuánto puedes gastar al día."),
-                      progress: progress, wide: wide, identifier: "vacio-presupuesto", action: onBudget)
-    }
-
-    private func walletCard(_ progress: ClosedRange<Double>, wide: Bool) -> some View {
-        EmptyStepCard(kind: .wallet, title: self.wallet?.title ?? "", detail: self.wallet?.detail ?? "",
-                      progress: progress, wide: wide, identifier: "vacio-wallet", action: onSetup)
     }
 }
 
-/// One of the empty screen's two steps: its drawing, its name and what it's for.
-private struct EmptyStepCard: View {
-    let kind: EmptyStepArt.Kind
+/// One of the empty screen's two steps: a plain row with its name, and what is left to say.
+private struct EmptyStepRow: View {
     let title: String
-    let detail: String
-    /// When, on the empty screen's clock, this card's drawing plays.
-    let progress: ClosedRange<Double>
-    let wide: Bool
+    var detail: String?
+    var trailing: String?
     let identifier: String
     let action: () -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    /// The drawing beside the words; with the largest text, over them, so the words have the
-    /// card's whole width (2026-11-18: «presup/uesto» and «Conecta/r» broke in two).
-    private var sideBySide: Bool { wide && !typeSize.isAccessibilitySize }
 
     var body: some View {
         Button(action: action) {
-            let layout = sideBySide ? AnyLayout(HStackLayout(spacing: Theme.Space.m))
-                                    : AnyLayout(VStackLayout(alignment: .leading, spacing: Theme.Space.xs))
-            layout {
-                PlayOnceClock(until: Theme.Motion.Money.Empty.end) { t in
-                    EmptyStepArt(kind: kind, progress: moneySpan(t, progress.lowerBound, progress.upperBound))
+            HStack(spacing: Theme.Space.s) {
+                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                    Text(title).font(.ticket(.body)).foregroundStyle(Theme.ink)
+                    if let detail {
+                        Text(detail).font(.ticket(.footnote)).foregroundStyle(Theme.muted)
+                    }
                 }
-                    .frame(width: sideBySide ? Theme.Size.moneyExcelArt : nil, height: Theme.Size.emptyStepArt)
-                    .frame(maxWidth: sideBySide ? nil : .infinity)
-                    .background(Theme.ink.opacity(Theme.Opacity.moneyArtWash), in: RoundedRectangle(cornerRadius: Theme.Radius.control))
-                VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
-                    Text(title).font(.ticket(.bodyStrong)).foregroundStyle(Theme.brass)
-                    Text(detail).font(.ticket(.hint)).foregroundStyle(Theme.muted)
-                        .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: Theme.Space.s)
+                if let trailing {
+                    Text(trailing).font(.ticket(.footnote)).foregroundStyle(Theme.muted)
                 }
-                if sideBySide { Spacer(minLength: Theme.Space.none) }
+                RowChevron()
             }
-            .padding(Theme.Space.sm)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay {
-                RoundedRectangle(cornerRadius: Theme.Radius.card)
-                    .strokeBorder(Theme.hairline, lineWidth: Theme.Stroke.hairline)
-            }
+            .padding(.horizontal, Theme.Space.m)
+            .padding(.vertical, Theme.Space.s)
+            .frame(maxWidth: .infinity, minHeight: Theme.Size.tallRow, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -2172,11 +2127,13 @@ private struct LedgerRow: View {
     /// Grey and struck through, never brass: brass already means money that came back.
     private var isUncounted: Bool { expense.isUncounted }
 
+    private var needsCategory: Bool { (expense.category ?? "").isEmpty && !isUncounted }
+
     /// The category's icon on a small tile, the same icons as «En qué se va»: in the
     /// category's own color, grey when it has none or does not count.
     private var categoryTile: CategoryIconTile {
         let category = expense.category.flatMap { $0.isEmpty ? nil : $0 }
-        return CategoryIconTile(icon: category.map(catalog.icon(for:)) ?? "questionmark",
+        return CategoryIconTile(icon: category.map(catalog.icon(for:)) ?? "tag",
                                 color: category.flatMap { isUncounted ? nil : catalog.colors.category($0) })
     }
 
@@ -2215,33 +2172,30 @@ private struct LedgerRow: View {
 
     private var card: String? { expense.card.flatMap { $0.isEmpty ? nil : $0 } }
 
-    /// The line under the name, the way of paying last as its own icon (a little card, filled)
-    /// in its own color, and brass dots between the parts, like the rest of the ticket. The
-    /// icon replaced the short name («Amex») at the owner's request (2026-10-31); VoiceOver
-    /// still reads the name.
+    /// The line under the name, the way of paying last, by its short name in its own color (S7,
+    /// 2026-12-22: its icon alone, since 2026-10-31, was the same little card for every bank).
+    /// VoiceOver reads the full name.
     private var metaLine: Text? {
-        let parts = (meta(withCard: false)?.components(separatedBy: "\u{00A0}· ") ?? []).map { part in
+        var parts = (meta(withCard: false)?.components(separatedBy: "\u{00A0}· ") ?? []).map { part in
             // «¿Repetida?» asks for a look: the warning mark in front, its words in ink.
             part == Self.repeatedTag ? WarningText.inline(part) : Text(part)
         }
-        let dot = Text("\u{00A0}·").foregroundStyle(Theme.brass)
+        // Without a category it asks for one in brass, instead of a «?» on the tile (S7,
+        // 2026-12-22): the tap opens the expense, with its categories in view.
+        if needsCategory { parts.append(Text("Elegir categoría").foregroundStyle(Theme.brass)) }
+        let dot = Text(verbatim: "\u{00A0}·")
         guard let card else {
             guard let first = parts.first else { return nil }
             return joined(parts.dropFirst(), after: first, dot: dot)
         }
-        let icon = catalog.sourceIcon(for: card)
-        let filled = UIImage(systemName: icon + ".fill") == nil ? icon : icon + ".fill"
-        let mark = Text(Image(systemName: filled))
+        let bank = Text(CategoryStyle.shown(PaymentName.short(card)))
             .foregroundStyle(isUncounted ? Theme.muted : catalog.colors.source(card))
-        guard let first = parts.first else { return mark }
+        guard let first = parts.first else { return bank }
         let line = joined(parts.dropFirst(), after: first, dot: dot)
-        // With the largest text the card's icon stays on the line of the word before it: alone
-        // on a line of its own it read as a stray (iPhone SE, 2026-11-18).
-        let gap = typeSize.isAccessibilitySize ? "\u{00A0}" : " "
-        return Text("\(line)\(dot)\(gap)\(mark)")
+        return Text("\(line)\(dot) \(bank)")
     }
 
-    /// The parts after `first`, each after a brass dot. A no-break space before the dot: a
+    /// The parts after `first`, each after a dot. A no-break space before the dot: a
     /// wrapped line never starts with «·».
     private func joined(_ rest: ArraySlice<Text>, after first: Text, dot: Text) -> Text {
         rest.reduce(first) { line, part in Text("\(line)\(dot) \(part)") }
@@ -2250,7 +2204,7 @@ private struct LedgerRow: View {
     @ViewBuilder private var metaText: some View {
         if let line = metaLine {
             ExpenseMetaText(line)
-                .accessibilityLabel(meta(spoken: true) ?? "")
+                .accessibilityLabel(meta(spoken: true) ?? (needsCategory ? String(localized: "Sin categoría") : ""))
         }
     }
 
@@ -2259,7 +2213,7 @@ private struct LedgerRow: View {
         // Said with the currency's name in English: «$» alone is read «dollars» (2026-11-19).
         let said = spokenLedgerAmount(for: expense, primary: primaryCurrency)
         return Text(amount)
-            .font(.ticket(.body))
+            .font(.ticket(.rowAmount))
             .strikethrough(isUncounted, color: Theme.muted)
             .foregroundStyle(isUncounted ? Theme.muted : isRefund ? Theme.brass : Theme.ink)
             .lineLimit(1)
@@ -2471,9 +2425,8 @@ private struct SearchHeaderRow: View {
     }
 }
 
-/// «Día 12 · 2 gastos · $310 — Quitar filtro ✕» (or «Ropa · 2 gastos») over the list while a
-/// day or a category is picked. What informs is grey, like a section's caption; what is tapped
-/// is brass, as in the rest of the app (owner, 2026-11-11: it was the other way round).
+/// The day or the category picked, over the list (E4, 2026-12-22): its name and how many, with
+/// what they add up to at the other end, and the one way out under them.
 private struct FilterRow: View {
     let title: String
     let count: Int
@@ -2481,36 +2434,48 @@ private struct FilterRow: View {
     var total: String?
     let clear: () -> Void
 
-    /// «Día 12 · 2 gastos · $310»: whole lines for the catalog.
-    private var summary: String {
-        let name = title
+    /// «· 2 gastos», after the name.
+    private var countText: String {
         let number = count
-        if let total {
-            if number == 1 { return String(localized: "\(name) · 1 gasto · \(total)") }
-            return String(localized: "\(name) · \(number) gastos · \(total)")
-        }
-        if number == 1 { return String(localized: "\(name) · 1 gasto") }
-        return String(localized: "\(name) · \(number) gastos")
+        if number == 1 { return String(localized: "1 gasto") }
+        return String(localized: "\(number) gastos")
     }
 
+    private var heading: Text {
+        let name = Text(title).fontWeight(.semibold).foregroundStyle(Theme.ink)
+        // A no-break space before the dot: a wrapped line never starts with «·».
+        return Text("\(name)\(Text(verbatim: "\u{00A0}· "))\(Text(countText))")
+    }
+
+    private var spoken: String { [title, countText, total].compactMap { $0 }.joined(separator: ", ") }
+
     var body: some View {
-        // With accessibility type the way out goes under the summary instead of squeezing it.
-        AdaptiveStack(spacing: Theme.Space.s, stackedSpacing: Theme.Space.none) {
-            SectionLabel(summary, color: Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+        VStack(alignment: .leading, spacing: Theme.Space.none) {
+            AdaptiveStack(spacing: Theme.Space.s, stackedSpacing: Theme.Space.none, alignment: .firstTextBaseline) {
+                heading
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if let total {
+                    Text(total).foregroundStyle(Theme.ink).monospacedDigit().lineLimit(1)
+                }
+            }
+            .font(.ticket(.callout))
+            .foregroundStyle(Theme.muted)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(spoken)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("filtro")
             Button(action: clear) {
                 Text("Quitar filtro \(Image(systemName: "xmark"))")
                     .font(.ticket(.footnoteStrong))
                     .foregroundStyle(Theme.brass)
             }
             .buttonStyle(.tapTarget)
-            // The summary wraps before the way out does.
-            .layoutPriority(1)
             .accessibilityLabel("Quitar filtro")
             // The name it had as «Ver todo el mes»: the tests know it by it.
             .accessibilityIdentifier("ver-todo-el-mes")
         }
+        .padding(.top, Theme.Space.xxl)
     }
 }
 
@@ -2567,7 +2532,7 @@ struct DayGroup: Identifiable {
     }
 }
 
-/// Where a day starts in the list: a short brass line, the day, a hairline, the day's total.
+/// Where a day starts in the list: the day in ink (S2, 2026-12-22), a hairline, the day's total.
 private struct DayDivider: View {
     let group: DayGroup
     let primaryCurrency: String
@@ -2626,19 +2591,14 @@ private struct DayDivider: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var tick: some View {
-        Capsule().fill(Theme.brass)
-            .frame(width: Theme.Size.dayTick.width, height: Theme.Size.dayTick.height)
-    }
-
     private var dayText: some View { dayWords(label) }
 
     private func dayWords(_ words: String) -> some View {
         Text(words)
             .font(.ticket(.microStrong))
-            .tracking(Theme.Tracking.action)
+            .tracking(Theme.Tracking.caption)
             .textCase(.uppercase)
-            .foregroundStyle(Theme.brass)
+            .foregroundStyle(Theme.ink)
     }
 
     @ViewBuilder private var totalText: some View {
@@ -2673,19 +2633,15 @@ private struct DayDivider: View {
                 // With the largest text the day, the rule and the total don't fit on one line and
                 // «HOY · 23 OCT» was cut to «HO…»: the day gets its own lines, the total under it.
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                        tick
-                        stackedDay
-                    }
+                    stackedDay
                     totalText
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             } else {
                 HStack(spacing: Theme.Space.s) {
-                    tick
                     // The day never gives way: the rule between it and the total shrinks first.
                     dayText.lineLimit(1).layoutPriority(1)
-                    Rectangle().fill(Theme.brass.opacity(Theme.Opacity.rule))
+                    Rectangle().fill(Theme.dimmed)
                         .frame(height: Theme.Stroke.hairline)
                     // Nor does the total: an amount is never cut (audit 2026-11-02).
                     totalText.lineLimit(1).fixedSize()
@@ -2693,7 +2649,6 @@ private struct DayDivider: View {
             }
         }
         .padding(.top, Theme.Space.ml)
-        .padding(.bottom, Theme.Space.xxxs)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(.isHeader)

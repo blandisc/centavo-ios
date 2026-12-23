@@ -68,7 +68,7 @@ struct CalendarPage: View {
                                 }
                                 .buttonStyle(.plain)
                                 // The ring is drawn outside the cell: over its neighbours, not under.
-                                .zIndex(selectedDay == day.number || day.isToday ? 1 : 0)
+                                .zIndex(day.isToday ? 1 : 0)
                                 // A day that has not come has nothing to show.
                                 .disabled(day.state == .future)
                                 .accessibilityAddTraits(selectedDay == day.number ? .isSelected : [])
@@ -80,8 +80,8 @@ struct CalendarPage: View {
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         }
-        // Today's ring and the selected day's sit 3 pt outside their cell; on the last row
-        // the carousel, sized to this page, cut them off.
+        // Today's ring sits 3 pt outside its cell; on the last row
+        // the carousel, sized to this page, cut it off.
         .padding(.bottom, Theme.Space.xxs)
     }
 }
@@ -93,7 +93,10 @@ private struct DayCell: View {
     var isSelected = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The picked day is filled in ink; today keeps its ring (H4, 2026-12-22: both were rings,
+    /// and one was taken for the other).
     private var fill: Color {
+        if isSelected { return Theme.ink }
         switch day.state {
         case .future, .refund: .clear
         case .empty: Theme.surface
@@ -102,6 +105,7 @@ private struct DayCell: View {
     }
 
     private var textColor: Color {
+        if isSelected { return Theme.onBrass }
         switch day.state {
         case .future: Theme.faint
         case .empty: Theme.muted
@@ -148,21 +152,16 @@ private struct DayCell: View {
                 switch day.state {
                 case .future:
                     RoundedRectangle(cornerRadius: Theme.Radius.chip)
-                        .strokeBorder(Theme.hairline, style: StrokeStyle(lineWidth: Theme.Stroke.hairline, dash: Theme.Dash.perforation))
+                        .strokeBorder(Theme.hairline, lineWidth: Theme.Stroke.hairline)
                 case .refund:
                     RoundedRectangle(cornerRadius: Theme.Radius.chip).strokeBorder(Theme.brass, lineWidth: Theme.Stroke.emphasis)
                 default:
                     EmptyView()
                 }
             }
-            .overlay {
-                if isSelected {
-                    RoundedRectangle(cornerRadius: Theme.Radius.ticket).stroke(Theme.brass, lineWidth: Theme.Stroke.strong).padding(Theme.Space.outset)
-                }
-            }
             .animation(Theme.Motion.animation(Theme.Motion.select, reduceMotion: reduceMotion), value: isSelected)
             .overlay {
-                if day.isToday && !isSelected {
+                if day.isToday {
                     RoundedRectangle(cornerRadius: Theme.Radius.ticket).stroke(Theme.ink, lineWidth: Theme.Stroke.emphasis).padding(Theme.Space.outset)
                 }
             }

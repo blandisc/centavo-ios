@@ -103,6 +103,15 @@ public struct BudgetPace: Equatable, Sendable {
     public let day: Int
     public let daysInMonth: Int
 
+    /// What each day after today can spend to close the month within the budget, with the fixed
+    /// expenses still to come set apart: «Con $229 al día llegas a fin de mes». Whole units,
+    /// rounded down. `nil` on the last day, or with nothing left to share.
+    public var perDayToClose: Decimal? {
+        guard daysLeft > 1 else { return nil }
+        let each = Self.whole(free / Decimal(daysLeft - 1))
+        return each > 0 ? each : nil
+    }
+
     /// Which rule made `dailyAllowance`.
     public let mode: AllowanceMode
 

@@ -36,11 +36,13 @@ enum WhereItGoesStyle: String, CaseIterable, Identifiable {
 struct WhereItGoes: View {
     let shares: [CategoryShare]
     var style: WhereItGoesStyle = .bar
+    /// A month that is over: «En qué se fue».
+    var isCurrentMonth = true
     let money: (Decimal) -> String
-    /// The category whose expenses the list shows, if one was tapped.
     /// What came back this month (`CategoryShare.returned`): the shares leave it out, so the
     /// figure on top, the same as «Llevas», is the lines minus this.
     var returned: Decimal = 0
+    /// The category whose expenses the list shows, if one was tapped.
     var selected: CategoryShare?
     var onSelect: (CategoryShare?) -> Void = { _ in }
 
@@ -51,10 +53,10 @@ struct WhereItGoes: View {
 
     private var total: Decimal { shares.reduce(0) { $0 + $1.amount } - returned }
 
-    /// What the chart gives up for «Menos devoluciones»: the line and the gap over it. The page
-    /// is then as tall with money returned as without, so the line is never left half under the
-    /// carousel's edge while its height catches up (2026-11-11: seen cut right after a refund).
-    private var reserved: CGFloat { returned > 0 ? returnedLine + Theme.Space.sm : Theme.Space.none }
+    private var title: String {
+        if isCurrentMonth { return String(localized: "En qué se va") }
+        return String(localized: "En qué se fue")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
@@ -62,10 +64,9 @@ struct WhereItGoes: View {
                 if typeSize.isAccessibilitySize {
                     // Side by side the total got cut («$2,3…»): the title goes above it.
                     VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
-                        Text("En qué se va")
+                        Text(title)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(money(total))
-                            .foregroundStyle(Theme.ink)
                             .monospacedDigit()
                             // Letter spacing trails the last digit too: give it back, so the
                             // figure ends on the bar's edge.
@@ -75,27 +76,26 @@ struct WhereItGoes: View {
                     }
                 } else {
                     HStack {
-                        Text("En qué se va")
+                        Text(title)
                             .lineLimit(1)
                             .layoutPriority(1)
                         Spacer(minLength: Theme.Space.s)
                         // Shrinks with large text rather than breaking «$2,366.00» in two.
                         Text(money(total))
-                            .foregroundStyle(Theme.ink)
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(Theme.MinimumScale.figure)
                     }
                 }
             }
-            // The same section caption as «Cada día del mes», the page beside it.
+            // Quiet, its total too (H10, 2026-12-22): the categories' amounts lead.
             .ticketCaption()
             .accessibilityElement(children: .combine)
             switch style {
             case .bar:
-                ShareBarChart(lines: lines, money: money, reserved: reserved, selected: selected, onSelect: onSelect)
+                ShareBarChart(lines: lines, money: money, selected: selected, onSelect: onSelect)
             case .mosaic:
-                ShareMosaicChart(lines: lines, money: money, reserved: reserved, selected: selected, onSelect: onSelect)
+                ShareMosaicChart(lines: lines, money: money, selected: selected, onSelect: onSelect)
             case .hidden:
                 EmptyView()
             }
@@ -111,7 +111,6 @@ struct WhereItGoes: View {
                 }
                 .font(.ticket(.detail))
                 .foregroundStyle(Theme.muted)
-                // The height the chart left for it (`reserved`); taller if the type asks for it.
                 .frame(minHeight: returnedLine)
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("en-que-se-va-devoluciones")
@@ -181,8 +180,6 @@ private struct CategoryLine: Identifiable {
 private struct ShareBarChart: View {
     let lines: [CategoryLine]
     let money: (Decimal) -> String
-    /// Height given up for the line under the chart (`WhereItGoes.reserved`).
-    var reserved: CGFloat = Theme.Space.none
     /// Tapping a line shows only its expenses in the list, as a block of the mosaic does.
     let selected: CategoryShare?
     let onSelect: (CategoryShare?) -> Void
@@ -199,12 +196,56 @@ private struct ShareBarChart: View {
     }
 
     @ScaledMetric(relativeTo: .footnote) private var barHeight: CGFloat = Theme.Size.shareBar
-    @ScaledMetric(relativeTo: .footnote) private var scaledHeight: CGFloat = Theme.Size.shareChartHeight
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Every category, not only the three biggest (H2, 2026-12-22).
+    @State private var showsAll = false
     @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = Theme.Size.shareRow
     /// Where each line is, to give a touch to the nearest one.
     @State private var lineFrames: [String: CGRect] = [:]
 
     private nonisolated static let linesSpace = "lineas-en-que-se-va"
+
+    /// The three biggest, unless the person asked for all or picked one of the others. Four are
+    /// shown whole: «1 más» would take the line it hides.
+    private var folds: Bool { lines.count > Theme.Size.shareFirstLines + 1 }
+    private var shownLines: [CategoryLine] {
+        guard folds, !showsAll else { return lines }
+        let first = Array(lines.prefix(Theme.Size.shareFirstLines))
+        guard selected != nil, !first.contains(where: isSelected) else { return first }
+        return lines
+    }
+    /// How many categories «2 más ⌄» brings: «Otras» counts for those it gathers.
+    private var hiddenCount: Int {
+        lines.dropFirst(Theme.Size.shareFirstLines).reduce(0) { $0 + ($1.share.isRest ? $1.share.restCount : 1) }
+    }
+
+    private var foldButton: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : Theme.Motion.fold) { showsAll.toggle() }
+        } label: {
+            HStack(spacing: Theme.Space.xs) {
+                if showsAll {
+                    Text("Ver menos")
+                } else {
+                    let count = hiddenCount
+                    Text("\(count) más")
+                }
+                Image(systemName: "chevron.down") // ds-allow: parte de «2 más ⌄»
+                    .imageScale(.small)
+                    .rotationEffect(.degrees(showsAll ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .font(.ticket(.footnote))
+            .foregroundStyle(Theme.brass)
+            .frame(minHeight: Theme.Size.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        // As tall as a line; the rest of its 44 pt overlaps the air around it.
+        .padding(.vertical, -edgeReach)
+        .accessibilityLabel(showsAll ? String(localized: "Ver menos categorías") : String(localized: "Ver \(hiddenCount) categorías más"))
+        .accessibilityIdentifier("en-que-se-va-mas")
+    }
 
     /// Drawn at 29 pt, touched at 44 (owner, X4-B, 2026-11-20): the lines sit flush, so the
     /// first reaches up and the last down by the rest of 44, and a touch anywhere in between goes
@@ -213,7 +254,7 @@ private struct ShareBarChart: View {
 
     private var lineList: some View {
         VStack(alignment: .leading, spacing: Theme.Space.none) {
-            ForEach(lines) { line in
+            ForEach(shownLines) { line in
                 ShareBarLine(line: line, amount: money(line.share.amount))
                     .opacity(selected == nil || isSelected(line) ? Theme.Opacity.visible : Theme.Opacity.unselected)
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.linesSpace)) } action: {
@@ -239,7 +280,7 @@ private struct ShareBarChart: View {
 
     /// The line under `y`, or the closest one: above the first and below the last too.
     private func nearestLine(to y: CGFloat) -> CategoryLine? {
-        lines.min { distance(from: y, to: $0) < distance(from: y, to: $1) }
+        shownLines.min { distance(from: y, to: $0) < distance(from: y, to: $1) }
     }
 
     private func distance(from y: CGFloat, to line: CategoryLine) -> CGFloat {
@@ -250,7 +291,7 @@ private struct ShareBarChart: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
             GeometryReader { proxy in
                 let gap: CGFloat = Theme.Space.xxxs
                 let usable = max(proxy.size.width - gap * CGFloat(max(lines.count - 1, 0)), 0)
@@ -267,14 +308,14 @@ private struct ShareBarChart: View {
             .accessibilityHidden(true)
 
             lineList
+            if folds, showsAll || shownLines.count < lines.count { foldButton }
         }
-        // As tall as the mosaic, however many categories there are.
-        .frame(minHeight: max(min(scaledHeight, Theme.Size.shareChartMaxHeight) - reserved, Theme.Space.none),
-               alignment: .top)
     }
 }
 
-/// A category under the bar: its icon in its color, the name, the amount and the share.
+/// A category under the bar: its icon in its color, the name as it is written with its share
+/// quiet beside it, and the amount, which leads (H10, 2026-12-22; the share stays, small, at the
+/// owner's request).
 /// With accessibility text sizes the name goes on its own line and the amount under it,
 /// whole: side by side the names disappeared and the amounts were cut («$2,3…»).
 private struct ShareBarLine: View {
@@ -284,7 +325,6 @@ private struct ShareBarLine: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .footnote) private var iconWidth: CGFloat = Theme.Size.shareIconColumn
     @ScaledMetric(relativeTo: .footnote) private var iconSize: CGFloat = Theme.Size.glyph
-    @ScaledMetric(relativeTo: .footnote) private var percentWidth: CGFloat = Theme.Size.sharePercentColumn
     @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = Theme.Size.shareRow
 
     private var icon: some View {
@@ -314,6 +354,7 @@ private struct ShareBarLine: View {
 
     private var percent: some View {
         Text(line.percent)
+            .font(.ticket(.micro))
             .foregroundStyle(Theme.muted)
             .monospacedDigit()
             .lineLimit(1)
@@ -344,18 +385,16 @@ private struct ShareBarLine: View {
             } else {
                 HStack(spacing: Theme.Space.s) {
                     icon
-                    name.lineLimit(2)
+                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
+                        name.lineLimit(2)
+                        percent.fixedSize()
+                    }
                     Spacer(minLength: Theme.Space.s)
                     amountText.layoutPriority(1)
-                    percent.frame(minWidth: percentWidth, alignment: .trailing)
-                        // The same for the spacing after the «%».
-                        .padding(.trailing, -Theme.Tracking.detail)
                 }
             }
         }
-        .font(.ticket(.detail))
-        .textCase(.uppercase)
-        .tracking(Theme.Tracking.detail)
+        .font(.ticket(.body))
         // A line of 16 pt read as a target too small for the accessibility audit. Drawn at 29;
         // the touch is the chart's, 44 (`ShareBarChart.lineList`, X4-B).
         .frame(minHeight: rowHeight)
@@ -374,8 +413,6 @@ private struct ShareBarLine: View {
 private struct ShareMosaicChart: View {
     let lines: [CategoryLine]
     let money: (Decimal) -> String
-    /// Height given up for the line under the chart (`WhereItGoes.reserved`).
-    var reserved: CGFloat = Theme.Space.none
     let selected: CategoryShare?
     let onSelect: (CategoryShare?) -> Void
 
@@ -384,7 +421,7 @@ private struct ShareMosaicChart: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// Grows a little with the text, but stays a part of the screen.
-    private var height: CGFloat { max(min(scaledHeight, Theme.Size.shareChartMaxHeight) - reserved, Theme.Space.none) }
+    private var height: CGFloat { min(scaledHeight, Theme.Size.shareChartMaxHeight) }
 
     private func isSelected(_ line: CategoryLine) -> Bool {
         selected.map { line.share.isSameLine(as: $0) } ?? false

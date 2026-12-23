@@ -20,6 +20,15 @@ on:
         options: [none, es, en]
         default: none
 
+      rapido:
+        description: "Solo compilar y las pruebas de datos, sin el simulador largo"
+        type: boolean
+        default: false
+      pruebas:
+        description: "Con «rapido»: también estas pruebas de interfaz (FlowTests/testX FlowTests/testY…)"
+        type: string
+        default: ""
+
 env:
   XCODEGEN_VERSION: "2.46.0"
   XCODEGEN_SHA256: "4d9e34b62172d645eed6457cac13fc222569974098ef4ee9c3368bedf0196806"
@@ -152,7 +161,7 @@ jobs:
   interfaz:
     name: Simulador · ${{ matrix.parte.nombre }}
     # A run by hand for the guide's pictures only («guia») skips the two long machines.
-    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || inputs.guia == 'none' || inputs.guia == '')
+    if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || (!inputs.rapido && (inputs.guia == 'none' || inputs.guia == '')))
     runs-on: macos-latest
     timeout-minutes: 60
     strategy:
@@ -219,6 +228,64 @@ jobs:
         if: always()
         with:
           name: ${{ matrix.parte.artefacto }}
+          path: build/capturas
+          retention-days: 14
+
+  # Solo las pruebas de la pantalla que cambió (2026-12-22: la Mac ya no compila): a mano, con
+  # «rapido» y la lista en «pruebas».
+  puntual:
+    name: Pruebas puntuales
+    if: github.event_name == 'workflow_dispatch' && inputs.rapido && inputs.pruebas != ''
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Elegir el Xcode más nuevo
+        run: |
+          xcode="$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      # The pinned release binary instead of `brew install`: seconds instead of minutes.
+      - name: Instalar xcodegen
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" \
+            "https://github.com/yonaskolb/XcodeGen/releases/download/${XCODEGEN_VERSION}/xcodegen.zip"
+          echo "${XCODEGEN_SHA256}  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generar el proyecto
+        run: xcodegen generate
+
+      - name: Elegir el simulador
+        id: sim
+        run: echo "udid=$(Tools/ci-simulador.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Correr las pruebas de interfaz
+        env:
+          PRUEBAS: ${{ inputs.pruebas }}
+        run: |
+          solo=()
+          for prueba in $PRUEBAS; do solo+=("-only-testing:CentavoUITests/$prueba"); done
+          xcodebuild test -project Centavo.xcodeproj -scheme Centavo \
+            -destination "id=${{ steps.sim.outputs.udid }},arch=arm64" \
+            "${solo[@]}" \
+            -retry-tests-on-failure -test-iterations 2 \
+            -resultBundlePath build/result.xcresult \
+            CODE_SIGNING_ALLOWED=NO -jobs 4
+
+      - name: Exportar las capturas
+        if: always()
+        run: |
+          mkdir -p build/capturas
+          xcrun xcresulttool export attachments --path build/result.xcresult --output-path build/capturas
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: capturas-puntual
           path: build/capturas
           retention-days: 14
 

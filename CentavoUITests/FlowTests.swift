@@ -813,8 +813,8 @@ final class FlowTests: XCTestCase {
     /// los dos sentidos, empezando sobre la cifra o sobre el calendario.
     func testArrastrarDespacioCambiaDePaginaYUnPocoRegresa() {
         let app = launch(demo: true, budget: true)
-        let calendar = require(app.buttons["Calendario"], "No hay puntito del calendario")
-        let budget = require(app.buttons["Presupuesto"], "No hay puntito del presupuesto")
+        let calendar = require(app.buttons["Calendario"], "No está la pestaña del calendario")
+        let budget = require(app.buttons["Boleto"], "No está la pestaña del boleto")
         let figure = require(app.staticTexts["hoy-puedes-gastar"], "No está la cifra")
         func drag(from start: XCUICoordinate, by dx: CGFloat) {
             start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: dx, dy: 0)),
@@ -832,15 +832,14 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(budget.isSelected, "Arrastrar 70 pt despacio sobre el calendario no regresó")
     }
 
-    /// Con «En qué se va» a la vista (barra o mosaico), cada página tiene su propia altura (decisión
-    /// del 2026-10-30: el hueco bajo el mosaico): al pasar al calendario, este se ve completo, con su
-    /// último día arriba de los puntitos, y el título «Cada día del mes» no se mueve.
-    func testElCalendarioSeVeCompletoYSuTituloNoSeMueve() {
+    /// Al pasar al calendario, este se ve completo, con su último día arriba de las pestañas, y la
+    /// cifra de arriba no se mueve.
+    func testElCalendarioSeVeCompletoYLaCifraNoSeMueve() {
         for style in ["bar", "mosaic"] {
             let app = launch(demo: true, budget: true, extra: ["-whereItGoesStyle", style])
-            let title = require(app.staticTexts.matching(NSPredicate(format: "label ==[c] %@", "Cada día del mes")).firstMatch, "No está el título (\(style))")
+            let title = require(app.staticTexts["hoy-puedes-gastar"], "No está la cifra (\(style))")
             let titleY = title.frame.minY
-            let dot = require(app.buttons["Calendario"], "No hay puntito del calendario (\(style))")
+            let dot = require(app.buttons["Calendario"], "No está la pestaña del calendario (\(style))")
             dot.tap()
             require(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Día 12'")).firstMatch,
                     "No abrió el calendario (\(style))")
@@ -848,7 +847,7 @@ final class FlowTests: XCTestCase {
             let last = days.element(boundBy: days.count - 1)
             XCTAssertLessThanOrEqual(last.frame.maxY, dot.frame.minY + 1,
                                      "El calendario quedó cortado (\(style))")
-            XCTAssertEqual(title.frame.minY, titleY, accuracy: 1, "El título se movió (\(style))")
+            XCTAssertEqual(title.frame.minY, titleY, accuracy: 1, "La cifra se movió (\(style))")
             app.terminate()
         }
     }
@@ -968,7 +967,7 @@ final class FlowTests: XCTestCase {
 
     func testFijarYQuitarElPresupuesto() {
         let app = launch(demo: true)
-        app.buttons["Presupuesto"].tap()
+        app.buttons["Boleto"].tap()
         require(app.buttons["fijar-presupuesto"], "No ofrece fijar el presupuesto").tap()
         let field = require(app.textFields["presupuesto-monto"], "No abrió la hoja del presupuesto")
         field.tap()
@@ -1002,7 +1001,7 @@ final class FlowTests: XCTestCase {
     /// never lives on the 1st (`AppClock`).
     func testUnPresupuestoFijadoAMitadDeMesCuentaDesdeEseDia() {
         let app = launch(demo: true)
-        app.buttons["Presupuesto"].tap()
+        app.buttons["Boleto"].tap()
         require(app.buttons["fijar-presupuesto"], "No ofrece fijar el presupuesto").tap()
         let field = require(app.textFields["presupuesto-monto"], "No abrió la hoja del presupuesto")
         field.tap()
@@ -1240,7 +1239,7 @@ final class FlowTests: XCTestCase {
         code.swipeLeft()
         require(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Día ")).firstMatch,
                 "Deslizar el boleto no llevó al calendario")
-        app.buttons["Presupuesto"].tap()
+        app.buttons["Boleto"].tap()
         sleep(1)
         // A tap anywhere else lets the day go (owner, 2026-10-30).
         app.staticTexts["hoy-puedes-gastar"].tap()
@@ -1368,10 +1367,24 @@ final class FlowTests: XCTestCase {
 
     // MARK: Salud de la captura
 
-    func testDiceCuandoLlegoElUltimoPagoDeWallet() {
+    /// Con Wallet funcionando, «Hoy» no gasta un renglón en decirlo (H8, 2026-12-22).
+    func testConWalletFuncionandoHoyNoLoDice() {
         let app = launch(demo: true)
-        let health = require(app.buttons["salud-captura"], "No dice cómo va la captura")
-        XCTAssertTrue(health.label.localizedCaseInsensitiveContains("último pago"), "Dice: \(health.label)")
+        require(app.staticTexts["total-mes"], "No abrió", timeout: 20)
+        XCTAssertFalse(app.buttons["salud-captura"].exists, "«Hoy» sigue diciendo cómo va Wallet")
+    }
+
+    /// «En qué se va» abre con las tres categorías más grandes, cada una con su porcentaje, y «2
+    /// más» trae el resto (H2 y H10, 2026-12-22).
+    func testEnQueSeVaMuestraTresYElResto() {
+        let app = launch(demo: true, budget: true, extra: ["-whereItGoesStyle", "bar"])
+        let more = require(app.buttons["en-que-se-va-mas"], "No ofrece ver las demás")
+        let parts = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'parte-'"))
+        XCTAssertEqual(parts.count, 3, "No muestra tres categorías")
+        XCTAssertTrue(parts.firstMatch.label.contains("%"), "No dice el porcentaje: \(parts.firstMatch.label)")
+        bringClear(more, app)
+        more.tap()
+        XCTAssertTrue(parts.element(boundBy: 3).waitForExistence(timeout: 3), "No abrió las demás")
     }
 
     /// The budget sheet explains both rules with a drawing and switches it with the choice
@@ -1401,7 +1414,7 @@ final class FlowTests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX",
                                "-centavo-demo", "-monthlyBudget", "2000", "-planCerradoMes", "2026-10"]
         app.launch()
-        // The line «Llevas … · Ver cuenta» opens the sum: the bar is now the boleto (2026-10-30).
+        // «ver cuenta ⌄», beside the tabs, opens the sum (2026-12-22).
         let bar = require(app.buttons["ver-cuenta"], "No ofrece ver la cuenta", timeout: 20)
         sleep(2)
         bar.tap()

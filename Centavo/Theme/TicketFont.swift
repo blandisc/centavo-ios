@@ -58,7 +58,7 @@ enum TicketFont {
 /// text size; each grows with the person's setting through its `textStyle`.
 /// Letter spacing goes with the role through `Theme.Tracking` (see docs/DESIGN_SYSTEM.md).
 enum TicketStyle: CaseIterable {
-    /// 54 medium. The one figure the main screen is about («Hoy puedes gastar»). Tracking `.hero`.
+    /// 68 medium (54 until 2026-12-22, H9). The one figure the main screen is about («Hoy puedes gastar»). Tracking `.hero`.
     case hero
     /// 44 medium. An amount being typed (`AmountInputField`). Tracking `.amount`.
     case amountInput
@@ -78,6 +78,8 @@ enum TicketStyle: CaseIterable {
     case field
     /// 17 medium. A row's figure next to its name.
     case headline
+    /// 16 semibold. An expense's amount in the list: the first thing read in its row (H10).
+    case rowAmount
     /// 15 regular. Body text and plain rows.
     case body
     /// 15 medium. A row's name (a merchant, a fixed expense).
@@ -96,9 +98,9 @@ enum TicketStyle: CaseIterable {
     case detail
     /// 12 semibold. Section labels and compact buttons (`SectionLabel`). Tracking `.label`.
     case label
-    /// 12 regular (11 before 2026-10-29: nothing that carries information goes under 12). Captions (`ticketCaption()`). Tracking `.caption`.
+    /// 13 regular (12 until 2026-12-22, S1). Captions (`ticketCaption()`). Tracking `.caption`.
     case caption
-    /// 12 semibold. A caption that heads the hero figure.
+    /// 13 semibold. A caption that heads the hero figure.
     case captionStrong
     /// 12 regular. Hints (`HintText`) and row details. Tracking `.detail`.
     case hint
@@ -109,7 +111,7 @@ enum TicketStyle: CaseIterable {
 
     var size: CGFloat {
         switch self {
-        case .hero: 54
+        case .hero: 68
         case .amountInput: 44
         case .amountInputCompact: 40
         case .display: 32
@@ -117,11 +119,13 @@ enum TicketStyle: CaseIterable {
         case .heading, .figure: 22
         case .subheading: 20
         case .field, .headline: 17
+        case .rowAmount: 16
         case .body, .bodyMedium, .bodyStrong: 15
         case .callout, .button: 14
         case .footnote, .footnoteStrong: 13
         case .detail, .label: 12
-        case .caption, .captionStrong, .hint: 12
+        case .caption, .captionStrong: 13
+        case .hint: 12
         case .micro, .microStrong: 12
         }
     }
@@ -129,7 +133,7 @@ enum TicketStyle: CaseIterable {
     var weight: Font.Weight {
         switch self {
         case .hero, .amountInput, .amountInputCompact, .heading, .headline, .bodyMedium: .medium
-        case .display, .pageTitle, .subheading, .bodyStrong, .button, .footnoteStrong, .label,
+        case .display, .pageTitle, .subheading, .rowAmount, .bodyStrong, .button, .footnoteStrong, .label,
              .captionStrong, .microStrong: .semibold
         default: .regular
         }
@@ -143,7 +147,7 @@ enum TicketStyle: CaseIterable {
         case .heading, .figure: .title2
         case .subheading: .title3
         case .headline: .headline
-        case .field, .body, .bodyMedium, .bodyStrong, .button: .body
+        case .field, .rowAmount, .body, .bodyMedium, .bodyStrong, .button: .body
         case .callout: .callout
         case .footnote, .footnoteStrong, .detail, .label: .footnote
         case .caption, .captionStrong: .caption
@@ -185,7 +189,8 @@ extension View {
         self.font(.ticket(.hero))
             .tracking(Theme.Tracking.hero)
             .padding(.leading, Theme.Space.outset)
-            .padding(.vertical, Theme.Space.heroTrim)
+            .padding(.top, Theme.Space.heroTrimTop)
+            .padding(.bottom, Theme.Space.heroTrim)
             .lineLimit(1)
             .minimumScaleFactor(Theme.MinimumScale.figure)
     }

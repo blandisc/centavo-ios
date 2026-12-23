@@ -9,21 +9,21 @@ enum CaptureCopy {
     private static var catchesAll: Bool { ShortcutsVersion.isIOS27 }
 
     /// `.waiting`: the guide was opened and no payment came yet. Opening the guide is all it
-    /// knows (iOS doesn't say whether the automation was made), so it offers a way back to it
-    /// for whoever stopped halfway (QA, 2026-11-18). «Abrir la guía», not «seguir»: the guide
-    /// opens on its first step, it doesn't remember where the person was (QA, 2026-11-18).
+    /// knows (iOS doesn't say whether the automation was made), so its button is the way back for
+    /// whoever stopped halfway. «Abrir la guía», not «seguir»: the guide opens on its first
+    /// step, it doesn't remember where the person was (QA, 2026-11-18).
     static var waiting: String {
         if catchesAll {
-            return String(localized: "Paga algo con Apple Pay y aparecerá aquí solo. ¿Te quedaste a medias? Toca para abrir la guía.")
+            return String(localized: "Paga algo con Apple Pay y aparecerá aquí solo.")
         }
-        return String(localized: "Paga acercando el iPhone y aparecerá aquí solo. ¿Te quedaste a medias? Toca para abrir la guía.")
+        return String(localized: "Paga acercando el iPhone y aparecerá aquí solo.")
     }
 
     /// `.quiet`: days without a Wallet payment. In iOS 26 days of online purchases look the
     /// same, so it says those don't come in by themselves (QA, 2026-11-18).
     static var quiet: String {
-        if catchesAll { return String(localized: "Si sí pagaste, toca para revisar el atajo.") }
-        return String(localized: "Si pagaste acercando el iPhone, toca para revisar el atajo. Las compras en línea no se anotan solas.")
+        if catchesAll { return String(localized: "Si sí pagaste, revisa el atajo.") }
+        return String(localized: "Si pagaste acercando el iPhone, revisa el atajo. Las compras en línea no se anotan solas.")
     }
 
     /// The guide's check, when a payment from before the guide was opened is all there is.
@@ -42,65 +42,41 @@ enum CaptureCopy {
 
     /// `.silent`: days after the guide, still nothing.
     static var silent: String {
-        if catchesAll { return String(localized: "Si ya pagaste con Apple Pay, toca para revisarlo.") }
-        return String(localized: "Si ya pagaste acercando el iPhone, toca para revisarlo.")
-    }
-
-    /// The empty screen's card, before connecting.
-    static var connect: String {
-        if catchesAll { return String(localized: "Cada pago con Apple Pay se anota solo.") }
-        return String(localized: "Cada pago que haces acercando el iPhone se anota solo.")
+        if catchesAll { return String(localized: "Si ya pagaste con Apple Pay, revísalo.") }
+        return String(localized: "Si ya pagaste acercando el iPhone, revísalo.")
     }
 
     /// «Wallet sin conectar», on «Hoy».
     static var connectOnce: String {
-        if catchesAll { return String(localized: "Conéctalo una vez y cada pago con Apple Pay se anota solo.") }
-        return String(localized: "Conéctalo una vez y cada pago que hagas acercando el iPhone se anota solo.")
+        if catchesAll { return String(localized: "Cada pago con Apple Pay se anota solo.") }
+        return String(localized: "Cada pago que haces acercando el iPhone se anota solo.")
     }
 
     /// The empty screen's first line.
     static var emptyLead: String {
         if catchesAll {
-            return String(localized: "Anota un gasto, o conecta Wallet y cada pago con Apple Pay se anotará solo.")
+            return String(localized: "Cada pago con Apple Pay se puede anotar solo.")
         }
-        return String(localized: "Anota un gasto, o conecta Wallet y cada pago que hagas acercando el iPhone se anotará solo.")
+        return String(localized: "Cada pago que haces acercando el iPhone se puede anotar solo.")
     }
 }
 
-/// One quiet line under the carousel: when the last Wallet payment arrived, or that it is
-/// worth checking the automation. Tapping it opens the setup guide. The payments the capture
-/// couldn't write down have their own notice above it (`PendingPaymentsPanel`).
+/// The notice under the carousel when the capture needs a look, or once, when the first payment
+/// came by itself; nothing while all is well (H8, 2026-12-22). The payments the capture couldn't
+/// write down have their own notice above it (`PendingPaymentsPanel`).
 struct CaptureHealthRow: View {
     let health: CaptureHealth
     let openGuide: () -> Void
     /// «No uso Wallet»: turns «Avisar si no llegan pagos» off (`WalletWatch.key`), as Ajustes does.
     var ignoreWallet: (() -> Void)?
 
-    @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = Theme.Size.glyph
     @State private var askingOptOut = false
 
-    private var text: String {
-        switch health {
-        case .never, .waiting, .silent:
-            return String(localized: "Wallet sin conectar · Configurar")
-        case .recent(let date), .first(let date):
-            let when = AppClock.relative(date, abbreviated: true)
-            return String(localized: "Wallet · último pago \(when)")
-        case .quiet(let days):
-            return String(localized: "Wallet · sin pagos desde hace \(days) días · Revisar")
-        }
+    /// Whether it has anything to say.
+    static func shows(_ health: CaptureHealth) -> Bool {
+        if case .first = health { return true }
+        return !health.isRecent
     }
-
-    /// What VoiceOver reads for the quiet line: «hace 3 horas», not «hace 3 h» (2026-11-18).
-    private var spokenText: String {
-        if case .recent(let date) = health {
-            let when = AppClock.relative(date)
-            return String(localized: "Wallet, último pago \(when)")
-        }
-        return text
-    }
-
-    private var needsAttention: Bool { !health.isRecent }
 
     /// When it needs attention it is a short sentence and what to do, not a shouted caption.
     private var warning: (title: String, detail: String, icon: String) {
@@ -140,87 +116,71 @@ struct CaptureHealthRow: View {
         }
     }
 
-    /// The first payment is said in the panel too, once: so the person sees that it worked.
-    private var showsPanel: Bool {
-        if case .first = health { return true }
-        return needsAttention
+    /// The words of the way to the guide (E5, 2026-12-22): it was only a chevron.
+    private var actionTitle: String {
+        switch health {
+        case .never: String(localized: "Conectar")
+        case .waiting: String(localized: "Abrir la guía")
+        case .first: String(localized: "Ver la guía")
+        default: String(localized: "Revisar")
+        }
     }
 
     var body: some View {
-        if showsPanel { attention } else { quiet }
-    }
-
-    private var attention: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.none) {
-            warningButton
-            if offersOptOut {
-                SecondaryButton("No uso Wallet", identifier: "salud-no-uso-wallet") { askingOptOut = true }
-                    .padding(.horizontal, Theme.Space.m)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .overlay(alignment: .top) { Perforation().padding(.horizontal, Theme.Space.m) }
-                    .accessibilityHint("Deja de pedirte que conectes Wallet")
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
+                Image(systemName: warning.icon)
+                    .foregroundStyle(Theme.brass)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                    Text(warning.title)
+                        .font(.ticket(.bodyStrong))
+                        .foregroundStyle(Theme.ink)
+                    Text(warning.detail)
+                        .font(.ticket(.footnote))
+                        .foregroundStyle(Theme.muted)
+                    actions
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Theme.Space.m)
+        .padding(.top, Theme.Space.m)
+        // The actions' 44 pt already bring their own air.
+        .padding(.bottom, Theme.Space.xxs)
         .ticketPanel()
-        .padding(.vertical, Theme.Space.s)
+        .padding(.top, Theme.Space.xxl)
         .walletOptOut(isAsking: $askingOptOut) { ignoreWallet?() }
     }
 
-    private var warningButton: some View {
-        Button(action: openGuide) {
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Image(systemName: warning.icon)
+    /// Side by side; one under the other with the largest text.
+    private var actions: some View {
+        AdaptiveStack(spacing: Theme.Space.xxl, stackedSpacing: Theme.Space.none) {
+            Button(action: openGuide) {
+                Text(actionTitle)
+                    .font(.ticket(.footnoteStrong))
                     .foregroundStyle(Theme.brass)
-                    .frame(width: glyphWidth, alignment: .leading)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
-                    Text(warning.title)
-                        .font(.ticket(.footnoteStrong))
-                        .foregroundStyle(Theme.ink)
-                    Text(warning.detail)
-                        .font(.ticket(.detail))
+                    .frame(minHeight: Theme.Size.tapTarget)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(warning.title + ". " + actionTitle)
+            .accessibilityHint("Abre la guía del atajo")
+            .accessibilityIdentifier("salud-captura")
+            if offersOptOut {
+                Button { askingOptOut = true } label: {
+                    Text("No uso Wallet")
+                        .font(.ticket(.footnote))
                         .foregroundStyle(Theme.muted)
+                        .frame(minHeight: Theme.Size.tapTarget)
+                        .contentShape(Rectangle())
                 }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: Theme.Space.s)
-                RowChevron()
+                .buttonStyle(.plain)
+                .accessibilityHint("Deja de pedirte que conectes Wallet")
+                .accessibilityIdentifier("salud-no-uso-wallet")
             }
-            .padding(Theme.Space.m)
-            .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("salud-captura")
-        .accessibilityHint("Abre la guía del atajo")
-    }
-
-    private var quiet: some View {
-        Button(action: openGuide) {
-            HStack(spacing: Theme.Space.s) {
-                Image(systemName: "wave.3.right")
-                    .imageScale(.small)
-                    // The width of a day divider's dash, so «Wallet» starts where «HOY» does.
-                    .frame(width: glyphWidth, alignment: .leading)
-                    // Only a mark: VoiceOver read its name before the line (2026-11-18).
-                    .accessibilityHidden(true)
-                Text(text)
-                    .font(.ticket(.caption))
-                    .multilineTextAlignment(.leading)
-                Spacer(minLength: Theme.Space.none)
-            }
-            .foregroundStyle(Theme.muted)
-            .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
-            .contentShape(Rectangle())
-            // Still 44 pt to tap, but it takes only its line: the rest overlaps the air above
-            // and below instead of adding a band of empty space (owner, 2026-10-22).
-            .padding(.vertical, Theme.Space.tuck)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(spokenText)
-        .accessibilityIdentifier("salud-captura")
-        .accessibilityHint("Abre la guía del atajo")
     }
 }
 

@@ -107,15 +107,13 @@ extension Theme {
         /// Scaled. A step number's column in the guide.
         static let stepNumber: CGFloat = 16
 
-        /// The page dots of the carousel: idle and current widths, and their height.
+        /// The step dots (`StepDots`): idle and current widths, and their height.
         static let pageDot: CGFloat = 6
         static let pageDotCurrent: CGFloat = 18
         /// A legend dot next to a figure.
         static let legendDot: CGFloat = 8
         /// Scaled. A color to pick in a card's or category's sheet (inside a 44 pt target).
         static let colorSwatch: CGFloat = 28
-        /// The short brass tick that starts a day in the list.
-        static let dayTick = CGSize(width: 14, height: 3)
         /// The «today» mark across the month bar.
         static let todayMarkWidth: CGFloat = 2
         /// Preview height of the map in the expense sheet.
@@ -160,8 +158,6 @@ extension Theme {
         /// Hidden, for entrance animations.
         static let hidden: Double = 0
         static let visible: Double = 1
-        /// 0.25: the brass rule after a day's name.
-        static let rule: Double = 0.25
         /// 0.4: what is not selected while something else is.
         static let unselected: Double = 0.4
         /// 0.55 / 0.8: the even-pace mark when behind / ahead of it.
@@ -177,8 +173,8 @@ extension Theme {
     enum Tracking {
         /// 0: the typeface's own spacing.
         static let none: CGFloat = 0
-        /// −2: the hero figure.
-        static let hero: CGFloat = -2
+        /// −3: the hero figure (−2 when it was 54 pt).
+        static let hero: CGFloat = -3
         /// −1.5: an amount being typed.
         static let amount: CGFloat = -1.5
         /// −0.5: a large figure inside a card.
@@ -195,8 +191,9 @@ extension Theme {
         static let label: CGFloat = 1.2
         /// 1.4: uppercase actions (`TicketButtonStyle`, day dividers).
         static let action: CGFloat = 1.4
-        /// 1.6: captions (`ticketCaption()`).
-        static let caption: CGFloat = 1.6
+        /// 0.5: captions (`ticketCaption()`), S1 (2026-12-22): at 1.6 they shouted over what
+        /// they head.
+        static let caption: CGFloat = 0.5
         /// 2: the bar title of a sheet.
         static let title: CGFloat = 2
     }

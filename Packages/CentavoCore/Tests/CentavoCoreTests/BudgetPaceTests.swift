@@ -28,6 +28,16 @@ import Testing
         #expect(!pace.isOverBudget)
     }
 
+    /// «Con $229 al día llegas a fin de mes»: what is left, without the fixed expenses still to
+    /// come, over the days after today, rounded down.
+    @Test func whatEachDayAfterTodayCanSpend() throws {
+        let pace = try #require(makePace(budget: 8000, spent: 5473, on: Self.day(2026, 12, 20)))
+        #expect(pace.perDayToClose == 229)
+        // The last day has none after it, and with nothing left there is nothing to share.
+        #expect(try #require(makePace(budget: 8000, spent: 5473, on: Self.day(2026, 12, 31))).perDayToClose == nil)
+        #expect(try #require(makePace(budget: 8000, spent: 8100, on: Self.day(2026, 12, 20))).perDayToClose == nil)
+    }
+
     @Test func pastTheRuleItSaysDeberias() throws {
         // By the 12th an even month is at 3,096.77: «Podrías llevar» under it, «Deberías» over.
         let under = try #require(makePace(budget: 8000, spent: 3000, on: Self.day(2026, 10, 12)))

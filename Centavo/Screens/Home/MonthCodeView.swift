@@ -35,6 +35,7 @@ struct MonthCodeView: View {
     @State private var didScrub = false
     @State private var width = Theme.Space.none
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
     @ScaledMetric(relativeTo: .body) private var height = Theme.Size.monthCode
 
     private var shownDay: Int? { touched ?? selectedDay }
@@ -42,7 +43,7 @@ struct MonthCodeView: View {
     private var lastDay: Int? { code.days.last { $0.kind != .future }?.number }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
             bars
                 .frame(height: height)
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
@@ -61,6 +62,7 @@ struct MonthCodeView: View {
                 }
                 .gesture(scrub)
                 .sensoryFeedback(.selection, trigger: touched) { _, new in new != nil }
+            axis
         }
         .opacity(shown ? Theme.Opacity.visible : Theme.Opacity.hidden)
         .onAppear {
@@ -96,8 +98,8 @@ struct MonthCodeView: View {
     // MARK: The bars
 
     /// The boleto (owner's choice, 2026-10-30): one cell per day, as tall as what a day may spend.
-    /// Brass rises with what went that day; what was left over keeps the old bar's green hatch;
-    /// a day past it is red, with a tick over it. Today is outlined; the days to come are dashed.
+    /// Three signals and no more (H3, 2026-12-22): brass rises with what went that day, a day past
+    /// its limit is red, and the days to come are hollow. Today is outlined.
     /// Without a budget there is no limit: each day is measured against the month's biggest.
     private var bars: some View {
         HStack(alignment: .bottom, spacing: Theme.Size.monthBarCellGap) {
@@ -118,18 +120,11 @@ struct MonthCodeView: View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.bar)
         return ZStack(alignment: .bottom) {
             if day.kind == .future {
-                shape.strokeBorder(Theme.dimmed, style: StrokeStyle(lineWidth: Theme.Stroke.hairline,
-                                                                    dash: Theme.Dash.dotted))
+                shape.strokeBorder(Theme.dimmed, lineWidth: Theme.Stroke.hairline)
             } else if isOver(day) {
                 shape.fill(Theme.danger)
             } else {
                 shape.fill(Theme.raised)
-                if code.limitPerDay != nil {
-                    Hatch()
-                        .stroke(Theme.good, lineWidth: Theme.Stroke.mark)
-                        .opacity(Theme.Opacity.paceBehind)
-                        .clipShape(shape)
-                }
                 shape.fill(Theme.brass)
                     .frame(height: height * fill(day))
             }
@@ -137,8 +132,9 @@ struct MonthCodeView: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .overlay(alignment: .top) {
-            if isOver(day) {
-                // Past the day's limit: a tick over the cell, like a mark on the ticket.
+            if isOver(day), withoutColor {
+                // Past the day's limit, for whoever asked iOS not to tell things apart by color
+                // alone: a tick over the cell.
                 RoundedRectangle(cornerRadius: Theme.Radius.bar)
                     .fill(Theme.danger)
                     .frame(height: Theme.Size.monthCodeTick)
@@ -151,6 +147,39 @@ struct MonthCodeView: View {
                     .strokeBorder(Theme.ink, lineWidth: Theme.Stroke.emphasis)
             }
         }
+    }
+
+    /// «1 · hoy · 31» under the cells, each number under its day, so the strip reads as the month
+    /// without a caption over it (H3, 2026-12-22). «hoy» wins over a number it would touch.
+    private var axis: some View {
+        let count = code.days.count
+        let today = code.days.first { $0.kind == .today }?.number
+        let middle = today.map { width * (CGFloat($0) - 0.5) / CGFloat(max(count, 1)) }
+        let clear = Theme.Size.axisClearance
+        let total = width
+        let showsFirst = middle.map { $0 > clear } ?? true
+        let showsLast = middle.map { $0 < width - clear } ?? true
+        return HStack(spacing: Theme.Space.none) {
+            Text(verbatim: "1").opacity(showsFirst ? Theme.Opacity.visible : Theme.Opacity.hidden)
+            Spacer(minLength: Theme.Space.none)
+            Text(verbatim: "\(count)").opacity(showsLast ? Theme.Opacity.visible : Theme.Opacity.hidden)
+        }
+        .foregroundStyle(Theme.muted)
+        .overlay(alignment: .leading) {
+            if let middle {
+                Text("hoy")
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize()
+                    .visualEffect { effect, proxy in
+                        let half = proxy.size.width / 2
+                        return effect.offset(x: min(max(middle - half, Theme.Space.none), max(total - half - half, Theme.Space.none)))
+                    }
+            }
+        }
+        .font(.ticket(.micro))
+        // It is as wide as the strip, which doesn't widen with the type.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .accessibilityHidden(true)
     }
 
     /// Past the day's limit, today included (today is outlined, and red too once over it).
@@ -222,7 +251,7 @@ struct MonthCodeView: View {
                 // As tall as what it says: the overlay offers it the boleto's height, and its
                 // last line was cut to «$43 arriba de tu cifra p…».
                 .fixedSize(horizontal: false, vertical: true)
-                // Right over the boleto, on «Cada día del mes»: it stays under the hero's figure,
+                // Right over the boleto, on the sentence: it stays under the hero's figure,
                 // which is what is looked at most (owner, 2026-11-11).
                 .offset(x: left, y: -(height + Theme.Size.monthBarCellGap))
                 .allowsHitTesting(false)

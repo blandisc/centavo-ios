@@ -2,10 +2,10 @@ import CentavoCore
 import SwiftUI
 
 /// The swipeable middle of the main screen, in every view (owner, 2026-10-30): on the left the
-/// boleto with its line and «En qué se va» under it (Lista or Mosaico; alone in Mínima), on the
-/// right the calendar. Each page keeps its own height (2026-10-29: «En qué se va» is much shorter
-/// than the calendar, and matching them left a hole under it).
-struct MonthCarousel: View {
+/// boleto, on the right the calendar, each with its own height (2026-10-29), and under them the
+/// tabs that name both and open the sum (H4, 2026-12-22; they were two dots and a tear line).
+/// What goes below («En qué se va») is no longer on the boleto's page: it stays under either.
+struct MonthCarousel<Boleto: View>: View {
     let calendarModel: MonthCalendar
     var selectedDay: Int?
     var onSelectDay: (Int?) -> Void = { _ in }
@@ -14,22 +14,17 @@ struct MonthCarousel: View {
     let isCurrentMonth: Bool
     /// What was left out of the budget this month (`MonthSummary.outside`).
     var outside: Decimal = 0
-    var shares: [CategoryShare] = []
-    var returned: Decimal = 0
-    var note: String?
-    var selectedCategory: CategoryShare?
-    var onSelectCategory: (CategoryShare?) -> Void = { _ in }
-    /// What of the screen's entrance has played (`Entrance`).
-    var entrance = Entrance()
-    let onSetBudget: () -> Void
     var currency = CurrencyPreference.fallback
-    /// At the top of the first page: the boleto and the month's line.
-    var budgetHeader: AnyView?
+    /// "$846": whole money in the month's currency.
+    let wholeMoney: (Decimal) -> String
 
     /// Where the pages stand; the swipe over the whole top of the screen moves it.
     let motion: CarouselMotion
+    /// The first page.
+    @ViewBuilder let boleto: Boleto
 
-    @AppStorage(WhereItGoesStyle.key) private var storedStyle = WhereItGoesStyle.bar.rawValue
+    /// The sum behind the figure is open («ver cuenta ⌄»).
+    @State private var showsSum = false
     /// Each page's own height.
     @State private var heights: [Int: CGFloat] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -37,16 +32,9 @@ struct MonthCarousel: View {
     /// which stayed at the landscape width when the phone turned back upright.
     @Environment(\.listWidth) private var listWidth
 
-    /// What VoiceOver calls each page dot.
-    private var pageNames: [String] { [String(localized: "Presupuesto"), String(localized: "Calendario")] }
-
-    /// A page that changes height in place (the sum opening, «Mínima» in «···») eases with
-    /// `Theme.Motion.fold`, in a transaction of its own so the list under the carousel moves with
-    /// it. Animated only here, the list jumped to its end at once and, as the sum closed, slid
-    /// under what was still folding (owner, 2026-11-08). The first measure is not animated.
     /// Until the screen has settled, a page's height is set, not animated (owner, 2026-12-10):
-    /// as the pages measured themselves on opening, the page dots and the Wallet line under
-    /// them slid up into place.
+    /// as the pages measured themselves on opening, what is under them slid up into place.
+    /// After that a change (a month with one more week) eases, and the list under it with it.
     @State private var settled = false
 
     private func setHeight(_ height: CGFloat, of page: Int) {
@@ -58,7 +46,10 @@ struct MonthCarousel: View {
     }
 
     var body: some View {
-        pages
+        VStack(alignment: .leading, spacing: Theme.Space.none) {
+            pages
+            foot
+        }
             .task {
                 // The first layout passes of the screen (fonts, the boleto's entrance) are over by then.
                 try? await Task.sleep(for: .seconds(Theme.Motion.settleSeconds))
@@ -70,29 +61,39 @@ struct MonthCarousel: View {
         CalendarPage(model: calendarModel, selectedDay: selectedDay, onSelectDay: onSelectDay, currency: currency)
     }
 
-    private var pages: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.none) {
-            // One heading for both pages, outside the scroll: it stays still while the boleto
-            // turns into the calendar, and both start on the same line under it (owner, 2026-10-30).
-            Text("Cada día del mes").ticketCaption()
-                .padding(.horizontal, Theme.Space.screen)
-                // Right under the figure, only the hero row's own 8 pt between them (owner,
-                // 2026-11-08: «pégalo al número grande»; it had 12 pt more here).
-                .accessibilityAddTraits(.isHeader)
-            HStack(alignment: .top, spacing: Theme.Space.none) {
-                VStack(alignment: .leading, spacing: Theme.Space.xxl) {
-                    budgetHeader
-                    if BudgetPage.hasBottom(shares: shares, note: note, style: storedStyle) {
-                        BudgetPage(spent: spent, pace: pace, isCurrentMonth: isCurrentMonth, outside: outside,
-                                   shares: shares, returned: returned, note: note, selectedCategory: selectedCategory,
-                                   onSelectCategory: onSelectCategory, entrance: entrance, onSetBudget: onSetBudget,
-                                   part: .bottom)
+    /// The tabs and, open under them, the sum. VoiceOver hears the whole budget as their name.
+    @ViewBuilder private var foot: some View {
+        let tabs = CarouselTabs(motion: motion, showsSum: pace == nil ? nil : $showsSum)
+        Group {
+            if let pace {
+                VStack(alignment: .leading, spacing: Theme.Space.none) {
+                    tabs
+                    if showsSum {
+                        // It comes out from under the tabs like a receipt while the page grows, and
+                        // slides back under them as it closes (owner, 2026-11-08).
+                        MonthSum(pace: pace, isCurrentMonth: isCurrentMonth, wholeMoney: wholeMoney, outside: outside)
+                            .padding(.top, Theme.Space.s)
+                            .transition(.printOut)
                     }
                 }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("presupuesto-ticket")
+                .accessibilityLabel(SpokenBudget(spent: spent, isCurrentMonth: isCurrentMonth, outside: outside)
+                    .text(pace, isOver: pace.isOverspent))
+            } else {
+                tabs
+            }
+        }
+        .padding(.horizontal, Theme.Space.screen)
+    }
+
+    private var pages: some View {
+            HStack(alignment: .top, spacing: Theme.Space.none) {
+                boleto
                 .padding(.horizontal, Theme.Space.screen)
-                // More room to swipe on, above and below the boleto (owner, 2026-10-30: in
-                // «Mínima» it was a thin strip, hard to hit).
-                .padding(.vertical, Theme.Space.m)
+                // More room to swipe on over the boleto (owner, 2026-10-30: it was a thin strip,
+                // hard to hit); under it, the tabs follow close.
+                .padding(.top, Theme.Space.m)
                 .contentShape(Rectangle())
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { setHeight($0, of: 0) }
@@ -101,7 +102,8 @@ struct MonthCarousel: View {
                 // Today's ring sits 3 pt outside its cell; the page margin leaves it room.
                 calendarPage
                     .padding(.horizontal, Theme.Space.screen)
-                    .padding(.vertical, Theme.Space.m)
+                    .padding(.top, Theme.Space.m)
+                    .padding(.bottom, Theme.Space.s)
                     .contentShape(Rectangle())
                     .fixedSize(horizontal: false, vertical: true)
                     .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { setHeight($0, of: 1) }
@@ -127,12 +129,6 @@ struct MonthCarousel: View {
             }
             // A light tick when the pages land on the other one, like a ticket torn off.
             .sensoryFeedback(.selection, trigger: motion.landings)
-
-            PageDots(names: pageNames, motion: motion) { index in
-                motion.go(to: index, reduceMotion: reduceMotion)
-            }
-            .frame(maxWidth: .infinity)
-        }
     }
 }
 
@@ -172,7 +168,7 @@ private struct PageFade: ViewModifier {
 /// The carousel's height and its fading bottom edge, which follow the swipe.
 ///
 /// The only part of the carousel that reads `motion` frame by frame besides the slide and the
-/// dots: as a modifier, redrawing it on each frame of a swipe leaves the pages it wraps as they are.
+/// tabs: as a modifier, redrawing it on each frame of a swipe leaves the pages it wraps as they are.
 private struct CarouselFold: ViewModifier {
     let motion: CarouselMotion
     /// Each page's own height.
@@ -211,46 +207,87 @@ private struct CarouselFold: ViewModifier {
     }
 }
 
-/// The two page dots. The lit pill travels with the swipe: it narrows on the page being left and
-/// widens on the one coming, and the pair slides by the same fraction, instead of jumping when the
-/// page lands.
-private struct PageDots: View {
-    let names: [String]
+/// «Boleto / Calendario» and, at the other end, «ver cuenta ⌄» (H4, 2026-12-22): two words that
+/// say what each page is, where there were two dots to guess at. The line under the page in use
+/// fades from one to the other with the swipe.
+private struct CarouselTabs: View {
     let motion: CarouselMotion
-    let onTap: (Int) -> Void
+    /// The sum is open; `nil` with no budget, which has no sum.
+    let showsSum: Binding<Bool>?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// How lit each dot is: 1 on the page shown, 0 on the other, in between while it moves.
+    private var names: [String] { [String(localized: "Boleto"), String(localized: "Calendario")] }
+
+    /// How lit each tab is: 1 on the page shown, 0 on the other, in between while it moves.
     private func lit(_ index: Int) -> CGFloat {
         let calendar = min(max(motion.progress, 0), 1)
         return index == 0 ? 1 - calendar : calendar
     }
 
-    /// Toward the lit side: all the way on either page, none halfway.
-    private var shift: CGFloat {
-        let budget = lit(0), calendar = lit(1)
-        return Theme.Size.pageDotShift * (budget - calendar)
-    }
-
     var body: some View {
-        HStack(spacing: Theme.Space.xxs) {
-            ForEach(names.indices, id: \.self) { index in
-                Button { onTap(index) } label: {
-                    Capsule()
-                        .fill(Theme.dimmed)
-                        .overlay { Capsule().fill(Theme.ink).opacity(lit(index)) }
-                        .frame(width: Theme.Size.pageDot + (Theme.Size.pageDotCurrent - Theme.Size.pageDot) * lit(index),
-                               height: Theme.Size.pageDot)
-                        .frame(width: Theme.Size.tapTarget, height: Theme.Size.tapTarget)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(names[index])
-                .accessibilityAddTraits(lit(index) > 0.5 ? .isSelected : [])
+        // With the largest text the sum goes under the tabs instead of squeezing them.
+        AdaptiveStack(spacing: Theme.Space.m, stackedSpacing: Theme.Space.none) {
+            HStack(spacing: Theme.Space.m) {
+                ForEach(names.indices, id: \.self) { tab($0) }
+            }
+            if let showsSum {
+                Spacer(minLength: Theme.Space.s)
+                sumButton(showsSum)
             }
         }
-        // The lit pill is 12 pt wider than the dot, so centering the two 44 pt slots left the
-        // ink 3 pt off the middle (measured): shift it back toward the lit dot's side, by as much
-        // as the swipe has gone.
-        .offset(x: shift)
+        .font(.ticket(.footnote))
+        // The 44 pt to tap reach into the air around the line instead of adding to it.
+        .padding(.vertical, Theme.Space.tuck)
+    }
+
+    private func tab(_ index: Int) -> some View {
+        let isShown = lit(index) > 0.5
+        return Button { motion.go(to: index, reduceMotion: reduceMotion) } label: {
+            // One width in both weights: the ticket's type is monospaced, so nothing shifts.
+            Text(names[index])
+                .fontWeight(isShown ? .semibold : .regular)
+                .foregroundStyle(isShown ? Theme.ink : Theme.muted)
+                .lineLimit(1)
+                .minimumScaleFactor(Theme.MinimumScale.text)
+                .padding(.bottom, Theme.Space.tabLine)
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(Theme.ink)
+                        .frame(height: Theme.Size.tabUnderline)
+                        .opacity(lit(index))
+                }
+                .frame(minHeight: Theme.Size.tapTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(names[index])
+        .accessibilityAddTraits(isShown ? .isSelected : [])
+    }
+
+    private func sumButton(_ isOpen: Binding<Bool>) -> some View {
+        Button {
+            withAnimation(reduceMotion ? nil : Theme.Motion.fold) { isOpen.wrappedValue.toggle() }
+        } label: {
+            HStack(spacing: Theme.Space.xs) {
+                Text("ver cuenta")
+                Image(systemName: "chevron.down") // ds-allow: parte de «ver cuenta ⌄»
+                    .imageScale(.small)
+                    .rotationEffect(.degrees(isOpen.wrappedValue ? 180 : 0))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(Theme.brass)
+            .fixedSize()
+            .frame(minHeight: Theme.Size.tapTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: isOpen.wrappedValue)
+        .accessibilityLabel(sumName(isOpen.wrappedValue))
+        .accessibilityIdentifier("ver-cuenta")
+    }
+
+    /// What VoiceOver calls the button: what a tap on it does.
+    private func sumName(_ isOpen: Bool) -> String {
+        if isOpen { return String(localized: "Ocultar cuenta") }
+        return String(localized: "Ver cuenta")
     }
 }
