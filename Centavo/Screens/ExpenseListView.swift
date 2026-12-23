@@ -17,12 +17,10 @@ import UniformTypeIdentifiers
 /// the store for the month on screen only and works its numbers out in `HomeModel`, once per
 /// change instead of on every redraw.
 struct ExpenseListView: View {
-    /// Goes up by one each time the «+» beside the tabs is tapped (`RootView`): opens «Anotar gasto».
-    var addRequests = 0
 
     /// Written out: the one the compiler makes up goes through every property below, and calling
     /// it took longer than `verify.sh` allows (2026-12-22).
-    init(addRequests: Int = 0) { self.addRequests = addRequests }
+    init() {}
     /// The newest and the oldest expense, one row each (audit 2026-11-02: it used to load every
     /// expense just to count them). How many there are is asked of the store as a count.
     @Query(HomeModel.newest(1)) private var newestRows: [Expense]
@@ -300,17 +298,10 @@ struct ExpenseListView: View {
                         Label("Más", systemImage: "ellipsis")
                     }
                 }
-                // Search up here and «+» down beside the tabs (owner, 2026-11-14): a button that
-                // opens into a field, not a bar across the top of the ticket.
-                if Features.money {
-                    DefaultToolbarItem(kind: .search, placement: .topBarTrailing)
-                } else {
-                    // Without tabs iOS takes the search down to the bottom whatever is asked, and
-                    // the «+» laid over it covered the field (iPhone SE, 2026-11-18). Both in the
-                    // system's bottom bar instead, as Notes does: search, then the brass «+».
-                    DefaultToolbarItem(kind: .search, placement: .bottomBar)
-                    // Not while searching (B2, 2026-12-22): the field takes the whole bar.
-                    if !searchOpen {
+                // Search and the brass «+» in the system's bottom bar, as Notes does.
+                DefaultToolbarItem(kind: .search, placement: .bottomBar)
+                // Not while searching (B2, 2026-12-22): the field takes the whole bar.
+                if !searchOpen {
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
                         // With its name, not a bare symbol: the iPhone Duo stands the bar on
@@ -320,9 +311,8 @@ struct ExpenseListView: View {
                                 .foregroundStyle(Theme.brass)
                         }
                     }
-                    }
                 }
-                // ‹ › up top since «Mi dinero» put tabs at the bottom (2026-10-31). Only the
+                // ‹ › up top (2026-10-31). Only the
                 // arrows: the ticket's head already names the month, and the signature must
                 // keep its place in the middle.
                 ToolbarItemGroup(placement: .topBarLeading) {
@@ -332,7 +322,6 @@ struct ExpenseListView: View {
                         .disabled(offset >= 0)
                 }
             }
-            .onChange(of: addRequests) { adding = true }
             .sheet(isPresented: $showingSetup) { SetupGuideView() }
             // The widgets' «+» and «Fijar presupuesto» (`centavo://anotar`, `centavo://presupuesto`).
             .onOpenURL { openLink($0) }
@@ -1620,10 +1609,6 @@ private extension ExpenseListView {
         do {
             return try ExpenseImporter.importCSV(text, into: context, repeated: repeated).text
         } catch CSVImporter.Failure.notOurFile {
-            // «Mi dinero»'s file has its own place (2026-11-01).
-            if Features.money, MoneyImport.parse(text, main: primaryCurrency).refusal == nil {
-                return String(localized: "Este archivo es de «Mi dinero», no de tus gastos: cárgalo en esa pestaña.")
-            }
             return String(localized: "Ese archivo no es un CSV exportado de Al día (le falta el encabezado Fecha, Comercio, Monto, Moneda).",
                           comment: "Fecha, Comercio, Monto, Moneda are the CSV's column names: keep them in Spanish")
         } catch {

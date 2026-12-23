@@ -60,16 +60,14 @@ enum DailyBackup {
             case .noPassword: "Primero crea la contraseña del respaldo en Ajustes de Al día."
             case .passwordUnavailable: "El iPhone no dejó leer la contraseña del respaldo (suele pasar si no se ha desbloqueado desde que se encendió). Desbloquéalo y respalda otra vez."
             case .newPhone: "Parece un iPhone nuevo: restaura tu respaldo antes de respaldar."
-            // «Mi dinero» off (2026-11-18): the same, without its name.
-            case .moneyNotReady where !Features.money: "No se pudo abrir una parte de tus datos para restaurarla. Tus gastos no cambiaron. Lo que no abría quedó guardado aparte en este iPhone, sin borrarse. Cierra Al día por completo, vuelve a abrirla e intenta otra vez."
-            case .halfRestored where !Features.money: "No se pudieron restaurar tus gastos, pero una parte de tus datos ya quedó como en el respaldo. Para dejar todo como estaba, restaura la copia «antes de restaurar» que se guardó antes de empezar."
+            // «Mi dinero» is out of the app (2026-12-22) and its data stays: said without its name.
+            case .moneyNotReady: "No se pudo abrir una parte de tus datos para restaurarla. Tus gastos no cambiaron. Lo que no abría quedó guardado aparte en este iPhone, sin borrarse. Cierra Al día por completo, vuelve a abrirla e intenta otra vez."
+            case .halfRestored: "No se pudieron restaurar tus gastos, pero una parte de tus datos ya quedó como en el respaldo. Para dejar todo como estaba, restaura la copia «antes de restaurar» que se guardó antes de empezar."
             // With «Mi dinero» hidden its screen, the one that says restoring fixes it, can't be
             // reached: said here (2026-11-18).
             // Which file to restore (2026-11-19): an older daily one took the expenses back to
             // its day, losing every one since the backups began to fail.
-            case .moneyUnreadable where !Features.money: "Se guardaron tus gastos, pero no todos tus datos: una parte no se pudo abrir. Cierra Al día por completo, vuelve a abrirla y respalda otra vez. Si sigue igual, en ··· › Ajustes › Respaldo diario restaura el respaldo más reciente que dice «solo-gastos»: regresa tus gastos como estaban al guardarse, y lo que no abría queda guardado aparte en este iPhone, sin borrarse. Un respaldo diario anterior regresaría tus gastos al día en que se hizo."
-            case .moneyNotReady: "No se pudo abrir «Mi dinero» para restaurarlo. Tus gastos no cambiaron. Si «Mi dinero» no abría, quedó guardado aparte en este iPhone, sin borrarse. Cierra Al día por completo, vuelve a abrirla e intenta otra vez."
-            case .halfRestored: "No se pudieron restaurar tus gastos, pero «Mi dinero» ya quedó como en el respaldo. Para dejar todo como estaba, restaura la copia «antes de restaurar» que se guardó antes de empezar."
+            case .moneyUnreadable: "Se guardaron tus gastos, pero no todos tus datos: una parte no se pudo abrir. Cierra Al día por completo, vuelve a abrirla y respalda otra vez. Si sigue igual, en ··· › Ajustes › Respaldo diario restaura el respaldo más reciente que dice «solo-gastos»: regresa tus gastos como estaban al guardarse, y lo que no abría queda guardado aparte en este iPhone, sin borrarse. Un respaldo diario anterior regresaría tus gastos al día en que se hizo."
             case .noPlaceForCopy: "Antes de restaurar hay que guardar una copia de lo que hay en este iPhone, y no hay una carpeta donde ponerla. No se cambió nada."
             case .copyNotSaved: "No se pudo guardar la copia de lo que hay en este iPhone, así que no se restauró nada. Revisa que la carpeta siga ahí y que haya espacio, o elige otra."
             case .noFolder: "Primero elige la carpeta del respaldo en Ajustes de Al día."
@@ -78,7 +76,6 @@ enum DailyBackup {
             case .notWrittenOldKept(let name): "No se pudo guardar el respaldo en la carpeta. El respaldo de hoy que ya tenías no se perdió: quedó en tu carpeta como «\(name)». Revisa que haya espacio e intenta otra vez."
             case .busy: "Ya se está guardando un respaldo. Espera un momento."
             case .notWritten: "No se pudo guardar el respaldo en la carpeta. Revisa que siga ahí y que haya espacio."
-            case .moneyUnreadable: "Se guardaron tus gastos, pero no «Mi dinero»: no se pudo abrir. Cierra Al día por completo, vuelve a abrirla y respalda otra vez."
             case .unreadable(.wrongPassword): "La contraseña no abre este respaldo."
             case .unreadable(.notABackup): "Ese archivo no es un respaldo de Al día."
             case .unreadable(.newerFormat): "Ese respaldo es de una versión más nueva de Al día. Actualiza la app."
@@ -166,9 +163,8 @@ enum DailyBackup {
     static var lastFailure: Date? { UserDefaults.standard.object(forKey: failedKey) as? Date }
 
     /// The last failure kept the expenses alone in a «solo-gastos» file (`failedPartialKey`).
-    /// With «Mi dinero» on, its own screen says what to do.
     static func lastFailureKeptExpensesOnly(defaults: UserDefaults = .standard) -> Bool {
-        guard !Features.money, let failed = defaults.object(forKey: failedKey) as? Date,
+        guard let failed = defaults.object(forKey: failedKey) as? Date,
               let partial = defaults.object(forKey: failedPartialKey) as? Date else { return false }
         return partial == failed
     }
@@ -830,7 +826,7 @@ enum DailyBackup {
     /// that's already there is read as before. `evenIfNew`: a restore that brings «Mi dinero»
     /// needs a store to put it in, and still makes one.
     static func moneyContainer(evenIfNew: Bool = false) throws -> ModelContainer? {
-        if !evenIfNew, !Features.money, !MoneyStore.hasFile { return nil }
+        if !evenIfNew, !MoneyStore.hasFile { return nil }
         switch MoneyStore.opened {
         case .success(let container): return container
         case .failure: if MoneyStore.hasFile { throw Failure.moneyUnreadable } else { return nil }
@@ -1010,7 +1006,7 @@ enum DailyBackup {
     static func restore(_ payload: BackupPayload, into container: ModelContainer, now: Date = AppClock.now) throws {
         // A file without «Mi dinero» never needs it open, except for the one case below.
         guard payload.money != nil else {
-            guard !Features.money, MoneyStore.hasFile, case .failure = MoneyStore.opened else {
+            guard MoneyStore.hasFile, case .failure = MoneyStore.opened else {
                 return try restore(payload, into: container, money: nil)
             }
             return try restoreSettingAsideHiddenMoney(payload, into: container, now: now)

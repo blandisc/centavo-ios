@@ -10,7 +10,7 @@ extension View {
     /// It replaces `.interactiveDismissDisabled(hasChanges)`: put it on the sheet's outermost
     /// view (around its `NavigationStack`), keep the flag in the sheet and have «Cancelar» raise it:
     ///
-    ///     struct MoneyAccountSheet: View {
+    ///     struct ExpenseEditorView: View {
     ///         @Environment(\.dismiss) private var dismiss
     ///         @State private var askingDiscard = false
     ///         private var hasChanges: Bool { name != loadedName || balance != loadedBalance }

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Where a step flow is (2026-11-01): one part per step, brass up to the current one, its name
 /// beside «Paso N de M». The current part carries a light that crosses it once when the step
-/// opens, then stays still. Shared by the welcome and «Mi dinero»'s first time.
+/// opens, then stays still. The welcome's.
 struct StepBar: View {
     let step: Int
     let of: Int
@@ -13,7 +13,7 @@ struct StepBar: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var sheen: CGFloat = -Theme.Size.moneySheenShare
+    @State private var sheen: CGFloat = -Theme.Size.sheenShare
 
     /// A literal step name: looked up in the catalog.
     init(step: Int, of: Int, label: LocalizedStringResource, done: Bool = false) {
@@ -35,13 +35,13 @@ struct StepBar: View {
                 ForEach(1...of, id: \.self) { part in
                     Capsule()
                         .fill(part <= step ? Theme.brass : Theme.raised)
-                        .frame(height: Theme.Size.moneyStepBar)
+                        .frame(height: Theme.Size.stepBar)
                         .overlay {
                             if part == step && !MotionPolicy.isStill(reduceMotion: reduceMotion) {
                                 GeometryReader { proxy in
                                     LinearGradient(colors: [.clear, Theme.ink.opacity(Theme.Opacity.paceBehind), .clear],
                                                    startPoint: .leading, endPoint: .trailing)
-                                        .frame(width: proxy.size.width * Theme.Size.moneySheenShare)
+                                        .frame(width: proxy.size.width * Theme.Size.sheenShare)
                                         .offset(x: proxy.size.width * sheen)
                                 }
                             }
@@ -93,10 +93,10 @@ struct StepBar: View {
     private func cross() {
         var reset = Transaction(animation: nil)
         reset.disablesAnimations = true
-        withTransaction(reset) { sheen = -Theme.Size.moneySheenShare }
+        withTransaction(reset) { sheen = -Theme.Size.sheenShare }
         guard !MotionPolicy.isStill(reduceMotion: reduceMotion) else { return }
         Task { @MainActor in
-            withAnimation(Theme.Motion.Money.sheen) { sheen = 1 }
+            withAnimation(Theme.Motion.Art.sheen) { sheen = 1 }
         }
     }
 }

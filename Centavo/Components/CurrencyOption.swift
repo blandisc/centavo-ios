@@ -47,10 +47,10 @@ struct CurrencyTile: View {
                 .foregroundStyle(Theme.muted)
         }
         .padding(.horizontal, fills ? Theme.Space.none : Theme.Space.xs)
-        .frame(minWidth: fills ? nil : Theme.Size.moneyCurrencyTile,
+        .frame(minWidth: fills ? nil : Theme.Size.currencyTile,
                maxWidth: fills ? .infinity : nil,
                minHeight: Theme.Size.tallRow)
-        .background(selected ? Theme.brass.opacity(Theme.Opacity.moneyCurrency) : .clear,
+        .background(selected ? Theme.brass.opacity(Theme.Opacity.currencyChosen) : .clear,
                     in: RoundedRectangle(cornerRadius: Theme.Radius.control))
         .overlay {
             RoundedRectangle(cornerRadius: Theme.Radius.control)

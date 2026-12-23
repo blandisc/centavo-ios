@@ -15,7 +15,7 @@ non-empty English value:
 - the App Shortcuts' phrases → Centavo/Resources/AppShortcuts.xcstrings
 
 A Theme file is compiled by both targets, so its keys need both catalogs: each target reads
-its own at run time. Left out: «Mi dinero» (Centavo/Screens/Money/, hidden for launch), the
+its own at run time. Left out: the
 DEBUG demos (Centavo/Debug/), DesignSystemCatalog.swift, the tests, `#Preview` blocks, and
 keys with no letters («%@ · %@»). CentavoCore's `String(localized: "…", bundle: .main)` are
 also read from its sources, in case the package build emits no `.stringsdata`.
@@ -35,7 +35,7 @@ WIDGET_CATALOG = "CentavoWidgets/Localizable.xcstrings"
 SHORTCUTS_CATALOG = "Centavo/Resources/AppShortcuts.xcstrings"
 INFOPLIST_CATALOG = "Centavo/Resources/InfoPlist.xcstrings"
 
-IGNORED_PREFIXES = ("Centavo/Screens/Money/", "Centavo/Debug/", "CentavoTests/", "CentavoUITests/",
+IGNORED_PREFIXES = ("Centavo/Debug/", "CentavoTests/", "CentavoUITests/",
                     "Packages/CentavoCore/Tests/")
 IGNORED_FILES = ("DesignSystemCatalog.swift",)
 

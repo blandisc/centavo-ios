@@ -126,16 +126,10 @@ private struct PrintOut: ViewModifier {
 
 // The «+» beside the tabs (`RootView`, owner 2026-11-14): a circle as tall as the tab bar.
 extension Theme.Size {
-    /// Side of the «+» inside its glass, which adds about 7 pt around it: together as tall as the
-    /// system's floating tab bar, 62 pt (measured, iOS 27).
-    static let addCircle: CGFloat = 48
 }
 
 
 extension Theme.Space {
-    /// How far the tab bar sits under the bottom safe area (measured, iOS 27): the «+» goes as
-    /// low, so its middle lines up with the bar's.
-    static let tabBarDrop: CGFloat = -13
 }
 
 // The boleto (`MonthCodeView`).

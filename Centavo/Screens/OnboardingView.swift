@@ -660,7 +660,7 @@ struct OnboardingView: View {
                     Text("Cada día tienes").ticketCaption(strong: true)
                     // No ring to wait for here (2026-11-18): it counts as the page arrives, not
                     // after showing «$0» for most of a second.
-                    MoneyCountUp(value: wholeDecimal(pace.dailyBase), currency: currency, waitsForRing: false)
+                    CountUp(value: wholeDecimal(pace.dailyBase), currency: currency)
                         .accessibilityIdentifier("bienvenida-cada-dia")
                     Text(doneSum(budget: budget))
                         .font(.ticket(.detail))

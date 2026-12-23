@@ -1,59 +1,7 @@
 import SwiftUI
 
-/// The two halves of the app (2026-10-31): «Hoy», the screen it always had, and «Mi dinero»
-/// (off for the launch, 2026-11-18: `Features.money`; then only «Hoy», without tabs).
-/// In «Hoy», beside the tabs, the brass «+» of «Anotar gasto» (owner, 2026-11-14), where the
-/// search used to sit. iOS 27 draws no tab apart from the bar (not even the search role's), so
-/// it is the system's glass button, laid over the bar's row.
+/// The app's one screen, «Hoy». «Mi dinero» was a second tab until it was taken out for now (owner,
+/// 2026-12-22, see docs/DECISIONS.md): its data and its place in the backup stay.
 struct RootView: View {
-    private enum Place: Hashable { case today, money }
-    @State private var place = Place.today
-    @State private var addRequests = 0
-
-    var body: some View {
-        if Features.money {
-            TabView(selection: $place) {
-                Tab("Hoy", systemImage: "calendar", value: Place.today) {
-                    ExpenseListView(addRequests: addRequests)
-                }
-                Tab("Mi dinero", systemImage: "wallet.bifold", value: Place.money) {
-                    MoneyRootView()
-                }
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if place == .today {
-                    AddCircle(besideTabs: true) { addRequests += 1 }
-                }
-            }
-        } else {
-            // «Mi dinero» off (owner, 2026-11-18): no tab bar for one tab. The «+» goes in the
-            // system's bottom bar beside the search, inside «Hoy» (`ExpenseListView`'s toolbar).
-            ExpenseListView(addRequests: addRequests)
-        }
-    }
-}
-
-/// The «+»: the system's glass, the same as the tab bar's, with a brass «+» (owner,
-/// 2026-11-14, option A over brass glass), as tall as the bar and with its middle on the bar's.
-private struct AddCircle: View {
-    /// Laid over the tab bar's row (with «Mi dinero»), or on its own at the bottom.
-    let besideTabs: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "plus")
-                .font(.ticket(.heading))
-                .foregroundStyle(Theme.brass)
-                // The glass adds its own margin around this: together, the bar's height.
-                .frame(width: Theme.Size.addCircle, height: Theme.Size.addCircle)
-        }
-        .ticketGlass()
-        .buttonBorderShape(.circle)
-        .accessibilityLabel("Anotar gasto")
-        .padding(.trailing, Theme.Space.xl)
-        .padding(.bottom, besideTabs ? Theme.Space.tabBarDrop : Theme.Space.xs)
-        // Stays down with the keyboard up, behind it, as the tab bar does.
-        .ignoresSafeArea(.keyboard)
-    }
+    var body: some View { ExpenseListView() }
 }

@@ -377,7 +377,7 @@ struct WelcomeDaysStrip: View {
     private var still: Bool { MotionPolicy.isStill(reduceMotion: reduceMotion) }
 
     private func fill() {
-        withAnimation(Theme.Motion.animation(Theme.Motion.Money.total, reduceMotion: MotionPolicy.isStill(reduceMotion: reduceMotion))) {
+        withAnimation(Theme.Motion.animation(Theme.Motion.Art.total, reduceMotion: MotionPolicy.isStill(reduceMotion: reduceMotion))) {
             shown = filled
         }
     }

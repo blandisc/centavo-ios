@@ -6,7 +6,7 @@ import SwiftUI
 /// thumb, with what it is about, a red button with its verb and «Conservar».
 ///
 /// For something that is not an expense (an account of «Mi dinero», say), with the thing in a
-/// `@State private var removing: MoneyAccount?` (any `Identifiable`):
+/// `@State private var removing: FixedItem?` (any `Identifiable`):
 ///
 ///     .confirmsRemoval(of: $removing, question: { account in
 ///         TicketQuestion(title: "¿Quitar esta cuenta?",

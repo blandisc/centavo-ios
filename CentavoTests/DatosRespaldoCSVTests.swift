@@ -62,7 +62,7 @@ final class DatosRespaldoCSVTests: XCTestCase {
     // MARK: «Mi dinero» apagado
 
     func testABackupDoesNotCreateTheHiddenStore() throws {
-        try XCTSkipIf(Features.money || MoneyStore.hasFile, "Solo en un iPhone que nunca tuvo «Mi dinero»")
+        try XCTSkipIf(MoneyStore.hasFile, "Solo en un iPhone que nunca tuvo «Mi dinero»")
         defer { removeMoneyFiles() }
         let payload = try DailyBackup.snapshot(in: container.mainContext)
         XCTAssertNil(payload.money)
@@ -71,7 +71,7 @@ final class DatosRespaldoCSVTests: XCTestCase {
     }
 
     func testRestoringABackupWithoutMoneySetsADamagedHiddenStoreAside() throws {
-        try XCTSkipIf(Features.money || MoneyStore.hasFile, "Solo en un iPhone sin dinero.store propio")
+        try XCTSkipIf(MoneyStore.hasFile, "Solo en un iPhone sin dinero.store propio")
         defer { removeMoneyFiles() }
         try FileManager.default.createDirectory(at: moneyFolder, withIntermediateDirectories: true)
         let garbage = Data("esto no es una base de datos".utf8)

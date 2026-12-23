@@ -7,7 +7,7 @@ final class SpendingEffectTests: XCTestCase {
     private func effect(_ amount: Decimal, replacing: Decimal = 0, spent: Decimal = 0) -> SpendingEffect? {
         // $100 a day, on the first day of a month of 31.
         let day = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 12)) ?? .now
-        let pace = BudgetPace(budget: 3100, spent: spent, on: day)
+        guard let pace = BudgetPace(budget: 3100, spent: spent, on: day) else { return nil }
         return SpendingEffect(pace: pace, amount: amount, replacing: replacing) { value, _ in "\(value)" }
     }
 

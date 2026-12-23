@@ -2,6 +2,10 @@ import CentavoCore
 import Foundation
 import SwiftData
 
+// «Mi dinero» is out of the app for now (owner, 2026-12-22): its screens are gone (last seen in
+// commit 5889eea), and this, its data, stays, so whoever had some keeps it and the backup still
+// carries and restores it.
+//
 // «Mi dinero» (2026-10-31): accounts, and one cut per month with each account's balance.
 //
 // It lives in its own store (`MoneyStore`), apart from the expenses: a problem opening it can
@@ -57,7 +61,7 @@ final class MoneyCut {
     /// A cut being written (the sheet is open, or was left half-done). Never counts: every
     /// query that adds up goes through `MoneyCut.finished`.
     var isDraft: Bool = false
-    /// While a draft: the currencies whose rate was already looked at (`MoneyWords.encodeCodes`),
+    /// While a draft: the currencies whose rate was already looked at,
     /// so reopening the cut doesn't ask them again (2026-11-02 audit). Empty once finished.
     var reviewedRates: String = ""
     @Relationship(deleteRule: .cascade, inverse: \MoneyEntry.cut)
@@ -352,9 +356,6 @@ enum MoneyStore {
         defer { openLock.unlock() }
         if let container = openedContainer { return .success(container) }
         let result = Result { () throws -> ModelContainer in
-            #if DEBUG
-            if DemoData.isMoneyDemoRequested { return try MoneyDemo.makeContainer() }
-            #endif
             let configuration = ModelConfiguration("dinero", schema: Schema(models), url: url, cloudKitDatabase: .none)
             return try ModelContainer(for: Schema(models), configurations: configuration)
         }

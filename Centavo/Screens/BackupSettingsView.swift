@@ -440,13 +440,13 @@ struct BackupSettingsView: View {
     }
 
     static func asideText(_ aside: BackupAsideNote, now: Date = AppClock.now) -> String {
-        aside.reason(now: now, namesMoney: Features.money)
+        aside.reason(now: now, namesMoney: false)
     }
 
     static var asideHint: String { String(localized: "El respaldo anterior sigue en tu carpeta, sin cambios.") }
 
     /// What went apart for is data this version doesn't show («Mi dinero» off, 2026-11-18).
-    private var missingIsHidden: Bool { aside?.kind == .noMoney && !Features.money }
+    private var missingIsHidden: Bool { aside?.kind == .noMoney }
 
     /// `expenses`: what this phone has right now, which may no longer be what the note said.
     /// `missingIsHidden`: the expenses may be the same, so the count alone gave nothing to decide
@@ -864,11 +864,7 @@ struct BackupSettingsView: View {
         case .askWhere:
             copy = String(localized: "Antes hay que guardar una copia de lo actual donde puedas verla: al tocar «Restaurar» eliges la carpeta en Archivos. Si no eliges ninguna, no se restaura nada.")
         case .nothingToCopy:
-            if Features.money {
-                copy = String(localized: "Este iPhone no tiene gastos, ni «Mi dinero», ni presupuesto o listas tuyas, así que no hay nada que guardar antes.")
-            } else {
-                copy = String(localized: "Este iPhone no tiene gastos, ni presupuesto o listas tuyas, así que no hay nada que guardar antes.")
-            }
+            copy = String(localized: "Este iPhone no tiene gastos, ni presupuesto o listas tuyas, así que no hay nada que guardar antes.")
         }
         return "\(what)\n\n\(replaces) \(copy)"
     }
@@ -927,11 +923,6 @@ struct BackupSettingsView: View {
         return String(localized: "\(number) gastos")
     }
 
-    /// «1 cuenta», «3 cortes»: only for «Mi dinero», which stays in Spanish while it's hidden.
-    private static func count(_ number: Int, _ one: String, _ many: String) -> String {
-        number == 1 ? "1 \(one)" : "\(number) \(many)"
-    }
-
     private func message(for error: Error) -> String {
         if let failure = error as? DailyBackup.Failure { return String(localized: failure.localizedStringResource) }
         return String(localized: "Algo falló al guardar. No se cambió nada.")
@@ -949,13 +940,7 @@ struct BackupSettingsView: View {
         } else {
             text = String(localized: "Del \(made): \(expenses)")
         }
-        // «Mi dinero» off (2026-11-18): restoring still brings it back whole, without naming it.
-        guard Features.money else { return text + "." }
-        if let accounts = summary.accountCount, let cuts = summary.cutCount {
-            text += ", y «Mi dinero» con " + count(accounts, "cuenta", "cuentas") + " y " + count(cuts, "corte", "cortes")
-        } else {
-            text += ". No trae «Mi dinero»: el tuyo se queda como está"
-        }
+        // A backup from when there was «Mi dinero» still brings it back whole, without naming it.
         return text + "."
     }
 }

@@ -69,7 +69,7 @@ final class HoyBienvenidaRondaTresTests: XCTestCase {
         XCTAssertFalse(DailyBackup.lastFailureKeptExpensesOnly(defaults: defaults))
         defaults.set(night, forKey: DailyBackup.failedKey)
         defaults.set(night, forKey: DailyBackup.failedPartialKey)
-        XCTAssertEqual(DailyBackup.lastFailureKeptExpensesOnly(defaults: defaults), !Features.money)
+        XCTAssertTrue(DailyBackup.lastFailureKeptExpensesOnly(defaults: defaults))
         // A later failure of another kind (the store down for the intent) isn't that one.
         defaults.set(night.addingTimeInterval(86_400), forKey: DailyBackup.failedKey)
         XCTAssertFalse(DailyBackup.lastFailureKeptExpensesOnly(defaults: defaults))

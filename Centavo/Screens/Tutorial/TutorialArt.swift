@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The drawings of «Cómo funciona» (2026-11-01), in «Mi dinero»'s language (`MoneyArt`): hairlines,
+// The drawings of «Cómo funciona» (2026-11-01), in the app's own language (`ArtKit`): hairlines,
 // the ticket's dashes, the boleto's cells and one brass. Each plays once from `progress` 0 to 1
 // and stays at 1, its resting look (what reduced motion shows). Design space 200 × 120.
 
@@ -39,21 +39,21 @@ struct TutorialArt: View {
     /// The figure: a payment drops in and «$355» becomes «$266»; today's cell fills.
     private func figure(_ c: inout GraphicsContext) {
         let pay = artCell(60, 8, 80, 18)
-        let drop = moneySpan(progress, 0, 0.35)
+        let drop = artSpan(progress, 0, 0.35)
         var notice = c
-        notice.opacity = drop * (1 - moneySpan(progress, 0.45, 0.6))
+        notice.opacity = drop * (1 - artSpan(progress, 0.45, 0.6))
         notice.translateBy(x: 0, y: -10 * (1 - drop))
         notice.stroke(pay, with: .color(Theme.outline), style: artStroke(Theme.outline))
         notice.fill(Path(roundedRect: CGRect(x: 66, y: 15, width: 30, height: 4), cornerRadius: 1.5), with: .color(Theme.ink))
         notice.fill(Path(roundedRect: CGRect(x: 118, y: 15, width: 16, height: 4), cornerRadius: 1.5), with: .color(Theme.brass))
-        let swap = moneySpan(progress, 0.45, 0.7)
+        let swap = artSpan(progress, 0.45, 0.7)
         label(&c, "$355", at: CGPoint(x: 100, y: 58 - 8 * swap), size: 30, opacity: 1 - swap)
         label(&c, "$266", at: CGPoint(x: 100, y: 66 - 8 * swap), size: 30, opacity: swap)
         for i in 0..<12 {
             let x = 22 + CGFloat(i) * 13.5
             c.stroke(artCell(x, 90, 9, 20), with: .color(Theme.outline), style: artStroke(Theme.outline, dash: ArtGeo.dash))
         }
-        let today = moneySpan(progress, 0.6, 1)
+        let today = artSpan(progress, 0.6, 1)
         c.fill(artCell(22, 110 - 20 * today, 9, 20 * today), with: .color(Theme.brass))
     }
 
@@ -68,17 +68,17 @@ struct TutorialArt: View {
             let x = left + CGFloat(day) * step
             let cell = artCell(x, top, width, height)
             if day < today {
-                let grown = fills[day] * moneySpan(progress, Double(day) * 0.06, 0.3 + Double(day) * 0.06)
+                let grown = fills[day] * artSpan(progress, Double(day) * 0.06, 0.3 + Double(day) * 0.06)
                 let color = day == over ? Theme.danger : Theme.brass
                 c.stroke(cell, with: .color(Theme.outline), style: artStroke(Theme.outline))
                 c.fill(artCell(x, top + height * (1 - grown), width, height * grown), with: .color(color))
                 if day == over {
                     var mark = c
-                    mark.opacity = moneySpan(progress, 0.45, 0.6)
+                    mark.opacity = artSpan(progress, 0.45, 0.6)
                     mark.fill(artCell(x, top - 6, width, 3), with: .color(Theme.danger))
                 }
             } else if day == today {
-                let grown = 0.35 * moneySpan(progress, 0.6, 0.9)
+                let grown = 0.35 * artSpan(progress, 0.6, 0.9)
                 c.fill(artCell(x, top + height * (1 - grown), width, height * grown), with: .color(Theme.brass))
                 c.stroke(cell, with: .color(Theme.brass), style: artStroke(Theme.brass, ArtGeo.line))
             } else {
@@ -86,7 +86,7 @@ struct TutorialArt: View {
             }
         }
         label(&c, String(localized: "Hoy"), at: CGPoint(x: left + CGFloat(today) * step + width / 2, y: 104), size: 10,
-              color: Theme.brass, opacity: moneySpan(progress, 0.7, 1))
+              color: Theme.brass, opacity: artSpan(progress, 0.7, 1))
     }
 
     /// What a day leaves over: the unspent part of today's cell slides into tomorrow's.
@@ -95,18 +95,18 @@ struct TutorialArt: View {
         for x in [44, 110] as [CGFloat] {
             c.stroke(artCell(x, top, width, height), with: .color(Theme.outline), style: artStroke(Theme.outline))
         }
-        let spent = 0.6 * moneySpan(progress, 0, 0.3)
+        let spent = 0.6 * artSpan(progress, 0, 0.3)
         c.fill(artCell(44, top + height * (1 - spent), width, height * spent), with: .color(Theme.brass))
         // The unspent top of today's cell travels to the bottom of tomorrow's, and lands there.
-        let move = moneySpan(progress, 0.35, 0.8)
+        let move = artSpan(progress, 0.35, 0.8)
         let piece = artCell(44 + 66 * move, top + height * 0.6 * move, width, height * 0.4)
         var chunk = c
-        chunk.opacity = moneySpan(progress, 0.3, 0.4)
+        chunk.opacity = artSpan(progress, 0.3, 0.4)
         chunk.stroke(piece, with: .color(Theme.brass), style: artStroke(Theme.brass, ArtGeo.line, dash: ArtGeo.dash))
-        chunk.fill(piece, with: .color(Theme.brass.opacity(0.35 * moneySpan(progress, 0.8, 1))))
+        chunk.fill(piece, with: .color(Theme.brass.opacity(0.35 * artSpan(progress, 0.8, 1))))
         label(&c, String(localized: "Hoy"), at: CGPoint(x: 67, y: 108), size: 10, color: Theme.muted)
         label(&c, String(localized: "Mañana"), at: CGPoint(x: 133, y: 108), size: 10, color: Theme.muted)
-        label(&c, "+", at: CGPoint(x: 133, y: 14), size: 14, color: Theme.brass, opacity: moneySpan(progress, 0.8, 1))
+        label(&c, "+", at: CGPoint(x: 133, y: 14), size: 14, color: Theme.brass, opacity: artSpan(progress, 0.8, 1))
     }
 
     /// The phone pays, Atajos carries it, the ticket prints it; and a «+» for cash.
@@ -114,7 +114,7 @@ struct TutorialArt: View {
         c.stroke(Path(roundedRect: CGRect(x: 18, y: 30, width: 34, height: 58), cornerRadius: 6),
                  with: .color(Theme.outline), style: artStroke(Theme.outline))
         for (i, delay) in [0.0, 0.12].enumerated() {
-            let ring = moneySpan(progress, delay, delay + 0.4)
+            let ring = artSpan(progress, delay, delay + 0.4)
             if ring > 0 && ring < 1 {
                 let r = 10 + CGFloat(i) * 8 + 14 * CGFloat(ring)
                 c.stroke(Path(ellipseIn: CGRect(x: 35 - r, y: 59 - r, width: r * 2, height: r * 2)),
@@ -123,12 +123,12 @@ struct TutorialArt: View {
         }
         var link = Path(); link.move(to: CGPoint(x: 58, y: 59)); link.addLine(to: CGPoint(x: 128, y: 59))
         c.stroke(link, with: .color(Theme.outline), style: artStroke(Theme.outline, dash: ArtGeo.dash))
-        c.stroke(link.trimmedPath(from: 0, to: moneySpan(progress, 0.3, 0.6)), with: .color(Theme.brass),
+        c.stroke(link.trimmedPath(from: 0, to: artSpan(progress, 0.3, 0.6)), with: .color(Theme.brass),
                  style: artStroke(Theme.brass, ArtGeo.line))
         c.stroke(Path(roundedRect: CGRect(x: 134, y: 26, width: 48, height: 66), cornerRadius: 3),
                  with: .color(Theme.outline), style: artStroke(Theme.outline, dash: ArtGeo.dash))
         for (i, from) in [0.55, 0.75].enumerated() {
-            let printed = moneySpan(progress, from, from + 0.2)
+            let printed = artSpan(progress, from, from + 0.2)
             var row = c
             row.opacity = printed
             row.translateBy(x: 0, y: -4 * (1 - printed))
@@ -137,14 +137,14 @@ struct TutorialArt: View {
                      with: .color(i == 0 ? Theme.brass : Theme.ink))
             row.fill(Path(roundedRect: CGRect(x: 167, y: y, width: 9, height: 4), cornerRadius: 1.5), with: .color(Theme.outline))
         }
-        label(&c, "+", at: CGPoint(x: 158, y: 80), size: 16, color: Theme.brass, opacity: moneySpan(progress, 0.8, 1))
+        label(&c, "+", at: CGPoint(x: 158, y: 80), size: 16, color: Theme.brass, opacity: artSpan(progress, 0.8, 1))
     }
 
     /// Three rows; the middle one (a card payment) is crossed out of the total, which stays put.
     private func uncounted(_ c: inout GraphicsContext) {
         for i in 0..<3 {
             let y = 12 + CGFloat(i) * 30
-            let off = i == 1 ? moneySpan(progress, 0.3, 0.7) : 0
+            let off = i == 1 ? artSpan(progress, 0.3, 0.7) : 0
             var row = c
             row.opacity = 1 - 0.55 * off
             row.fill(Path(roundedRect: CGRect(x: 30, y: y, width: i == 1 ? 70 : 52, height: 5), cornerRadius: 2),
@@ -161,7 +161,7 @@ struct TutorialArt: View {
         c.stroke(rule, with: .color(Theme.outline), style: artStroke(Theme.outline, dash: ArtGeo.dash))
         label(&c, String(localized: "Total"), at: CGPoint(x: 50, y: 104), size: 12, color: Theme.muted)
         label(&c, "$2,140", at: CGPoint(x: 150, y: 104), size: 14, color: Theme.ink)
-        label(&c, String(localized: "No cuenta"), at: CGPoint(x: 155, y: 54), size: 9, color: Theme.brass, opacity: moneySpan(progress, 0.65, 0.9))
+        label(&c, String(localized: "No cuenta"), at: CGPoint(x: 155, y: 54), size: 9, color: Theme.brass, opacity: artSpan(progress, 0.65, 0.9))
     }
 
     /// Where it goes: three categories, each bar growing to its share.
@@ -170,7 +170,7 @@ struct TutorialArt: View {
         for (i, share) in shares.enumerated() {
             let y = 22 + CGFloat(i) * 30
             c.stroke(artCell(70, y, 110, 16), with: .color(Theme.outline), style: artStroke(Theme.outline, dash: ArtGeo.dash))
-            let grown = moneySpan(progress, Double(i) * 0.15, 0.5 + Double(i) * 0.15)
+            let grown = artSpan(progress, Double(i) * 0.15, 0.5 + Double(i) * 0.15)
             c.fill(artCell(70, y, 110 * share * grown, 16), with: .color(i == 0 ? Theme.brass : Theme.brass.opacity(0.55)))
             c.fill(Path(roundedRect: CGRect(x: 20, y: y + 6, width: 40 - CGFloat(i) * 8, height: 5), cornerRadius: 2),
                    with: .color(Theme.ink))
@@ -179,7 +179,7 @@ struct TutorialArt: View {
 
     /// The backup: a page folds into a sealed envelope, a padlock closes on it.
     private func backup(_ c: inout GraphicsContext) {
-        let rise = moneySpan(progress, 0, 0.4)
+        let rise = artSpan(progress, 0, 0.4)
         var page = c
         page.translateBy(x: 0, y: 20 * (1 - rise))
         page.opacity = rise
@@ -189,19 +189,19 @@ struct TutorialArt: View {
             page.fill(Path(roundedRect: CGRect(x: 80, y: 26 + CGFloat(i) * 12, width: i == 0 ? 30 : 40, height: 4), cornerRadius: 1.5),
                       with: .color(i == 0 ? Theme.brass : Theme.outline))
         }
-        let lock = moneySpan(progress, 0.45, 0.8)
+        let lock = artSpan(progress, 0.45, 0.8)
         let body = CGRect(x: 86, y: 72, width: 28, height: 22)
         var padlock = c
         padlock.opacity = lock
         padlock.fill(Path(roundedRect: body, cornerRadius: 3), with: .color(Theme.brass))
         var shackle = Path()
-        let drop = 6 * (1 - moneySpan(progress, 0.7, 0.9))
+        let drop = 6 * (1 - artSpan(progress, 0.7, 0.9))
         shackle.move(to: CGPoint(x: 92, y: 72 - drop))
         shackle.addLine(to: CGPoint(x: 92, y: 66 - drop))
         shackle.addArc(center: CGPoint(x: 100, y: 66 - drop), radius: 8, startAngle: .degrees(180), endAngle: .degrees(0), clockwise: false)
         shackle.addLine(to: CGPoint(x: 108, y: 72 - drop))
         padlock.stroke(shackle, with: .color(Theme.brass), style: artStroke(Theme.brass, ArtGeo.bold))
-        label(&c, String(localized: "Cada día"), at: CGPoint(x: 100, y: 110), size: 10, color: Theme.muted, opacity: moneySpan(progress, 0.85, 1))
+        label(&c, String(localized: "Cada día"), at: CGPoint(x: 100, y: 110), size: 10, color: Theme.muted, opacity: artSpan(progress, 0.85, 1))
     }
 
     /// The end: a dashed ring, the brass one closing over it and a check, as «Mi dinero»'s «Listo».
@@ -211,11 +211,11 @@ struct TutorialArt: View {
         c.stroke(Path(ellipseIn: circle), with: .color(Theme.outline), style: artStroke(Theme.outline, dash: ArtGeo.ring))
         var ring = Path()
         ring.addArc(center: center, radius: radius, startAngle: .degrees(-90), endAngle: .degrees(270), clockwise: false)
-        c.stroke(ring.trimmedPath(from: 0, to: moneySpan(progress, 0, 0.5)), with: .color(Theme.brass),
+        c.stroke(ring.trimmedPath(from: 0, to: artSpan(progress, 0, 0.5)), with: .color(Theme.brass),
                  style: artStroke(Theme.brass, ArtGeo.line))
         var tick = Path()
         tick.move(to: CGPoint(x: 82, y: 61)); tick.addLine(to: CGPoint(x: 95, y: 74)); tick.addLine(to: CGPoint(x: 120, y: 47))
-        c.stroke(tick.trimmedPath(from: 0, to: moneySpan(progress, 0.45, 0.8)), with: .color(Theme.brass),
+        c.stroke(tick.trimmedPath(from: 0, to: artSpan(progress, 0.45, 0.8)), with: .color(Theme.brass),
                  style: artStroke(Theme.brass, ArtGeo.bold))
     }
 }

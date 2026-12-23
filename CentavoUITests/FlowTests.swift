@@ -233,11 +233,11 @@ final class FlowTests: XCTestCase {
         snap("flujo-cuando-calendario")
     }
 
-    /// «Mi dinero» off for the launch (owner, 2026-11-18): no tabs, the «+» still at the bottom
+    /// «Mi dinero» out of the app (owner, 2026-12-22): no tabs, the «+» still at the bottom
     /// and opening the sheet, and the last row never stuck under it.
     func testSinMiDineroNoHayPestanas() {
         let app = launch(demo: true)
-        XCTAssertFalse(app.tabBars.firstMatch.exists, "Hay barra de pestañas con «Mi dinero» apagado")
+        XCTAssertFalse(app.tabBars.firstMatch.exists, "Hay barra de pestañas sin «Mi dinero»")
         XCTAssertFalse(app.buttons["Mi dinero"].exists, "Se ve «Mi dinero»")
         let add = require(app.buttons["Anotar gasto"], "No está el «+»")
         XCTAssertGreaterThan(add.frame.midY, app.windows.firstMatch.frame.midY, "El «+» no está abajo")
@@ -270,31 +270,6 @@ final class FlowTests: XCTestCase {
             object: header)
         XCTAssertEqual(XCTWaiter().wait(for: [sums], timeout: 10), .completed,
                        "Dice: \(header.exists ? header.label : "nada")")
-    }
-
-    /// The brass «+» beside the tabs and search up top (owner, 2026-11-14).
-    func testElMasVaAbajoYLaBusquedaArriba() {
-        let app = launch(demo: true, extra: ["-centavo-mi-dinero"])
-        let add = require(app.buttons["Anotar gasto"], "No está el «+»")
-        XCTAssertFalse(app.navigationBars.buttons["Anotar gasto"].exists, "El «+» sigue arriba")
-
-        XCTAssertFalse(app.tabBars.buttons["Anotar gasto"].exists, "El «+» es una pestaña más")
-        add.tap()
-        require(app.textFields["monto"], "El «+» no abrió la hoja")
-        app.buttons["Cancelar"].tap()
-        XCTAssertTrue(app.textFields["monto"].waitForNonExistence(timeout: 5), "No se cerró la hoja")
-        // Like the search it replaces, it belongs to «Hoy».
-        app.tabBars.buttons["Mi dinero"].tap()
-        XCTAssertTrue(add.waitForNonExistence(timeout: 5), "El «+» sigue en «Mi dinero»")
-        app.tabBars.buttons["Hoy"].tap()
-        require(add, "El «+» no volvió en «Hoy»")
-
-        let search = require(app.navigationBars.buttons["Búsqueda"], "La búsqueda no está arriba")
-        search.tap()
-        let field = require(app.searchFields.firstMatch, "La lupa no abrió el campo")
-        field.typeText("oxxo")
-        require(row(app, containing: "OXXO"), "La búsqueda no encontró el gasto")
-        snap("flujo-busqueda-arriba")
     }
 
     // MARK: Girar el teléfono

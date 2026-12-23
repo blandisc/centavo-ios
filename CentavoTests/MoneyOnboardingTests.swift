@@ -5,33 +5,6 @@ import XCTest
 
 @MainActor
 final class MoneyOnboardingTests: XCTestCase {
-    func testAnExchangeRateWithThreeDecimalsIsNotThousands() {
-        var draft = MoneyRowDraft(subtype: .account, currency: "USD")
-        draft.name = "Dólares"
-        draft.amount = "2,000"
-        draft.exchangeText = "18.125"
-        XCTAssertEqual(draft.exchange, Decimal(string: "18.125"))
-        XCTAssertEqual(draft.balance, 2_000)
-        XCTAssertTrue(draft.isComplete(mainCurrency: "MXN"))
-        draft.exchangeText = "17.2534"
-        XCTAssertTrue(draft.isComplete(mainCurrency: "MXN"))
-    }
-
-    func testARowNeedsAName_AnAmount_AndTheRateIfForeign() {
-        var draft = MoneyRowDraft(subtype: .card, currency: "MXN")
-        XCTAssertFalse(draft.hasContent)
-        draft.name = "Amex"
-        XCTAssertTrue(draft.hasContent)
-        XCTAssertFalse(draft.isComplete(mainCurrency: "MXN"))
-        draft.amount = "6420"
-        XCTAssertTrue(draft.isComplete(mainCurrency: "MXN"))
-        draft.rate = "abc"
-        XCTAssertFalse(draft.isComplete(mainCurrency: "MXN"), "Una tasa que no se lee no se guarda en silencio")
-        draft.rate = "45.5"
-        XCTAssertEqual(draft.yearlyRate, Decimal(string: "45.5"))
-        draft.currency = "USD"
-        XCTAssertFalse(draft.isComplete(mainCurrency: "MXN"), "En dólares pide el tipo de cambio")
-    }
 
     func testOldLinesGetTheSubtypeOfTheirKind() {
         XCTAssertEqual(MoneySubtype.of(MoneyAccount(name: "a", kind: .debt, currency: "MXN")), .card)
@@ -92,22 +65,6 @@ final class MoneyOnboardingTests: XCTestCase {
         XCTAssertEqual(incomes.map(\.amount), [60_000])
     }
 
-    func testAnImportedRowWithAProblemWaitsUntilReviewed() {
-        let line = MoneyImport.parse("tipo,nombre,monto\nalcancia,Cochinito,100", main: "MXN").lines[0]
-        var row = MoneyImportRow(line: line, main: "MXN", existing: [])
-        XCTAssertFalse(row.isReady(main: "MXN"))
-        row.reviewed = true
-        XCTAssertTrue(row.isReady(main: "MXN"))
-    }
-
-    func testALineAlreadyThereIsOfferedButLeftOut() {
-        let nu = MoneyAccount(name: "Nu", kind: .account, currency: "MXN")
-        let line = MoneyImport.parse("tipo,nombre,institucion,monto\ncuenta,Cajita,Nu,100", main: "MXN").lines[0]
-        let row = MoneyImportRow(line: line, main: "MXN", existing: [nu])
-        XCTAssertEqual(row.duplicateOf, "Nu")
-        XCTAssertFalse(row.include)
-    }
-
     func testAnImportKeepsAnOlderCutsRatesAndMakesNoCutForIncomesAlone() throws {
         let context = ModelContext(try MoneyStore.inMemory())
         try MoneyStore.addAll([MoneyLineToSave(subtype: .income, name: "Sueldo", institution: nil, currency: "MXN",
@@ -123,27 +80,6 @@ final class MoneyOnboardingTests: XCTestCase {
                               rates: ["USD": 17, "EUR": 21], in: context, mainCurrency: "MXN")
         XCTAssertEqual(MoneyStore.latestCut(in: context)?.rateTable, ["USD": 20, "EUR": 21],
                        "El corte de otro mes conserva su tipo de cambio")
-    }
-
-    func testAnIncomeIsOnlyTheSameAsAnIncome() {
-        let account = MoneyAccount(name: "Nómina", kind: .account, currency: "MXN")
-        let income = MoneyIncome(name: "Sueldo", institution: nil, amount: 1, currency: "MXN")
-        let lines = MoneyImport.parse("tipo,nombre,monto,repite\ningreso,Nómina,60000,si\ningreso,Sueldo,60000,si", main: "MXN").lines
-        XCTAssertNil(MoneyImportRow(line: lines[0], main: "MXN", existing: [account], incomes: [income]).duplicateOf)
-        XCTAssertEqual(MoneyImportRow(line: lines[1], main: "MXN", existing: [account], incomes: [income]).duplicateOf, "Sueldo")
-    }
-
-    func testARowStaysInItsGroupWhileEdited() {
-        let line = MoneyImport.parse("tipo,nombre,monto\ncuenta,Nu,100", main: "MXN").lines[0]
-        var row = MoneyImportRow(line: line, main: "MXN", existing: [])
-        row.place(main: "MXN")
-        XCTAssertEqual(row.placed, .have)
-        row.draft.amount = ""
-        row.draft.subtype = .card
-        XCTAssertEqual(row.placed, .have, "Mientras se escribe, no brinca de grupo")
-        row.draft.amount = "50"
-        row.place(main: "MXN")
-        XCTAssertEqual(row.placed, .owe)
     }
 
     // MARK: Audit 2026-11-02
