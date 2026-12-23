@@ -222,30 +222,9 @@ struct TutorialView: View {
     }
 
     private var storyContent: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
-            Text(story.title)
-                .font(.ticket(.pageTitle))
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("tutorial-titulo")
-            TutorialStage(story: story)
-            Text(text)
-                .font(.ticket(.callout))
-                .foregroundStyle(Theme.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                // «··· › Ajustes» said «Más › Ajustes» (`MenuPath`).
-                .spokenMenuPath(text)
-            if let destination = story.destination {
-                Button {
-                    tryIt(destination)
-                    dismiss()
-                } label: {
-                    LinkActionLabel("Pruébalo", systemImage: "arrow.right", alignment: .leading, fillsWidth: false)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("tutorial-pruebalo")
-            }
+        StoryPage(story: story, text: text) { destination in
+            tryIt(destination)
+            dismiss()
         }
         .id(index)
         // The old story leaves before the new one comes in: they never overlap (audit 2026-11-02).
@@ -397,3 +376,42 @@ private struct StoryBar: View {
         .frame(height: Theme.Size.tutorialProgress)
     }
 }
+
+/// A story: its title, the example and what it says. A payment's notice comes in over the title,
+/// as in the welcome: over the figure, both read as one blur (2026-12-23).
+private struct StoryPage: View {
+    let story: TutorialStory
+    let text: String
+    let tryIt: (TutorialDestination) -> Void
+    @State private var notice: SamplePayment?
+    @State private var flies = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
+            Text(story.title)
+                .font(.ticket(.pageTitle))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .opacity(notice == nil ? Theme.Opacity.visible : Theme.Opacity.hidden)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("tutorial-titulo")
+                .padding(.bottom, Theme.Space.m)
+            TutorialStage(story: story, notice: $notice, flies: $flies)
+            Text(text)
+                .font(.ticket(.callout))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                // «··· › Ajustes» said «Más › Ajustes» (`MenuPath`).
+                .spokenMenuPath(text)
+            if let destination = story.destination {
+                Button { tryIt(destination) } label: {
+                    LinkActionLabel("Pruébalo", systemImage: "arrow.right", alignment: .leading, fillsWidth: false)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tutorial-pruebalo")
+            }
+        }
+        .walletNotice(notice, currency: CurrencyPreference.fallback, flies: flies)
+    }
+}
+

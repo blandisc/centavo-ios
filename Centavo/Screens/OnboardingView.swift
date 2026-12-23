@@ -171,7 +171,7 @@ struct OnboardingView: View {
         .onScrollGeometryChange(for: CGFloat.self, of: roomInSight) { _, room in inSight = room }
         .onChange(of: figureLeads) { _, leads in
             withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-                scroll.scrollTo(y: leads ? headingEnd : Theme.Space.none)
+                scroll.scrollTo(y: leads ? headingEnd - Theme.Space.xxs : Theme.Space.none)
             }
         }
         .scrollDismissesKeyboard(.interactively)
@@ -1100,14 +1100,13 @@ private extension View {
     }
 }
 
-/// How much of the page shows between the step bar and the bottom bar, or the keypad.
-private func roomInSight(_ geometry: ScrollGeometry) -> CGFloat {
-    geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
-}
+/// How much of the page shows between the step bar and the bottom bar, or the keypad: the
+/// container comes with the insets already taken out (measured on the iPhone Duo, 2026-12-23).
+private func roomInSight(_ geometry: ScrollGeometry) -> CGFloat { geometry.containerSize.height }
 
 /// Whether some of the page is still under the bottom bar.
 private func goesOnBelow(_ geometry: ScrollGeometry) -> Bool {
-    let seen = geometry.contentOffset.y + geometry.containerSize.height - geometry.contentInsets.bottom
+    let seen = geometry.contentOffset.y + geometry.contentInsets.top + roomInSight(geometry)
     return seen.rounded() < geometry.contentSize.height.rounded()
 }
 

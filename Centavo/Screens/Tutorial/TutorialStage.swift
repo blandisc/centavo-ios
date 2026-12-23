@@ -5,12 +5,13 @@ import SwiftUI
 /// $258 for each day. Still (reduced motion, Low Power Mode, tests), only the end.
 struct TutorialStage: View {
     let story: TutorialStory
+    /// The payment coming in, drawn by the page over its title.
+    @Binding var notice: SamplePayment?
+    @Binding var flies: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The moment of the story shown, 0 before it starts.
     @State private var moment = 0
-    @State private var notice: SamplePayment?
-    @State private var flies = false
 
     private static let today = 12
     private static let count = 31
@@ -43,7 +44,6 @@ struct TutorialStage: View {
                     .frame(height: Theme.Size.stageArt)
             }
         }
-        .walletNotice(still ? nil : notice, currency: currency, flies: flies)
         // The title and the text say it all.
         .accessibilityHidden(true)
         .task { await play() }
@@ -134,7 +134,7 @@ struct TutorialStage: View {
 }
 
 #Preview("Una historia") {
-    TutorialStage(story: .uncounted)
+    TutorialStage(story: .uncounted, notice: .constant(nil), flies: .constant(false))
         .padding(Theme.Space.screen)
         .ticketPreview()
 }
