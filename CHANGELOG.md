@@ -4,6 +4,7 @@
 ### Fixed
 - Bienvenida: los textos piden tocar los botones que de verdad están («Ver el siguiente paso», «Ahora no»); antes nombraban «Continuar» y «Después», que ya no existen.
 - Borrar un gasto mientras Al día todavía buscaba dónde pagaste ya no puede cerrar la app.
+- «Tu presupuesto»: con la letra más grande, las cifras del dibujo de la semana ya no salen cortadas («$1…»).
 - iPhone Duo: el «+» lleva su nombre completo cuando la barra se acomoda al costado.
 - La app y sus widgets declaran ante Apple todo lo que consultan del iPhone (el espacio libre, sus propios ajustes), requisito para subir a TestFlight.
 - Un pago de Wallet con el importe vacío ya no se pierde: queda pendiente en «Hoy» con su comercio y su tarjeta.

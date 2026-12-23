@@ -55,6 +55,9 @@ struct AllowanceExplainer: View {
                 .frame(width: geometry.size.width, height: geometry.size.height, alignment: .bottomLeading)
             }
             .frame(height: Theme.Size.explainerHeight)
+            // Seven figures share one row: past this size they were cut («$1…»). The line below
+            // tells the same thing at the person's own size, and VoiceOver reads the example.
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
             // Two lines kept from the start, so the card doesn't jump when a day's line wraps,
             // and nothing more: a fixed height left a blank line under the text.
             ZStack(alignment: .topLeading) {
