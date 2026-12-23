@@ -29,6 +29,8 @@ extension Theme.Size {
     static let landingRingFrom: CGFloat = 0.15
     /// Height of the drawing of a payment, and of the backup's.
     static let stageArt: CGFloat = 220
+    /// Shorter than this it no longer reads: on an iPhone SE the page goes without it.
+    static let stageArtLeast: CGFloat = 120
     /// The floating guide's card, in points (rendered at `companionScale`): a portrait 3:4
     /// picture, big enough type that it still reads in the small Picture in Picture window.
     static let companionCard = CGSize(width: 360, height: 480)

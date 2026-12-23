@@ -240,7 +240,8 @@ extension View {
 }
 
 /// A form section's title with what can be done to all of it at its right: «CATEGORÍAS … + Nueva»
-/// (C1, 2026-12-22). With large text, one under the other.
+/// (C1, 2026-12-22). What doesn't fit beside the title goes whole under it: squeezed on an iPhone SE,
+/// «Nueva» broke into one letter per line (2026-12-23).
 struct CaptionHeader<Actions: View>: View {
     let title: LocalizedStringResource
     @ViewBuilder var actions: () -> Actions
@@ -251,12 +252,31 @@ struct CaptionHeader<Actions: View>: View {
     }
 
     var body: some View {
-        AdaptiveStack {
-            Text(title).ticketCaption()
-                .accessibilityAddTraits(.isHeader)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: Theme.Space.l) { actions() }
-                .textCase(nil)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Space.s) {
+                caption
+                Spacer(minLength: Theme.Space.s)
+                row
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                caption
+                row
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                caption
+                actions().textCase(nil)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var caption: some View {
+        Text(title).ticketCaption()
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private var row: some View {
+        HStack(spacing: Theme.Space.l) { actions() }
+            .textCase(nil)
     }
 }

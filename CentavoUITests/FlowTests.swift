@@ -1054,7 +1054,12 @@ final class FlowTests: XCTestCase {
         next.tap()
         require(app.buttons["bienvenida-moneda"], "No deja cambiar la moneda")
         // The amounts to tap are in sight with the keypad up, not under it (2026-12-23).
-        XCTAssertTrue(require(app.buttons["$12,000"], "No ofrece cantidades").isHittable, "El teclado tapa las cantidades")
+        require(app.keyboards.firstMatch, "El teclado no salió solo")
+        let quick = require(app.buttons["$12,000"], "No ofrece cantidades")
+        let inSight = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            quick.frame.maxY <= next.frame.minY
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [inSight], timeout: 5), .completed, "El teclado tapa las cantidades")
         // The keyboard is already up (O5): the amount is typed right away.
         let budget = require(app.textFields["bienvenida-presupuesto"], "No pide presupuesto")
         budget.tap(); budget.typeAmount("9000")

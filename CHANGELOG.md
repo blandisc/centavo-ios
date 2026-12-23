@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Fixed
+- iPhone SE: «+ Nueva» ya no se parte letra por letra en la hoja del gasto, y en la bienvenida el teclado no tapa las cantidades ni la barra corta el dibujo del pago.
 - Bienvenida: los textos piden tocar los botones que de verdad están («Ver el siguiente paso», «Ahora no»); antes nombraban «Continuar» y «Después», que ya no existen.
 - Borrar un gasto mientras Al día todavía buscaba dónde pagaste ya no puede cerrar la app.
 - «Tu presupuesto»: con la letra más grande, las cifras del dibujo de la semana ya no salen cortadas («$1…»).

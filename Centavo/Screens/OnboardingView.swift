@@ -60,6 +60,10 @@ struct OnboardingView: View {
     /// The page goes on under the bottom bar: the bar then shows its top edge.
     @State private var moreBelow = false
     @State private var scroll = ScrollPosition(edge: .top)
+    /// Where the title and the boleto end in the page, and how much of the page is in sight.
+    @State private var headingEnd: CGFloat = 0
+    @State private var stageEnd: CGFloat = 0
+    @State private var inSight: CGFloat = 0
     /// Where the page's example is.
     @State private var scene = Example()
     @State private var landings = 0
@@ -149,7 +153,11 @@ struct OnboardingView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.none) {
                 heading
-                if !(page == pages - 1 && foundInICloud) { stage }
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: { headingEnd = $0 }
+                if !(page == pages - 1 && foundInICloud) {
+                    stage
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: { stageEnd = $0 }
+                }
                 below
             }
             .walletNotice(still ? nil : scene.notice, currency: currency, flies: scene.flies)
@@ -157,8 +165,15 @@ struct OnboardingView: View {
             .padding(.horizontal, Theme.Space.screen)
             .padding(.top, becoming ? Theme.Space.none : Theme.Space.xl)
             .padding(.bottom, Theme.Space.xl)
+            .coordinateSpace(.named(Self.space))
         }
         .scrollPosition($scroll)
+        .onScrollGeometryChange(for: CGFloat.self, of: roomInSight) { _, room in inSight = room }
+        .onChange(of: figureLeads) { _, leads in
+            withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+                scroll.scrollTo(y: leads ? headingEnd : Theme.Space.none)
+            }
+        }
         .scrollDismissesKeyboard(.interactively)
         .tellsMoreBelow(flagging: $moreBelow)
         // The step bar stays put and only fills its next part (audit 2026-11-02).
@@ -170,6 +185,20 @@ struct OnboardingView: View {
             bottomBar.opacity(becoming ? Theme.Opacity.hidden : Theme.Opacity.visible)
         }
         .task(id: page) { await play() }
+    }
+
+    private static let space = "bienvenida"
+
+    /// On a short iPhone the keypad covered the amounts to tap: the page goes up to the figure.
+    private var figureLeads: Bool {
+        page == 1 && budgetFocused && inSight > 0
+            && stageEnd + Theme.Space.l + Theme.Size.tapTarget + Theme.Space.s > inSight
+    }
+
+    /// What the page has left for the drawing of a payment and its line; `nil`, as tall as it is.
+    private var artRoom: CGFloat? {
+        guard !typeSize.isAccessibilitySize, inSight > 0, stageEnd > 0 else { return nil }
+        return max(inSight - stageEnd - Theme.Space.l - Theme.Space.xl, Theme.Size.tapTarget)
     }
 
     private var stepBar: some View {
@@ -747,14 +776,29 @@ struct OnboardingView: View {
         return AttributedString(localized: "\(total) menos **\(taken)** de fijos, entre \(days) días.").strongParts()
     }
 
+    /// The drawing takes the room there is, so the bar never cuts it; with too little, only the line.
     private var walletArt: some View {
+        ViewThatFits(in: .vertical) {
+            walletPlay
+            walletLine
+        }
+        .frame(height: artRoom, alignment: .top)
+    }
+
+    private var walletLine: some View {
+        line(AttributedString(localized: "Acercas el iPhone y se anota solo. Al día **no entra a tu banco**.").strongParts())
+    }
+
+    private var walletPlay: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
-            line(AttributedString(localized: "Acercas el iPhone y se anota solo. Al día **no entra a tu banco**.").strongParts())
+            walletLine
             PlayOnceClock(until: Theme.Motion.Onboarding.pay) { seconds in
                 PayArt(amount: whole(WelcomeSample.coming[0].amount), seconds: seconds)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: Theme.Size.stageArt)
+            .frame(minHeight: Theme.Size.stageArtLeast,
+                   idealHeight: artRoom == nil ? Theme.Size.stageArt : Theme.Size.stageArtLeast,
+                   maxHeight: Theme.Size.stageArt)
             .anchorPreference(key: NoticeSourceKey.self, value: .bounds) { $0 }
         }
     }
@@ -1054,6 +1098,11 @@ private extension View {
                 if moreBelow.wrappedValue != more { moreBelow.wrappedValue = more }
             }
     }
+}
+
+/// How much of the page shows between the step bar and the bottom bar, or the keypad.
+private func roomInSight(_ geometry: ScrollGeometry) -> CGFloat {
+    geometry.containerSize.height - geometry.contentInsets.top - geometry.contentInsets.bottom
 }
 
 /// Whether some of the page is still under the bottom bar.

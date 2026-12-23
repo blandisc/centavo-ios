@@ -1056,51 +1056,48 @@ struct ExpenseEditorView: View {
 
     /// «Nueva categoría» writes a new one; «Ver más» opens the rest. Beside the section's title,
     /// so the squares are all the grid holds (G1, 2026-12-22).
-    private func categoryActions(more count: Int) -> some View {
-        HStack(spacing: Theme.Space.l) {
-            Button { creating = .category } label: {
-                LinkActionLabel("Nueva", systemImage: "plus", fillsWidth: false)
+    @ViewBuilder private func categoryActions(more count: Int) -> some View {
+        Button { creating = .category } label: {
+            LinkActionLabel("Nueva", systemImage: "plus", fillsWidth: false)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Nueva categoría")
+        .accessibilityIdentifier("categoria-Nueva categoría")
+        if count > 0 {
+            Button {
+                // Opening, the room opens at once and the rest shows once it is there; closing,
+                // the rest fades first and the room closes after, so nothing draws over what moves.
+                if showsAllCategories {
+                    withAnimation(Theme.Motion.animation(Theme.Motion.revealOut, reduceMotion: reduceMotion)) {
+                        fadingCategories = true
+                    } completion: {
+                        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+                            showsAllCategories = false
+                        }
+                        fadingCategories = false
+                    }
+                } else {
+                    withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+                        showsAllCategories = true
+                    }
+                }
+            } label: {
+                HStack(spacing: Theme.Space.xs) {
+                    // Swapped at once: blended while the button moves, both read as one blur.
+                    Text(moreTitle(count))
+                        .contentTransition(.identity)
+                    Image(systemName: "chevron.down") // ds-allow: parte de «Ver 6 más ⌄»
+                        .rotationEffect(.degrees(showsAllCategories ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .font(.ticket(.footnoteStrong))
+                .foregroundStyle(Theme.muted)
+                .frame(minHeight: Theme.Size.tapTarget)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Nueva categoría")
-            .accessibilityIdentifier("categoria-Nueva categoría")
-            if count > 0 {
-                Button {
-                    // Opening, the room opens at once and the rest shows once it is there; closing,
-                    // the rest fades first and the room closes after, so nothing draws over what moves.
-                    if showsAllCategories {
-                        withAnimation(Theme.Motion.animation(Theme.Motion.revealOut, reduceMotion: reduceMotion)) {
-                            fadingCategories = true
-                        } completion: {
-                            withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-                                showsAllCategories = false
-                            }
-                            fadingCategories = false
-                        }
-                    } else {
-                        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-                            showsAllCategories = true
-                        }
-                    }
-                } label: {
-                    HStack(spacing: Theme.Space.xs) {
-                        // Swapped at once: blended while the button moves, both read as one blur.
-                        Text(moreTitle(count))
-                            .contentTransition(.identity)
-                            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
-                        Image(systemName: "chevron.down") // ds-allow: parte de «Ver 6 más ⌄»
-                            .rotationEffect(.degrees(showsAllCategories ? 180 : 0))
-                            .accessibilityHidden(true)
-                    }
-                    .font(.ticket(.footnoteStrong))
-                    .foregroundStyle(Theme.muted)
-                    .frame(minHeight: Theme.Size.tapTarget)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint(moreHint(count))
-                .accessibilityIdentifier("ver-todas-categorias")
-            }
+            .accessibilityHint(moreHint(count))
+            .accessibilityIdentifier("ver-todas-categorias")
         }
     }
 

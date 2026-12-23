@@ -78,7 +78,12 @@ struct AmountInputField: View {
                     .foregroundStyle(text.isEmpty ? Theme.faint : tint)
                     .accessibilityHidden(true)
             }
-            field
+            if size == .hero {
+                // The cursor is as tall as the whole line and reached what is over the figure.
+                field.mask { Rectangle().padding(.top, cursorTrim).padding(.bottom, Theme.Space.xxs) }
+            } else {
+                field
+            }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         // Trimmed to the digits, as `heroFigure()`: the figure stays put between typed and shown.
@@ -87,6 +92,9 @@ struct AmountInputField: View {
         .padding(.bottom, size == .hero ? Theme.Space.heroTrim : Theme.Space.none)
         .anchorsRowSeparator()
     }
+
+    /// The air over the digits, as big as the figure is now.
+    private var cursorTrim: CGFloat { -Theme.Space.heroTrimTop * fitted / heroSize }
 
     private var tint: Color { size == .hero ? Theme.brass : Theme.ink }
 

@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dispositivos:
-        description: "También las capturas en iPhone SE, 13 mini, 17 Pro, 17 Pro Max y Duo"
+        description: "También las capturas en iPhone SE, 13 mini, 17 Pro y 17 Pro Max"
         type: boolean
         default: false
       ingles:
@@ -304,7 +304,6 @@ jobs:
           - "iPhone 13 mini"
           - "iPhone 17 Pro"
           - "iPhone 17 Pro Max"
-          - "iPhone Duo"
     steps:
       - uses: actions/checkout@v5
 
