@@ -223,7 +223,7 @@ private struct ShareBarChart: View {
 
     private var foldButton: some View {
         Button {
-            withAnimation(reduceMotion ? nil : Theme.Motion.fold) { showsAll.toggle() }
+            withAnimation(reduceMotion ? nil : showsAll ? Theme.Motion.foldAway : Theme.Motion.fold) { showsAll.toggle() }
         } label: {
             HStack(spacing: Theme.Space.xs) {
                 // One text that changes at once: two fading into each other read as a blur.

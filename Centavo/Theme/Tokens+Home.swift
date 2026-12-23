@@ -102,6 +102,8 @@ extension Theme.Motion {
     static let revealIn: Animation = .easeOut(duration: 0.22).delay(0.2)
     static let revealOut: Animation = .easeIn(duration: revealOutSeconds)
     static let revealOutSeconds: Double = 0.12
+    /// The room of what folds closes once it is gone: what comes up never crosses it.
+    static let foldAway: Animation = fold.delay(revealOutSeconds)
     /// How long «Hoy» takes to lay itself out on opening; before then nothing slides into place.
     static let settleSeconds: Double = 1
     /// A tile sinking under the finger and back: short enough to never trail the choice.

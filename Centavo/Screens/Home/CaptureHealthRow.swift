@@ -248,7 +248,7 @@ struct PendingPaymentsPanel: View {
         VStack(alignment: .leading, spacing: Theme.Space.none) {
             if folds {
                 Button {
-                    withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+                    withAnimation(Theme.Motion.animation(expanded ? Theme.Motion.foldAway : Theme.Motion.fold, reduceMotion: reduceMotion)) {
                         expanded.toggle()
                     }
                 } label: {
