@@ -4607,14 +4607,14 @@
         }
       }
     },
-    "Día %lld · ya cobrado" : {
+    "Día %lld · cobrado" : {
       "comment" : "Bienvenida (2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Day %lld · already charged"
+            "value" : "Day %lld · charged"
           }
         }
       }
@@ -15074,14 +15074,14 @@
         }
       }
     },
-    "Último día · ya cobrado" : {
+    "Último día · cobrado" : {
       "comment" : "Bienvenida (2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Last day · already charged"
+            "value" : "Last day · charged"
           }
         }
       }

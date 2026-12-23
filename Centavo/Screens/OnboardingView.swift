@@ -187,7 +187,7 @@ struct OnboardingView: View {
         .task(id: page) { await play() }
     }
 
-    private static let space = "bienvenida"
+    private nonisolated static let space = "bienvenida"
 
     /// On a short iPhone the keypad covered the amounts to tap: the page goes up to the figure.
     private var figureLeads: Bool {
@@ -925,9 +925,9 @@ struct OnboardingView: View {
         // Already charged this month (O16): it won't be taken again.
         let isCharged = Self.firstCharge(day: day) <= AppClock.now
         if day >= RepeatRule.lastDayOfMonth {
-            return isCharged ? String(localized: "Último día · ya cobrado") : String(localized: "Último día del mes")
+            return isCharged ? String(localized: "Último día · cobrado") : String(localized: "Último día del mes")
         }
-        return isCharged ? String(localized: "Día \(day) · ya cobrado") : String(localized: "Día \(day)")
+        return isCharged ? String(localized: "Día \(day) · cobrado") : String(localized: "Día \(day)")
     }
 
     /// In the list right away (a tap on «Ahora no» while the sheet leaves must save it), and seen
