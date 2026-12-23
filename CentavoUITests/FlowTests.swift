@@ -1207,8 +1207,15 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["folio"].exists || app.descendants(matching: .any)["folio"].exists,
                       "No está el folio")
         // Day 12, the demo's Cine: the middle of the 12th bar of the month's 31.
-        let start = code.coordinate(withNormalizedOffset: CGVector(dx: (2 - 0.5) / 31, dy: 0.3))
-        let point = code.coordinate(withNormalizedOffset: CGVector(dx: (12 - 0.5) / 31, dy: 0.3))
+        // Measured on the bars: the element spans the screen, the bars keep the list's margin.
+        let left = app.buttons["Boleto"].frame.minX
+        let wide = app.windows.firstMatch.frame.width - 2 * left
+        let height = code.frame.minY + code.frame.height * 0.3
+        func day(_ number: CGFloat) -> XCUICoordinate {
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: left + (number - 0.5) * wide / 31, dy: height))
+        }
+        let start = day(2), point = day(12)
         // Along the code with the finger down, reading days on the way, and let go on the 12th.
         start.press(forDuration: 0.6, thenDragTo: point, withVelocity: 60, thenHoldForDuration: 1.2)
         snap("flujo-codigo-del-mes")
@@ -1722,6 +1729,9 @@ final class FlowTests: XCTestCase {
     /// hittable but a tap lands on the bar.
     private func isClear(_ element: XCUIElement, _ app: XCUIApplication) -> Bool {
         guard element.exists, element.isHittable else { return false }
+        // Under the top bar it still calls itself hittable, and the tap lands on the bar.
+        let top = app.navigationBars.firstMatch
+        if top.exists, element.frame.midY <= top.frame.maxY { return false }
         let bar = app.staticTexts["resumen-guardar"]
         guard bar.exists else { return true }
         return element.frame.midY < bar.frame.minY - 12
