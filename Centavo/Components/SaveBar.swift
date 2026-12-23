@@ -28,6 +28,8 @@ private struct SaveBar: View {
         // 16 on each side, as the bar at the top.
         .padding(.horizontal, Theme.Space.l)
         .padding(.vertical, Theme.Space.sm)
+        // Tall with accessibility type, the fade let the form show through the words (2026-12-23).
+        .background { if stacked { Theme.background.ignoresSafeArea() } }
     }
 
     @ViewBuilder private func summaryLine(stacked: Bool) -> some View {
@@ -101,7 +103,7 @@ extension View {
                 action: action)
     }
 
-    /// The same, with a summary made at run time («$89.00 en Oxxo»), shown as it is.
+    /// The same, with a summary made at run time («$89.00 en Tienda»), shown as it is.
     @_disfavoredOverload
     func saveBar<S: StringProtocol>(_ summary: S, enabled: Bool, identifier: String = "hoja-guardar",
                                     next: NextField? = nil, action: @escaping () -> Void) -> some View {
