@@ -42,7 +42,7 @@ Todos los valores son puntos al tamaño de letra predeterminado.
 | `Theme.onBrass` | Texto sobre latón |
 | `Theme.hairline` | Perforación y bordes finos |
 | `Theme.outline` | Borde punteado del ticket en blanco (3:1, solo líneas) |
-| `Theme.dimmed` | Algo presente pero no actual (el otro puntito del carrusel) |
+| `Theme.dimmed` | Algo presente pero no actual (un paso que aún no llega) |
 | `Theme.danger` | Solo borrar |
 | `Theme.good` | «Vas bien» |
 | `Theme.categories[i]`, `Theme.categoryColorNames[i]` | La paleta de 8 colores fijos de categorías y formas de pago (`CatalogColors`, `ColorTags`); nunca se elige por lugar |
@@ -184,13 +184,17 @@ Más tokens de gráficas por zona en `Theme/Tokens+Home.swift`, `Tokens+Editor.s
 | `.ticketPanel()` | Panel callado (`surface`, radio `panel`) | nota, vista previa |
 | `.heroFigure()` | La cifra grande (lo que puedes gastar, lo que tienes): tamaño, el aire del «$» hacia atrás, recorte y encogido. El color lo pone quien la usa | `Text(left).heroFigure().foregroundStyle(Theme.brass)` |
 | `.rowName()` | Un nombre como lo imprime el ticket: peso medio, su espaciado y mayúsculas | `Text(account.name).rowName().foregroundStyle(Theme.ink)` |
-| `CurrencyTile` | Una moneda como ficha: símbolo sobre su nombre corto, latón si se eligió (bienvenida y «Mi dinero»). Va dentro de un `Button` con `.currencyTileAccessibility(code:selected:)` | `CurrencyTile(code: code, selected: chosen, fills: true)` |
+| `CurrencyTile` | Una moneda como ficha: símbolo sobre su nombre corto, latón si se eligió (bienvenida). Va dentro de un `Button` con `.currencyTileAccessibility(code:selected:)` | `CurrencyTile(code: code, selected: chosen, fills: true)` |
 | `.problemAlert(problem:)` + `SaveProblem` | **El único** aviso de que algo no se guardó: el título dice qué («No se guardó el corte»), abajo «Nada cambió. Intenta otra vez.», y los botones «Intentar otra vez» (corre `retry`, que rehace todo el cambio: el `rollback` lo deshizo) y «Ahora no». `retry: nil` solo si reintentar no sirve (un archivo rechazado): entonces un solo «Entendido, cerrar». `retry` es obligatorio: quien avisa decide (CT-3, 2026-11-20) | `saveProblem = SaveProblem(title: "No se guardó el gasto", retry: save)` |
 | `RowChevron` | **La única** flecha de renglón: chica y gris tenue. `.opens` (›), `.discloses(Bool)` (› que gira a ⌄), `.folds(Bool)` (⌄ que gira a ⌃) | `RowChevron(.discloses(showsDetails))` |
 | `.ticketField(_:)` | Lo que hace a un campo del ticket: letra `.field` (o la que se pida), espaciado, tinta y la línea del renglón desde su borde | `TextField("Tasa", text: $rate, prompt: …).ticketField()` |
 | `.selectableCard(selected:)` | Opción como tarjeta con borde latón al elegirla | monedas en la bienvenida |
 | `StepEmblem` | Emblema de latón decorativo que acompaña al título; oculto con letra de accesibilidad | Se usa dentro de `StepHeader`, no sola |
 | `StepHeader` | Encabezado reutilizable de cada paso: «Paso X de N» + emblema junto al título | `StepHeader(step: 3, of: 8, title: "Conecta el importe", systemImage: "wallet.pass")` |
+| `CloseItem` | La salida de toda hoja que guarda algo: «✕» arriba a la izquierda; VoiceOver dice «Cancelar» | `.toolbar { CloseItem { dismiss() } }` |
+| `CaptionHeader` | Rótulo de una sección con su dato o su acción a la derecha | ver `CatalogSettingsView` |
+| `SecondaryButtonLabel` | La segunda acción, callada, junto a un `PrimaryButtonLabel` | ver `StoreErrorView` |
+| `CountUp` | Una cifra que cuenta una vez hasta su valor | `CountUp(value: 258, currency: "MXN")` |
 | `StepDots` | Avance de pasos por puntitos en la barra inferior; decorativo (la etiqueta «Paso X de N» lleva el progreso) | `StepDots(current: 2, of: 5)` |
 | `.choiceTile(selected:)` | Cuadro chico de elección (categoría, símbolo) | cuadrícula de íconos |
 | `Perforation()` | Toda línea divisoria dentro de un ticket (renglones, la resta del presupuesto); nunca `Divider()` ahí | `.overlay(alignment: .top) { Perforation() }` |
@@ -244,9 +248,7 @@ struct RecipeSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Nuevo fijo")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") { dismiss() }.font(.ticket(.footnote))
-                }
+                CloseItem { dismiss() }
             }
             .saveBar(canSave ? "\(name) · \(amount)" : "Falta el monto", enabled: canSave) { dismiss() }
         }
@@ -279,7 +281,7 @@ Para una pantalla que no es formulario (p. ej. una página de bienvenida): `Scro
 | Un espacio de 12 (`Theme.Space` con 12, o un paso fuera de 4·8·16·24·32·48·64) | `Theme.Space.s` (8) o `Theme.Space.m` (16) |
 | Un `.frame` de menos de 44 antes de `.contentShape` (área de toque chica) | El dibujo chico dentro de un `.frame` de `Theme.Size.tapTarget` |
 | Un rol de letra de menos de 12 pt (app o widget) | 12 es el piso: `TicketStyle.detail`/`.micro`, `WidgetTextStyle.smallest` |
-| «Cancelar» o «Cerrar» en negritas | Letra normal (`.footnote`); solo lo que guarda va en negritas |
+| «Cancelar» escrito arriba en una hoja | `CloseItem`: una «✕» del mismo tamaño en todas; solo lo que guarda va con letra y en negritas |
 | `LinkActionLabel` con `.ticketOutline()` | El enlace de agregar va solo dentro de una lista; el botón lleno, solo en una pantalla vacía; el cuadrito punteado, solo en una cuadrícula |
 | `Image(systemName: "chevron.right")` al final de un renglón | `RowChevron()`, `RowChevron(.discloses(abierto))` o `RowChevron(.folds(abierto))`: chica y gris tenue. La de una frase («Ver 6 más ⌄») va con su frase y `// ds-allow` |
 | `TextField` sin `.ticketField()` | `.ticketField()` (o `TicketTextField`): la letra, el espaciado y la tinta del ticket |

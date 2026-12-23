@@ -1093,3 +1093,21 @@ Pedido del dueño: «se reacomodan todas… esa animación no me gusta para nada
 - 2026-12-10 · Calendario de «Cuándo»: en pantallas anchas (Duo abierto, iPad) una tarjeta del tamaño del mes junto al ícono; en el iPhone, hoja de media pantalla. Al abrirlo se cierra el teclado.
 - 2026-12-22 · Un texto que dice «toca «X»» nombra un botón que está en esa pantalla (la bienvenida pedía «Continuar» y «Después», renombrados el 2026-11-20). Lo cuida `testLaBienvenidaNombraBotonesQueExisten`.
 - 2026-12-22 · Cada parte que se instala (la app y los widgets) lleva su propia declaración de privacidad (`PrivacyInfo.xcprivacy`) con todo lo que consulta; lo cuida `PrivacyManifestTests`.
+
+## 2026-12-22 · Pulido de toda la app, sin cambiar «Noche ticket»
+El dueño revisó un antes y después de cada pantalla y dictó qué códigos sí. Donde choca con algo anterior, manda esto.
+- **«Hoy» (H1 a H10, S1, S2, S7):** una frase explica la cifra y la cuenta completa queda a un toque. Bloques a la misma distancia. El boleto usa tres señales: latón lo gastado, rojo lo pasado, hueco lo que falta. «Boleto» y «Calendario» en vez de puntitos. Tres categorías y «N más», con su porcentaje. El banco, del color de su tarjeta. Wallet solo aparece si algo falla.
+- **Se quedan como estaban:** las rayas (S5) y la barra inferior (S8).
+- **Menú (B1):** por grupos, con los mismos íconos y colores; «Conectar Wallet» y «Cómo funciona» siguen ahí.
+- **Anotar un gasto (G1 a G6):** monto, comercio y categorías en una sola vista; la moneda arriba; con qué pagaste, en un renglón que se abre.
+- **Hojas (P3):** cierran con «✕»; VoiceOver sigue diciendo «Cancelar». Borrar va sobre el papel, sin tarjeta.
+- **Presupuesto (P1):** el ejemplo usa la cifra de la persona y ya no recomienda para quién es cada modo.
+- **Botones (S3):** letra oscura sobre latón. **Ayudas (S6):** una línea.
+- **Guía de Wallet (W1 a W3):** el dibujo primero, una sola barra abajo y un final que confirma el primer pago.
+- **Widget (I1):** el chico pierde el «+»; tocarlo abre la app.
+- **Los métodos de pago siguen gráficos** en Categorías (C1).
+
+## 2026-12-22 · «Mi dinero» sale de la app por ahora
+Pedido del dueño: «quiero que por ahora retires toda esa funcionalidad». Reemplaza el interruptor `Features.money` (2026-11-18), que ya no existe.
+- **Se fue:** pantallas, pestaña, importador, bloqueo con Face ID de la pestaña, demos y sus pruebas. Para recuperarlas, están en el commit 5889eea.
+- **Se queda:** los datos (`MoneyModels`, `MoneyIncomes`, `dinero.store`) y su lugar en el respaldo. Quien la usó no pierde nada, y un respaldo que la trae la restaura completa, sin nombrarla.

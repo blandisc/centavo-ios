@@ -23,12 +23,12 @@ Una pantalla, **«Hoy»**, estilo «Noche ticket» (modo oscuro, latón, tipogra
 «Hoy»:
 
 - **La cifra del día:** con presupuesto, «Hoy puedes gastar»; sin él, el total del mes en tu moneda (las demás aparecen aparte).
-- **Carrusel que se desliza:** primero el **boleto** (una celda por día del mes: lo gastado la llena, hoy va delineado y los días por venir punteados), con «En qué se va» debajo, y luego el **calendario** (cada día más dorado mientras más gastaste).
+- **Boleto y calendario,** con sus nombres para cambiar de uno a otro: el **boleto** (una celda por día del mes: latón lo gastado, rojo lo pasado, hueco lo que falta), con «En qué se va» debajo, y el **calendario**.
 - **Lista de pagos** como ticket del mes. Tocar uno lo edita; deslizarlo lo borra. La categoría se recuerda por comercio.
 - **Meses anteriores** con las flechas de la barra superior, hacia atrás hasta tu primer gasto.
 - **Menú «···»** y botón «+»: la vista, el presupuesto, los gastos fijos, pagos y categorías, la guía del atajo, Ajustes (ahí se exporta todo a CSV) y anotar un gasto.
 
-«Mi dinero» (cuentas, protegida con Face ID) está apagada para el lanzamiento (`Features.money`): su código y sus datos siguen ahí, sin verse.
+«Mi dinero» (cuentas, deudas y cortes) se retiró por ahora: ya no hay pantallas; los datos de quien la usó se conservan y siguen en su respaldo (DECISIONS 2026-12-22).
 
 Apple no deja que una app cree esa automatización por ti; la app trae una guía paso a paso.
 

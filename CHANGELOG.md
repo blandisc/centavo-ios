@@ -10,16 +10,21 @@
 - Un pago de Wallet con el importe vacío ya no se pierde: queda pendiente en «Hoy» con su comercio y su tarjeta.
 - Los reembolsos en pasado («Reembolsado», «Te devolvieron», «Refunded») restan en vez de sumar como compra, y el comercio sale limpio.
 - Un respaldo con una cifra dañada se avisa como dañado en vez de restaurar otro monto.
-- «Corte del mes»: «Cerrar» va con letra normal; solo «Guardar» resalta.
 - La pantalla «Al día no pudo abrir tus gastos» dice «Intentar otra vez», igual que el aviso de error.
 - Un aviso de «Compra devuelta» ya no guarda esa frase como la tarjeta.
 - Bienvenida: saltar un paso dice siempre «Ahora no» (antes, abajo decía «Después»).
-- Mi dinero: con el iPhone en calendario budista o japonés, los cortes quedan en el mes correcto.
 - En «A dónde se va» el nombre largo de una categoría ocupa dos líneas en vez de cortarse con letra grande; en Fijos, «Ya cobrado» y «Por venir» se apilan con letra muy grande.
 - La bienvenida dice «Tus fijos pasan el presupuesto», como la pantalla principal y los widgets.
 - Guía de Wallet: las instrucciones sobre cada captura y su número crecen con la letra grande y usan los espacios del sistema.
-- Los botones dicen qué hacen: «Conservar la contraseña» en el cambio de contraseña y «Salir sin agregar» al importar en Mi dinero; el pie de las copias de antes de restaurar menciona que también se pueden borrar.
-- Mi dinero: el aviso de error escribe el menú «··· › Ajustes», como el resto de la app.
+- Los botones dicen qué hacen: «Conservar la contraseña» en el cambio de contraseña; el pie de las copias de antes de restaurar menciona que también se pueden borrar.
+### Changed
+- Hoy: una frase explica la cifra, los bloques respiran igual, el boleto es más limpio y se cambia a «Calendario» por su nombre. Las tres categorías más grandes llevan su porcentaje y el banco va del color de su tarjeta. El aviso de Wallet solo sale si algo falla.
+- Anotar un gasto cabe en una sola vista, con la moneda arriba y cuánto te queda para hoy después de guardarlo.
+- Presupuesto, gastos fijos, categorías, ajustes y respaldo dicen lo mismo con menos texto. El respaldo empieza por decir si tus gastos están a salvo.
+- Conectar Wallet muestra primero el dibujo de cada paso y al final confirma tu primer pago.
+- Las hojas cierran con «✕» y los botones dorados llevan letra oscura. El widget chico y el ícono son más limpios.
+### Removed
+- «Mi dinero» sale de la app por ahora. Si la usaste, tus datos se conservan y siguen en tu respaldo.
 ### Changed
 - Hoja del gasto: las categorías ya no se reacomodan al tocar una; solo cambia cuál está marcada, y el orden es el mismo de un gasto a otro durante el día. «No cuenta» queda a la vista, debajo de la forma de pago (ya no dentro de «Más detalles»), y bajo «Fecha» hay «Ayer» y «Hoy» a un toque.
 - Respaldo: con iCloud ya no hay que elegir carpeta; se guarda solo en iCloud Drive › Al día. En un iPhone nuevo, «Restaurar respaldo» (o «¿Ya usabas Al día?» en la bienvenida) abre directo el más reciente; «Elegir otro respaldo» deja escoger uno anterior. Quien ya eligió una carpeta la conserva.

@@ -43,18 +43,10 @@
     "SB-1": {
       "Centavo/Components/DesignSystemCatalog.swift": 1,
       "Centavo/Intents/DeleteLastExpenseIntent.swift": 1,
-      "Centavo/Screens/BackupSettingsView.swift": 2,
-      "Centavo/Screens/ExpenseEditorView.swift": 2,
-      "Centavo/Screens/FixedExpensesView.swift": 1,
-      "Centavo/Screens/Home/BudgetSheet.swift": 1,
-      "Centavo/Screens/LabeledIconSheet.swift": 1,
-      "Centavo/Screens/MerchantRulesView.swift": 1,
-      "Centavo/Screens/Money/MoneyAccountSheet.swift": 1,
-      "Centavo/Screens/Money/MoneyIncomeSheet.swift": 1,
-      "Centavo/Screens/Money/MoneyOnboardingView.swift": 1
+      "Centavo/Screens/BackupSettingsView.swift": 1,
+      "Centavo/Screens/ExpenseEditorView.swift": 1
     },
     "SB-2": {
-      "Centavo/Screens/GuideFrames.swift": 3,
       "Centavo/Theme/Tokens.swift": 2
     },
     "SB-3": {},

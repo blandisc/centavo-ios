@@ -225,6 +225,7 @@ struct CloseItem: ToolbarContent {
 
     var body: some ToolbarContent {
         ToolbarItem(placement: .cancellationAction) {
+            // sistema-base: ignora solo se ve la «✕»; el nombre es para VoiceOver, como en iOS
             Button("Cancelar", systemImage: "xmark", action: action)
                 .labelStyle(.iconOnly)
                 .accessibilityIdentifier("hoja-cancelar")
