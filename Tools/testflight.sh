@@ -19,7 +19,6 @@ commit="$(git rev-parse --short HEAD)"
 signing=()
 if [[ -n "${CENTAVO_ACTUALIZAR_FIRMA:-}" ]]; then signing=(-allowProvisioningUpdates); fi
 
-while [[ "$(pgrep -x xcodebuild | wc -l)" -ge 2 ]]; do echo "Esperando a que termine otro build…"; sleep 5; done
 xcodegen generate -q
 rm -rf "$out"; mkdir -p "$out"
 xcodebuild archive -project Centavo.xcodeproj -scheme Centavo -configuration Release \

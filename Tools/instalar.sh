@@ -14,8 +14,6 @@ iphone="${CENTAVO_IPHONE:-00008160-001A0D5626C0000A}"
 team="${CENTAVO_TEAM:-B7KRCF776Z}"
 data="${CENTAVO_DEVICE_DERIVED_DATA:-/tmp/dd-centavo-device}"
 
-# At most 2 builds on the Mac, counting every session.
-while [[ "$(pgrep -x xcodebuild | wc -l)" -ge 2 ]]; do echo "Esperando a que termine otro build…"; sleep 30; done
 # What «Ajustes» shows, to tell whether the iPhone has the latest: how many commits, and which
 # one («+» when installed with changes not committed yet).
 build="$(git rev-list --count HEAD)"

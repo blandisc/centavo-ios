@@ -1866,7 +1866,8 @@ enum PaymentChoices {
             guard let name = card?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { continue }
             counts[UserCatalog.fold(name), default: (name, 0)].count += 1
         }
-        return counts.values.sorted { $0.count > $1.count }.prefix(limit).map(\.name)
+        let ranked = counts.values.sorted { $0.count > $1.count }
+        return ranked.prefix(limit).map(\.name)
     }
 }
 

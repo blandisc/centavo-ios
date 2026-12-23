@@ -10,9 +10,9 @@ if [[ "$mode" == all || "$mode" == package ]]; then
   (cd Packages/CentavoCore && swift test)
 fi
 if [[ "$mode" == all || "$mode" == app ]]; then
-  # At most 2 builds on the Mac, counting every session; one folder for every session of this
-  # project, so a build picks up what the last one compiled.
-  while [[ "$(pgrep -x xcodebuild | wc -l)" -ge 2 ]]; do echo "Esperando a que termine otro build…"; sleep 30; done
+  # On the owner's Mac `xcodebuild` waits its own turn (2026-12-23); counting builds here waited
+  # for the ones in line too. One folder for every session of this project, so a build picks up
+  # what the last one compiled.
   xcodegen generate -q
   log="$(mktemp -t centavo-verify)"
   xcodebuild -project Centavo.xcodeproj -scheme Centavo -destination 'generic/platform=iOS' \
