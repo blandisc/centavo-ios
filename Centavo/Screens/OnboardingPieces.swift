@@ -56,6 +56,9 @@ struct FixedDraftSheet: View {
     private var hasChanges: Bool { !amountText.isEmpty || !name.isEmpty }
     private var isReady: Bool { amount != nil && !shownName.isEmpty }
 
+    /// Added once: a second tap while the sheet leaves doesn't add a second rent.
+    @State private var addedOnce = false
+
     var body: some View {
         NavigationStack {
             ScrollView { fields }
@@ -105,7 +108,8 @@ struct FixedDraftSheet: View {
 
     private var addButton: some View {
         Button {
-            guard let amount, isReady else { return }
+            guard !addedOnce, let amount, isReady else { return }
+            addedOnce = true
             add(FixedDraft(name: shownName, amount: amount, day: day))
             dismiss()
         } label: {

@@ -50,6 +50,9 @@ struct OnboardingView: View {
     /// The budget saved here begins today, so the last page's figure is the one «Hoy» shows. Not
     /// on a phone that already has payments this month.
     @State private var countsToday = false
+    /// This month's payments right after saving: more of them once the guide closes means its test
+    /// payment came in, and the last page no longer promises the figure «Hoy» will show.
+    @State private var rowsSaved = 0
     @State private var showingGuide = false
     /// A page is coming in: a second tap on the same button waits for it (2026-11-18: a quick
     /// double tap on «Empezar» skipped «Tu mes», because the button stays put between pages).
@@ -139,7 +142,7 @@ struct OnboardingView: View {
             FixedDraftSheet(start: start, currency: currency, stamped: Set(fixed.map(\.day)), add: addFixed)
         }
         // The guide right here (O6): it closes on the welcome's end, connected or not.
-        .sheet(isPresented: $showingGuide, onDismiss: { go(to: pages - 1) }) { SetupGuideView() }
+        .sheet(isPresented: $showingGuide, onDismiss: guideClosed) { SetupGuideView() }
     }
 
     private var content: some View {
@@ -200,7 +203,7 @@ struct OnboardingView: View {
                 // afterwards was never saved.
                 // «Ahora no», not «Omitir» (X1-B, 2026-11-20): it says what it does.
                 Button("Ahora no") {
-                    guard !moving else { return }
+                    guard !moving, adding == nil else { return }
                     save(); budgetFocused = false; go(to: pages - 1)
                 }
                 .font(.ticket(.footnote))
@@ -225,7 +228,7 @@ struct OnboardingView: View {
     private var bottomBar: some View {
         VStack(spacing: Theme.Space.m) {
             Button {
-                guard !moving else { return }
+                guard !moving, adding == nil else { return }
                 budgetFocused = false
                 primaryAction()
             } label: {
@@ -287,6 +290,13 @@ struct OnboardingView: View {
         case pages - 1: becomeHome()
         default: go(to: page + 1)
         }
+    }
+
+    private var monthRows: Int { (try? context.fetchCount(HomeModel.monthRows(of: AppClock.now))) ?? 0 }
+
+    private func guideClosed() {
+        if monthRows > rowsSaved { countsToday = false }
+        go(to: pages - 1)
     }
 
     // MARK: Moving
@@ -928,7 +938,7 @@ struct OnboardingView: View {
             // the list would go up saying the budget began today, and the first phone would
             // lose what it had carried (independent review, 2026-11-11).
             let known = (Store.syncsBudget && BudgetSync.hasSetupElsewhere)
-                || ((try? context.fetchCount(HomeModel.monthRows(of: AppClock.now))) ?? 0) > 0
+                || monthRows > 0
             countsToday = !known
             if !known { BudgetStore.noteChange(from: storedBudget, to: BudgetStore.stored(budget)) }
             storedBudget = BudgetStore.stored(budget)
@@ -971,6 +981,7 @@ struct OnboardingView: View {
             // Saved: closing the app now doesn't bring the welcome back from the start
             // (2026-11-18). Only once it is on disk, or what didn't save would be lost with it.
             onboarded = true
+            rowsSaved = monthRows
             // And iCloud knows, so a second phone doesn't start the welcome over (and type the
             // same rent again) when the app closed here before «Ver mi día».
             if Store.syncsBudget { BudgetSync.markOnboarded() }

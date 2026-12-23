@@ -1066,8 +1066,12 @@ final class FlowTests: XCTestCase {
         let amount = require(app.textFields["bienvenida-fijo-monto"], "No pide cuánto es la renta")
         XCTAssertFalse(app.textFields["bienvenida-fijo-nombre"].exists, "Pide el nombre de lo que ya se eligió")
         amount.tap(); amount.typeAmount("6500")
-        app.buttons["bienvenida-fijo-agregar"].tap()
+        // Two quick taps are one rent (independent review, 2026-12-23).
+        app.buttons["bienvenida-fijo-agregar"].doubleTap()
         require(next, "No volvió a los gastos fijos")
+        let rents = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Quitar Renta'"))
+        XCTAssertTrue(rents.firstMatch.waitForExistence(timeout: 5), "No agregó la renta")
+        XCTAssertEqual(rents.count, 1, "Dos toques agregaron dos rentas")
         snap("bienvenida-3")
         next.tap()
         snap("bienvenida-4")
