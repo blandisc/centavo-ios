@@ -41,7 +41,8 @@ cat > "$out/export.plist" <<PLIST
 </dict></plist>
 PLIST
 xcodebuild -exportArchive -archivePath "$out/Centavo.xcarchive" -exportPath "$out" \
-  -exportOptionsPlist "$out/export.plist" ${signing[@]+"${signing[@]}"} -quiet
+  -exportOptionsPlist "$out/export.plist" ${signing[@]+"${signing[@]}"} -quiet \
+  || fail "la app compiló, pero falta la firma de App Store. Si dice «No profiles», repite con CENTAVO_ACTUALIZAR_FIRMA=1 (crea los perfiles en la cuenta de Apple)."
 
 # What Apple rejects, or what would leave a tester without their expenses, checked in the .ipa itself.
 unpacked="$(mktemp -d)"; trap 'rm -rf "$unpacked"' EXIT
