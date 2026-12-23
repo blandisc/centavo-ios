@@ -323,6 +323,17 @@ final class ScreenshotTests: XCTestCase {
         snap("11-letra-grande-calendario")
     }
 
+    /// The week drawn in «Tu presupuesto» with the largest type: its seven figures were cut
+    /// («$1…», 2026-12-22).
+    func testLetraGrandeFijarPresupuesto() {
+        let app = launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+                          "-centavo-abrir", "presupuesto"])
+        XCTAssertTrue(app.buttons["Cancelar"].waitForExistence(timeout: 20), "No abrió «Tu presupuesto»")
+        app.swipeUp()
+        sleep(2)
+        snap("12-letra-grande-fijar-presupuesto")
+    }
+
     // MARK: «No cuenta» (el Uber de hoy de la demo, «Me lo reembolsan»)
 
     /// The demo's Uber of today, the expense that doesn't count.
