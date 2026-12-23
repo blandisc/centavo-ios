@@ -49,10 +49,10 @@ final class GuiaTutorialTests: XCTestCase {
         XCTAssertEqual(TutorialView.barFill(3, current: 2, scrolls: false), 0)
     }
 
-    /// «Toca para abrir la guía»: la guía empieza en el paso 1, no promete seguir donde iba.
+    /// La guía empieza en el paso 1: no promete seguir donde iba. Una línea desde el 2026-12-22 (S6).
     func testWaitingDoesNotPromiseToResume() {
         XCTAssertFalse(CaptureCopy.waiting.contains("Toca para seguir"))
-        XCTAssertTrue(CaptureCopy.waiting.hasSuffix("Toca para abrir la guía."))
+        XCTAssertTrue(CaptureCopy.waiting.hasSuffix("y aparecerá aquí solo."))
     }
 
     /// En iOS 26 días sin pagos sin contacto no son un atajo roto: lo dice.
