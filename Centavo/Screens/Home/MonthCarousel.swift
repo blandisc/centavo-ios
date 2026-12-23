@@ -238,6 +238,8 @@ private struct CarouselTabs: View {
         .font(.ticket(.footnote))
         // The 44 pt to tap reach into the air around the line instead of adding to it.
         .padding(.vertical, Theme.Space.tuck)
+        // Apart from «1 · hoy · 31», which it touched (2026-12-23).
+        .padding(.top, Theme.Space.xs)
     }
 
     private func tab(_ index: Int) -> some View {

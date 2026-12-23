@@ -114,7 +114,7 @@ struct OnboardingView: View {
         false
         #endif
     }
-    private static var sampleBudget: String { showsSample ? "12000" : "" }
+    private static var sampleBudget: String { showsSample ? AmountTyping.grouped("12000") : "" }
     private static var sampleFixed: [FixedDraft] {
         guard showsSample else { return [] }
         return [FixedDraft(name: "Renta", amount: 6_500, day: 1), FixedDraft(name: "Streaming", amount: 219, day: 12)]
@@ -411,6 +411,8 @@ struct OnboardingView: View {
                     ForEach(0..<pages, id: \.self) { titleText(Self.titles[$0]).hidden() }
                 }
                 titleText(Self.titles[page])
+                    // The example's notice comes in over it.
+                    .opacity(noticeCoversTitle ? Theme.Opacity.hidden : Theme.Opacity.visible)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($titleFocused)
                     .id(page)
@@ -420,6 +422,8 @@ struct OnboardingView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(.bottom, Theme.Space.xxl)
     }
+
+    private var noticeCoversTitle: Bool { page == 0 && scene.notice != nil }
 
     private static let titles: [String] = [
         String(localized: "¿Cuánto puedes gastar hoy?"), String(localized: "¿Cuánto quieres gastar al mes?"),
@@ -472,7 +476,9 @@ struct OnboardingView: View {
     /// Common budgets are picked with a tap: the figure rolls and the light goes over the month.
     private func pick(_ value: Decimal) {
         let before = budget ?? 0
-        budgetText = NSDecimalNumber(decimal: value).stringValue
+        budgetText = AmountTyping.grouped(NSDecimalNumber(decimal: value).stringValue)
+        // The keypad covers what the tap changes.
+        budgetFocused = false
         guard !still, before != value else { return }
         rolling = before
         glints += 1
@@ -515,7 +521,7 @@ struct OnboardingView: View {
     private var caption: String {
         switch page {
         case 0, 3: return String(localized: "Hoy puedes gastar")
-        case 1: return String(localized: "Presupuesto")
+        case 1: return String(localized: "Presupuesto con todo y renta")
         default: break
         }
         if excess != nil { return String(localized: "Tus fijos pasan el presupuesto por") }
@@ -651,11 +657,21 @@ struct OnboardingView: View {
 
     private var budgetChoices: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
-            line(budgetLine)
-                .accessibilityIdentifier("bienvenida-por-dia")
-            quickAmounts
+            // The keypad leaves room for one of the two: the amounts to tap while nothing is
+            // written, and what each day gets as it is typed.
+            if budgetFocused, budget != nil {
+                perDay
+                quickAmounts
+            } else {
+                quickAmounts
+                perDay
+            }
         }
         .sensoryFeedback(.selection, trigger: currency)
+    }
+
+    private var perDay: some View {
+        line(budgetLine).accessibilityIdentifier("bienvenida-por-dia")
     }
 
     /// What each day gets, as «Hoy» counts it: (budget − fixed) ÷ the month's days, rounded down.
@@ -663,7 +679,7 @@ struct OnboardingView: View {
     private var budgetLine: AttributedString {
         guard budget != nil else {
             // It can stay empty (2026-11-18): said here, so nobody thinks it's required.
-            return AttributedString(localized: "Con todo y renta. No tiene que ser exacto, lo cambias cuando quieras.")
+            return AttributedString(localized: "No tiene que ser exacto, lo cambias cuando quieras.")
         }
         if let excess {
             let over = whole(excess)
@@ -829,21 +845,21 @@ struct OnboardingView: View {
 
     // MARK: Fixed expenses
 
+    /// The same row as in the month's list, with the day it is charged and the way to take it off.
     private func fixedRow(_ item: FixedDraft) -> some View {
-        HStack(alignment: .center, spacing: Theme.Space.s) {
-            AdaptiveStack(alignment: .firstTextBaseline) {
-                Text(item.name)
-                    .rowName()
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text(dayText(item.day))
-                    .font(.ticket(.detail))
-                    .foregroundStyle(Theme.muted)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        let category = FixedExpenseCatalog.category(for: item.name)
+        let tile = CategoryIconTile(icon: category.map { CategoryStyle.icon(for: $0) } ?? "repeat",
+                                    color: category.flatMap(CategoryStyle.colorIndex).map { Theme.categories[$0] })
+        return HStack(alignment: .center, spacing: Theme.Space.s) {
+            ExpenseRowLayout(name: item.name, tile: tile) {
+                ExpenseMetaText(Text(dayText(item.day)))
+            } amount: {
                 Text(item.amount.formatted(currencyStyle(currency).precision(.fractionLength(2))))
                     .font(.ticket(.rowAmount))
                     .monospacedDigit()
                     .foregroundStyle(Theme.ink)
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .accessibilityElement(children: .combine)
             Button("Quitar \(item.name)", systemImage: "xmark.circle.fill") {
@@ -865,9 +881,9 @@ struct OnboardingView: View {
         // Already charged this month (O16): it won't be taken again.
         let isCharged = Self.firstCharge(day: day) <= AppClock.now
         if day >= RepeatRule.lastDayOfMonth {
-            return isCharged ? String(localized: "último día · ya cobrado") : String(localized: "el último día del mes")
+            return isCharged ? String(localized: "Último día · ya cobrado") : String(localized: "Último día del mes")
         }
-        return isCharged ? String(localized: "día \(day) · ya cobrado") : String(localized: "día \(day)")
+        return isCharged ? String(localized: "Día \(day) · ya cobrado") : String(localized: "Día \(day)")
     }
 
     /// In the list right away (a tap on «Ahora no» while the sheet leaves must save it), and seen
@@ -954,7 +970,7 @@ struct OnboardingView: View {
         for item in fixed {
             let first = Self.firstCharge(day: item.day)
             let plan = FixedPlan(merchant: item.name, amount: "\(item.amount)", currency: currency,
-                                 category: MerchantCatalog.category(for: item.name), rule: nil, firstDate: first,
+                                 category: FixedExpenseCatalog.category(for: item.name), rule: nil, firstDate: first,
                                  day: item.day)
             if first <= AppClock.now {
                 // Started by an earlier run of the welcome: not a second rent.

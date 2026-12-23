@@ -231,6 +231,14 @@ struct AdaptiveStack<Content: View>: View {
     .ticketPreview()
 }
 
+extension View {
+    /// A row of a form with no card behind it: its text starts where the section titles do. At the
+    /// very edge, the section's round corner cut the first letter (2026-12-23).
+    func plainRowInsets() -> some View {
+        listRowInsets(EdgeInsets(top: Theme.Space.s, leading: Theme.Space.l, bottom: Theme.Space.s, trailing: Theme.Space.l))
+    }
+}
+
 /// A form section's title with what can be done to all of it at its right: «CATEGORÍAS … + Nueva»
 /// (C1, 2026-12-22). With large text, one under the other.
 struct CaptionHeader<Actions: View>: View {

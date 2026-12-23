@@ -25,8 +25,6 @@ public enum MerchantCatalog {
         (["starbucks"], "Café"), (["cielito"], "Café"), (["punta", "del", "cielo"], "Café"),
         (["tim", "hortons"], "Café"),
 
-        // «Streaming»: a suggestion of the fixed expenses, which names no brand.
-        (["streaming"], "Suscripciones"),
         (["netflix"], "Suscripciones"), (["spotify"], "Suscripciones"), (["disney"], "Suscripciones"),
         // «Max» alone is left out: as a whole word it catches «Zapatos Max»; «HBO» covers it.
         (["hbo"], "Suscripciones"), (["youtube"], "Suscripciones"),

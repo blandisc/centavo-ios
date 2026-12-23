@@ -1053,6 +1053,8 @@ final class FlowTests: XCTestCase {
         snap("bienvenida-1")
         next.tap()
         require(app.buttons["bienvenida-moneda"], "No deja cambiar la moneda")
+        // The amounts to tap are in sight with the keypad up, not under it (2026-12-23).
+        XCTAssertTrue(require(app.buttons["$12,000"], "No ofrece cantidades").isHittable, "El teclado tapa las cantidades")
         // The keyboard is already up (O5): the amount is typed right away.
         let budget = require(app.textFields["bienvenida-presupuesto"], "No pide presupuesto")
         budget.tap(); budget.typeAmount("9000")
@@ -1785,7 +1787,7 @@ final class FlowTests: XCTestCase {
         require(app.buttons["bienvenida-configurar"], "No está «Conectar Wallet» en la bienvenida", timeout: 20).tap()
         let guide = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["guia-siguiente", "atajo-agregar"])).firstMatch
         require(guide, "No abrió la guía desde la bienvenida")
-        require(app.buttons["Cerrar"], "La guía no se puede cerrar").tap()
+        require(app.buttons["hoja-listo"], "La guía no se puede cerrar").tap()
         require(app.buttons["bienvenida-tutorial"], "Al cerrar la guía no quedó el final de la bienvenida")
         snap("flujo-bienvenida-listo-guia")
         app.buttons["bienvenida-siguiente"].tap()

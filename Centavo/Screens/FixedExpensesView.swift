@@ -394,7 +394,7 @@ struct FixedPlanSheet: View {
         initialName = plan.merchant
         editing = plan
         _merchant = State(initialValue: plan.merchant)
-        _amountText = State(initialValue: plan.amount)
+        _amountText = State(initialValue: AmountTyping.grouped(plan.amount))
         _rule = State(initialValue: plan.repeatRule)
         _firstDay = State(initialValue: plan.firstDate)
         _category = State(initialValue: plan.category ?? "")
@@ -576,9 +576,11 @@ struct FixedPlanSheet: View {
             .problemAlert(problem: $problem)
             .onChange(of: merchant) { _, new in
                 guard !pickedCategory else { return }
-                category = CategoryMemory.suggestion(for: new.trimmingCharacters(in: .whitespaces),
-                                                     rules: UserCatalog.categoryRules, history: pastExpenses,
-                                                     hidden: UserCatalog.notAutoAssigned) ?? ""
+                let name = new.trimmingCharacters(in: .whitespaces)
+                let hidden = UserCatalog.notAutoAssigned
+                let common = FixedExpenseCatalog.category(for: name).flatMap { hidden.contains($0) ? nil : $0 }
+                category = CategoryMemory.suggestion(for: name, rules: UserCatalog.categoryRules, history: pastExpenses,
+                                                     hidden: hidden) ?? common ?? ""
             }
         }
         .confirmsDiscard(hasChanges: hasChanges, isAsking: $askingDiscard) { dismiss() }

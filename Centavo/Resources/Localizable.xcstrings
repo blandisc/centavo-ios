@@ -3721,18 +3721,6 @@
         }
       }
     },
-    "Con todo y renta. No tiene que ser exacto, lo cambias cuando quieras." : {
-      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rent included. It doesn’t have to be exact; you can change it anytime."
-          }
-        }
-      }
-    },
     "Con un presupuesto, Al día aparta lo que falta de tus fijos." : {
       "comment" : "Fixed expenses: note under the month’s bar, without a budget",
       "extractionState" : "manual",
@@ -4615,6 +4603,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Day %lld"
+          }
+        }
+      }
+    },
+    "Día %lld · ya cobrado" : {
+      "comment" : "Bienvenida (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day %lld · already charged"
           }
         }
       }
@@ -9426,6 +9426,18 @@
         }
       }
     },
+    "No tiene que ser exacto, lo cambias cuando quieras." : {
+      "comment" : "Bienvenida (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It doesn’t have to be exact; you can change it anytime."
+          }
+        }
+      }
+    },
     "No uso Wallet" : {
       "comment" : "Hoy: acción callada bajo el aviso de Wallet y en la tarjeta del estado vacío, y botón de su pregunta; apaga «Avisar si no llegan pagos»",
       "extractionState" : "manual",
@@ -10296,6 +10308,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Budget %1$@ · fixed %2$@"
+          }
+        }
+      }
+    },
+    "Presupuesto con todo y renta" : {
+      "comment" : "Bienvenida (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Budget, rent included"
           }
         }
       }
@@ -14139,18 +14163,6 @@
         }
       }
     },
-    "día %lld · ya cobrado" : {
-      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "day %lld · already charged"
-          }
-        }
-      }
-    },
     "dól. can." : {
       "comment" : "Canadian dollars, abbreviated: under «CA$» in a small currency tile, uppercase (MoneyCurrency.name, CAD)",
       "extractionState" : "manual",
@@ -15050,6 +15062,30 @@
         }
       }
     },
+    "Último día del mes" : {
+      "comment" : "Bienvenida (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last day of the month"
+          }
+        }
+      }
+    },
+    "Último día · ya cobrado" : {
+      "comment" : "Bienvenida (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last day · already charged"
+          }
+        }
+      }
+    },
     "Último pago %@." : {
       "comment" : "Hoy: empty screen's Wallet card detail. %@ is a relative time like «hace 3 horas» / «3 hours ago»",
       "extractionState" : "manual",
@@ -15154,18 +15190,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "÷ Days left"
-          }
-        }
-      }
-    },
-    "último día · ya cobrado" : {
-      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "last day · already charged"
           }
         }
       }

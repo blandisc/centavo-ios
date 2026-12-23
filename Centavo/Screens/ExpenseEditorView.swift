@@ -1087,6 +1087,7 @@ struct ExpenseEditorView: View {
                         // Swapped at once: blended while the button moves, both read as one blur.
                         Text(moreTitle(count))
                             .contentTransition(.identity)
+                            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
                         Image(systemName: "chevron.down") // ds-allow: parte de «Ver 6 más ⌄»
                             .rotationEffect(.degrees(showsAllCategories ? 180 : 0))
                             .accessibilityHidden(true)

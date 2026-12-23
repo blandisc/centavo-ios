@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       dispositivos:
-        description: "También las capturas en iPhone SE, 13 mini, 17 Pro y 17 Pro Max"
+        description: "También las capturas en iPhone SE, 13 mini, 17 Pro, 17 Pro Max y Duo"
         type: boolean
         default: false
       ingles:
@@ -304,6 +304,7 @@ jobs:
           - "iPhone 13 mini"
           - "iPhone 17 Pro"
           - "iPhone 17 Pro Max"
+          - "iPhone Duo"
     steps:
       - uses: actions/checkout@v5
 
@@ -334,7 +335,7 @@ jobs:
         run: |
           xcodebuild test -project Centavo.xcodeproj -scheme Centavo \
             -destination "id=${{ steps.sim.outputs.udid }},arch=arm64" \
-            -only-testing:CentavoUITests/ScreenshotTests -only-testing:CentavoUITests/FlowTests/testSinMiDineroNoHayPestanas \
+            -only-testing:CentavoUITests/ScreenshotTests -only-testing:CentavoUITests/FlowTests/testLaPrimeraVezDejaTodoListo \
             -retry-tests-on-failure -test-iterations 2 \
             -resultBundlePath build/result.xcresult \
             CODE_SIGNING_ALLOWED=NO -jobs 4

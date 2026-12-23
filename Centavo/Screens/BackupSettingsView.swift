@@ -290,7 +290,7 @@ struct BackupSettingsView: View {
                     .accessibilityIdentifier("respaldo-estado")
                 NoteText(lastText, color: Theme.muted)
             }
-            .listRowInsets(EdgeInsets())
+            .plainRowInsets()
             if standing != .notSetUp {
                 Button(action: backUpNow) {
                     if working {

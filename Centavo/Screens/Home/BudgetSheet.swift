@@ -47,9 +47,9 @@ struct BudgetSheet: View {
                 Section {
                     AmountInputField("Presupuesto", text: $text, prompt: "0", identifier: "presupuesto-monto")
                         .focused($focused)
-                        .listRowInsets(EdgeInsets())
+                        .plainRowInsets()
                     effect
-                        .listRowInsets(EdgeInsets())
+                        .plainRowInsets()
                 } header: {
                     Text("Cada mes · \(currency)").ticketCaption()
                 }
@@ -112,7 +112,7 @@ struct BudgetSheet: View {
         .confirmsDiscard(hasChanges: changed, isAsking: $askingDiscard) { dismiss() }
         .onAppear {
             if let current = BudgetStore.amount(from: stored) {
-                text = current.formatted(.number.precision(.fractionLength(0...2)).grouping(.never).locale(AmountTyping.written))
+                text = AmountTyping.text(for: current, decimals: 0...2)
             }
             mode = AllowanceMode(stored: storedMode)
             focused = BudgetStore.amount(from: stored) == nil
