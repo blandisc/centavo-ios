@@ -64,6 +64,8 @@ struct BackupSettingsView: View {
     @State private var outcome: RestoreOutcome?
     /// The copy before restoring couldn't be written to the folder: another one is asked for.
     @State private var needsCopyFolder: BackupPayload?
+    /// The backup waiting while iCloud is still bringing expenses down (`CloudImport`).
+    @State private var stillDownloading: BackupPayload?
     /// This phone was restored and has no daily backup set up: a line says so.
     @State private var notSetUp = DailyBackup.needsSetUpAfterRestore
     /// «Seguir respaldando aquí» worked: what's set, and what's still missing (the automation).
@@ -82,8 +84,10 @@ struct BackupSettingsView: View {
     var body: some View {
         withPickers
             .modifier(RestoreAlerts(pending: $pending, outcome: $outcome, needsCopyFolder: $needsCopyFolder,
+                                    stillDownloading: $stillDownloading,
                                     question: restoreQuestion, done: doneText,
-                                    restore: { restore($0) }, pickCopyFolder: askCopyFolder,
+                                    restore: { restore($0) }, restoreAnyway: { restore($0, anyway: true) },
+                                    pickCopyFolder: askCopyFolder,
                                     keep: { Task { await keepBackingUp() } },
                                     later: { DailyBackup.sayLater() }))
             .alert("Respaldo configurado", isPresented: Self.shown($setUpMessage)) {
@@ -699,9 +703,20 @@ struct BackupSettingsView: View {
     /// Restores, keeping first a copy of what's here where the person can see it: in the
     /// backup's folder or in `chosen`, picked for this copy. With something to keep and no
     /// folder, the picker comes first; without one nothing is replaced (2026-11-11).
-    private func restore(_ payload: BackupPayload, copyInto chosen: URL? = nil) {
+    private func restore(_ payload: BackupPayload, copyInto chosen: URL? = nil, anyway: Bool = false) {
         pending = nil
         guard !working else { return }
+        // Asked once, before anything: restoring over half of iCloud doubles the other half.
+        if chosen == nil, !anyway, CloudImport.isPending {
+            // The confirmation is still closing: a moment before the next alert. Cleared first, so
+            // one that iOS dropped can be asked again.
+            stillDownloading = nil
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(Theme.Motion.Restore.afterArrival))
+                stillDownloading = payload
+            }
+            return
+        }
         if chosen == nil, DailyBackup.safetyPlan(in: context) == .askWhere {
             askCopyFolder(for: payload)
             return
@@ -980,9 +995,11 @@ private struct RestoreAlerts: ViewModifier {
     @Binding var pending: BackupPayload?
     @Binding var outcome: RestoreOutcome?
     @Binding var needsCopyFolder: BackupPayload?
+    @Binding var stillDownloading: BackupPayload?
     let question: String
     let done: String
     let restore: (BackupPayload) -> Void
+    let restoreAnyway: (BackupPayload) -> Void
     let pickCopyFolder: (BackupPayload) -> Void
     let keep: () -> Void
     let later: () -> Void
@@ -994,6 +1011,15 @@ private struct RestoreAlerts: ViewModifier {
                 Button("Restaurar", role: .destructive) { if let pending { restore(pending) } }
             } message: {
                 Text(question)
+            }
+            .alert("iCloud sigue bajando tus gastos", isPresented: BackupSettingsView.shown($stillDownloading)) {
+                Button("Esperar", role: .cancel) { stillDownloading = nil }
+                Button("Restaurar de todos modos", role: .destructive) {
+                    if let stillDownloading { restoreAnyway(stillDownloading) }
+                    stillDownloading = nil
+                }
+            } message: {
+                Text("Si restauras ahora, algunos gastos pueden quedar repetidos. Con internet, espera un momento y vuelve a restaurar.")
             }
             .alert("Listo", isPresented: BackupSettingsView.shown($outcome)) {
                 if outcome?.offersSetUp == true {

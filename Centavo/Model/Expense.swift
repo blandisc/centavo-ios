@@ -205,6 +205,7 @@ enum Store {
             }
             if DemoData.isRequested { return try DemoData.makeContainer() }
             #endif
+            CloudImport.watch()
             return try ModelContainer(for: Expense.self)
         }
     }

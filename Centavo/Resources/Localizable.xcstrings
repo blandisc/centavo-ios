@@ -15337,6 +15337,54 @@
           }
         }
       }
+    },
+    "iCloud sigue bajando tus gastos" : {
+      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud is still downloading your expenses"
+          }
+        }
+      }
+    },
+    "Esperar" : {
+      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait"
+          }
+        }
+      }
+    },
+    "Restaurar de todos modos" : {
+      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore anyway"
+          }
+        }
+      }
+    },
+    "Si restauras ahora, algunos gastos pueden quedar repetidos. Con internet, espera un momento y vuelve a restaurar." : {
+      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you restore now, some expenses may show twice. With an internet connection, wait a moment and restore again."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
