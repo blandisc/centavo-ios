@@ -58,7 +58,7 @@ final class GuiaTutorialTests: XCTestCase {
     /// En iOS 26 días sin pagos sin contacto no son un atajo roto: lo dice.
     func testQuietSaysWhatIOS26Catches() {
         if ShortcutsVersion.isIOS27 {
-            XCTAssertEqual(CaptureCopy.quiet, "Si sí pagaste, toca para revisar el atajo.")
+            XCTAssertEqual(CaptureCopy.quiet, "Si sí pagaste, revisa el atajo.")
         } else {
             XCTAssertTrue(CaptureCopy.quiet.contains("acercando el iPhone"))
             XCTAssertTrue(CaptureCopy.quiet.contains("en línea"))
