@@ -314,6 +314,7 @@ Lo que el lint no ve pero también está prohibido: colores con opacidad para te
 ## 6. Dynamic Type y accesibilidad
 
 - **Prueba en AX5**: `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL` (ver `CentavoUITests/FlowTests.swift`). Toda pantalla nueva entra a una prueba así.
+- **Varios datos en un renglón** («No cuenta · Transporte · Banco morado») van con `DottedLine`: si no caben, la línea se parte entre dos datos y ningún punto queda colgando (el lint lo revisa).
 - **Filas**: con `dynamicTypeSize.isAccessibilitySize`, apila (`AdaptiveStack`) en vez de cortar. Dos textos en un mismo renglón (fecha y folio, etiqueta y cifra) nunca llevan `lineLimit(1)` sin apilarse con letra de accesibilidad. `ViewThatFits` para elegir entre una versión ancha y una angosta.
 - **`lineLimit`**: deja crecer (2–3 líneas) los nombres; `lineLimit(1)` solo para cifras con `Theme.MinimumScale.figure`.
 - **Medidas junto al texto** (íconos, columnas, barras): `@ScaledMetric(relativeTo:)` con base en `Theme.Size`.

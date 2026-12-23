@@ -679,6 +679,19 @@ private struct MosaicTile: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
+            // A block a little too low for the share: the amount still says more than an empty
+            // block with a name (2026-12-23).
+            VStack(alignment: .leading, spacing: Theme.Space.tileLine) {
+                nameRow
+                Spacer(minLength: Theme.Space.xxs)
+                Text(amount)
+                    .font(.ticket(.bodyStrong))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
             // A name of several words that is too wide on one line: a word per line, and the
             // amount still below (the share gives way first).
             if hasSeveralWords {

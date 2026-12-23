@@ -94,17 +94,19 @@ struct ExpenseRowLayout<Meta: View, Amount: View>: View {
 /// The quiet line under an expense's name: small, grey and in lowercase, one step under the
 /// name. Wraps when it must, never shrinks.
 struct ExpenseMetaText: View {
-    let text: Text
+    let line: DottedLine
 
-    init(_ text: Text) { self.text = text }
+    init(_ text: Text) { line = DottedLine([text]) }
+    /// Several facts, a dot between each two.
+    init(parts: [Text]) { line = DottedLine(parts) }
     /// A literal: looked up in the catalog.
-    init(_ string: LocalizedStringResource) { self.text = Text(String(localized: string)) }
+    init(_ string: LocalizedStringResource) { line = DottedLine(String(localized: string)) }
     /// Text made at run time, shown as it is.
     @_disfavoredOverload
-    init<S: StringProtocol>(_ string: S) { self.text = Text(String(string)) }
+    init<S: StringProtocol>(_ string: S) { line = DottedLine(String(string)) }
 
     var body: some View {
-        text
+        line
             .font(.ticket(.hint))
             .foregroundStyle(Theme.muted)
             .multilineTextAlignment(.leading)

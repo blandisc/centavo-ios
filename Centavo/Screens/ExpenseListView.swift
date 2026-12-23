@@ -2149,10 +2149,9 @@ private struct LedgerRow: View {
         parts.append(expense.category.map { CategoryStyle.shown($0) })
         if withCard { parts.append(expense.card.map { CategoryStyle.shown($0) }) }
         let shown = parts.compactMap { $0 }.filter { !$0.isEmpty }
-        // A no-break space before the dot: a wrapped line never starts with «·». VoiceOver hears
-        // commas instead, as in every other sentence it reads (2026-11-18): the dot came out as
-        // «punto medio» or an odd pause.
-        let separator = spoken ? ", " : "\u{00A0}· "
+        // VoiceOver hears commas instead, as in every other sentence it reads (2026-11-18): the dot
+        // came out as «punto medio» or an odd pause.
+        let separator = spoken ? ", " : DottedLine.dot
         return shown.isEmpty ? nil : shown.joined(separator: separator)
     }
 
@@ -2164,35 +2163,25 @@ private struct LedgerRow: View {
     /// The line under the name, the way of paying last, by its short name in its own color (S7,
     /// 2026-12-22: its icon alone, since 2026-10-31, was the same little card for every bank).
     /// VoiceOver reads the full name.
-    private var metaLine: Text? {
-        var parts = (meta(withCard: false)?.components(separatedBy: "\u{00A0}· ") ?? []).map { part in
+    private var metaParts: [Text] {
+        var parts = (meta(withCard: false)?.components(separatedBy: DottedLine.dot) ?? []).map { part in
             // «¿Repetida?» asks for a look: the warning mark in front, its words in ink.
             part == Self.repeatedTag ? WarningText.inline(part) : Text(part)
         }
         // Without a category it asks for one in brass, instead of a «?» on the tile (S7,
         // 2026-12-22): the tap opens the expense, with its categories in view.
         if needsCategory { parts.append(Text("Elegir categoría").foregroundStyle(Theme.brass)) }
-        let dot = Text(verbatim: "\u{00A0}·")
-        guard let card else {
-            guard let first = parts.first else { return nil }
-            return joined(parts.dropFirst(), after: first, dot: dot)
+        if let card {
+            parts.append(Text(CategoryStyle.shown(PaymentName.short(card)))
+                .foregroundStyle(isUncounted ? Theme.muted : catalog.colors.source(card)))
         }
-        let bank = Text(CategoryStyle.shown(PaymentName.short(card)))
-            .foregroundStyle(isUncounted ? Theme.muted : catalog.colors.source(card))
-        guard let first = parts.first else { return bank }
-        let line = joined(parts.dropFirst(), after: first, dot: dot)
-        return Text("\(line)\(dot) \(bank)")
-    }
-
-    /// The parts after `first`, each after a dot. A no-break space before the dot: a
-    /// wrapped line never starts with «·».
-    private func joined(_ rest: ArraySlice<Text>, after first: Text, dot: Text) -> Text {
-        rest.reduce(first) { line, part in Text("\(line)\(dot) \(part)") }
+        return parts
     }
 
     @ViewBuilder private var metaText: some View {
-        if let line = metaLine {
-            ExpenseMetaText(line)
+        let parts = metaParts
+        if !parts.isEmpty {
+            ExpenseMetaText(parts: parts)
                 .accessibilityLabel(meta(spoken: true) ?? (needsCategory ? String(localized: "Sin categoría") : ""))
         }
     }
@@ -2430,10 +2419,9 @@ private struct FilterRow: View {
         return String(localized: "\(number) gastos")
     }
 
-    private var heading: Text {
+    private var heading: DottedLine {
         let name = Text(title).fontWeight(.semibold).foregroundStyle(Theme.ink)
-        // A no-break space before the dot: a wrapped line never starts with «·».
-        return Text("\(name)\(Text(verbatim: "\u{00A0}· "))\(Text(countText))")
+        return DottedLine([name, Text(countText)])
     }
 
     private var spoken: String { [title, countText, total].compactMap { $0 }.joined(separator: ", ") }

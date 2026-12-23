@@ -55,7 +55,7 @@ private struct SaveBar: View {
     }
 
     private func said(stacked: Bool) -> some View {
-        Text(summary)
+        DottedLine(summary)
             .font(.ticket(.detail))
             .foregroundStyle(enabled ? Theme.ink : Theme.muted)
             // Stacked, a few lines more, not the whole form: the bar rides above the keyboard.
@@ -63,6 +63,7 @@ private struct SaveBar: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             // On the line of the sections' text (card 16 + row 16).
             .padding(.leading, Theme.Space.l)
+            .accessibilityLabel(summary)
             .accessibilityIdentifier("resumen-guardar")
     }
 

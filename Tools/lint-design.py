@@ -486,6 +486,10 @@ def lint_file(path: Path):
                 and any("footnoteStrong" in c for c in codes[n - 1:n + 4]):
             found.append(("cancel-weight",
                           "«Cancelar» o «Cerrar» en negritas: va con letra normal; lo fuerte es solo lo que guarda"))
+        if "\\u{00A0}·" in raw:
+            found.append(("dotted-line",
+                          "«·» armado a mano entre datos de un renglón: usa DottedLine, que no deja un "
+                          "punto colgando al partir la línea"))
         if "LinkActionLabel(" in code and any("ticketOutline" in c for c in codes[n - 1:n + 4]):
             found.append(("link-outline",
                           "enlace de agregar con recuadro punteado: dentro de una lista va solo, sin recuadro"))

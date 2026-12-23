@@ -272,17 +272,16 @@ struct SampleRow: View {
     /// The dashed line on top; the day's first row has the day's line there instead.
     var perforated = false
 
-    private var meta: Text {
+    private var meta: [Text] {
         let bank = Text(payment.bank).foregroundStyle(isUncounted ? Theme.muted : payment.bankColor)
         let words = isUncounted ? String(localized: "No cuenta") : payment.category.map { CategoryStyle.shown($0) }
-        guard let words else { return bank }
-        return Text("\(Text(words))\(Text(verbatim: "\u{00A0}· "))\(bank)")
+        return [words.map { Text($0) }, bank].compactMap { $0 }
     }
 
     var body: some View {
         ExpenseRowLayout(name: payment.merchant,
                          tile: CategoryIconTile(icon: payment.icon, color: isUncounted ? nil : payment.color)) {
-            ExpenseMetaText(meta)
+            ExpenseMetaText(parts: meta)
         } amount: {
             Text(payment.money(currency))
                 .font(.ticket(.rowAmount))

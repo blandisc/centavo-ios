@@ -36,7 +36,7 @@ struct SettingsView: View {
             Form {
                 Section {
                     TicketMenuPicker("Moneda principal", selection: Binding(get: { currency }, set: { setCurrency($0) }),
-                                     value: CurrencyPreference.flagged(currency)) {
+                                     value: CurrencyPreference.short(currency)) {
                         CurrencyOptions(codes: CurrencyPreference.offered)
                     } label: {
                         IconRow("Moneda principal", systemImage: "dollarsign.circle")

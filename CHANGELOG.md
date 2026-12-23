@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 ### Fixed
+- Los datos de un gasto que no caben en un renglón («No cuenta · Transporte», «Banco morado») bajan completos, sin dejar un punto colgando; igual en la barra de «Guardar».
+- «En qué se va», en mosaico: un bloque mediano muestra también su monto, no solo el nombre. En Ajustes, la moneda principal cabe en un renglón («🇲🇽 MXN»).
 - iPhone Duo e iPhone chicos: al escribir el presupuesto en la bienvenida, la página sube para que las cantidades de un toque queden sobre el teclado; en «Cómo funciona» el aviso del pago ya no tapa la cifra.
 - iPhone SE: «+ Nueva» ya no se parte letra por letra en la hoja del gasto, y en la bienvenida el teclado no tapa las cantidades ni la barra corta el dibujo del pago.
 - Bienvenida: los textos piden tocar los botones que de verdad están («Ver el siguiente paso», «Ahora no»); antes nombraban «Continuar» y «Después», que ya no existen.

@@ -102,7 +102,7 @@ extension TicketMenuPicker where Label == SectionLabel {
             TicketMenuPicker("Tipo", selection: $kind, value: kind) {
                 ForEach(["Gasto", "Devolución", "No cuenta"], id: \.self) { Text($0).tag($0) }
             }
-            TicketMenuPicker("Moneda principal", selection: $currency, value: CurrencyPreference.flagged(currency)) {
+            TicketMenuPicker("Moneda principal", selection: $currency, value: CurrencyPreference.short(currency)) {
                 CurrencyOptions(codes: ["MXN", "USD"])
             } label: {
                 IconRow("Moneda principal", systemImage: "dollarsign.circle")

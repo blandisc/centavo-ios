@@ -292,17 +292,15 @@ private struct DayCard: View {
     }
 
     /// «1 pago · $43 arriba del tope del día»: only the judgement in color.
-    private var sentence: Text {
-        if day.kind == .future { return Text("Todavía no llega.").foregroundStyle(Theme.muted) }
-        guard hasPayments else { return Text("Día sin gastos").foregroundStyle(Theme.good) }
-        let said = Text(details).foregroundStyle(Theme.muted)
-        guard let limit else { return said }
+    private var sentence: DottedLine {
+        if day.kind == .future { return DottedLine([Text("Todavía no llega.").foregroundStyle(Theme.muted)]) }
+        guard hasPayments else { return DottedLine([Text("Día sin gastos").foregroundStyle(Theme.good)]) }
+        let said = details.map { Text($0).foregroundStyle(Theme.muted) }
+        guard let limit else { return DottedLine(said) }
         let over = day.input.variable - limit
         let judged = Text(judgement(over))
             .foregroundStyle(over > 0 ? Theme.danger : Theme.good)
-        // A no-break space before the dot: a wrapped line never starts with «·».
-        let dot = Text(verbatim: "\u{00A0}· ").foregroundStyle(Theme.muted)
-        return Text("\(said)\(dot)\(judged)")
+        return DottedLine(said + [judged])
     }
 
     /// «$43 arriba del tope del día», or «abajo».
@@ -315,7 +313,7 @@ private struct DayCard: View {
         return String(localized: "\(amount) abajo del tope del día")
     }
 
-    private var details: String {
+    private var details: [String] {
         let payments = day.input.payments
         let fixed = day.input.fixedPayments
         var parts: [String] = []
@@ -333,6 +331,6 @@ private struct DayCard: View {
             let name = biggest.name
             parts.append(String(localized: "el más grande: \(name)"))
         }
-        return parts.joined(separator: " · ")
+        return parts
     }
 }

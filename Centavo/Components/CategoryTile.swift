@@ -86,6 +86,9 @@ struct CategoryTile: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(twoLines && detail == nil && name.contains(" ") ? 2 : 1)
                 .minimumScaleFactor(Theme.MinimumScale.figure)
+                // A name that shrinks keeps its line's height, so the amounts under a row of
+                // tiles stay level.
+                .background { Text(verbatim: " ").font(.ticket(nameStyle)).hidden() }
             if let detail { detailText(detail) }
         }
     }

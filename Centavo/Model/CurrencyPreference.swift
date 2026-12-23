@@ -45,6 +45,12 @@ enum CurrencyPreference {
         return flag.isEmpty ? name : "\(flag)  \(name)"
     }
 
+    /// «🇲🇽 MXN», for a row where the name broke in two lines away from its flag (2026-12-23).
+    static func short(_ code: String) -> String {
+        let flag = flag(code)
+        return flag.isEmpty ? code : "\(flag) \(code)"
+    }
+
     static func flag(_ code: String) -> String {
         switch code {
         case "MXN": "🇲🇽"
