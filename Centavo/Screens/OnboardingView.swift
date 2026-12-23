@@ -744,6 +744,7 @@ struct OnboardingView: View {
             SampleDay(payments: landedPayments, currency: currency)
             ForEach(landedPayments) { payment in
                 SampleRow(payment: payment, currency: currency, perforated: payment != landedPayments.first)
+                    .movesAsOne()
                     // Once the row below has made room, as everything that unfolds.
                     .transition(.unfold)
             }
