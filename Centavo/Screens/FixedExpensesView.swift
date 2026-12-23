@@ -431,6 +431,12 @@ struct FixedPlanSheet: View {
         return "\(name) · \(repeats)"
     }
 
+    /// The amount is there and the name is what's missing: the bar takes the cursor to it.
+    private var nextField: NextField? {
+        guard amountFocused, amount != nil, name.isEmpty else { return nil }
+        return NextField("Ir al nombre") { nameFocused = true }
+    }
+
     /// The day asked for («31») while the date is the same: what `save` keeps, and what is said.
     private var askedDay: Int? {
         guard let editing, firstDay == editing.firstDate else { return nil }
@@ -482,11 +488,8 @@ struct FixedPlanSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    HStack(spacing: Theme.Space.s) {
-                        AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "fijo-monto")
-                            .focused($amountFocused)
-                        NextKey("Ir al nombre", visible: amountFocused, identifier: "fijo-siguiente") { nameFocused = true }
-                    }
+                    AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "fijo-monto")
+                        .focused($amountFocused)
                 } header: {
                     Text("Monto (\(currency))").ticketCaption()
                 }
@@ -550,16 +553,12 @@ struct FixedPlanSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle(barTitle)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") {
-                        if hasChanges { askingDiscard = true } else { dismiss() }
-                    }
-                    .font(.ticket(.footnote))
-                    .accessibilityIdentifier("hoja-cancelar")
+                CloseItem {
+                    if hasChanges { askingDiscard = true } else { dismiss() }
                 }
             }
             .saveBar(saveSummary,
-                     enabled: amount != nil && !name.isEmpty, action: save)
+                     enabled: amount != nil && !name.isEmpty, next: nextField, action: save)
             .onAppear(perform: load)
             .problemAlert(problem: $problem)
             .onChange(of: merchant) { _, new in

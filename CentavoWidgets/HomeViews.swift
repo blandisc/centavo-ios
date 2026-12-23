@@ -54,50 +54,44 @@ struct HoyView: View {
 
     // MARK: Small
 
+    /// The title, the figure and the boleto with its days (I1, 2026-12-22): five lines of 12 pt
+    /// around a drawing were too many for the size of a stamp.
     private var small: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
-            // VoiceOver reads the caption as the whole widget in one sentence, then the «+».
+            // VoiceOver reads the caption as the whole widget in one sentence.
             Caption(text: state.caption, color: ink.muted)
                 .accessibilityLabel(spoken)
-            // The «+» beside the figure: the corner that opens «Anotar gasto». The rest of the
-            // widget still opens the app (or the budget sheet) as before.
-            HStack(alignment: .center, spacing: Theme.Space.xxs) {
-                Figure(text: money.whole(state.figure), color: figureColor)
-                    .accessibilityHidden(true)
-                Spacer(minLength: Theme.Space.none)
-                AddButton(ink: ink, compact: true)
-            }
             Group {
+                Figure(text: money.whole(state.figure), color: figureColor)
                 if let note = entry.staleNote {
                     StaleNote(text: note, ink: ink)
-                } else {
+                } else if needsLine {
                     Verdict(state: state, money: money, ink: ink)
                 }
-            }
-            .accessibilityHidden(true)
-            Spacer(minLength: Theme.Space.xs)
-            if let pace = state.pace {
-                Group {
+                Spacer(minLength: Theme.Space.xs)
+                if let pace = state.pace {
                     if let days = entry.month?.days {
-                        DayTicket(days: days, pace: pace, ink: ink)
+                        DayTicket(days: days, pace: pace, ink: ink, height: Theme.Size.widgetTicketTall)
                     } else {
                         MonthStrip(pace: pace, ink: ink)
                     }
-                    // Only «Llevas $X» under the bar, in full (the budget is in the medium one).
-                    keyText(.spent, money.whole(pace.spent), ink: ink)
-                        .font(.widget(.spent))
-                        .textCase(.uppercase)
-                        .lineLimit(1)
-                        .minimumScaleFactor(Theme.MinimumScale.widgetLabel)
-                        .padding(.top, Theme.Space.xs)
+                    DayAxis(pace: pace, ink: ink)
+                        .padding(.top, Theme.Space.xxs)
+                } else {
+                    SetBudgetBox(ink: ink)
                 }
-                .accessibilityHidden(true)
-            } else {
-                SetBudgetBox(ink: ink)
-                    .accessibilityHidden(true)
             }
+            .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    /// What the title and the figure can't say alone: «del presupuesto», «hoy $150».
+    private var needsLine: Bool {
+        switch state {
+        case .normal, .overToday, .neverOpened: false
+        case .noBudget, .overBudget, .fixedOverBudget: true
+        }
     }
 
     // MARK: Medium

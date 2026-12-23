@@ -79,7 +79,7 @@ struct BudgetSheet: View {
                             confirmingRemoval = true
                         }
                     }
-                    .listRowBackground(Theme.surface)
+                    .listRowBackground(Color.clear)
                 }
             }
             .ticketForm()
@@ -89,12 +89,8 @@ struct BudgetSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Tu presupuesto")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") {
-                        if changed { askingDiscard = true } else { dismiss() }
-                    }
-                        .font(.ticket(.footnote))
-                        .accessibilityIdentifier("hoja-cancelar")
+                CloseItem {
+                    if changed { askingDiscard = true } else { dismiss() }
                 }
             }
             .saveBar(summary, enabled: amount != nil, action: save)

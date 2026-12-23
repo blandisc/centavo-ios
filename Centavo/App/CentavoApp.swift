@@ -7,6 +7,7 @@ struct CentavoApp: App {
     init() {
         TicketFont.register()
         TicketFont.dressSegmentedControls()
+        TicketFont.dressSearchFields()
         if Store.syncsBudget { BudgetSync.start() }
         WidgetBridge.start()
         DailyBackup.warmOwnCloud()

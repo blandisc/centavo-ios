@@ -72,7 +72,8 @@ extension ButtonStyle where Self == TapTargetButtonStyle {
     static var tapTarget: TapTargetButtonStyle { TapTargetButtonStyle() }
 }
 
-/// The label of a full-width main action: dark on brass, at least 44 pt. As it is written, never in
+/// The label of a full-width main action: dark on brass, and dark on red (S3, 2026-12-22), at
+/// least 44 pt. As it is written, never in
 /// capitals: they are only for small labels (owner, X2-A, 2026-11-20).
 ///
 ///     Button(action: start) { PrimaryButtonLabel("Configurar ahora", systemImage: "wallet.pass") }
@@ -105,7 +106,7 @@ struct PrimaryButtonLabel: View {
         }
         .font(.ticket(.footnoteStrong))
         // Explicit: inside a prominent button the hierarchical styles follow the tint.
-        .foregroundStyle(kind == .primary ? Theme.onBrass : Theme.ink)
+        .foregroundStyle(Theme.onBrass)
         .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget)
     }
 }
@@ -188,8 +189,28 @@ struct LinkActionLabel: View {
     }
 }
 
+/// The way out of a sheet that saves something, at the top left: «✕», the same width as nothing
+/// much, so the title sits in the middle (P3, 2026-12-22; «Cancelar» pushed it to the right).
+/// VoiceOver still says «Cancelar».
+///
+///     .toolbar { CloseItem { if changed { asking = true } else { dismiss() } } }
+struct CloseItem: ToolbarContent {
+    let action: () -> Void
+
+    init(action: @escaping () -> Void) { self.action = action }
+
+    var body: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Cancelar", systemImage: "xmark", action: action)
+                .labelStyle(.iconOnly)
+                .accessibilityIdentifier("hoja-cancelar")
+        }
+    }
+}
+
 /// The one way to delete or take something away inside a sheet («Borrar gasto», «Quitar
-/// presupuesto»): red, as it is written, centered across its row, at least 44 pt. The
+/// presupuesto»): red, on the paper and not on a card (`.listRowBackground(Color.clear)` on its
+/// section; G5, 2026-12-22), as it is written, centered across its row, at least 44 pt. The
 /// confirmation that follows (`DeleteSheet`, a dialog) has the prominent red button.
 struct DestructiveRowButton: View {
     let title: String

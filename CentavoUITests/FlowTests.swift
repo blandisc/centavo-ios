@@ -511,14 +511,12 @@ final class FlowTests: XCTestCase {
         // Out of the way: on a smaller phone the keyboard covers the tiles.
         if app.keyboards.count > 0 { app.keyboards.buttons.element(boundBy: app.keyboards.buttons.count - 1).tap() }
         if app.keyboards.count > 0 { app.swipeDown() }
-        // Below the categories: on any phone it takes a scroll.
-        let cash = app.buttons["tarjeta-Efectivo"]
-        // Scrolled at least once: on a Pro Max «Efectivo» shows without scrolling, and the
-        // point is that scrolling closes the number pad.
+        // A row of its own since 2026-12-22 (G1): «Con qué · Efectivo».
+        let source = app.buttons["con-que"]
         scrollForm(app)
-        for _ in 0..<3 where !isClear(cash, app) { scrollForm(app) }
-        XCTAssertTrue(require(cash, "No ofrece el efectivo").isSelected,
-                      "La predeterminada no vino elegida")
+        for _ in 0..<3 where !isClear(source, app) { scrollForm(app) }
+        XCTAssertEqual(require(source, "No ofrece la forma de pago").value as? String, "Efectivo",
+                       "La predeterminada no vino elegida")
         let pets = app.buttons["categoria-Mascotas"]
         // Not used yet, so it may wait behind «Ver todas».
         if !pets.exists, app.buttons["ver-todas-categorias"].exists { app.buttons["ver-todas-categorias"].tap() }
@@ -543,19 +541,16 @@ final class FlowTests: XCTestCase {
         app.buttons["Anotar gasto"].tap()
         require(app.textFields["monto"], "No abrió la hoja de gasto")
         XCTAssertTrue(app.keyboards.count > 0, "El monto no abrió el teclado")
-        let cash = app.buttons["tarjeta-Efectivo"]
-        // Scrolled at least once: on a Pro Max «Efectivo» shows without scrolling, and the
-        // point is that scrolling closes the number pad.
+        let source = app.buttons["con-que"]
+        // Scrolled at least once: scrolling closes the number pad.
         scrollForm(app)
-        for _ in 0..<3 where !isClear(cash, app) { scrollForm(app) }
+        for _ in 0..<3 where !isClear(source, app) { scrollForm(app) }
         XCTAssertEqual(app.keyboards.count, 0, "Al bajar no se cerró el teclado")
-        require(cash, "No ofrece efectivo sin configurar nada")
-        XCTAssertEqual(app.buttons["nueva-forma-de-pago"].label, "Nueva forma de pago", "El botón no dice qué agrega")
-        XCTAssertTrue(app.staticTexts["Forma de pago · opcional"].exists
-                      || app.staticTexts["FORMA DE PAGO · OPCIONAL"].exists, "Falta el título de la sección")
+        require(source, "No ofrece la forma de pago").tap()
+        require(app.buttons["Nueva forma de pago"], "El menú no dice cómo agregar una")
         snap("flujo-metodo-de-pago-sin-tarjetas")
-        cash.tap()
-        XCTAssertTrue(cash.isSelected, "No se eligió el efectivo")
+        require(app.buttons["Efectivo"], "No ofrece efectivo sin configurar nada").tap()
+        XCTAssertEqual(source.value as? String, "Efectivo", "No se eligió el efectivo")
     }
 
     func testNoSePuedeGuardarCeroNiUnMontoAbsurdo() {
@@ -592,7 +587,7 @@ final class FlowTests: XCTestCase {
         let amount = require(app.textFields["monto"], "No abrió la hoja de gasto")
         amount.tap()
         amount.typeAmount("75")
-        // «Siguiente» over the number pad goes on to the merchant.
+        // «Ir al comercio», over the number pad, goes on to the merchant.
         require(app.buttons["siguiente-teclado"], "No hay «Siguiente» sobre el teclado").tap()
         XCTAssertTrue(app.textFields["comercio"].value(forKey: "hasKeyboardFocus") as? Bool ?? false,
                       "«Siguiente» no pasó al comercio")

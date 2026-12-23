@@ -44,6 +44,24 @@ enum TicketFont {
             .filter { UIFont(name: $0, size: UIFont.systemFontSize) != nil }
     )
 
+    /// Every character is this wide, in parts of its size.
+    static let advance: CGFloat = 0.6
+
+    /// A size already worked out, Dynamic Type included (`AmountInputField`).
+    static func fixed(size: CGFloat, weight: Font.Weight) -> Font {
+        let name = postScriptName(for: weight)
+        guard available.contains(name) else { return .system(size: size, weight: weight, design: .monospaced) }
+        return .custom(name, fixedSize: size)
+    }
+
+    /// The system's search field in the ticket's letter (S9, 2026-12-22), through UIKit as the
+    /// segmented control.
+    @MainActor static func dressSearchFields() {
+        guard let face = UIFont(name: postScriptName(for: .regular), size: TicketStyle.body.size) else { return }
+        UITextField.appearance(whenContainedInInstancesOf: [UISearchBar.self]).font =
+            UIFontMetrics(forTextStyle: .body).scaledFont(for: face)
+    }
+
     static func font(size: CGFloat, weight: Font.Weight, relativeTo style: Font.TextStyle) -> Font {
         let name = postScriptName(for: weight)
         guard available.contains(name) else {

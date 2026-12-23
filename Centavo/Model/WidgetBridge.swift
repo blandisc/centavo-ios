@@ -23,7 +23,7 @@ enum WidgetBridge {
     /// Called once at launch: every save, from a screen or from Siri and Atajos (which run in
     /// the app's process), refreshes the widgets.
     @MainActor static func start() {
-        // The small widget's «+» and the «Anotar gasto» control land here (`OpenAddExpenseIntent`).
+        // The «Anotar gasto» control lands here (`OpenAddExpenseIntent`).
         AddExpenseLink.install()
         NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { _ in
             // `queue: .main` runs this on the main thread; Swift just can't see it.

@@ -3469,6 +3469,18 @@
         }
       }
     },
+    "Con esto te pasas %@ hoy" : {
+      "comment" : "Expense sheet (G1-G6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This puts you %@ over today"
+          }
+        }
+      }
+    },
     "Con estrella: ya viene elegida cuando anotas a mano." : {
       "comment" : "Payment methods footer, spoken by VoiceOver: what the star mark means",
       "extractionState" : "manual",
@@ -3489,6 +3501,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "With waves: it came in with your Wallet payments; tap it to use it by default or give it an icon."
+          }
+        }
+      }
+    },
+    "Con qué" : {
+      "comment" : "Expense sheet (G1-G6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid with"
           }
         }
       }
@@ -4243,6 +4267,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Later"
+          }
+        }
+      }
+    },
+    "Después te quedan %@ para hoy" : {
+      "comment" : "Expense sheet (G1-G6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ left for today after this"
           }
         }
       }
@@ -8486,6 +8522,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I couldn’t read the amount you pasted: it can have up to 12 digits and 2 decimals. Type it with the keypad."
+          }
+        }
+      }
+    },
+    "No reconocí la moneda de lo que pegaste. Elígela arriba a la derecha." : {
+      "comment" : "Expense sheet (G1-G6)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The currency you pasted wasn’t recognized. Choose it at the top right."
           }
         }
       }

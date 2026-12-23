@@ -2,11 +2,14 @@ import SwiftUI
 
 /// «Guardar» at the bottom right, under the thumb, riding above the keyboard, with a short
 /// line on its left saying what will be saved, or what is still missing. The same in every
-/// sheet that saves something; «Cancelar» stays at the top left, where iOS puts it.
+/// sheet that saves something; the «✕» that leaves stays at the top left (`CloseItem`).
 private struct SaveBar: View {
     let summary: String
     let enabled: Bool
     let identifier: String
+    /// While one more field is missing and the cursor can go to it, the line on the left is that
+    /// step, in words (G4, 2026-12-22): the number pad has no key for it.
+    let next: NextField?
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -22,12 +25,34 @@ private struct SaveBar: View {
             summaryLine(stacked: stacked)
             saveButton(stacked: stacked)
         }
-        // 16 on each side: «Guardar» mirrors «Cancelar» at the top.
+        // 16 on each side, as the bar at the top.
         .padding(.horizontal, Theme.Space.l)
         .padding(.vertical, Theme.Space.sm)
     }
 
-    private func summaryLine(stacked: Bool) -> some View {
+    @ViewBuilder private func summaryLine(stacked: Bool) -> some View {
+        if let next {
+            Button(action: next.go) {
+                HStack(spacing: Theme.Space.xs) {
+                    Text(next.title)
+                    Image(systemName: "arrow.right")
+                        .imageScale(.small)
+                        .accessibilityHidden(true)
+                }
+                .font(.ticket(.footnoteStrong))
+                .foregroundStyle(Theme.brass)
+                .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
+                .padding(.leading, Theme.Space.l)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("siguiente-teclado")
+        } else {
+            said(stacked: stacked)
+        }
+    }
+
+    private func said(stacked: Bool) -> some View {
         Text(summary)
             .font(.ticket(.detail))
             .foregroundStyle(enabled ? Theme.ink : Theme.muted)
@@ -43,8 +68,10 @@ private struct SaveBar: View {
         // Stacked, as wide as the bar, like every main action under its text.
         let width: CGFloat? = stacked ? .infinity : nil
         return Button(action: action) {
+            // Dark on brass, like every main action (S3, 2026-12-22): the system wrote it light.
             Text("Guardar")
                 .font(.ticket(.button))
+                .foregroundStyle(enabled ? Theme.onBrass : Theme.muted)
                 .padding(.horizontal, Theme.Space.s)
                 .frame(maxWidth: width, minHeight: Theme.Size.capsuleLabel)
         }
@@ -54,20 +81,32 @@ private struct SaveBar: View {
     }
 }
 
+/// The field the cursor goes to next, offered in the save bar: «Ir al comercio».
+struct NextField {
+    let title: LocalizedStringResource
+    let go: () -> Void
+
+    init(_ title: LocalizedStringResource, go: @escaping () -> Void) {
+        self.title = title
+        self.go = go
+    }
+}
+
 extension View {
     /// Puts the sheet's «Guardar» at the bottom (see `SaveBar`). A literal summary is looked
     /// up in the catalog.
     func saveBar(_ summary: LocalizedStringResource, enabled: Bool, identifier: String = "hoja-guardar",
-                 action: @escaping () -> Void) -> some View {
-        saveBar(String(localized: summary), enabled: enabled, identifier: identifier, action: action)
+                 next: NextField? = nil, action: @escaping () -> Void) -> some View {
+        saveBar(String(localized: summary), enabled: enabled, identifier: identifier, next: next,
+                action: action)
     }
 
     /// The same, with a summary made at run time («$89.00 en Oxxo»), shown as it is.
     @_disfavoredOverload
     func saveBar<S: StringProtocol>(_ summary: S, enabled: Bool, identifier: String = "hoja-guardar",
-                                    action: @escaping () -> Void) -> some View {
+                                    next: NextField? = nil, action: @escaping () -> Void) -> some View {
         modifier(SaveBarPlacement(bar: SaveBar(summary: String(summary), enabled: enabled,
-                                               identifier: identifier, action: action)))
+                                               identifier: identifier, next: next, action: action)))
     }
 }
 

@@ -144,6 +144,15 @@ enum MonthStatus {
         try monthRows(in: context, now: now).map(\.asAmount)
     }
 
+    /// Today measured as the screen does; `nil` with no budget.
+    static func pace(in context: ModelContext, budget: Decimal?, now: Date = AppClock.now,
+                     primary: String = primaryCurrency) throws -> BudgetPace? {
+        guard budget != nil else { return nil }
+        let originals = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true }))
+        return TodayBudget.pace(budget: budget, rows: try monthRows(in: context, now: now), originals: originals,
+                                plans: FixedPlan.saved, primary: primary, month: now, now: now)
+    }
+
     private static func monthRows(in context: ModelContext, now: Date) throws -> [Expense] {
         // Only this month's rows: the notice runs at every payment and should stay quick.
         let calendar = Calendar.current

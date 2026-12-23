@@ -17,8 +17,9 @@ extension Color {
 /// Every value comes from the approved sketches (see docs/DECISIONS.md).
 enum Theme {
     static var background: Color { Color(hex: 0x131211) }
-    /// Slightly lifted fill for empty calendar days and fields.
-    static var surface: Color { Color(hex: 0x1F1E1C) }
+    /// The one card plane: cards, tiles and fields. A step lighter since 2026-12-22 (S4, it was
+    /// 0x1F1E1C): on some screens a card was hard to tell from the paper.
+    static var surface: Color { Color(hex: 0x232220) }
     /// One step above `surface`: the days still to come in the month's bar.
     static var raised: Color { Color(hex: 0x2C2A27) }
     static var ink: Color { Color(hex: 0xEDEAE4) }
@@ -26,7 +27,7 @@ enum Theme {
     static var muted: Color { Color(hex: 0x9C978D) }
     /// Quietest text: future calendar days, placeholders, hints. 5.2:1 on `background`,
     /// 4.6:1 on `surface`: still readable, because Apple's audit failed the dimmer grey.
-    static var faint: Color { Color(hex: 0x8A867D) }
+    static var faint: Color { Color(hex: 0x8F8B82) }
     static var brass: Color { Color(hex: 0xD0A44E) }
     static var brassMid: Color { Color(hex: 0x9A7A3E) }
     static var brassLow: Color { Color(hex: 0x5E4D2B) }

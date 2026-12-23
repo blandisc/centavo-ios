@@ -318,8 +318,9 @@ struct MonthStrip: View {
 }
 
 /// The boleto, as on the main screen (2026-10-30): one cell per day of the month, as tall as
-/// what a day may spend. Brass rises with what went that day, what was left over keeps the
-/// green hatch, a day past it is red; today is outlined and the days to come are dashed.
+/// what a day may spend. Brass rises with what went that day, a day past it is red; today is
+/// outlined and the days to come are dashed. No hatch for what was left over: at this size it
+/// was noise (I1, 2026-12-22), and the app's boleto lost it too (H3).
 struct DayTicket: View {
     /// What went each day outside the fixed expenses, from the 1st (`WidgetSnapshot.days`).
     let days: [Decimal]
@@ -361,12 +362,6 @@ struct DayTicket: View {
             let share = limit > 0 ? min(max(CGFloat(NSDecimalNumber(decimal: spent / limit).doubleValue), .zero), 1) : .zero
             ZStack(alignment: .bottom) {
                 shape.fill(ink.track)
-                if limit > 0 {
-                    WidgetHatch()
-                        .stroke(ink.good, lineWidth: Theme.Stroke.mark)
-                        .opacity(Theme.Opacity.paceBehind)
-                        .clipShape(shape)
-                }
                 shape.fill(ink.brass)
                     .frame(height: height * share)
                     .widgetAccentable()
@@ -378,17 +373,36 @@ struct DayTicket: View {
     }
 }
 
-/// Thin diagonal lines, like the shading on a printed form (the app's `Hatch`).
-struct WidgetHatch: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        var x = rect.minX - rect.height
-        while x < rect.maxX {
-            path.move(to: CGPoint(x: x, y: rect.maxY))
-            path.addLine(to: CGPoint(x: x + rect.height, y: rect.minY))
-            x += Theme.Size.hatchSpacing
+/// «1 · hoy · 31» under the boleto, as on the main screen. An end gives way when today stands
+/// on it.
+struct DayAxis: View {
+    let pace: BudgetPace
+    let ink: Ink
+
+    var body: some View {
+        let place = CGFloat(pace.day - 1) / CGFloat(max(pace.daysInMonth - 1, 1))
+        GeometryReader { proxy in
+            let half = Theme.Size.widgetAxisToday / 2
+            let center = min(max(proxy.size.width * place, half), proxy.size.width - half)
+            let first = center < half + half ? Theme.Opacity.hidden : Theme.Opacity.visible
+            let last = center > proxy.size.width - half - half ? Theme.Opacity.hidden : Theme.Opacity.visible
+            ZStack(alignment: .leading) {
+                HStack(spacing: Theme.Space.none) {
+                    Text(1, format: .number).opacity(first)
+                    Spacer(minLength: Theme.Space.none)
+                    Text(pace.daysInMonth, format: .number).opacity(last)
+                }
+                .foregroundStyle(ink.muted)
+                Text("hoy")
+                    .foregroundStyle(ink.primary)
+                    .fixedSize()
+                    .frame(width: Theme.Size.widgetAxisToday)
+                    .offset(x: center - half)
+            }
         }
-        return path
+        .font(.widget(.key))
+        .lineLimit(1)
+        .frame(height: Theme.Size.widgetAnnotation)
     }
 }
 
@@ -432,37 +446,26 @@ func tinted(_ sentence: String, _ base: Color, _ tints: [Tint]) -> Text {
     return Text(attributed)
 }
 
-/// The brass «+» that opens «Anotar gasto» in the app.
-///
-/// The medium one is a `Link`. A small widget has no links (only the tap on the whole widget),
-/// so its smaller «+» is a button that runs `OpenAddExpenseIntent`, which opens the app on the sheet.
+/// The brass «+» that opens «Anotar gasto» in the app, on the medium widget. The small one has
+/// none (I1, 2026-12-22): its corner was the figure's room.
 struct AddButton: View {
     let ink: Ink
-    var compact = false
 
     var body: some View {
-        if compact {
-            Button(intent: OpenAddExpenseIntent()) { circle }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Anotar gasto")
-        } else {
-            Link(destination: .addExpense) { circle }
-                .accessibilityLabel("Anotar gasto")
-        }
+        Link(destination: .addExpense) { circle }
+            .accessibilityLabel("Anotar gasto")
     }
 
-    /// Drawn at its size, touched at 44 pt (CT-8, 2026-11-20): the circle sits on the edge of a
-    /// 44 pt square that takes the touch (beside the figure in the small one, in the medium's corner).
+    /// Drawn at its size, touched at 44 pt (CT-8, 2026-11-20): the circle sits on the corner of a
+    /// 44 pt square that takes the touch.
     private var circle: some View {
-        let side = compact ? Theme.Size.widgetAddButtonSmall : Theme.Size.widgetAddButton
-        return Image(systemName: "plus")
-            .font(compact ? Theme.Symbol.widgetAddSmall : Theme.Symbol.widgetAdd)
+        Image(systemName: "plus")
+            .font(Theme.Symbol.widgetAdd)
             .foregroundStyle(ink.onAdd)
-            .frame(width: side, height: side)
+            .frame(width: Theme.Size.widgetAddButton, height: Theme.Size.widgetAddButton)
             .background(ink.addBackground, in: Circle())
             .widgetAccentable()
-            .frame(width: Theme.Size.tapTarget, height: Theme.Size.tapTarget,
-                   alignment: compact ? .trailing : .topTrailing)
+            .frame(width: Theme.Size.tapTarget, height: Theme.Size.tapTarget, alignment: .topTrailing)
             .contentShape(Rectangle())
     }
 }

@@ -18,8 +18,6 @@ enum WidgetTextStyle {
     case ringFigure
     // Nothing in a widget goes under 12 pt (audit CT-6, 2026-11-20; they were 8 to 11, the
     // app's floor is 12 since 2026-10-29). The roles below keep their weights; they share a size.
-    /// 12 medium. «Llevas $X» under the small widget's bar.
-    case spent
     /// 12 regular. «Vas $376 abajo» under the figure.
     case verdict
     /// 12 regular. A short note in place of a chart («Sin categorías este mes»).
@@ -40,7 +38,7 @@ enum WidgetTextStyle {
         case .figureCompact: 32
         case .lockFigure: 22
         case .ringFigure: 15
-        case .spent, .verdict, .note, .caption, .captionSmall, .captionTiny, .key: Self.smallest
+        case .verdict, .note, .caption, .captionSmall, .captionTiny, .key: Self.smallest
         }
     }
 
@@ -49,7 +47,7 @@ enum WidgetTextStyle {
 
     var weight: Font.Weight {
         switch self {
-        case .figureLarge, .figure, .figureCompact, .spent: .medium
+        case .figureLarge, .figure, .figureCompact: .medium
         case .lockFigure, .ringFigure, .caption, .captionSmall, .captionTiny: .semibold
         case .verdict, .note, .key: .regular
         }
@@ -60,7 +58,7 @@ enum WidgetTextStyle {
         case .figureLarge, .figure, .figureCompact: .largeTitle
         case .lockFigure: .title2
         case .ringFigure: .body
-        case .spent, .verdict: .footnote
+        case .verdict: .footnote
         case .note: .caption
         case .caption, .captionSmall, .captionTiny, .key: .caption2
         }
@@ -77,16 +75,11 @@ extension Font {
 extension Theme.Symbol {
     /// The widget's «+».
     static let widgetAdd: Font = .system(size: 17, weight: .bold)
-    /// The small widget's «+», beside its figure.
-    static let widgetAddSmall: Font = .system(size: 13, weight: .bold)
 }
 
 extension Theme.Size {
     /// The widget's «+» circle, as drawn. It is touched at `tapTarget` (44 pt, CT-8, 2026-11-20).
     static let widgetAddButton: CGFloat = 36
-    /// The small widget's «+» circle beside its figure, as drawn: smaller, so the figure keeps its
-    /// look. Touched at `tapTarget` too.
-    static let widgetAddButtonSmall: CGFloat = 26
     /// The month strip of the small widgets.
     static let widgetStrip: CGFloat = 8
     /// The month strip of the medium widget, with a tile per day.
@@ -97,7 +90,7 @@ extension Theme.Size {
     static let widgetStripGap: CGFloat = 2
     /// Height of the boleto's cells on a widget (2026-10-30).
     static let widgetTicket: CGFloat = 18
-    /// …on the medium one, which has the room.
+    /// …on the medium one and the small one, which have the room.
     static let widgetTicketTall: CGFloat = 24
     /// The red cap over a day past its limit, as on the main screen's boleto (2026-11-08).
     static let widgetCap: CGFloat = 2
@@ -111,6 +104,8 @@ extension Theme.Size {
     static let widgetKeySquare: CGFloat = 7
     /// Least width of the percent column of «En qué se va».
     static let widgetPercentColumn: CGFloat = 26
+    /// The room «hoy» takes under the boleto.
+    static let widgetAxisToday: CGFloat = 26
     /// Height of the «Podrías llevar» line over the medium strip.
     static let widgetAnnotation: CGFloat = 12
     /// How far «Podrías llevar» stops short of its rule.
@@ -150,8 +145,6 @@ extension Theme.Tracking {
 }
 
 extension Theme.MinimumScale {
-    /// «Llevas $X» under the small widget's bar.
-    static let widgetLabel: CGFloat = 0.8
     /// The rows of «En qué se va».
     static let widgetRow: CGFloat = 0.7
     /// The lock screen's figure.

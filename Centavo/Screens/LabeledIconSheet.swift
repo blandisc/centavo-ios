@@ -146,7 +146,7 @@ struct LabeledIconSheet: View {
                     } footer: {
                         HintText("Los gastos que ya la tienen no cambian.")
                     }
-                    .listRowBackground(Theme.surface)
+                    .listRowBackground(Color.clear)
                 }
             }
             .ticketForm()
@@ -157,11 +157,8 @@ struct LabeledIconSheet: View {
             .saveBar(saveSummary,
                      enabled: !trimmed.isEmpty && !isTaken, identifier: "guardar-nuevo", action: save)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") {
-                        if hasChanges { askingDiscard = true } else { dismiss() }
-                    }
-                    .font(.ticket(.footnote))
+                CloseItem {
+                    if hasChanges { askingDiscard = true } else { dismiss() }
                 }
             }
             .problemAlert("No se cambió el nombre", isPresented: $saveFailed, retry: save)

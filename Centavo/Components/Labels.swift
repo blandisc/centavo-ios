@@ -230,3 +230,25 @@ struct AdaptiveStack<Content: View>: View {
     .ticketForm()
     .ticketPreview()
 }
+
+/// A form section's title with what can be done to all of it at its right: «CATEGORÍAS … + Nueva»
+/// (C1, 2026-12-22). With large text, one under the other.
+struct CaptionHeader<Actions: View>: View {
+    let title: LocalizedStringResource
+    @ViewBuilder var actions: () -> Actions
+
+    init(_ title: LocalizedStringResource, @ViewBuilder actions: @escaping () -> Actions) {
+        self.title = title
+        self.actions = actions
+    }
+
+    var body: some View {
+        AdaptiveStack {
+            Text(title).ticketCaption()
+                .accessibilityAddTraits(.isHeader)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: Theme.Space.l) { actions() }
+                .textCase(nil)
+        }
+    }
+}

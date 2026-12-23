@@ -87,6 +87,8 @@ extension Theme {
         static let choiceTile: CGFloat = 48
         /// 52 pt: a list row with two lines; a selectable card.
         static let tallRow: CGFloat = 52
+        /// In characters: the room an amount being typed keeps for the cursor.
+        static let amountCursorRoom: CGFloat = 0.6
         /// 58 pt: a category button (symbol over name).
         static let categoryTile: CGFloat = 58
 

@@ -51,13 +51,28 @@ struct AmountInputField: View {
         self.onUnreadablePaste = onUnreadablePaste
     }
 
+    @Environment(\.multilineTextAlignment) private var alignment
+    @State private var width: CGFloat = Theme.Space.none
+    @ScaledMetric(relativeTo: .largeTitle) private var fullSize = TicketStyle.amountInput.size
+    @ScaledMetric(relativeTo: .largeTitle) private var compactSize = TicketStyle.amountInputCompact.size
+
+    /// The figure's size: whole while it fits, smaller as it grows, never cut (G2, 2026-12-22: a
+    /// field being typed in ignores `minimumScaleFactor`, and a long amount lost its start). The
+    /// ticket's type is monospaced, so how much fits is known without drawing it.
+    private var fitted: CGFloat {
+        let full = size == .regular ? fullSize : compactSize
+        let count = CGFloat(max(text.count, 1))
+        guard width > 0 else { return full }
+        let each = width / (count + Theme.Size.amountCursorRoom)
+        return min(full, max(each / TicketFont.advance, TicketStyle.body.size))
+    }
+
     var body: some View {
         TextField(title, text: $text, prompt: Text(prompt).foregroundStyle(Theme.faint))
-            .font(.ticket(size == .regular ? .amountInput : .amountInputCompact))
-            .tracking(size == .regular ? Theme.Tracking.amount : Theme.Tracking.none)
-            // A big figure beside «MXN ⌄» shrinks rather than hide its cents (2026-11-18).
+            .font(TicketFont.fixed(size: fitted, weight: .medium))
             .lineLimit(1)
-            .minimumScaleFactor(Theme.MinimumScale.figure)
+            .multilineTextAlignment(alignment)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .foregroundStyle(Theme.ink)
             .keyboardType(.decimalPad)
             .groupsThousands($text, onPaste: onPaste, onUnreadablePaste: onUnreadablePaste)

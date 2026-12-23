@@ -368,19 +368,15 @@ struct MerchantRuleSheet: View {
                 } footer: {
                     HintText("Los gastos ya anotados no cambian.")
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Color.clear)
             }
             .ticketForm()
             .scrollDismissesKeyboard(.immediately)
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Comercio recordado")
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") {
-                        if hasChanges { askingDiscard = true } else { dismiss() }
-                    }
-                    .font(.ticket(.footnote))
-                    .accessibilityIdentifier("hoja-cancelar")
+                CloseItem {
+                    if hasChanges { askingDiscard = true } else { dismiss() }
                 }
             }
             .saveBar(summary, enabled: hasChanges, identifier: "recuerdo-guardar", action: save)

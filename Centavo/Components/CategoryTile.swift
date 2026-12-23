@@ -3,7 +3,8 @@ import SwiftUI
 /// A category or a way of paying as a small tile: its icon in its own color over its name.
 /// The same tile in the expense sheet (pick one) and in «Pagos y categorías» (manage them).
 ///
-/// - `selected` fills it in brass (the one chosen for this expense).
+/// - `selected` rings it in brass over a wash of its own color, which it keeps (G3, 2026-12-22:
+///   filled in brass, the chosen one lost the color it is known by).
 /// - `isAction` («Nueva», «Agregar») is outlined with the ticket's dashes, in brass.
 /// - `badge` marks a corner (★ the default card, a crossed eye a hidden category); `dimmed`
 ///   fades a hidden one.
@@ -46,13 +47,14 @@ struct CategoryTile: View {
     @ScaledMetric(relativeTo: .body) private var shortHeight = Theme.Size.categoryTile
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// The brass fill changes at once (owner, 2026-12-10): a fade left the old name fading
+    /// The mark changes at once (owner, 2026-12-10): a fade left the old name fading
     /// out dark-on-grey while the new one was still filling in, and the choice felt late.
     /// The light tap in the sheet says it took.
     private var lit: Bool { selected }
 
-    private var symbolColor: Color { lit ? Theme.onBrass : isAction ? Theme.brass : color }
-    private var nameColor: Color { lit ? Theme.onBrass : isAction ? Theme.brass : Theme.ink }
+    private var symbolColor: Color { isAction ? Theme.brass : color }
+    private var nameColor: Color { isAction ? Theme.brass : Theme.ink }
+    private var nameStyle: TicketStyle { lit ? .label : .detail }
 
     private var symbol: some View {
         Image(systemName: icon)
@@ -68,7 +70,7 @@ struct CategoryTile: View {
             symbol
             // One word stays on one line and shrinks a little rather than break («Suscripcione/s»).
             Text(name)
-                .font(.ticket(.detail))
+                .font(.ticket(nameStyle))
                 .foregroundStyle(nameColor)
                 .multilineTextAlignment(.center)
                 .lineLimit(twoLines && name.contains(" ") ? 2 : 1)
@@ -83,7 +85,7 @@ struct CategoryTile: View {
             symbol
                 .frame(minWidth: symbolBox)
             Text(name)
-                .font(.ticket(.detail))
+                .font(.ticket(nameStyle))
                 .foregroundStyle(nameColor)
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
@@ -100,14 +102,16 @@ struct CategoryTile: View {
         }
         .padding(.horizontal, large ? Theme.Space.m : Theme.Space.xs)
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: large ? nil : height)
-        .background(lit ? Theme.brass : isAction ? Color.clear : Theme.raised,
-                    in: RoundedRectangle(cornerRadius: Theme.Radius.control))
+        // On the paper itself, one plane (S4, 2026-12-22): it was a box inside a card.
+        .background(lit ? color.opacity(Theme.Opacity.tagFill) : Color.clear,
+                    in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+        .background(isAction ? Color.clear : Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
         .overlay {
-            if !lit {
-                RoundedRectangle(cornerRadius: Theme.Radius.control)
-                    .strokeBorder(isAction ? Theme.brassLow : Theme.hairline,
-                                  style: StrokeStyle(lineWidth: Theme.Stroke.hairline,
-                                                     dash: isAction ? Theme.Dash.ticket : []))
+            if lit {
+                RoundedRectangle(cornerRadius: Theme.Radius.card)
+                    .strokeBorder(Theme.brass, lineWidth: Theme.Stroke.strong)
+            } else if isAction {
+                TicketOutline()
             }
         }
         .overlay(alignment: .topTrailing) {

@@ -4,7 +4,7 @@ import WidgetKit
 
 /// «Anotar gasto» in the Control Center, on the lock screen (instead of the flashlight or the
 /// camera) and on the Action button: one tap opens Al día on the expense sheet
-/// (`OpenAddExpenseIntent`, the same as the small widget's «+»).
+/// (`OpenAddExpenseIntent`).
 struct AddExpenseControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.blandisc.centavo.anotar") {

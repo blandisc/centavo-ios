@@ -114,6 +114,8 @@ struct ExpenseEditorView: View {
     @State private var refundFromPaste = false
     /// The VoiceOver line for a category filled in from the merchant, waiting for typing to settle.
     @State private var categoryAnnouncement: Task<Void, Never>?
+    /// Today as the main screen measures it, read once as the sheet opens; `nil` without a budget.
+    @State private var todayPace: BudgetPace?
     /// How many other expenses «Cambiar también los otros» would change, worked out once typing
     /// settles, not on every drawing of the sheet (2026-11-18: hundreds of them, every key).
     @State private var pendingOthers = 0
@@ -335,12 +337,10 @@ struct ExpenseEditorView: View {
         NavigationStack {
             ScrollViewReader { form in
             Form {
-                amountSection
-                merchantSection
+                whatSection
                 categorySection
                 othersSection
-                sourceSection
-                countsSection
+                howSection
                 detailsSection
 
                 if showsDetails, !removesPlace, let expense, let latitude = expense.latitude, let longitude = expense.longitude {
@@ -400,10 +400,12 @@ struct ExpenseEditorView: View {
                     } footer: {
                         walletOrigin
                     }
-                    .listRowBackground(Theme.surface)
+                    .listRowBackground(Color.clear)
                 }
             }
             .ticketForm()
+            // The amount, the merchant and the categories in one view, over the keyboard (G1).
+            .listSectionSpacing(Theme.Space.m)
             // On a smaller iPhone, with the keyboard up, the merchant's suggestions ended under
             // «Guardar» and a tap on one landed on the bar (found on iOS 26, 2026-11-12): the
             // form brings the merchant to the top, so they are always in view.
@@ -422,15 +424,14 @@ struct ExpenseEditorView: View {
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle(barTitle)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancelar") {
-                        if hasChanges { askingDiscard = true } else { finishDraft(); dismiss() }
-                    }
-                    .font(.ticket(.footnote))
-                    .accessibilityIdentifier("hoja-cancelar")
+                CloseItem {
+                    if hasChanges { askingDiscard = true } else { finishDraft(); dismiss() }
                 }
+                // At the top right, beside nothing (G4, 2026-12-22): next to the amount it took
+                // the room of its figures.
+                ToolbarItem(placement: .topBarTrailing) { currencyMenu }
             }
-            .saveBar(saveSummary, enabled: canSave && !savedOnce, action: save)
+            .saveBar(saveSummary, enabled: canSave && !savedOnce, next: nextField, action: save)
             .problemAlert(problem: $saveProblem)
             .alert("Dilo en una frase", isPresented: $askingSentence) {
                 TextField("230 de tacos ayer, en efectivo", text: $sentence) // ds-allow: campo dentro de una alerta del sistema; la alerta pone su letra
@@ -505,43 +506,103 @@ struct ExpenseEditorView: View {
             sentenceProblem = nil
             if let pasteProblem, pasteProblem.clears(with: new) { self.pasteProblem = nil }
         }
-        // The currency picked is the answer to «Elígela junto al monto» (2026-11-18).
+        // The currency picked is the answer to «Elígela arriba a la derecha» (2026-11-18).
         .onChange(of: currency) { _, _ in pasteProblem = nil }
         .task(id: othersKey) { await countOthers() }
     }
 
     // MARK: Sections
 
-    private var amountSection: some View {
+    /// How much and where, together on the paper (G1, 2026-12-22): two cards with a title each
+    /// pushed the categories under the keyboard.
+    private var whatSection: some View {
         Section {
-            AdaptiveStack {
+            VStack(spacing: Theme.Space.xxs) {
                 AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "monto",
                                  onPaste: takePasted, onUnreadablePaste: pastedNoAmount)
                     .focused($amountFocused)
-                    // The figure gives way, not «MXN ⌄» (2026-11-18).
-                    .layoutPriority(1)
-                HStack(spacing: Theme.Space.s) {
-                    currencyMenu
-                    // The decimal pad has no return key, and a keyboard bar does not show in
-                    // this sheet: while the amount is typed, «Siguiente» lives in its row.
-                    nextKey
-                }
+                effectLine
+            }
+            .plainRow()
+            TicketTextField("Comercio", text: $merchant, prompt: String(localized: "Nombre del comercio"), identifier: "comercio")
+                .textInputAutocapitalization(.words)
+                // «Oxxo» and «Rappi» are not in the dictionary: corrected, they no longer match
+                // what Wallet sends (2026-11-18).
+                .autocorrectionDisabled()
+                .focused($merchantFocused)
+                .submitLabel(.done)
+                .frame(minHeight: Theme.Size.tapTarget)
+                .plainRow()
+                .id(Self.merchantRow)
+            if merchantFocused, !merchantMatches.isEmpty {
+                merchantSuggestions.plainRow()
             }
             // In words and always in view on a new expense (owner, 2026-11-11): as an icon beside
             // the amount, hidden while the keyboard was up, hardly anyone found it.
-            if expense == nil { sentenceButton }
-        } header: {
-            Text("Monto").ticketCaption()
+            if expense == nil { sentenceButton.plainRow() }
         } footer: {
-            if let sentenceProblem {
-                NoteText(sentenceProblem)
-                    .accessibilityIdentifier("frase-sin-monto")
-            } else if let pasteProblem {
-                NoteText(pasteProblem.text)
-                    .accessibilityIdentifier("pegado-sin-moneda")
-            }
+            whatNote
         }
-        .listRowBackground(Theme.surface)
+        .multilineTextAlignment(.center)
+    }
+
+    /// What went wrong reading a sentence or a paste, or how the merchant is kept.
+    @ViewBuilder private var whatNote: some View {
+        if let sentenceProblem {
+            NoteText(sentenceProblem)
+                .accessibilityIdentifier("frase-sin-monto")
+        } else if let pasteProblem {
+            NoteText(pasteProblem.text)
+                .accessibilityIdentifier("pegado-sin-moneda")
+        } else if let expense, let shown = expense.displayName, shown != expense.merchant,
+                  merchant == Expense.shownMerchant(expense.merchant) {
+            HintText("Se muestra como «\(shown)». Si cambias el nombre, se muestra el tuyo.")
+        } else if trimmedMerchant.isEmpty, !trimmedCategory.isEmpty {
+            HintText("Sin comercio, se guarda como «\(savedName)».")
+        }
+    }
+
+    /// «Después te quedan $2,605 para hoy», while the amount is typed (G6, 2026-12-22). Before
+    /// that, today's figure, so nothing below moves when it changes.
+    @ViewBuilder private var effectLine: some View {
+        if let effect {
+            Text(effect.text)
+                .font(.ticket(.footnote))
+                .foregroundStyle(effect.isOver ? Theme.danger : Theme.muted)
+                .contentTransition(.numericText())
+                .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: effect.text)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("te-quedan-despues")
+        }
+    }
+
+    /// Only for what today's figure measures: an expense of today that counts, in the main
+    /// currency and not a fixed one.
+    private var effect: SpendingEffect? {
+        guard let todayPace, counts, !repeatsMonthly, expense?.isFixed != true,
+              currency == CurrencyPreference.current,
+              Calendar.current.isDate(shownDate, inSameDayAs: AppClock.now) else { return nil }
+        let signed = (parsed?.value.magnitude ?? 0) * (isRefund ? -1 : 1)
+        return SpendingEffect(pace: todayPace, amount: signed, replacing: countedToday(expense),
+                              money: { amount, isOver in
+                                  amount.formatted(currencyStyle(currency).precision(.fractionLength(0))
+                                      .rounded(rule: isOver ? .up : .down))
+                              })
+    }
+
+    /// What the expense being corrected already took from today; 0 for a new one.
+    private func countedToday(_ expense: Expense?) -> Decimal {
+        guard let expense, !expense.isUncounted, !expense.isFixed,
+              Calendar.current.isDate(expense.date, inSameDayAs: AppClock.now),
+              CurrencyResolver.isoCode(for: expense.currencyMarker, primary: CurrencyPreference.current)
+                == CurrencyPreference.current else { return 0 }
+        return expense.amount
+    }
+
+    /// The amount is there and the merchant is what's missing: the bar takes the cursor to it.
+    private var nextField: NextField? {
+        guard amountFocused, let parsed, parsed.value != 0, savedName.isEmpty else { return nil }
+        return NextField("Ir al comercio") { merchantFocused = true }
     }
 
     /// «Hoy puedes gastar» is named only where there is one: with a budget (2026-11-18).
@@ -575,7 +636,7 @@ struct ExpenseEditorView: View {
            Self.isRealCurrency(code) {
             currency = code
         } else {
-            pasteProblem = PasteNote(text: String(localized: "No reconocí la moneda de lo que pegaste. Elígela junto al monto."))
+            pasteProblem = PasteNote(text: String(localized: "No reconocí la moneda de lo que pegaste. Elígela arriba a la derecha."))
         }
     }
 
@@ -594,27 +655,7 @@ struct ExpenseEditorView: View {
         pasteProblem = PasteNote(text: text, restored: restored)
     }
 
-    /// «Siguiente», shown only while the amount is typed. Its room is always kept: put in and
-    /// taken out, it pushed «MXN ⌄» aside each time the keyboard came and went (2026-11-18).
-    private var nextKey: some View {
-        // Read by VoiceOver: what the arrow does, not a bare «Siguiente» (X1-B, 2026-11-20).
-        Button("Ir al comercio", systemImage: "arrow.right") { merchantFocused = true }
-            .labelStyle(.iconOnly)
-            .font(.ticket(.footnoteStrong))
-            .foregroundStyle(Theme.brass)
-            // The arrow on the card's edge, mirroring «0.00»; the target stays 44.
-            .frame(minWidth: Theme.Size.tapTarget, minHeight: Theme.Size.tapTarget,
-                   alignment: .trailing)
-            .contentShape(Rectangle())
-            .buttonStyle(.plain)
-            .opacity(amountFocused ? Theme.Opacity.visible : Theme.Opacity.hidden)
-            .allowsHitTesting(amountFocused)
-            .accessibilityHidden(!amountFocused)
-            .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: amountFocused)
-            .accessibilityIdentifier("siguiente-teclado")
-    }
-
-    /// The decimal pad cannot type "USD" or "€", so the currency is a choice next to the amount.
+    /// The decimal pad cannot type "USD" or "€", so the currency is a choice in the bar.
     private var currencyMenu: some View {
         Menu {
             Picker("Moneda", selection: $currency) {
@@ -631,14 +672,8 @@ struct ExpenseEditorView: View {
                     .accessibilityHidden(true)
             }
             .foregroundStyle(Theme.brass)
-            .padding(.horizontal, Theme.Space.m)
-            .frame(minHeight: Theme.Size.tapTarget)
-            .background(Theme.background, in: Capsule())
-            .overlay { Capsule().strokeBorder(Theme.hairline) }
-            .contentShape(Capsule())
+            .padding(.horizontal, Theme.Space.xs)
         }
-        .buttonStyle(.borderless)
-        .fixedSize()
         .accessibilityLabel("Moneda")
         // «pesos», not «M X N» spelled out (2026-11-18).
         .accessibilityValue(CurrencyPreference.spoken(currency))
@@ -648,38 +683,12 @@ struct ExpenseEditorView: View {
     /// The whole expense in one sentence, written or dictated: a row of its own under the amount.
     private var sentenceButton: some View {
         Button { askingSentence = true } label: {
-            LinkActionLabel("Dilo en una frase", systemImage: "text.bubble", alignment: .leading)
+            LinkActionLabel("Dilo en una frase", systemImage: "text.bubble")
         }
         .buttonStyle(.borderless)
         .disabled(readingSentence)
         .accessibilityHint("«230 de tacos ayer, en efectivo» llena el monto, el comercio, el día y cómo pagaste.")
         .accessibilityIdentifier("en-una-frase")
-    }
-
-    private var merchantSection: some View {
-        Section {
-            TicketTextField("Comercio", text: $merchant, prompt: String(localized: "Nombre del comercio"), identifier: "comercio")
-                .textInputAutocapitalization(.words)
-                // «Oxxo» and «Rappi» are not in the dictionary: corrected, they no longer match
-                // what Wallet sends (2026-11-18).
-                .autocorrectionDisabled()
-                .focused($merchantFocused)
-                .submitLabel(.done)
-                .id(Self.merchantRow)
-            if merchantFocused, !merchantMatches.isEmpty {
-                merchantSuggestions
-            }
-        } header: {
-            Text("Comercio").ticketCaption()
-        } footer: {
-            if let expense, let shown = expense.displayName, shown != expense.merchant,
-               merchant == Expense.shownMerchant(expense.merchant) {
-                HintText("Se muestra como «\(shown)». Si cambias el nombre, se muestra el tuyo.")
-            } else if trimmedMerchant.isEmpty, !trimmedCategory.isEmpty {
-                HintText("Sin comercio, se guarda como «\(savedName)».")
-            }
-        }
-        .listRowBackground(Theme.surface)
     }
 
     private var categorySection: some View {
@@ -689,19 +698,17 @@ struct ExpenseEditorView: View {
         let more = Array(split.rest.dropFirst(fill))
         return Section {
             // «Ver más» adds the rest as a row of its own, which the list slides in once, under the
-            // ones in view (which never move), and «Nueva» and «Ver más» ride down. Grown frame by
+            // ones in view (which never move). Grown frame by
             // frame inside one row, the whole form laid itself out again on every frame and
             // stuttered (owner, 2026-11-04).
             categoryGrid(split, fill: fill)
-                .categoryRow(top: Theme.Space.xl, bottom: Theme.Space.none)
+                .categoryRow(top: Theme.Space.none, bottom: Theme.Space.none)
             if showsAllCategories, !more.isEmpty {
                 moreCategories(more)
                     .categoryRow(top: Theme.Space.s, bottom: Theme.Space.none)
             }
-            categoryActions(more: more.count)
-                .categoryRow(top: Theme.Space.s, bottom: Theme.Space.xl)
         } header: {
-            Text("Categoría").ticketCaption()
+            CaptionHeader("Categoría") { categoryActions(more: more.count) }
         } footer: {
             if let expense, expense.hasSuggestedCategory, category == expense.category {
                 HintText("Sugerida por Al día. Elige otra si no te queda; se recuerda.")
@@ -712,7 +719,6 @@ struct ExpenseEditorView: View {
                 HintText("Sugerida para \(Expense.shownMerchant(trimmedMerchant)): \(CategoryStyle.shown(suggestedCategory)). Cámbiala si no te queda.")
             }
         }
-        .listRowBackground(Theme.surface)
     }
 
     /// «Cambiar también los otros 6 gastos»: shown only while this correction (a new name, another
@@ -736,24 +742,12 @@ struct ExpenseEditorView: View {
         }
     }
 
-    private var sourceSection: some View {
-        Section {
-            sourceGrid
-        } header: {
-            Text("Forma de pago · opcional").ticketCaption()
-        } footer: {
-            if paymentSources.isEmpty {
-                let hint = String(localized: "Agrega tus formas de pago una vez (BBVA, Nu…). La que dejes por defecto en «··· › Categorías» ya vendrá elegida.")
-                HintText(hint).spokenMenuPath(hint)
-            }
-        }
-        .listRowBackground(Theme.surface)
-    }
-
-    /// «No cuenta» in view, under the card (owner, 2026-12-09): it was behind «Más detalles».
-    private var countsSection: some View {
+    /// When, with what and whether it counts: one row each (G1, 2026-12-22). «No cuenta» stays in
+    /// view (owner, 2026-12-09): it was behind «Más detalles».
+    private var howSection: some View {
         Section {
             whenRow
+            sourceRow
             Toggle(isOn: uncounted) {
                 SectionLabel("No cuenta")
             }
@@ -1069,17 +1063,16 @@ struct ExpenseEditorView: View {
         .sensoryFeedback(.selection, trigger: category == name) { _, new in new }
     }
 
-    /// «Nueva categoría» writes a new one; «Ver más» opens the rest. A row of their own under
-    /// the grid.
+    /// «Nueva categoría» writes a new one; «Ver más» opens the rest. Beside the section's title,
+    /// so the squares are all the grid holds (G1, 2026-12-22).
     private func categoryActions(more count: Int) -> some View {
-        HStack(spacing: Theme.Space.s) {
+        HStack(spacing: Theme.Space.l) {
             Button { creating = .category } label: {
                 LinkActionLabel("Nueva", systemImage: "plus", fillsWidth: false)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Nueva categoría")
             .accessibilityIdentifier("categoria-Nueva categoría")
-            Spacer(minLength: Theme.Space.s)
             if count > 0 {
                 Button {
                     // Opening, the room opens at once and the rest shows once it is there; closing,
@@ -1130,41 +1123,65 @@ struct ExpenseEditorView: View {
         return String(localized: "\(count) categorías más")
     }
 
-    /// The cards and cash set up in «Pagos y categorías», plus any other a payment came
-    /// with (Wallet names the card). The default one is already chosen on a new expense.
-    private var sourceGrid: some View {
+    /// The card or cash, with its own icon and color, on a row that opens the others: the ones set
+    /// up in «Pagos y categorías», plus any other a payment came with (Wallet names the card).
+    /// The default one is already chosen on a new expense.
+    private var sourceRow: some View {
         let sources = paymentSources
         let names = PaymentChoices.names(sources: sources, known: knownCards, current: card)
-        return LazyVGrid(columns: CategoryTile.columns(for: typeSize), spacing: Theme.Space.s) {
-            ForEach(names, id: \.self) { name in
-                categoryChip(name, icon: PaymentChoices.icon(for: name, sources: sources),
-                             selected: UserCatalog.same(card, name), kind: "tarjeta", tint: colors.source(name)) {
-                    card = UserCatalog.same(card, name) ? "" : name
+        let chosen = names.first { UserCatalog.same(card, $0) } ?? ""
+        return Menu {
+            Picker("Con qué", selection: Binding(get: { chosen }, set: { card = $0 })) {
+                ForEach(names, id: \.self) { name in
+                    Label(CategoryStyle.shown(name), systemImage: PaymentChoices.icon(for: name, sources: sources))
+                        .tag(name)
                 }
+                Text("Sin especificar").tag("")
             }
-            categoryChip(String(localized: "Nueva"), icon: "plus", selected: false, isAction: true,
-                         identifier: "nueva-forma-de-pago") {
-                creating = .source
-            }
-            .accessibilityLabel("Nueva forma de pago")
+            Divider()
+            Button("Nueva forma de pago", systemImage: "plus") { creating = .source }
+        } label: {
+            sourceLabel(chosen, icon: PaymentChoices.icon(for: chosen, sources: sources))
+                .frame(minHeight: Theme.Size.tapTarget)
+                .contentShape(Rectangle())
         }
-        .padding(.vertical, Theme.Space.xs)
-        .accessibilityIdentifier("tarjetas")
+        .accessibilityLabel("Con qué")
+        .accessibilityValue(chosen.isEmpty ? String(localized: "Sin especificar") : CategoryStyle.shown(chosen))
+        .accessibilityIdentifier("con-que")
     }
 
-    /// `tint`: the icon's color, the category's or card's own. `isAction` for «Ver todas»,
-    /// «Nueva categoría» and «Agregar».
-    private func categoryChip(_ name: String, icon: String, selected: Bool, kind: String = "categoria",
-                              tint: Color = Theme.brass, isAction: Bool = false, identifier: String? = nil,
+    private func sourceLabel(_ name: String, icon: String) -> some View {
+        AdaptiveStack {
+            SectionLabel("Con qué")
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: Theme.Space.s) {
+                if !name.isEmpty {
+                    Image(systemName: icon)
+                        .font(Theme.Symbol.regular)
+                        .foregroundStyle(colors.source(name))
+                }
+                Text(name.isEmpty ? String(localized: "Elegir") : CategoryStyle.shown(name))
+                    .font(.ticket(.body))
+                    .foregroundStyle(name.isEmpty ? Theme.muted : Theme.ink)
+                    .multilineTextAlignment(.trailing)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(Theme.Symbol.regular)
+                    .imageScale(.small)
+                    .foregroundStyle(Theme.faint)
+            }
+        }
+    }
+
+    /// `tint`: the category's own color.
+    private func categoryChip(_ name: String, icon: String, selected: Bool, tint: Color,
                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
             // The app's own names in the iPhone's language; the identifier keeps the stored one.
-            CategoryTile(name: CategoryStyle.shown(name), icon: icon, color: tint, selected: selected,
-                         isAction: isAction)
+            CategoryTile(name: CategoryStyle.shown(name), icon: icon, color: tint, selected: selected)
         }
         .buttonStyle(.tilePress)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier(identifier ?? "\(kind)-\(name)")
+        .accessibilityIdentifier("categoria-\(name)")
     }
 
     // MARK: Reading and saving
@@ -1328,6 +1345,7 @@ struct ExpenseEditorView: View {
     private func load() {
         let drafts = draftsAtOpen ?? keepsDraft
         draftsAtOpen = drafts
+        todayPace = try? MonthStatus.pace(in: context, budget: MonthStatus.savedBudget)
         guard let expense else {
             if let initialDate {
                 date = initialDate
@@ -1895,7 +1913,13 @@ private extension View {
     /// room given here so the grid's rows read as one.
     func categoryRow(top: CGFloat, bottom: CGFloat) -> some View {
         listRowSeparator(.hidden)
-            .listRowInsets(EdgeInsets(top: top, leading: Theme.Space.xl, bottom: bottom, trailing: Theme.Space.xl))
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets(top: top, leading: Theme.Space.none, bottom: bottom, trailing: Theme.Space.none))
+    }
+
+    /// A row on the paper itself, with no card, line or air of its own.
+    func plainRow() -> some View {
+        categoryRow(top: Theme.Space.none, bottom: Theme.Space.none)
     }
 }
 

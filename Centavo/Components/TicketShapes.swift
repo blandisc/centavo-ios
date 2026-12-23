@@ -50,17 +50,10 @@ extension View {
             }
     }
 
-    /// A small choice tile (a category, a symbol): brass when chosen, paper with a hairline
-    /// edge when not.
+    /// A small choice tile (a symbol): brass when chosen, the card's plane when not, with no edge
+    /// (S4, 2026-12-22).
     func choiceTile(selected: Bool) -> some View {
-        // The same fill as `CategoryTile`, so every grid of choices looks alike.
-        background(selected ? Theme.brass : Theme.raised,
-                   in: RoundedRectangle(cornerRadius: Theme.Radius.control))
-            .overlay {
-                if !selected {
-                    RoundedRectangle(cornerRadius: Theme.Radius.control).strokeBorder(Theme.hairline)
-                }
-            }
+        background(selected ? Theme.brass : Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.control))
     }
 }
 
