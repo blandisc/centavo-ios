@@ -123,6 +123,9 @@ struct ExpenseListView: View {
     @State private var settingsOpensRestore = false
     /// The launch already decided whether the welcome shows (`.task`).
     @State private var welcomeDecided = false
+    /// The welcome already looks like «Hoy» and is fading over it: drawn now, or the fade went
+    /// through black (2026-12-23).
+    @State private var welcomeYields = false
     /// When the welcome was left for «Restaurar un respaldo»: it counts as done only once a
     /// restore worked after this (`finishWelcomeRestore`, 2026-11-19).
     @State private var welcomeRestoreSince: Date?
@@ -149,10 +152,18 @@ struct ExpenseListView: View {
 
     private var primaryCurrency: String { CurrencyPreference.resolve(storedCurrency) }
 
+    /// The figure and the boleto are already where «Hoy» has them.
+    private func showUnderWelcome() {
+        entrance.arrivesDrawn = true
+        entrance.barShown = true
+        entrance.codeShown = true
+        welcomeYields = true
+    }
+
     /// The welcome is up, or may come up at this launch and it isn't decided yet: «Hoy» waits
     /// under it, undrawn, so its entrance isn't spent where nobody sees it (2026-11-19).
     private var welcomeHides: Bool {
-        showingOnboarding || (!welcomeDecided && !onboarded && newestRows.isEmpty)
+        (showingOnboarding && !welcomeYields) || (!welcomeDecided && !onboarded && newestRows.isEmpty)
     }
     /// Counts are written the Mexican way, like every figure of the app («5,000»). Months and
     /// days are written in the person's language (`Locale.current`).
@@ -448,7 +459,7 @@ struct ExpenseListView: View {
             }
             .modifier(SetupArrival(noticeShown: $showingICloudNotice, arrived: welcomeFoundSetup))
             .fullScreenCover(isPresented: $showingOnboarding, onDismiss: openAfterOnboarding) {
-                OnboardingView { exit in
+                OnboardingView(becameHome: showUnderWelcome) { exit in
                     // «Restaurar un respaldo» saved nothing: done only once the restore works
                     // (2026-11-19). Marked now, a cancelled Face ID or file picker left an empty
                     // «Hoy» with no way back to the welcome, and told iCloud this iPhone was set up.
@@ -2032,7 +2043,7 @@ private struct HeroTotal: View {
                 guard allowance != nil else { return }
                 // Starts from where it last counted to: a rebuilt row is already there.
                 defer { entrance.heroFigure = allowanceValue }
-                guard !reduceMotion else { counted = allowanceValue; return }
+                guard !reduceMotion, !entrance.arrivesDrawn else { counted = allowanceValue; return }
                 withAnimation(Theme.Motion.countUp) { counted = allowanceValue }
             }
             .onChange(of: allowanceValue) { _, value in

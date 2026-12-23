@@ -341,7 +341,9 @@ struct ExpenseEditorView: View {
             ScrollViewReader { form in
             Form {
                 whatSection
+                    .listSectionMargins(.vertical, isSquat ? Theme.Space.none : nil)
                 categorySection
+                    .listSectionMargins(.vertical, isSquat ? Theme.Space.none : nil)
                 othersSection
                 howSection
                 detailsSection
@@ -409,7 +411,7 @@ struct ExpenseEditorView: View {
             .ticketForm()
             .contentMargins(.top, isSquat ? Theme.Space.none : nil, for: .scrollContent)
             // The amount, the merchant and the categories in one view, over the keyboard (G1).
-            .listSectionSpacing(Theme.Space.m)
+            .listSectionSpacing(isSquat ? Theme.Space.none : Theme.Space.m)
             // On a smaller iPhone, with the keyboard up, the merchant's suggestions ended under
             // «Guardar» and a tap on one landed on the bar (found on iOS 26, 2026-11-12): the
             // form brings the merchant to the top, so they are always in view.
@@ -460,7 +462,11 @@ struct ExpenseEditorView: View {
         .background {
             Color.clear
                 .onGeometryChange(for: Bool.self) { proxy in
-                    proxy.size.width >= Theme.Size.squatSheetWidth && proxy.size.height < Theme.Size.squatSheetHeight
+                    // With what the Duo's bar keeps at the side: closed, the sheet is as wide as the
+                    // screen but its rows are not.
+                    let sides = proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
+                    return proxy.size.width + sides >= Theme.Size.squatSheetWidth
+                        && proxy.size.height < Theme.Size.squatSheetHeight
                 } action: { isSquat = $0 }
                 .ignoresSafeArea(.keyboard)
         }

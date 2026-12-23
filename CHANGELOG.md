@@ -25,6 +25,7 @@
 ### Changed
 - iPhone Duo abierto: Hoy se parte en dos en el doblez, con la cifra y el mes a la izquierda y tus gastos a la derecha. La bienvenida y «Cómo funciona» hacen lo mismo: el dibujo de un lado, lo que dice del otro.
 - iPhone Duo: al anotar un gasto, las categorías se ven arriba del teclado; «Dilo en una frase» queda como un botón junto al comercio.
+- Al terminar la bienvenida, el boleto se queda en su lugar y a su alrededor aparece Hoy: sin pasar por negro y sin que la cifra vuelva a contar desde cero.
 - Al cambiar de mes, la cifra rueda y las barras se transforman en las del otro mes, que empieza desde arriba. Si bajas por la lista de un mes pasado, el título dice cuál es.
 - Al guardar un gasto, la cifra baja cuando la hoja ya se cerró y el gasto nuevo se ilumina un momento en su lugar.
 - El calendario pinta de rojo los días que pasaron tu tope, igual que el boleto, y dice cuándo un día fue de «Devolución».

@@ -19,6 +19,8 @@ enum OnboardingExit { case home, landed, tutorial, restore }
 ///
 /// Every step can be skipped and whatever was filled in is kept, saved once.
 struct OnboardingView: View {
+    /// It looks like «Hoy» now and is about to fade: «Hoy» gets drawn under it.
+    var becameHome: () -> Void = {}
     let finish: (OnboardingExit) -> Void
 
     @Environment(\.modelContext) private var context
@@ -181,7 +183,7 @@ struct OnboardingView: View {
             .walletNotice(still ? nil : scene.notice, currency: currency, flies: scene.flies)
             .fixedFlight(flying.map { "\($0.name) \(whole($0.amount))" }, flies: fixedFlies)
             .padding(.horizontal, Theme.Space.screen)
-            .padding(.top, becoming ? Theme.Space.none : Theme.Space.xl)
+            .padding(.top, becoming ? Theme.Space.s : Theme.Space.xl)
             .padding(.bottom, Theme.Space.xl)
             .coordinateSpace(.named(Self.space))
         }
@@ -214,7 +216,7 @@ struct OnboardingView: View {
                 .walletNotice(still ? nil : scene.notice, currency: currency, flies: scene.flies)
                 .fixedFlight(flying.map { "\($0.name) \(whole($0.amount))" }, flies: fixedFlies)
                 .padding(.horizontal, Theme.Space.screen)
-                .padding(.top, becoming ? Theme.Space.none : Theme.Space.m)
+                .padding(.top, becoming ? Theme.Space.s : Theme.Space.m)
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(width: fold)
@@ -423,6 +425,7 @@ struct OnboardingView: View {
         guard !still, showsHomeFigure else { return finish(.home) }
         moving = true
         withAnimation(Theme.Motion.Onboarding.become) { becoming = true } completion: {
+            becameHome()
             withAnimation(Theme.Motion.Onboarding.giveWay) { gone = true } completion: { finish(.landed) }
         }
     }

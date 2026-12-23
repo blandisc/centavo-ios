@@ -11,6 +11,9 @@ import SwiftUI
 final class Entrance {
     /// The figure «Hoy puedes gastar» last counted to.
     var heroFigure: Double = 0
+    /// The welcome already left the figure and the boleto in place: «Hoy» shows them there, and
+    /// counts nothing up again from zero (2026-12-23).
+    var arrivesDrawn = false
     /// Whether the boleto and the line under it have come in.
     var barShown = false
     /// Whether the boleto has come in, with or without a budget (`MonthCodeView`; 2026-11-18).

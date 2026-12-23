@@ -98,7 +98,9 @@ struct MonthTicket: View {
                 Circle().fill(Theme.ink)
                     .frame(width: Theme.Size.chargeDot, height: Theme.Size.chargeDot)
                     .padding(.top, Theme.Space.xs)
-                    .transition(.offset(y: -Theme.Size.noticeDrop).combined(with: .opacity))
+                    // It drops in on its day, and leaves where it is.
+                    .transition(.asymmetric(insertion: .offset(y: -Theme.Size.noticeDrop).combined(with: .opacity),
+                                            removal: .opacity))
             }
         }
         // Where a payment lands (`walletNotice`).
@@ -195,9 +197,12 @@ struct MonthStage<Trailing: View, Figure: View, Phrase: View>: View {
             }
             MonthTicket(days: days, outlined: outlined, axisLabel: axisLabel, wait: wait,
                         landing: landing, landings: landings, glints: glints)
+                // Its bars light up one after another; when the whole boleto moves, they move as one.
+                .geometryGroup()
                 .padding(.top, Theme.Space.xxl)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .geometryGroup()
     }
 }
 
