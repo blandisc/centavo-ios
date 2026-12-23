@@ -5384,14 +5384,14 @@
         }
       }
     },
-    "Escribe un monto o elige uno arriba. Si no quieres presupuesto, toca «Continuar»." : {
+    "Escribe un monto o elige uno arriba. Si no quieres presupuesto, toca «Ver el siguiente paso»." : {
       "comment" : "Bienvenida (OnboardingView): ayuda cuando el presupuesto está vacío.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Type an amount or pick one above. If you don’t want a budget, tap “Continue”."
+            "value" : "Type an amount or pick one above. If you don’t want a budget, tap “See the next step”."
           }
         }
       }
@@ -10623,7 +10623,7 @@
         }
       }
     },
-    "Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Dónde pagas» usa la ubicación del iPhone al anotar." : {
+    "Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Guardar dónde pagas» usa la ubicación del iPhone al anotar." : {
       "comment" : "Ajustes (SettingsView): Wallet footer.",
       "extractionState" : "manual",
       "localizations" : {
@@ -10635,7 +10635,7 @@
         }
       }
     },
-    "Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Dónde pagas» usa la ubicación del iPhone al anotar. La ubicación está apagada para Al día en Ajustes del iPhone." : {
+    "Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Guardar dónde pagas» usa la ubicación del iPhone al anotar. La ubicación está apagada para Al día en Ajustes del iPhone." : {
       "comment" : "Ajustes (SettingsView): Wallet footer, location denied.",
       "extractionState" : "manual",
       "localizations" : {
@@ -13466,14 +13466,14 @@
         }
       }
     },
-    "¿No pagas con el iPhone? Toca «Después» y anota cada gasto con «+». Puedes conectar Wallet cuando quieras en «··· › Conectar Wallet»." : {
+    "¿No pagas con el iPhone? Toca «Ahora no» y anota cada gasto con «+». Puedes conectar Wallet cuando quieras en «··· › Conectar Wallet»." : {
       "comment" : "Bienvenida (OnboardingView): ayuda en la página 4.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Don’t pay with your iPhone? Tap “Later” and add each expense with “+”. You can connect Wallet anytime in “··· › Connect Wallet”."
+            "value" : "Don’t pay with your iPhone? Tap “Not now” and add each expense with “+”. You can connect Wallet anytime in “··· › Connect Wallet”."
           }
         }
       }

@@ -405,7 +405,7 @@ struct OnboardingView: View {
         } else {
             VStack(alignment: .leading, spacing: Theme.Space.s) {
                 // It can stay empty (2026-11-18): said here, so nobody thinks it's required.
-                Text("Escribe un monto o elige uno arriba. Si no quieres presupuesto, toca «Continuar».")
+                Text("Escribe un monto o elige uno arriba. Si no quieres presupuesto, toca «Ver el siguiente paso».")
                     .font(.ticket(.footnote))
                     .foregroundStyle(Theme.faint)
                 WelcomeDaysStrip(days: Calendar.current.range(of: .day, in: .month, for: AppClock.now)?.count ?? 30, filled: false)
@@ -689,7 +689,7 @@ struct OnboardingView: View {
         String(localized: "Sin lo que vas a ahorrar. Lo que no gastes un día pasa al siguiente; lo cambias cuando quieras en «··· › Presupuesto».")
     }
     private static var walletLater: String {
-        String(localized: "¿No pagas con el iPhone? Toca «Después» y anota cada gasto con «+». Puedes conectar Wallet cuando quieras en «··· › Conectar Wallet».")
+        String(localized: "¿No pagas con el iPhone? Toca «Ahora no» y anota cada gasto con «+». Puedes conectar Wallet cuando quieras en «··· › Conectar Wallet».")
     }
     private static var fixedNotSaved: String {
         String(localized: "Al día no pudo guardar tus gastos fijos todavía. Revísalos en «··· › Gastos fijos».")

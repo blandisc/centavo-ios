@@ -97,8 +97,11 @@ enum ExpenseRecorder {
 
     /// Where the iPhone was, added after the payment is already saved: waiting for a fix first
     /// could let Atajos stop the app with the payment still unsaved.
+    ///
+    /// The position takes up to six seconds: an expense deleted meanwhile (by hand, or by a
+    /// restored backup) is left alone, since writing on a deleted row crashes (2026-12-22).
     static func addPlace(_ place: CLLocationCoordinate2D?, to expense: Expense, in context: ModelContext) {
-        guard let place else { return }
+        guard let place, expense.modelContext != nil, !expense.isDeleted else { return }
         expense.latitude = place.latitude
         expense.longitude = place.longitude
         try? context.save()
@@ -167,7 +170,9 @@ enum ExpenseRecorder {
             expense.displayName = MerchantName.readable(expense.merchant)
             fixed += 1
         }
-        if fixed > 0 { try context.save() }
+        if fixed > 0 {
+            do { try context.save() } catch { context.rollback(); throw error }
+        }
         // Only once it all went through: a failed save reads the same lines next time.
         defaults?.set(now, forKey: repairedUntilKey)
         defaults?.set(cards, forKey: repairedCardsKey)

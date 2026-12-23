@@ -84,9 +84,9 @@ struct SettingsView: View {
                     Text("Wallet").ticketCaption()
                 } footer: {
                     if locationDenied {
-                        HintText("Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Dónde pagas» usa la ubicación del iPhone al anotar. La ubicación está apagada para Al día en Ajustes del iPhone.")
+                        HintText("Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Guardar dónde pagas» usa la ubicación del iPhone al anotar. La ubicación está apagada para Al día en Ajustes del iPhone.")
                     } else {
-                        HintText("Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Dónde pagas» usa la ubicación del iPhone al anotar.")
+                        HintText("Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Guardar dónde pagas» usa la ubicación del iPhone al anotar.")
                     }
                 }
                 .listRowBackground(Theme.surface)

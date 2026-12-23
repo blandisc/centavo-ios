@@ -270,6 +270,18 @@ final class ExpenseRecorderTests: XCTestCase {
         XCTAssertEqual(try saved().first?.latitude, 19.4)
     }
 
+    /// The position takes seconds: an expense deleted while it came is left alone, not written on.
+    func testAPlaceThatArrivesAfterTheExpenseWasDeletedIsLetGo() throws {
+        var expense: Expense?
+        _ = try ExpenseRecorder.record(amountText: "$89.00", merchant: "Oxxo", card: nil, in: context,
+                                       primary: "MXN", now: now) { expense = $0 }
+        let gone = try XCTUnwrap(expense)
+        context.delete(gone)
+        try context.save()
+        ExpenseRecorder.addPlace(.init(latitude: 19.4, longitude: -99.1), to: gone, in: context)
+        XCTAssertTrue(try saved().isEmpty)
+    }
+
     func testTheSamePurchaseLaterIsANewPayment() throws {
         try record("$89.00")
         XCTAssertEqual(try record("$89.00", at: now.addingTimeInterval(10 * 60)),

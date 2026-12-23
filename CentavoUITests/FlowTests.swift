@@ -191,6 +191,7 @@ final class FlowTests: XCTestCase {
         amountField.typeAmount("84")
         let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'categoria-'"))
         require(tiles.firstMatch, "No están las categorías")
+        showCategory(tiles.element(boundBy: 3), app)
         // Where each tile sits against the first one: the form may scroll, the grid must not change.
         func layout() -> [String] {
             let all = tiles.allElementsBoundByIndex
@@ -211,6 +212,7 @@ final class FlowTests: XCTestCase {
         app.buttons["ver-todas-categorias"].tap()
         let extra = tiles.element(boundBy: shownCount)
         require(extra, "«Ver más» no trajo más categorías")
+        showCategory(extra, app)
         extra.tap()
         XCTAssertTrue(extra.isSelected, "La de «Ver más» no quedó elegida")
         snap("flujo-categorias-ver-mas")
@@ -594,8 +596,9 @@ final class FlowTests: XCTestCase {
         require(app.buttons["siguiente-teclado"], "No hay «Siguiente» sobre el teclado").tap()
         XCTAssertTrue(app.textFields["comercio"].value(forKey: "hasKeyboardFocus") as? Bool ?? false,
                       "«Siguiente» no pasó al comercio")
-        scrollForm(app)
-        require(app.buttons["categoria-Despensa"], "No hay categorías").tap()
+        let pantry = app.buttons["categoria-Despensa"]
+        showCategory(pantry, app)
+        require(pantry, "No hay categorías").tap()
         XCTAssertTrue(app.buttons["hoja-guardar"].isEnabled, "No dejó guardar con categoría y sin comercio")
         app.buttons["hoja-guardar"].tap()
         require(row(app, containing: "Despensa"), "No se guardó con el nombre de la categoría")
@@ -1764,6 +1767,15 @@ final class FlowTests: XCTestCase {
         }
     }
 
+    /// Puts the keyboard away and leaves the category between the top bar and «Guardar», as a
+    /// person does before tapping it. XCUITest taps where the tile is even when the keypad or a
+    /// bar is over it: the tap landed on the bar and the test blamed the app (2026-12-22).
+    private func showCategory(_ tile: XCUIElement, _ app: XCUIApplication) {
+        if app.keyboards.firstMatch.exists { scrollForm(app) }
+        bringClear(tile, app)
+        XCTAssertTrue(isClear(tile, app), "No se llega a la categoría para tocarla")
+    }
+
     private func expectTotal(_ app: XCUIApplication, _ expected: String,
                              _ message: String = "El total del mes no es el esperado") {
         let total = require(app.staticTexts["total-mes"], "No hay total del mes")
@@ -1778,6 +1790,31 @@ final class FlowTests: XCTestCase {
         let gone = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == false"), object: element)
         return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
+    }
+
+    /// A text that says «toca «X»» names a button that is there: the buttons were renamed (X1-B)
+    /// and the welcome still sent people to «Continuar» and «Después» (2026-12-22).
+    func testLaBienvenidaNombraBotonesQueExisten() throws {
+        let named = try NSRegularExpression(pattern: "[Tt]oca «([^»]+)»")
+        for page in ["1", "3"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-sin-animaciones",
+                                   "-centavo-empty", "-centavo-onboarding", "-centavo-bienvenida-pagina", page]
+            app.launch()
+            let next = page == "1" ? "bienvenida-siguiente" : "bienvenida-configurar"
+            require(app.buttons[next], "No abrió la página \(page) de la bienvenida", timeout: 20)
+            var names: [String] = []
+            for text in app.staticTexts.allElementsBoundByIndex.map(\.label) {
+                let whole = NSRange(text.startIndex..., in: text)
+                for match in named.matches(in: text, range: whole) {
+                    if let range = Range(match.range(at: 1), in: text) { names.append(String(text[range])) }
+                }
+            }
+            XCTAssertFalse(names.isEmpty, "La página \(page) ya no dice qué tocar")
+            for name in names {
+                XCTAssertTrue(app.buttons[name].exists, "La página \(page) pide tocar «\(name)» y no hay ese botón")
+            }
+        }
     }
 
     /// «Configurar ahora» in the welcome passes by «Listo» (what «Hoy» will show) and then opens

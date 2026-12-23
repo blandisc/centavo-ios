@@ -304,11 +304,12 @@ struct ExpenseListView: View {
                     DefaultToolbarItem(kind: .search, placement: .bottomBar)
                     ToolbarSpacer(.flexible, placement: .bottomBar)
                     ToolbarItem(placement: .bottomBar) {
+                        // With its name, not a bare symbol: the iPhone Duo stands the bar on
+                        // its side and needs both (Apple, "Adjusting bar behavior on iPhone Duo").
                         Button { adding = true } label: {
-                            Image(systemName: "plus")
+                            Label("Anotar gasto", systemImage: "plus")
                                 .foregroundStyle(Theme.brass)
                         }
-                        .accessibilityLabel("Anotar gasto")
                     }
                 }
                 // ‹ › up top since «Mi dinero» put tabs at the bottom (2026-10-31). Only the
@@ -2286,7 +2287,9 @@ private struct LedgerRow: View {
     context.insert(Expense(amount: -230, currencyMarker: "$", merchant: "Liverpool",
                            date: AppClock.now.addingTimeInterval(-86_400), category: "Ropa"))
     context.insert(Expense(amount: 24.99, currencyMarker: "USD", merchant: "Steam", card: "BBVA"))
-    return ExpenseListView().modelContainer(container).ticketPreview()
+    let list = ExpenseListView()
+    let filled = list.modelContainer(container)
+    return filled.ticketPreview()
 }
 
 /// What «Anotar otra vez» wrote down, while its «Deshacer» is on screen.

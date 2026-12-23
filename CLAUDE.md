@@ -18,6 +18,7 @@ Se trabaja como Orbital (decisión del dueño, 2026-11-02: «tú tardas demasiad
 - **La CI compila con un Xcode más viejo y más lento para revisar tipos:** una cadena larga de modificadores que aquí compila allá falla. `verify.sh` falla si una expresión tarda más de 300 ms en revisarse; se parte en etapas (`let` intermedios, vistas o modificadores propios) antes de subir.
 - **Cero advertencias en Xcode** (dueño, 2026-11-16): `verify.sh` falla con cualquier `warning:` de Swift en lo que recompila. Se corrige la causa; no se apagan advertencias.
 - Builds con `-jobs 4`, máximo 2 en la Mac sumando sesiones, y `-derivedDataPath /tmp/dd-centavo` (`verify.sh` ya lo hace).
+- **TestFlight:** `Tools/testflight.sh` deja el `.ipa` firmado y comprobado en `build/testflight/`; no sube nada. Subirlo lo decide el dueño.
 - La CI tiene tres partes: «Pruebas y build» (compila la versión **Release** y dice cuánto pesa), «Pruebas de datos» (`CentavoTests`: guardado, captura, fijos y respaldo) y el simulador en dos máquinas (capturas y flujos), que no se cancela con un push nuevo.
 
 ## Diseño

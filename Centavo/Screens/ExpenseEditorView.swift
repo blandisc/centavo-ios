@@ -1764,10 +1764,7 @@ struct ExpenseEditorView: View {
             // After it's saved, so waiting for the place never holds the expense.
             if abs(date.timeIntervalSinceNow) < 15 * 60 {
                 Task { @MainActor in
-                    guard let place = await PaymentPlace.current() else { return }
-                    new.latitude = place.latitude
-                    new.longitude = place.longitude
-                    try? context.save()
+                    ExpenseRecorder.addPlace(await PaymentPlace.current(), to: new, in: context)
                 }
             }
         }
@@ -1886,7 +1883,8 @@ private struct PlaceMap: View {
             .compactMap { $0 }
         var seen: [String] = []
         for part in parts where !seen.contains(part) { seen.append(part) }
-        guard !seen.isEmpty else { return }
+        // Looked up over the network: the expense may have been deleted meanwhile (2026-12-22).
+        guard !seen.isEmpty, expense.modelContext != nil, !expense.isDeleted else { return }
         expense.placeName = seen.joined(separator: ", ")
         try? context.save()
     }
