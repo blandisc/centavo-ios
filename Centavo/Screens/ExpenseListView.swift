@@ -613,6 +613,7 @@ private struct HomeActions {
 /// needs them. It only redraws when what it shows changes (`Equatable`): a sheet opening or the
 /// frame redrawing for another reason leaves it alone.
 private struct HomeContent: View, Equatable {
+    @Environment(\.dynamicTypeSize) private var typeSize
     let model: HomeModel
     let viewed: Date
     let now: Date
@@ -721,7 +722,9 @@ private struct HomeContent: View, Equatable {
         }
         // Under the tabs, or under the «+»'s own bar without them (`RootView`), the list blurs the
         // way iOS does it under any bar.
-        .scrollEdgeEffectStyle(.soft, for: .bottom)
+        // With the accessibility text sizes the rows show whole through the soft edge and got in
+        // the way of the bar: it gets a floor (T2, 2026-12-22).
+        .scrollEdgeEffectStyle(typeSize.isAccessibilitySize ? .hard : .soft, for: .bottom)
         // A warning the moment the budget is blown.
         .sensoryFeedback(.warning, trigger: isCurrent && (month.pace?.remaining ?? 0) < 0) { old, new in
             !old && new

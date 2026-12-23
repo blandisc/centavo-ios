@@ -85,6 +85,24 @@ struct CatalogSettingsView: View {
             + others.map { ($0, CategoryStyle.icon(for: $0, custom: categories), false) }
     }
 
+    /// The ones used most this month first; the hidden ones last (C1, 2026-12-22).
+    private var categoriesByUse: [(name: String, icon: String, isCustom: Bool)] {
+        let ranked = allCategories.enumerated().map { place, item in
+            let isHidden = hidden.contains { UserCatalog.same($0, item.name) }
+            return (item: item, place: place, isHidden: isHidden, amount: used.month(category: item.name))
+        }
+        return ranked.sorted { a, b in
+            if a.isHidden != b.isHidden { return !a.isHidden }
+            if a.amount != b.amount { return a.amount > b.amount }
+            return a.place < b.place
+        }.map(\.item)
+    }
+
+    /// «$1,004»: what went to a category this month, whole.
+    private func monthText(_ name: String) -> String {
+        used.month(category: name).formatted(currencyStyle(CurrencyPreference.current).precision(.fractionLength(0)))
+    }
+
     /// A card that came with payments gets a banknote if it is cash, a card otherwise.
     static func guessIcon(_ name: String) -> String {
         let folded = name.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
@@ -121,12 +139,12 @@ struct CatalogSettingsView: View {
         let sources = self.sources
         let detectedCards = self.detectedCards
         let hasDefault = sources.contains { UserCatalog.same($0.name, defaultSource) }
-        let star = Text("\(Image(systemName: "star.fill")) ya viene elegida cuando anotas a mano.")
-        let wave = Text("\(Image(systemName: "wave.3.right")) llegó en tus pagos de Wallet: tócala para usarla por defecto o darle ícono.")
+        let star = Text("\(Image(systemName: "star.fill")) ya viene elegida.")
+        let wave = Text("\(Image(systemName: "wave.3.right")) llegó de Wallet.")
         // VoiceOver says what each mark means, not the symbol's name («Tres ondas de señal hacia
         // la derecha llegó en tus pagos…», fourth QA round, 2026-11-19).
-        let starSpoken = String(localized: "Con estrella: ya viene elegida cuando anotas a mano.")
-        let waveSpoken = String(localized: "Con ondas: llegó en tus pagos de Wallet; tócala para usarla por defecto o darle ícono.")
+        let starSpoken = String(localized: "Con estrella: ya viene elegida.")
+        let waveSpoken = String(localized: "Con ondas: llegó de Wallet.")
         if sources.isEmpty && detectedCards.isEmpty {
             HintText("Agrega tus formas de pago (BBVA, Nu, efectivo…).")
         } else if hasDefault && !detectedCards.isEmpty {
@@ -213,26 +231,27 @@ struct CatalogSettingsView: View {
                     .accessibilityLabel("\(CategoryStyle.shown(card)), llegó en tus pagos")
                     .accessibilityIdentifier("fuente-\(card)")
                 }
+            }
+            .listRowInsets(EdgeInsets())
+        } header: {
+            CaptionHeader("Formas de pago") {
                 Button { editing = .source(nil) } label: {
-                    CategoryTile(name: "Nueva", icon: "plus", isAction: true, twoLines: true)
+                    LinkActionLabel("Nueva", systemImage: "plus", fillsWidth: false)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Nueva forma de pago")
                 .accessibilityIdentifier("agregar-fuente")
             }
-            .padding(.vertical, Theme.Space.xs)
-        } header: {
-            Text("Formas de pago").ticketCaption()
         } footer: {
             sourcesFooter
         }
-        .listRowBackground(Theme.surface)
+        .listRowBackground(Color.clear)
     }
 
     private var categoriesSection: some View {
         Section {
             LazyVGrid(columns: columns, spacing: Theme.Space.s) {
-                ForEach(allCategories, id: \.name) { item in
+                ForEach(categoriesByUse, id: \.name) { item in
                     let shown = shows(item.name)
                     Menu {
                         Button(Self.visibilityTitle(shown: shown.wrappedValue),
@@ -251,25 +270,28 @@ struct CatalogSettingsView: View {
                     } label: {
                         CategoryTile(name: CategoryStyle.shown(item.name), icon: item.icon, color: colors.category(item.name),
                                     badge: shown.wrappedValue ? nil : "eye.slash",
-                                    dimmed: !shown.wrappedValue, twoLines: true)
+                                    dimmed: !shown.wrappedValue, twoLines: true,
+                                    detail: monthText(item.name))
                     }
-                    .accessibilityLabel(Self.categoryLabel(item.name, shown: shown.wrappedValue))
+                    .accessibilityLabel([Self.categoryLabel(item.name, shown: shown.wrappedValue), monthText(item.name)]
+                        .joined(separator: ", "))
                     .accessibilityIdentifier("mostrar-\(item.name)")
                 }
+            }
+            .listRowInsets(EdgeInsets())
+        } header: {
+            CaptionHeader("Categorías") {
                 Button { editing = .category(nil) } label: {
-                    CategoryTile(name: "Nueva", icon: "plus", isAction: true, twoLines: true)
+                    LinkActionLabel("Nueva", systemImage: "plus", fillsWidth: false)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Nueva categoría")
                 .accessibilityIdentifier("agregar-categoria")
             }
-            .padding(.vertical, Theme.Space.xs)
-        } header: {
-            Text("Categorías").ticketCaption()
         } footer: {
-            HintText("Toca una para ocultarla al anotar, o para cambiar las tuyas. Ocultarla o borrarla no cambia los gastos que ya la tienen; cambiarle el nombre, sí.")
+            HintText("Lo que llevas este mes en cada una. Toca una para cambiarla u ocultarla.")
         }
-        .listRowBackground(Theme.surface)
+        .listRowBackground(Color.clear)
     }
 
     private var merchantsSection: some View {
@@ -287,7 +309,7 @@ struct CatalogSettingsView: View {
         } header: {
             Text("Comercios").ticketCaption()
         } footer: {
-            HintText("El nombre y la categoría que le pusiste a cada comercio. Lo que vuelva a llegar igual se anota así.")
+            HintText("El nombre y la categoría que le pusiste a cada comercio.")
         }
         .listRowBackground(Theme.surface)
     }
@@ -497,6 +519,14 @@ private struct UsedNames {
     var cardCounts: [String: Int] = [:]
     /// How many expenses have each category, by its name as the app compares them.
     var categoryCounts: [String: Int] = [:]
+    /// What went to each category this month, in the main currency.
+    var monthTotals: [CategoryTotal] = []
+
+    func month(category name: String) -> Decimal {
+        monthTotals.reduce(0) { sum, total in
+            total.category.map { UserCatalog.same($0, name) } == true ? sum + total.amount : sum
+        }
+    }
 
     /// How many expenses have this card, compared as everywhere (case, accents and spaces don't count).
     func count(card name: String) -> Int {
@@ -525,6 +555,15 @@ private struct UsedNames {
             counts[category, default: 0] += 1
         }
         return UsedNames(categories: CategoryMemory.known(in: history), cards: cards,
-                         cardCounts: cardCounts, categoryCounts: counts)
+                         cardCounts: cardCounts, categoryCounts: counts, monthTotals: monthTotals(in: context))
+    }
+
+    private static func monthTotals(in context: ModelContext) -> [CategoryTotal] {
+        guard let month = Calendar.current.dateInterval(of: .month, for: AppClock.now) else { return [] }
+        let start = month.start, end = month.end
+        let rows = (try? context.fetch(FetchDescriptor<Expense>(
+            predicate: #Predicate { $0.date >= start && $0.date < end }))) ?? []
+        return MonthSummarizer.summarize(rows.map(\.asAmount), inMonthOf: AppClock.now,
+                                         primary: CurrencyPreference.current).categories
     }
 }

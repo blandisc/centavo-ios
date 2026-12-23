@@ -4,8 +4,9 @@ import SwiftUI
 /// «Tu presupuesto» (2.0, 2026-10-29): one number for the month and how «Hoy puedes gastar»
 /// treats what a day leaves over, shown with a toy week instead of a sentence.
 ///
-/// From top to bottom: the amount, what it gives a day while it is typed, then «Lo que no
-/// gastas un día» with the two rules, the drawing of the one chosen and who it suits. The
+/// From top to bottom: the amount on the paper, what it gives a day while it is typed, then «Lo
+/// que no gastas un día» with the two rules and the drawing of the one chosen, with the person's
+/// own figure (P1, 2026-12-22). The
 /// same whatever the month looks like: it is where the budget is set, not a way out of
 /// having spent too much. «Guardar» is at the bottom with its summary, as in every sheet that
 /// saves (`saveBar`, owner 2026-11-11): the bar rides above the number pad, which is why it had
@@ -46,12 +47,14 @@ struct BudgetSheet: View {
                 Section {
                     AmountInputField("Presupuesto", text: $text, prompt: "0", identifier: "presupuesto-monto")
                         .focused($focused)
+                        .listRowInsets(EdgeInsets())
+                    effect
+                        .listRowInsets(EdgeInsets())
                 } header: {
                     Text("Cada mes · \(currency)").ticketCaption()
-                } footer: {
-                    effect
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
 
                 Section {
                     Picker("Lo que no gastas un día", selection: $mode.animation(
@@ -62,14 +65,9 @@ struct BudgetSheet: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityIdentifier("modo")
-                    AllowanceExplainer(mode: mode, currency: currency)
-                        .padding(.top, Theme.Space.xs)
+                    AllowanceExplainer(mode: mode, currency: currency, pace: amount.flatMap { pace($0, .carry) })
                 } header: {
                     Text("Lo que no gastas un día").ticketCaption()
-                } footer: {
-                    HintText(mode.suits)
-                        .contentTransition(.opacity)
-                        .accessibilityIdentifier("modo-te-conviene")
                 }
                 .listRowBackground(Theme.surface)
 
@@ -130,47 +128,29 @@ struct BudgetSheet: View {
         return String(localized: "\(monthly) al mes · \(daily) por día")
     }
 
-    /// What the number gives, while it is typed: a day's amount and what the month carries.
+    /// What the number gives, while it is typed: «Son $258 por día · llevas $2,366».
     @ViewBuilder private var effect: some View {
         // The day's amount is the same under both rules (budget less fixed, over the days of
         // the month); asked with «Se acumula» so «Se reparte» doesn't show today's share.
         if let amount, let pace = pace(amount, .carry) {
-            // One line if it fits; if not, «llevas…» goes under the day's amount. Squeezed in
-            // one row, each piece wrapped in its own column (fourth QA round, 2026-11-19).
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xs) {
-                    perDay(pace)
-                    if pace.spent > 0 {
-                        Text("· llevas \(whole(pace.spent)) este mes")
-                            .foregroundStyle(Theme.muted)
-                    }
-                }
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xs) { perDay(pace) }
-                    if pace.spent > 0 {
-                        Text("Llevas \(whole(pace.spent)) este mes")
-                            .foregroundStyle(Theme.muted)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
-            .font(.ticket(.footnoteStrong))
-            .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: text)
+            Text(effectText(pace))
+                .font(.ticket(.callout))
+                .foregroundStyle(Theme.muted)
+                .contentTransition(.numericText())
+                .fixedSize(horizontal: false, vertical: true)
+                .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: text)
+                .accessibilityIdentifier("presupuesto-al-dia")
         } else {
-            Text("Lo que quieres gastar en todo el mes. Al día lo reparte en cada día.")
-                .font(.ticket(.detail))
+            Text("Lo que quieres gastar en todo el mes.")
+                .font(.ticket(.callout))
                 .foregroundStyle(Theme.muted)
         }
     }
 
-    /// «Por día: $267», the day's amount in brass.
-    @ViewBuilder private func perDay(_ pace: BudgetPace) -> some View {
-        Text("Por día:")
-            .foregroundStyle(Theme.muted)
-        Text(whole(max(pace.dailyBase, 0)))
-            .foregroundStyle(Theme.brass)
-            .contentTransition(.numericText())
-            .accessibilityIdentifier("presupuesto-al-dia")
+    private func effectText(_ pace: BudgetPace) -> String {
+        let daily = whole(max(pace.dailyBase, 0))
+        guard pace.spent > 0 else { return String(localized: "Son \(daily) por día") }
+        return String(localized: "Son \(daily) por día · llevas \(whole(pace.spent))")
     }
 
     private func save() {

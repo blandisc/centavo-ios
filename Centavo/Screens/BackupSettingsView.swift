@@ -13,11 +13,13 @@ struct BackupSettingsView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var hasPassword = BackupPassword.lookup() != .missing
     @State private var newPassword = ""
     @State private var repeated = ""
     @State private var changingPassword = false
+    @State private var showsAutomation = false
     @State private var shownPassword: String?
 
     @State private var folderName = DailyBackup.folderName
@@ -113,11 +115,11 @@ struct BackupSettingsView: View {
     /// The form itself. Apart from `body`: the CI's compiler gives up on one long chain.
     private var form: some View {
         Form {
+            statusSection
+            asideSection
             notSetUpSection
-            passwordSection
-            folderSection
-            nowSection
-            dailySection
+            if !hasPassword || changingPassword { passwordSection }
+            howSection
             restoreSection
             copiesSection
         }
@@ -222,7 +224,7 @@ struct BackupSettingsView: View {
                     .accessibilityIdentifier("respaldo-seguir-aqui")
                 }
             } footer: {
-                HintText("Restauraste tus datos en este iPhone, pero aquí todavía no se respaldan: la contraseña, la carpeta y la automatización de Atajos no viajan en el respaldo. Todo se configura en esta pantalla.")
+                HintText("La contraseña, la carpeta y la automatización de Atajos no viajan en el respaldo.")
             }
             .listRowBackground(Theme.surface)
         }
@@ -230,74 +232,106 @@ struct BackupSettingsView: View {
 
     private var passwordSection: some View {
         Section {
-            if hasPassword && !changingPassword {
-                Button {
-                    Task { await reveal() }
-                } label: {
-                    IconRow("Ver contraseña", systemImage: "faceid") {
-                        if let shownPassword {
-                            Text(shownPassword)
-                                .font(.ticket(.footnote))
-                                .foregroundStyle(Theme.ink)
-                                .textSelection(.enabled)
-                        }
-                    }
+            SecureField("Contraseña", text: $newPassword,
+                        prompt: Text("Contraseña, mínimo \(Self.minimumLength)").foregroundStyle(Theme.faint))
+                .font(.ticket(.field))
+                .textContentType(.newPassword)
+                .accessibilityIdentifier("respaldo-contrasena")
+            SecureField("Repítela", text: $repeated, prompt: Text("Repítela").foregroundStyle(Theme.faint))
+                .font(.ticket(.field))
+                .textContentType(.newPassword)
+                .accessibilityIdentifier("respaldo-repite")
+            if let passwordProblem {
+                NoteText(passwordProblem, color: Theme.danger)
+                    .accessibilityIdentifier("respaldo-contrasena-problema")
+            }
+            Button(action: savePassword) {
+                LinkActionLabel("Guardar contraseña", alignment: .leading)
+            }
+            .disabled(!passwordIsValid)
+            // With VoiceOver the red line under the fields was silent and the button only said
+            // «atenuado» (2026-11-18): the button says why, and a new reason is spoken once.
+            .accessibilityHint(passwordProblem ?? "")
+            .onChange(of: passwordProblem) { _, problem in
+                if voiceOver, let problem { AccessibilityNotification.Announcement(problem).post() }
+            }
+            .accessibilityIdentifier("respaldo-guardar-contrasena")
+            if hasPassword {
+                Button(action: cancelChanging) {
+                    Text("Conservar la contraseña")
+                        .font(.ticket(.body))
+                        .foregroundStyle(Theme.muted)
+                        .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
                 }
-                .accessibilityIdentifier("respaldo-ver-contrasena")
-                Button { Task { await startChanging() } } label: {
-                    IconRow("Cambiar contraseña", systemImage: "key") { EmptyView() }
-                }
-                .accessibilityIdentifier("respaldo-cambiar-contrasena")
-            } else {
-                SecureField("Contraseña", text: $newPassword,
-                            prompt: Text("Contraseña, mínimo \(Self.minimumLength)").foregroundStyle(Theme.faint))
-                    .font(.ticket(.field))
-                    .textContentType(.newPassword)
-                    .accessibilityIdentifier("respaldo-contrasena")
-                SecureField("Repítela", text: $repeated, prompt: Text("Repítela").foregroundStyle(Theme.faint))
-                    .font(.ticket(.field))
-                    .textContentType(.newPassword)
-                    .accessibilityIdentifier("respaldo-repite")
-                if let passwordProblem {
-                    NoteText(passwordProblem, color: Theme.danger)
-                        .accessibilityIdentifier("respaldo-contrasena-problema")
-                }
-                Button(action: savePassword) {
-                    LinkActionLabel("Guardar contraseña", alignment: .leading)
-                }
-                .disabled(!passwordIsValid)
-                // With VoiceOver the red line under the fields was silent and the button only said
-                // «atenuado» (2026-11-18): the button says why, and a new reason is spoken once.
-                .accessibilityHint(passwordProblem ?? "")
-                .onChange(of: passwordProblem) { _, problem in
-                    if voiceOver, let problem { AccessibilityNotification.Announcement(problem).post() }
-                }
-                .accessibilityIdentifier("respaldo-guardar-contrasena")
-                if hasPassword {
-                    Button(action: cancelChanging) {
-                        Text("Conservar la contraseña")
-                            .font(.ticket(.body))
-                            .foregroundStyle(Theme.muted)
-                            .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
-                    }
-                    .accessibilityIdentifier("respaldo-cancelar-cambio")
-                }
+                .accessibilityIdentifier("respaldo-cancelar-cambio")
             }
         } header: {
             Text("Contraseña").ticketCaption()
         } footer: {
-            if !hasPassword {
-                HintText("Guárdala también en la app Contraseñas: si pierdes este iPhone, la vas a necesitar para abrir tu respaldo en otro. Sin ella, nadie puede abrirlo.")
-            } else if changingPassword {
-                HintText("Los respaldos que ya tienes se abren con la contraseña anterior. Guárdala también.")
+            if hasPassword {
+                HintText("Los respaldos que ya tienes se abren con la contraseña anterior.")
             } else {
-                HintText("Sin ella el respaldo no se puede abrir, ni por ti ni por nadie. Guárdala también en la app Contraseñas.")
+                HintText("Guárdala también en la app Contraseñas: sin ella nadie puede abrir el respaldo.")
             }
         }
         .listRowBackground(Theme.surface)
     }
 
-    private var folderSection: some View {
+    /// Whether the person's expenses are safe, first of all, and the one thing to do about it (A2,
+    /// 2026-12-22): the screen opened on the password.
+    private var statusSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text(standing.title)
+                    .font(.ticket(.heading))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("respaldo-estado")
+                NoteText(lastText, color: Theme.muted)
+            }
+            .listRowInsets(EdgeInsets())
+            if standing != .notSetUp {
+                Button(action: backUpNow) {
+                    if working {
+                        ProgressView().frame(maxWidth: .infinity, minHeight: Theme.Size.capsuleLabel)
+                    } else {
+                        PrimaryButtonLabel("Respaldar ahora", systemImage: "arrow.clockwise.icloud")
+                    }
+                }
+                .ticketProminent()
+                .disabled(working)
+                .listRowInsets(EdgeInsets(top: Theme.Space.l, leading: Theme.Space.none,
+                                          bottom: Theme.Space.none, trailing: Theme.Space.none))
+                .accessibilityLabel("Respaldar ahora")
+                .accessibilityIdentifier("respaldo-ahora")
+            }
+        }
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+    }
+
+    private var standing: BackupStanding {
+        BackupStanding(isSetUp: hasPassword && folderName != nil, last: last, cloud: cloud,
+                       lastFailure: DailyBackup.lastFailure, isAside: aside != nil)
+    }
+
+    /// The last backup was written apart: what happened and the two ways out.
+    @ViewBuilder private var asideSection: some View {
+        if let aside {
+            Section {
+                asideNote(aside)
+                trustButton
+                restoreInsteadButton
+            } footer: {
+                HintText(Self.asideHint)
+            }
+            .listRowBackground(Theme.surface)
+        }
+    }
+
+    /// Where it is kept, its password and how it runs by itself: a row each.
+    private var howSection: some View {
         Section {
             Button { choosingFolder = true } label: {
                 IconRow("Carpeta", systemImage: "folder") {
@@ -307,32 +341,46 @@ struct BackupSettingsView: View {
                 }
             }
             .accessibilityIdentifier("respaldo-carpeta")
-        } header: {
-            Text("Dónde se guarda").ticketCaption()
+            if hasPassword, !changingPassword { passwordRows }
+            Button {
+                withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+                    showsAutomation.toggle()
+                }
+            } label: {
+                IconRow("Cada día, solo", systemImage: "clock") { RowChevron(.discloses(showsAutomation)) }
+            }
+            .accessibilityHint("Los pasos para que se respalde solo, en Atajos")
+            .accessibilityIdentifier("respaldo-diario")
+            if showsAutomation {
+                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                    ForEach(Self.automationSteps, id: \.self) { NoteText($0, color: Theme.ink) }
+                }
+                .padding(.vertical, Theme.Space.xxs)
+            }
         } footer: {
             HintText(folderHint)
         }
         .listRowBackground(Theme.surface)
     }
 
-    private var nowSection: some View {
-        Section {
-            Button(action: backUpNow) {
-                IconRow("Respaldar ahora", systemImage: "arrow.clockwise.icloud") {
-                    if working { ProgressView() }
+    @ViewBuilder private var passwordRows: some View {
+            Button {
+                Task { await reveal() }
+            } label: {
+                IconRow("Ver contraseña", systemImage: "faceid") {
+                    if let shownPassword {
+                        Text(shownPassword)
+                            .font(.ticket(.footnote))
+                            .foregroundStyle(Theme.ink)
+                            .textSelection(.enabled)
+                    }
                 }
             }
-            .disabled(!hasPassword || folderName == nil || working)
-            .accessibilityIdentifier("respaldo-ahora")
-            if let aside {
-                asideNote(aside)
-                trustButton
-                restoreInsteadButton
+            .accessibilityIdentifier("respaldo-ver-contrasena")
+            Button { Task { await startChanging() } } label: {
+                IconRow("Cambiar contraseña", systemImage: "key") { EmptyView() }
             }
-        } footer: {
-            HintText(nowFooter)
-        }
-        .listRowBackground(Theme.surface)
+            .accessibilityIdentifier("respaldo-cambiar-contrasena")
     }
 
     /// Why the last backup went apart, in one line; what to do about it are the two rows under
@@ -420,20 +468,6 @@ struct BackupSettingsView: View {
         return has + " " + rest
     }
 
-    private var dailySection: some View {
-        Section {
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                ForEach(Self.automationSteps, id: \.self) { NoteText($0, color: Theme.ink) }
-            }
-            .padding(.vertical, Theme.Space.xxs)
-        } header: {
-            Text("Cada día, solo").ticketCaption()
-        } footer: {
-            HintText("A las 21:00 el iPhone suele estar despierto. Si un día no se respalda, aquí lo verás y la app te avisará.")
-        }
-        .listRowBackground(Theme.surface)
-    }
-
     /// How to make the nightly automation: on this screen, and said again when a restored phone
     /// starts backing up (the automation doesn't travel either).
     static var automationSteps: [String] {
@@ -466,7 +500,7 @@ struct BackupSettingsView: View {
             } header: {
                 Text("Copias de antes de restaurar").ticketCaption()
             } footer: {
-                HintText("Lo que había en este iPhone justo antes de restauraciones anteriores. Quedaron guardadas dentro de Al día, donde Archivos no las muestra. Toca una para restaurarla, guardarla en Archivos (al guardarla sale de esta lista) o borrarla. Se abren con la contraseña del respaldo que tenías ese día.")
+                HintText("Lo que había en este iPhone antes de restaurar. Se abren con la contraseña que tenías ese día.")
             }
             .listRowBackground(Theme.surface)
         }
@@ -474,10 +508,8 @@ struct BackupSettingsView: View {
 
     /// Under «Carpeta»: with none picked and iCloud on, the backup already goes to iCloud (R1).
     private var folderHint: String {
-        if DailyBackup.folderSource == .ownCloud {
-            return String(localized: "Se guarda solo en tu iCloud, sin que elijas nada: si cambias o pierdes el iPhone, en el nuevo lo recuperas desde aquí. Se guardan los últimos 30 días y uno por mes.")
-        }
-        return String(localized: "Elige o crea una carpeta «Al día» en iCloud Drive: así el respaldo vive fuera de este iPhone. Se guardan los últimos 30 días y uno por mes.")
+        if folderName == nil { return String(localized: "Elige una carpeta en iCloud Drive: así el respaldo vive fuera de este iPhone.") }
+        return String(localized: "Se guardan los últimos 30 días y uno por mes.")
     }
 
     private var restoreSection: some View {
@@ -496,7 +528,7 @@ struct BackupSettingsView: View {
                 .accessibilityIdentifier("respaldo-elegir-otro")
             }
         } footer: {
-            HintText("Primero confirmas que eres tú. Antes de restaurar ves de qué día es y cuántos gastos trae. Nada cambia hasta que confirmas, y antes se guarda una copia de lo que hay en este iPhone en una carpeta que puedas abrir en Archivos.")
+            HintText("Antes de restaurar ves de qué día es y cuántos gastos trae. Nada cambia hasta que confirmas.")
         }
         .listRowBackground(Theme.surface)
     }
@@ -523,24 +555,20 @@ struct BackupSettingsView: View {
         return String(localized: "Escribe la contraseña con la que se guardó este respaldo.")
     }
 
-    /// Under «Respaldar ahora»: the last backup, and with one apart, that the earlier one is kept.
-    private var nowFooter: String {
-        guard aside != nil else { return lastText }
-        return lastText + "\n" + Self.asideHint
-    }
-
     private var lastText: String {
         guard let last else {
             if hasPassword && folderName != nil { return String(localized: "Todavía no hay respaldo.") }
-            return String(localized: "Primero la contraseña y la carpeta.")
+            return String(localized: "Elige una contraseña y una carpeta; lo demás se hace solo.")
         }
-        let when = AppClock.relative(last, locale: .current)
+        let time = last.formatted(date: .omitted, time: .shortened)
+        let when = AppClock.isToday(last) ? String(localized: "hoy, \(time)") : AppClock.relative(last, locale: .current)
         var text: String
         switch cloud {
         case .uploading: text = String(localized: "Último respaldo: \(when). Guardado, aún no sube a iCloud.")
         case .failed: text = String(localized: "Último respaldo: \(when). Guardado en el iPhone, pero no pudo subir a iCloud: revisa que tengas espacio.")
         case .local: text = String(localized: "Último respaldo: \(when). Está solo en este iPhone: elige una carpeta en iCloud Drive.")
-        case .uploaded, nil: text = String(localized: "Último respaldo: \(when)")
+        case .uploaded: text = String(localized: "Último respaldo: \(when), en iCloud.")
+        case nil: text = String(localized: "Último respaldo: \(when)")
         }
         if let failed = DailyBackup.lastFailure, failed > last {
             // Which failure it was when that says what to restore (2026-11-19).

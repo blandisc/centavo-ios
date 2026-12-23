@@ -194,8 +194,7 @@ extension View {
     /// `strong`: the hero's caption over the big figure («HOY PUEDES GASTAR», «TOTAL MXN»).
     func ticketCaption(strong: Bool = false) -> some View {
         self.font(.ticket(strong ? .captionStrong : .caption))
-            .tracking(Theme.Tracking.caption)
-            .textCase(.uppercase)
+            .modifier(SmallCapitals(tracking: Theme.Tracking.caption))
             .foregroundStyle(Theme.muted)
     }
 
@@ -225,8 +224,21 @@ extension View {
     /// quieter than a section's caption, so the figure under it leads.
     func ticketKey(_ color: Color = Theme.muted) -> some View {
         self.font(.ticket(.micro))
-            .tracking(Theme.Tracking.label)
-            .textCase(.uppercase)
+            .modifier(SmallCapitals(tracking: Theme.Tracking.label))
             .foregroundStyle(color)
+    }
+}
+
+/// The ticket's spaced capitals, for small labels only. With the accessibility text sizes a label
+/// is no longer small: as it is written, without the air, it takes one line instead of three (T1,
+/// 2026-12-22).
+private struct SmallCapitals: ViewModifier {
+    let tracking: CGFloat
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        content
+            .tracking(typeSize.isAccessibilitySize ? Theme.Tracking.none : tracking)
+            .textCase(typeSize.isAccessibilitySize ? nil : .uppercase)
     }
 }

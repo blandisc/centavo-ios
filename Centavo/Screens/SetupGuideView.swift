@@ -38,11 +38,6 @@ struct SetupGuideView: View {
     @ScaledMetric(relativeTo: .body) private var stepNumberWidth = Theme.Size.stepNumber
     @ScaledMetric(relativeTo: .body) private var thumbWidth = Theme.Size.companionThumbWidth
     @ScaledMetric(relativeTo: .body) private var thumbHeight = Theme.Size.companionThumbHeight
-    /// How tall the visible part of a step is between the bars, with the dock showing: one
-    /// value for the whole guide, taken once on a step that has the dock. Until 2026-11-18 each
-    /// page measured its own after its first frame, and with or without the dock: the taps
-    /// jumped over the picture on screen, and its loop started over (QA, 2026-11-18).
-    @State private var roomHeight: CGFloat?
 
     private let steps = ShortcutsVersion.isIOS27 ? GuideStep.ios27 : GuideStep.all
     private var isLast: Bool { step == steps.count - 1 }
@@ -79,7 +74,7 @@ struct SetupGuideView: View {
             guide
         } else {
             NavigationStack {
-                ShortcutInstallView(latest: captured.first) {
+                ShortcutInstallView(latest: captured.first, done: { dismiss() }) {
                     withAnimation(Theme.Motion.animation(Theme.Motion.settle, reduceMotion: reduceMotion)) { stepByStep = true }
                 }
                 .background(Theme.background.ignoresSafeArea())
@@ -105,11 +100,6 @@ struct SetupGuideView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
-            .safeAreaInset(edge: .bottom) {
-                if steps[step].opensShortcuts { launcher }
-            }
-            .animation(Theme.Motion.animation(Theme.Motion.settle, reduceMotion: reduceMotion),
-                       value: steps[step].opensShortcuts)
             .task { companion.load(companionPages) }
             // While the window floats over Atajos, the guide follows it: coming back to Al día
             // lands on the step the person was on.
@@ -130,6 +120,15 @@ struct SetupGuideView: View {
             }
             .onDisappear { companion.stop() }
             .background(Theme.background.ignoresSafeArea())
+            // The layer the window floats from, hidden behind the paper: it has to be on screen,
+            // but no thumbnail beside the button (owner, 2026-10-29).
+            .background(alignment: .bottom) {
+                if floats {
+                    CompanionLayerView(companion: companion)
+                        .frame(width: thumbWidth, height: thumbHeight)
+                        .accessibilityHidden(true)
+                }
+            }
             .presentationBackground(Theme.background)
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Conectar Wallet")
@@ -146,12 +145,7 @@ struct SetupGuideView: View {
                     .disabled(step == 0)
                     .accessibilityIdentifier("guia-anterior")
                     Spacer()
-                    StepDots(current: step, of: steps.count)
-                        // The «Paso X de 8» caption above each title carries the progress.
-                        .accessibilityHidden(true)
-                        // Room inside the bar's glass: shifted toward a side, the last dot was
-                        // cut by the capsule's edge (owner, 2026-10-29).
-                        .padding(.horizontal, Theme.Space.s)
+                    middleOfBar
                     Spacer()
                     Button("Paso siguiente", systemImage: "chevron.right") {
                         withAnimation(Theme.Motion.animation(Theme.Motion.page, reduceMotion: reduceMotion)) { step += 1 }
@@ -168,6 +162,14 @@ struct SetupGuideView: View {
             VStack(alignment: .leading, spacing: Theme.Space.xl) {
                 StepHeader(step: number, of: steps.count, title: guide.title, systemImage: guide.symbol)
 
+                // The screenshots are of Atajos in Spanish: in another language, say so before
+                // them, so the ring is what the person follows (QA, 2026-11-18).
+                if case .frames(let frames) = guide.scene, !frames.isEmpty, !GuideFrame.photosMatchLanguage {
+                    noteRow(String(localized: "Las capturas son de un iPhone en español. Busca el mismo lugar en tu pantalla: el aro latón lo marca."))
+                }
+
+                // The picture first, whole, and what to do under it (W1, 2026-12-22).
+                picture(guide, number: number)
                 if let lead = guide.lead {
                     Text(lead)
                         .font(.ticket(.body))
@@ -175,21 +177,10 @@ struct SetupGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                // The screenshots are of Atajos in Spanish: in another language, say so before
-                // them, so the ring is what the person follows (QA, 2026-11-18).
-                if case .frames(let frames) = guide.scene, !frames.isEmpty, !GuideFrame.photosMatchLanguage {
-                    noteRow(String(localized: "Las capturas son de un iPhone en español. Busca el mismo lugar en tu pantalla: el aro latón lo marca."))
-                }
+                taps(guide)
 
-                // On a short screen the written taps go before the picture: under it, with the
-                // dock and the bar below, they started past the bottom edge with nothing saying
-                // so (iPhone SE and 13 mini, 2026-11-18). The picture peeks in under them. One
-                // `ForEach` with stable ids: a new order moves the two, it doesn't remake them.
-                ForEach(GuideLayout.blocks(roomHeight: roomHeight), id: \.self) { block in
-                    switch block {
-                    case .taps: taps(guide)
-                    case .picture: picture(guide, number: number)
-                    }
+                if floats, guide.opensShortcuts, number == 1 || companion.isFloating {
+                    noteRow(floatingNote)
                 }
 
                 if let warning = guide.warning {
@@ -201,29 +192,13 @@ struct SetupGuideView: View {
                 }
 
                 if number == steps.count {
-                    CaptureCheck(latest: captured.first)
+                    CaptureCheck(latest: captured.first) { dismiss() }
                     goodToKnow
                 }
             }
             .padding(.horizontal, Theme.Space.screen)
             .padding(.vertical, Theme.Space.xxl)
         }
-        .onScrollGeometryChange(for: CGFloat.self, of: Self.heightBetweenBars) { _, height in
-            noteRoom(height)
-        }
-    }
-
-    /// Keeps the first height measured with the dock on screen; later ones (another step, the
-    /// dock sliding in or out) don't move what the person is already reading.
-    private func noteRoom(_ height: CGFloat) {
-        guard roomHeight == nil, height > 0, steps[step].opensShortcuts else { return }
-        roomHeight = height
-    }
-
-    /// The height between the bars: the scroll view's, less what slides under them.
-    nonisolated private static func heightBetweenBars(_ geometry: ScrollGeometry) -> CGFloat {
-        let insets = geometry.contentInsets.top + geometry.contentInsets.bottom
-        return geometry.containerSize.height - insets
     }
 
     /// A picture of the step in Atajos.
@@ -255,17 +230,11 @@ struct SetupGuideView: View {
         }
     }
 
-    /// The dock above the bottom bar on every step done in Atajos: one button that floats the
-    /// guide and opens Atajos under it, the guide already playing. Without Picture in Picture,
-    /// a plain «Abrir Atajos».
-    private var launcher: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            if floats {
-                Text(floatingNote)
-                    .font(.ticket(.detail))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+    /// Between the two arrows, in the one bar there is (W2, 2026-12-22; it was a second bar on top
+    /// of it): «Abrir Atajos» on the steps done there, the dots on the others. The button floats the
+    /// guide and opens Atajos under it, already playing; without Picture in Picture it only opens it.
+    @ViewBuilder private var middleOfBar: some View {
+        if steps[step].opensShortcuts {
             Button {
                 let url = URL(string: "shortcuts://")!
                 if floats {
@@ -274,31 +243,24 @@ struct SetupGuideView: View {
                     openURL(url)
                 }
             } label: {
-                PrimaryButtonLabel("Abrir Atajos", systemImage: floats ? "pip.enter" : "arrow.up.forward.app")
+                Text("Abrir Atajos")
+                    .font(.ticket(.button))
+                    .foregroundStyle(Theme.onBrass)
+                    .padding(.horizontal, Theme.Space.l)
             }
             .ticketProminent()
             .accessibilityIdentifier("guia-abrir-atajos")
+        } else {
+            StepDots(current: step, of: steps.count)
+                // The «Paso X de 8» caption above each title carries the progress.
+                .accessibilityHidden(true)
+                // Room inside the bar's glass: shifted toward a side, the last dot was
+                // cut by the capsule's edge (owner, 2026-10-29).
+                .padding(.horizontal, Theme.Space.s)
         }
-        .padding(.horizontal, Theme.Space.screen)
-        // Room above the bar's step buttons: the dock sat right on them (owner, 2026-10-29).
-        .padding(.top, Theme.Space.l)
-        .padding(.bottom, Theme.Space.xxl)
-        .background(Theme.surface)
-        // The layer the window floats from, hidden behind the dock: it has to be on screen,
-        // but no thumbnail beside the button (owner, 2026-10-29).
-        .background {
-            if floats {
-                CompanionLayerView(companion: companion)
-                    .frame(width: thumbWidth, height: thumbHeight)
-                    .accessibilityHidden(true)
-            }
-        }
-        .overlay(alignment: .top) { Divider().overlay(Theme.hairline) }
-        // With «Reducir movimiento» it only fades.
-        .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
     }
 
-    /// The line over «Abrir Atajos» while Picture in Picture is on hand.
+    /// What the floating window does, under the first step's taps, while Picture in Picture is on hand.
     private var floatingNote: String {
         if companion.isFloating {
             return String(localized: "La guía flota sobre Atajos. Avanza con ⏩.")
@@ -397,21 +359,6 @@ struct SetupGuideView: View {
         .padding(Theme.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .ticketPanel()
-    }
-}
-
-/// The order of a step's picture and its written taps (2026-11-18).
-enum GuideLayout {
-    enum Block: Hashable {
-        case picture, taps
-    }
-
-    /// The taps go first on a screen too short for both; the picture first until measured.
-    static func blocks(roomHeight: CGFloat?) -> [Block] {
-        guard let roomHeight, roomHeight > 0, roomHeight < Theme.Size.guideRoomyHeight else {
-            return [.picture, .taps]
-        }
-        return [.taps, .picture]
     }
 }
 
@@ -687,6 +634,8 @@ private struct GuideStep {
 struct CaptureCheck: View {
     /// The newest Wallet payment among the expenses: only to say when the last one was.
     let latest: Expense?
+    /// «Ver mi día»: closes the guide.
+    let done: () -> Void
     // Read by hand and not with `@AppStorage`: these keys have dots (what keeps them out of
     // the backup), and `UserDefaults` doesn't announce changes to such keys one by one. Read
     // again on any change to the settings and when the app comes back to the front.
@@ -739,46 +688,15 @@ struct CaptureCheck: View {
 
     var body: some View {
         let proof = proof
-        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
+        VStack(alignment: .leading, spacing: Theme.Space.l) {
             switch proof {
-            case .working(let date):
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Theme.brass)
-                    .font(Theme.Symbol.large)
-                    // The check fades in where the spinner was: no bounce (audit 2026-11-02).
-                    .transition(.opacity)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text("Ya funciona")
-                        .font(.ticket(.button))
-                        .foregroundStyle(Theme.ink)
-                    Text(arrival(date))
-                        .font(.ticket(.detail))
-                        .foregroundStyle(Theme.muted)
-                }
-            case .waiting(let last):
-                ProgressView()
-                    .tint(Theme.brass)
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(Self.waitingTitle(last))
-                        .font(.ticket(.button))
-                        .foregroundStyle(Theme.ink)
-                    if let last {
-                        // A payment from before the guide was opened: said, and not taken as proof.
-                        Text(Self.earlier(last))
-                            .font(.ticket(.detail))
-                            .foregroundStyle(Theme.ink)
-                    }
-                    Text(Self.hint)
-                        .font(.ticket(.detail))
-                        .foregroundStyle(Theme.muted)
-                }
+            case .working(let date): celebration(date).transition(.opacity)
+            case .waiting(let last): waiting(last)
             }
         }
         .padding(Theme.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .ticketPanel()
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("guia-comprobacion")
         .animation(Theme.Motion.animation(Theme.Motion.toggle, reduceMotion: reduceMotion), value: proof.isWorking)
         .sensoryFeedback(.success, trigger: proof.isWorking) { old, new in !old && new }
         .task { await GuideDebug.deliverPayment() }
@@ -787,6 +705,55 @@ struct CaptureCheck: View {
         .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
             .receive(on: DispatchQueue.main)) { _ in reload() }
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
+    }
+
+    /// The best moment of the setup gets its own room (W3, 2026-12-22; it was a line with a check):
+    /// it works, the payment that proves it, and the way to see the day.
+    @ViewBuilder private func celebration(_ date: Date) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(Theme.Symbol.large)
+                .foregroundStyle(Theme.brass)
+            Text("Ya funciona")
+                .font(.ticket(.pageTitle))
+                .foregroundStyle(Theme.ink)
+            Text(arrival(date))
+                .font(.ticket(.body))
+                .foregroundStyle(Theme.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Desde ahora tus pagos se anotan solos.")
+                .font(.ticket(.callout))
+                .foregroundStyle(Theme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("guia-comprobacion")
+        Button(action: done) { PrimaryButtonLabel("Ver mi día", systemImage: "arrow.right") }
+            .ticketProminent()
+            .accessibilityIdentifier("guia-ver-mi-dia")
+    }
+
+    private func waiting(_ last: Date?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
+            ProgressView()
+                .tint(Theme.brass)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                Text(Self.waitingTitle(last))
+                    .font(.ticket(.button))
+                    .foregroundStyle(Theme.ink)
+                if let last {
+                    // A payment from before the guide was opened: said, and not taken as proof.
+                    Text(Self.earlier(last))
+                        .font(.ticket(.detail))
+                        .foregroundStyle(Theme.ink)
+                }
+                Text(Self.hint)
+                    .font(.ticket(.detail))
+                    .foregroundStyle(Theme.muted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("guia-comprobacion")
     }
 
     private func reload() {

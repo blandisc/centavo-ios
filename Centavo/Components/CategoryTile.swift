@@ -19,6 +19,8 @@ struct CategoryTile: View {
     var badge: String?
     var dimmed = false
     var twoLines = false
+    /// A line under the name: what went there this month (C1, 2026-12-22).
+    var detail: String?
 
     /// A literal name («Nueva»): looked up in the catalog.
     init(name: LocalizedStringResource, icon: String, color: Color = Theme.brass, selected: Bool = false,
@@ -31,7 +33,7 @@ struct CategoryTile: View {
     @_disfavoredOverload
     init<S: StringProtocol>(name: S, icon: String, color: Color = Theme.brass, selected: Bool = false,
                             isAction: Bool = false, badge: String? = nil, dimmed: Bool = false,
-                            twoLines: Bool = false) {
+                            twoLines: Bool = false, detail: String? = nil) {
         self.name = String(name)
         self.icon = icon
         self.color = color
@@ -40,6 +42,7 @@ struct CategoryTile: View {
         self.badge = badge
         self.dimmed = dimmed
         self.twoLines = twoLines
+        self.detail = detail
     }
 
     @ScaledMetric(relativeTo: .body) private var symbolBox = Theme.Size.categorySymbol
@@ -64,6 +67,14 @@ struct CategoryTile: View {
             .accessibilityHidden(true)
     }
 
+    private func detailText(_ detail: String) -> some View {
+        Text(detail)
+            .font(.ticket(.micro))
+            .foregroundStyle(Theme.muted)
+            .lineLimit(1)
+            .minimumScaleFactor(Theme.MinimumScale.figure)
+    }
+
     /// Icon over the name, the size of a square in the grid.
     private var stacked: some View {
         VStack(spacing: Theme.Space.xs) {
@@ -73,8 +84,9 @@ struct CategoryTile: View {
                 .font(.ticket(nameStyle))
                 .foregroundStyle(nameColor)
                 .multilineTextAlignment(.center)
-                .lineLimit(twoLines && name.contains(" ") ? 2 : 1)
+                .lineLimit(twoLines && detail == nil && name.contains(" ") ? 2 : 1)
                 .minimumScaleFactor(Theme.MinimumScale.figure)
+            if let detail { detailText(detail) }
         }
     }
 
@@ -90,6 +102,7 @@ struct CategoryTile: View {
                 .multilineTextAlignment(.leading)
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            if let detail { detailText(detail) }
         }
         .padding(.vertical, Theme.Space.xs)
     }

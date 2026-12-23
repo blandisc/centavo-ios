@@ -10,6 +10,7 @@ import SwiftUI
 /// the step-by-step guide stays one tap away.
 struct ShortcutInstallView: View {
     let latest: Expense?
+    let done: () -> Void
     let stepByStep: () -> Void
 
     /// iOS 27: the «Notificación» automation replaces the «Transacción» one; with both, every
@@ -60,7 +61,7 @@ struct ShortcutInstallView: View {
                     .accessibilityIdentifier("atajo-agregar")
                 }
 
-                CaptureCheck(latest: latest)
+                CaptureCheck(latest: latest, done: done)
 
                 SecondaryButton("Prefiero hacerlo paso a paso", identifier: "atajo-paso-a-paso", action: stepByStep)
                     .frame(maxWidth: .infinity)

@@ -132,11 +132,11 @@ struct LabeledIconSheet: View {
                             .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
-                    .padding(.vertical, Theme.Space.xs)
+                    .listRowInsets(EdgeInsets())
                 } header: {
                     Text("Ícono").ticketCaption()
                 }
-                .listRowBackground(Theme.surface)
+                .listRowBackground(Color.clear)
 
                 if initial != nil, onDelete != nil {
                     Section {
@@ -172,7 +172,7 @@ struct LabeledIconSheet: View {
         .presentationDetents([.large])
         .onAppear {
             name = initial.map { CategoryStyle.shown($0.name) } ?? ""
-            icon = initial?.icon ?? (icons.first ?? "tag")
+            icon = initial?.icon ?? freshIcon
             usesByDefault = isDefault
             let colors = CatalogColors.current
             color = initial.map { colors.index($0.name, kind: colorKind) }
@@ -185,6 +185,17 @@ struct LabeledIconSheet: View {
     }
 
     /// What «Borrar» asks when the caller gave no question of its own.
+    /// The first symbol none of the others uses, so a new category never comes with another's (C4,
+    /// 2026-12-22); its color is a free one too (`nextFree`). Cards share theirs: they are told
+    /// apart by name and color.
+    private var freshIcon: String {
+        let usual = icons.first ?? "tag"
+        guard colorKind == .category else { return usual }
+        let custom = UserCatalog.decode(UserDefaults.standard.string(forKey: UserCatalog.categoriesKey) ?? "")
+        let used = Set(siblings.map { CategoryStyle.icon(for: $0, custom: custom) })
+        return icons.first { !used.contains($0) } ?? usual
+    }
+
     private var plainDeleteQuestion: TicketQuestion {
         let title: String
         if colorKind == .source {

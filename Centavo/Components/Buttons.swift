@@ -189,6 +189,30 @@ struct LinkActionLabel: View {
     }
 }
 
+/// A second action as wide as the main one above it, outlined in brass (A3, 2026-12-22): as a
+/// plain link it did not read as a button. Put it in a `Button` with `.buttonStyle(.plain)`.
+struct SecondaryButtonLabel: View {
+    let title: LocalizedStringResource
+    let systemImage: String
+
+    init(_ title: LocalizedStringResource, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        Label { Text(title) } icon: { Image(systemName: systemImage) }
+            .font(.ticket(.button))
+            .foregroundStyle(Theme.brass)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Theme.Space.l)
+            .padding(.vertical, Theme.Space.sm)
+            .frame(maxWidth: .infinity, minHeight: Theme.Size.tallRow)
+            .overlay { Capsule().strokeBorder(Theme.brass, lineWidth: Theme.Stroke.emphasis) }
+            .contentShape(Capsule())
+    }
+}
+
 /// The way out of a sheet that saves something, at the top left: «✕», the same width as nothing
 /// much, so the title sits in the middle (P3, 2026-12-22; «Cancelar» pushed it to the right).
 /// VoiceOver still says «Cancelar».

@@ -17,30 +17,20 @@ extension Theme.Size {
 }
 
 extension Theme.Size {
-    /// The budget sheet's drawing of «Se acumula» / «Se reparte» (`AllowanceExplainer`): its
-    /// whole height, the tallest bar, the amount that bar stands for and a coin.
-    static let explainerHeight: CGFloat = 124
-    static let explainerBars: CGFloat = 76
-    static let explainerScale: CGFloat = 160
-    static let explainerCoin: CGFloat = 16
+    /// The budget sheet's drawing of «Se acumula» / «Se reparte» (`AllowanceExplainer`): its whole
+    /// height, a day's column, and the least a share is drawn at.
+    static let explainerHeight: CGFloat = 132
+    static let explainerBars: CGFloat = 70
+    static let explainerSliver: CGFloat = 3
 }
 
 extension Theme.Motion {
-    /// The toy week of the budget sheet, one day after another.
+    /// The budget sheet's example: today spends, then what was left over goes on. Once.
     enum Explainer {
-        /// Seconds before the week starts, each day's beat, before a coin leaves and while it
-        /// travels. It plays once and rests on its end.
-        /// Slow enough to read each line (owner, 2026-10-29).
-        static let start: Double = 1.2
-        static let dayBeat: Double = 1.8
-        static let coinWait: Double = 0.1
-        static let travelTime: Double = 1.3
-        /// How often a wait looks whether it was paused or resumed.
-        static let tick: Double = 0.1
-        /// A day filling or an outline growing.
+        /// Seconds before each step: time to read the one before.
+        static let beat: Double = 0.7
+        /// A column filling or growing: smooth, no bounce.
         static let fill: Animation = .smooth(duration: 0.8)
-        /// A coin going to its day: smooth, no bounce.
-        static let travel: Animation = .smooth(duration: 1.2)
     }
 }
 

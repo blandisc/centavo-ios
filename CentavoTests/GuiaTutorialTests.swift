@@ -49,16 +49,6 @@ final class GuiaTutorialTests: XCTestCase {
         XCTAssertEqual(TutorialView.barFill(3, current: 2, scrolls: false), 0)
     }
 
-    /// Un solo orden para toda la guía: el dibujo primero hasta medir; los pasos primero solo
-    /// en pantallas cortas.
-    func testGuideOrderIsDecidedByOneHeight() {
-        XCTAssertEqual(GuideLayout.blocks(roomHeight: nil), [.picture, .taps])
-        XCTAssertEqual(GuideLayout.blocks(roomHeight: 0), [.picture, .taps])
-        XCTAssertEqual(GuideLayout.blocks(roomHeight: 380), [.taps, .picture])
-        XCTAssertEqual(GuideLayout.blocks(roomHeight: Theme.Size.guideRoomyHeight), [.picture, .taps])
-        XCTAssertEqual(GuideLayout.blocks(roomHeight: 620), [.picture, .taps])
-    }
-
     /// «Toca para abrir la guía»: la guía empieza en el paso 1, no promete seguir donde iba.
     func testWaitingDoesNotPromiseToResume() {
         XCTAssertFalse(CaptureCopy.waiting.contains("Toca para seguir"))

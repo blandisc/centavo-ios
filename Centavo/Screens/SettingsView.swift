@@ -43,11 +43,6 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("Moneda").ticketCaption()
-                } footer: {
-                    // Said with the button's spoken name, «Más» (`MenuPath`, 2026-11-19).
-                    let footer = String(localized: "La moneda en la que suma tu mes. Lo que llega en otra se muestra aparte. La vista (Lista, Mosaico o Mínima) se elige en «···».")
-                    HintText(footer)
-                        .spokenMenuPath(footer)
                 }
                 .listRowBackground(Theme.surface)
 
@@ -84,9 +79,9 @@ struct SettingsView: View {
                     Text("Wallet").ticketCaption()
                 } footer: {
                     if locationDenied {
-                        HintText("Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Guardar dónde pagas» usa la ubicación del iPhone al anotar. La ubicación está apagada para Al día en Ajustes del iPhone.")
+                        HintText("La ubicación está apagada para Al día en Ajustes del iPhone.")
                     } else {
-                        HintText("Si no usas Wallet, apaga el aviso y la pantalla principal deja de pedirte que lo conectes. «Guardar dónde pagas» usa la ubicación del iPhone al anotar.")
+                        HintText("«Guardar dónde pagas» usa tu ubicación al anotar.")
                     }
                 }
                 .listRowBackground(Theme.surface)
@@ -112,11 +107,7 @@ struct SettingsView: View {
                     Text("Tus datos").ticketCaption()
                 } footer: {
                     VStack(alignment: .leading, spacing: Theme.Space.l) {
-                        if Features.money {
-                            HintText("Se exportan todos los meses. Importar acepta el mismo archivo y no duplica gastos: si alguno parece repetido (mismo día y monto, con otro nombre o tarjeta), pregunta antes de agregarlo. El CSV es para tu hoja de cálculo: no guarda todo (ni «Mi dinero», ni tus ajustes, ni tus gastos fijos), así que no sustituye al respaldo diario.")
-                        } else {
-                            HintText("Se exportan todos los meses. Importar acepta el mismo archivo y no duplica gastos: si alguno parece repetido (mismo día y monto, con otro nombre o tarjeta), pregunta antes de agregarlo. El CSV es para tu hoja de cálculo: no guarda todo (ni tus ajustes, ni tus gastos fijos), así que no sustituye al respaldo diario.")
-                        }
+                        HintText("Importar no duplica gastos. El CSV no sustituye al respaldo.")
                         // Which build this is, to tell whether the iPhone has the latest (2026-10-30).
                         HintText(AppVersion.shownLine)
                             .accessibilityIdentifier("version")

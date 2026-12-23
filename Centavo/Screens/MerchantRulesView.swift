@@ -34,6 +34,10 @@ struct MerchantRulesView: View {
         CatalogColors(categories: storedCategoryColors, sources: storedSourceColors)
     }
 
+    /// Fewer than these show as they are: a button to see one more is longer than the one (C3,
+    /// 2026-12-22).
+    private static let foldsFrom = 5
+
     private var isSearching: Bool { !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     var body: some View {
@@ -79,7 +83,8 @@ struct MerchantRulesView: View {
                 namedSection(sections.named, hasFooter: sections.categoryOnly.isEmpty)
             }
             if !sections.categoryOnly.isEmpty {
-                categoryOnlySection(sections.categoryOnly, folds: !sections.named.isEmpty && !isSearching)
+                categoryOnlySection(sections.categoryOnly, folds: !sections.named.isEmpty && !isSearching
+                                        && sections.categoryOnly.count >= Self.foldsFrom)
             }
         }
     }
@@ -148,9 +153,9 @@ struct MerchantRulesView: View {
 
     @ViewBuilder private var footer: some View {
         if voiceOver {
-            HintText("Al día recuerda cómo llamas y dónde pones cada comercio. Se anotan solas cuando corriges un gasto o le eliges categoría, también en los que escribes a mano y en los fijos. Toca una para cambiarla; para olvidarla, usa las acciones de VoiceOver.")
+            HintText("Toca uno para cambiarlo; para olvidarlo, usa las acciones de VoiceOver.")
         } else {
-            HintText("Al día recuerda cómo llamas y dónde pones cada comercio. Se anotan solas cuando corriges un gasto o le eliges categoría, también en los que escribes a mano y en los fijos. Toca una para cambiarla; desliza para olvidarla.")
+            HintText("Toca uno para cambiarlo; desliza para olvidarlo.")
         }
     }
 

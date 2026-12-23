@@ -85,6 +85,18 @@
         }
       }
     },
+    "%@ de tus %@" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ of your %@"
+          }
+        }
+      }
+    },
     "%@ en %@" : {
       "comment" : "Pago pendiente de anotar: el monto y el comercio («$319 en Google»)",
       "extractionState" : "manual",
@@ -133,6 +145,18 @@
         }
       }
     },
+    "%@ en fijos" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in fixed expenses"
+          }
+        }
+      }
+    },
     "%@ gastos" : {
       "comment" : "Hoy (main screen): search results header; %@ is a count like «5,000»",
       "extractionState" : "manual",
@@ -165,6 +189,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%1$@ expenses · %2$@"
+          }
+        }
+      }
+    },
+    "%@ llegó de Wallet." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ came from Wallet."
           }
         }
       }
@@ -217,6 +253,18 @@
         }
       }
     },
+    "%@ ya se cobraron, %@ por venir." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ already charged, %@ to come."
+          }
+        }
+      }
+    },
     "%@ ya viene elegida cuando anotas a mano." : {
       "comment" : "Payments and categories: payment footer; %@ is a star symbol",
       "extractionState" : "manual",
@@ -225,6 +273,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is already picked when you add one by hand."
+          }
+        }
+      }
+    },
+    "%@ ya viene elegida." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already chosen."
           }
         }
       }
@@ -2053,6 +2113,18 @@
         }
       }
     },
+    "Antes de restaurar ves de qué día es y cuántos gastos trae. Nada cambia hasta que confirmas." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Before restoring, you see its date and how many expenses it has. Nothing changes until you confirm."
+          }
+        }
+      }
+    },
     "Antes hay que guardar una copia de lo actual donde puedas verla: al tocar «Restaurar» eliges la carpeta en Archivos. Si no eliges ninguna, no se restaura nada." : {
       "comment" : "Backup screen (BackupSettingsView): «¿Restaurar este respaldo?» message.",
       "extractionState" : "manual",
@@ -3493,6 +3565,30 @@
         }
       }
     },
+    "Con estrella: ya viene elegida." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With a star: already chosen."
+          }
+        }
+      }
+    },
+    "Con ondas: llegó de Wallet." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With waves: came from Wallet."
+          }
+        }
+      }
+    },
     "Con ondas: llegó en tus pagos de Wallet; tócala para usarla por defecto o darle ícono." : {
       "comment" : "Payment methods footer, spoken by VoiceOver: what the waves mark means",
       "extractionState" : "manual",
@@ -4223,6 +4319,18 @@
         }
       }
     },
+    "Desde ahora tus pagos se anotan solos." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "From now on your payments log themselves."
+          }
+        }
+      }
+    },
     "Deshacer" : {
       "comment" : "Hoy (main screen): undo bar",
       "extractionState" : "manual",
@@ -4895,6 +5003,18 @@
         }
       }
     },
+    "El nombre y la categoría que le pusiste a cada comercio." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The name and category you gave each merchant."
+          }
+        }
+      }
+    },
     "El nombre y la categoría que le pusiste a cada comercio. Lo que vuelva a llegar igual se anota así." : {
       "comment" : "Payments and categories: merchants footer",
       "extractionState" : "manual",
@@ -5224,6 +5344,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose another one."
+          }
+        }
+      }
+    },
+    "Elige una carpeta en iCloud Drive: así el respaldo vive fuera de este iPhone." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a folder in iCloud Drive, so the backup lives outside this iPhone."
+          }
+        }
+      }
+    },
+    "Elige una contraseña y una carpeta; lo demás se hace solo." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a password and a folder; the rest takes care of itself."
           }
         }
       }
@@ -6572,6 +6716,18 @@
         }
       }
     },
+    "Guárdala también en la app Contraseñas: sin ella nadie puede abrir el respaldo." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Save it in the Passwords app too: without it no one can open the backup."
+          }
+        }
+      }
+    },
     "Guárdalo" : {
       "comment" : "Setup guide, iOS 27 step-by-step: step title.",
       "extractionState" : "manual",
@@ -6812,6 +6968,18 @@
         }
       }
     },
+    "Importar no duplica gastos. El CSV no sustituye al respaldo." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importing doesn't duplicate expenses. The CSV doesn't replace the backup."
+          }
+        }
+      }
+    },
     "Importe" : {
       "comment" : "Name of the amount field (LogExpenseIntent parameter and the Wallet transaction property in Shortcuts).",
       "extractionState" : "manual",
@@ -6992,6 +7160,18 @@
         }
       }
     },
+    "La contraseña, la carpeta y la automatización de Atajos no viajan en el respaldo." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The password, the folder and the Shortcuts automation don't travel in the backup."
+          }
+        }
+      }
+    },
     "La copia de lo que hay en este iPhone no se pudo guardar en la carpeta del respaldo, así que no se restauró nada. Elige una carpeta para esa copia; al elegirla se restaura." : {
       "comment" : "Backup screen (BackupSettingsView): alert message.",
       "extractionState" : "manual",
@@ -7000,6 +7180,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The copy of what’s on this iPhone couldn’t be saved to the backup folder, so nothing was restored. Choose a folder for that copy; once you choose it, the restore goes ahead."
+          }
+        }
+      }
+    },
+    "La copia va a Archivos y no lleva contraseña." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The copy goes to Files and has no password."
           }
         }
       }
@@ -7100,6 +7292,18 @@
         }
       }
     },
+    "La ubicación está apagada para Al día en Ajustes del iPhone." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Location is off for Al día in iPhone Settings."
+          }
+        }
+      }
+    },
     "La última vez en %@ fue %@." : {
       "comment" : "Expense sheet: category footer; merchant, then category",
       "extractionState" : "manual",
@@ -7192,6 +7396,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Done"
+          }
+        }
+      }
+    },
+    "Listo para respaldar" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ready to back up"
           }
         }
       }
@@ -7508,6 +7724,18 @@
         }
       }
     },
+    "Lo que había en este iPhone antes de restaurar. Se abren con la contraseña que tenías ese día." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What was on this iPhone before restoring. They open with the password you had that day."
+          }
+        }
+      }
+    },
     "Lo que había en este iPhone justo antes de restauraciones anteriores. Quedaron guardadas dentro de Al día, donde Archivos no las muestra. Toca una para restaurarla, guardarla en Archivos (al guardarla sale de esta lista) o borrarla. Se abren con la contraseña del respaldo que tenías ese día." : {
       "comment" : "Backup screen (BackupSettingsView): copies footer.",
       "extractionState" : "manual",
@@ -7552,6 +7780,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What comes in as %1$@ %2$@"
+          }
+        }
+      }
+    },
+    "Lo que llevas este mes en cada una. Toca una para cambiarla u ocultarla." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you've spent this month in each one. Tap one to change or hide it."
           }
         }
       }
@@ -7612,6 +7852,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What’s left of the month is split evenly across the remaining days."
+          }
+        }
+      }
+    },
+    "Lo que quieres gastar en todo el mes." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you want to spend in the whole month."
           }
         }
       }
@@ -7760,6 +8012,18 @@
         }
       }
     },
+    "Los pasos para que se respalde solo, en Atajos" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The steps to back up by itself, in Shortcuts"
+          }
+        }
+      }
+    },
     "Los que llegaron como «%@» quedan como este. El que tenga otra categoría puesta por ti la conserva." : {
       "comment" : "Expense sheet: footer of «Cambiar también los otros»; %@ is the text Wallet sent",
       "extractionState" : "manual",
@@ -7768,6 +8032,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The ones that came in as “%@” end up like this one. Any with a category you set keeps it."
+          }
+        }
+      }
+    },
+    "Los respaldos que ya tienes se abren con la contraseña anterior." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The backups you already have open with the previous password."
           }
         }
       }
@@ -9544,6 +9820,18 @@
         }
       }
     },
+    "Pasan tu presupuesto por %@." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They go over your budget by %@."
+          }
+        }
+      }
+    },
     "Paso %@" : {
       "comment" : "Step bar caption; %@ is «2 de 5» drawn in a brighter color (StepBar)",
       "extractionState" : "manual",
@@ -10192,6 +10480,18 @@
         }
       }
     },
+    "Respalda tus gastos" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back up your expenses"
+          }
+        }
+      }
+    },
     "Respaldar Al día" : {
       "comment" : "Shortcuts: title of the backup action run by the nightly automation",
       "extractionState" : "manual",
@@ -10344,6 +10644,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check that the dates and amounts look the way they do in Al día’s export."
+          }
+        }
+      }
+    },
+    "Revisa tu respaldo" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check your backup"
           }
         }
       }
@@ -10647,6 +10959,18 @@
         }
       }
     },
+    "Se guardan los últimos 30 días y uno por mes." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The last 30 days are kept, plus one per month."
+          }
+        }
+      }
+    },
     "Se guardaron tus gastos, pero no todos tus datos: una parte no se pudo abrir. Cierra Al día por completo, vuelve a abrirla y respalda otra vez. Si sigue igual, en ··· › Ajustes › Respaldo diario restaura el respaldo más reciente que dice «solo-gastos»: regresa tus gastos como estaban al guardarse, y lo que no abría queda guardado aparte en este iPhone, sin borrarse. Un respaldo diario anterior regresaría tus gastos al día en que se hizo." : {
       "comment" : "Backup error (DailyBackup.Failure.moneyUnreadable, «Mi dinero» hidden), shown in alerts and said by Siri: names the «solo-gastos» file to restore. «solo-gastos» is part of the file name and stays as is.",
       "extractionState" : "manual",
@@ -10883,6 +11207,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Utilities"
+          }
+        }
+      }
+    },
+    "Si hoy te sobran %@, cada uno de los %lld días que quedan sube %@." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you have %@ left today, each of the %lld days left goes up %@."
+          }
+        }
+      }
+    },
+    "Si hoy te sobran %@, mañana puedes gastar %@." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you have %@ left today, you can spend %@ tomorrow."
+          }
+        }
+      }
+    },
+    "Si hoy te sobran %@, mañana sube %@." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you have %@ left today, tomorrow goes up %@."
           }
         }
       }
@@ -11415,6 +11775,42 @@
         }
       }
     },
+    "Son %@ por día" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's %@ a day"
+          }
+        }
+      }
+    },
+    "Son %@ por día · llevas %@" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That's %@ a day · %@ spent"
+          }
+        }
+      }
+    },
+    "Subiendo a iCloud" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uploading to iCloud"
+          }
+        }
+      }
+    },
     "Sugerida para %@: %@. Cámbiala si no te queda." : {
       "comment" : "Expense sheet: category footer; merchant, then category",
       "extractionState" : "manual",
@@ -11679,6 +12075,18 @@
         }
       }
     },
+    "Te quedan %@ para lo demás." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %@ left for the rest."
+          }
+        }
+      }
+    },
     "Te quedan %@ y faltan %@ de fijos." : {
       "comment" : "Siri and the Shortcuts notice after a payment (MonthStatus): money left, then fixed expenses still to come.",
       "extractionState" : "manual",
@@ -11867,6 +12275,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap one to change it. To stop it from repeating, use VoiceOver’s actions; what’s already logged stays."
+          }
+        }
+      }
+    },
+    "Toca uno para cambiarlo; desliza para olvidarlo." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one to change it; swipe to forget it."
+          }
+        }
+      }
+    },
+    "Toca uno para cambiarlo; para olvidarlo, usa las acciones de VoiceOver." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one to change it; to forget it, use the VoiceOver actions."
           }
         }
       }
@@ -12407,6 +12839,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your expenses should still be on this iPhone. Tap “Try Again”. If nothing changes, close Al día completely and open it again, or restart your iPhone. Don’t delete the app: you’d lose your expenses."
+          }
+        }
+      }
+    },
+    "Tus gastos están a salvo" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your expenses are safe"
           }
         }
       }
@@ -13467,6 +13911,18 @@
         }
       }
     },
+    "hoy, %@" : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "today, %@"
+          }
+        }
+      }
+    },
     "iCloud Drive › Al día" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -13690,6 +14146,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“Automatic”: Al día picks it from what you used there last."
+          }
+        }
+      }
+    },
+    "«Guardar dónde pagas» usa tu ubicación al anotar." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“Save where you pay” uses your location when you log."
           }
         }
       }
@@ -14182,6 +14650,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Last backup: %@"
+          }
+        }
+      }
+    },
+    "Último respaldo: %@, en iCloud." : {
+      "comment" : "Pulido visual, 2026-12-22",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last backup: %@, in iCloud."
           }
         }
       }

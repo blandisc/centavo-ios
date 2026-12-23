@@ -609,7 +609,7 @@ private struct MosaicStackedTile: View {
 
 /// A mosaic block: as much of the category as really fits, never cut. It tries, roomiest first,
 /// icon + name over amount + share, then one line of icon, name and amount, then the name alone,
-/// then the name running up the block (a tall, narrow one) with or without its icon, and last the icon. Each candidate is
+/// and last the icon. Each candidate is
 /// measured at its own size by `ViewThatFits` (no estimate of the text's width), so a name that
 /// does not fit across is not truncated: the next candidate is tried.
 private struct MosaicTile: View {
@@ -710,18 +710,8 @@ private struct MosaicTile: View {
             nameRow
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            // Tall and narrow: the name runs up the block, as on a book's spine.
-            VStack(spacing: Theme.Space.none) {
-                icon
-                Spacer(minLength: Theme.Space.tileItem)
-                Sideways { name }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-
-            // A long name, tall room but not enough for the icon too: the name wins.
-            Sideways { name }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-
+            // Narrow: the icon alone (H5, 2026-12-22). A name running up the block was hard to
+            // read; tapping the block says it below, and VoiceOver always does.
             icon.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .foregroundStyle(line.textColor)
@@ -730,26 +720,3 @@ private struct MosaicTile: View {
     }
 }
 
-/// Lays its one subview out turned a quarter to the left, taking the room the turned view takes
-/// (`rotationEffect` alone would keep the room of the unturned one).
-private struct Sideways<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        SidewaysLayout { content.rotationEffect(.degrees(-90)) }
-    }
-}
-
-private struct SidewaysLayout: Layout {
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let view = subviews.first else { return .zero }
-        let size = view.sizeThatFits(.unspecified)
-        return CGSize(width: size.height, height: size.width)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard let view = subviews.first else { return }
-        view.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center,
-                   proposal: ProposedViewSize(view.sizeThatFits(.unspecified)))
-    }
-}

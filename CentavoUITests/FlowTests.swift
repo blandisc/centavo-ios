@@ -740,17 +740,11 @@ final class FlowTests: XCTestCase {
 
         let named = require(app.buttons["recuerdo-clip*mx taq guero 02 cdmx"], "No está el comercio con nombre")
         let onlyCategory = app.buttons["recuerdo-cinepolis"]
-        XCTAssertFalse(onlyCategory.exists, "Los que solo tienen categoría no empiezan plegados")
-        let fold = require(app.buttons["recuerdo-ver-todos"], "No ofrece «Ver todos»")
-        XCTAssertTrue(fold.label.localizedCaseInsensitiveContains("Ver todos"), "Dice: \(fold.label)")
-        snap("flujo-lo-que-recuerdo-plegado")
-        fold.tap()
-        require(onlyCategory, "«Ver todos» no abrió los que solo tienen categoría")
+        // Fewer than five show as they are, without «Ver todos» (C3, 2026-12-22).
+        require(onlyCategory, "No muestra el que solo tiene categoría")
         XCTAssertTrue(onlyCategory.label.localizedCaseInsensitiveContains("Despensa"), "Dice: \(onlyCategory.label)")
-        XCTAssertTrue(fold.label.localizedCaseInsensitiveContains("Ver menos"), "Dice: \(fold.label)")
-        snap("flujo-lo-que-recuerdo-abierto")
-        fold.tap()
-        XCTAssertTrue(onlyCategory.waitForNonExistence(timeout: 5), "«Ver menos» no los plegó")
+        XCTAssertFalse(app.buttons["recuerdo-ver-todos"].exists, "Ofrece «Ver todos» para uno solo")
+        snap("flujo-lo-que-recuerdo")
 
         // Searching opens both groups and looks at the text, the name and the category.
         let search = require(app.searchFields.firstMatch, "No hay buscador")
@@ -758,7 +752,6 @@ final class FlowTests: XCTestCase {
         search.typeText("despen")
         require(onlyCategory, "Buscar por categoría no encontró el comercio plegado")
         XCTAssertTrue(named.waitForNonExistence(timeout: 5), "La búsqueda no filtró los que tienen nombre")
-        XCTAssertFalse(fold.exists, "Con búsqueda sigue saliendo «Ver todos»")
         snap("flujo-lo-que-recuerdo-busqueda")
         search.typeText("zzz")
         require(app.staticTexts["recuerdo-sin-resultados"], "Sin resultados no lo dice")
@@ -1394,12 +1387,12 @@ final class FlowTests: XCTestCase {
         app.buttons["Más"].tap()
         budgetMenuItem(app).tap()
         require(app.textFields["presupuesto-monto"], "No abrió la hoja del presupuesto")
-        sleep(7)
+        sleep(3)
         snap("presupuesto-acumula")
         require(app.buttons["Se reparte"], "No ofrece repartir").tap()
-        let suits = app.staticTexts["modo-te-conviene"]
-        XCTAssertTrue(suits.label.contains("parejo"), "No explica repartir: \(suits.label)")
-        sleep(8)
+        let example = require(app.descendants(matching: .any)["modo-ejemplo"], "No está el dibujo")
+        XCTAssertTrue(example.label.contains("cada uno de los"), "No explica repartir: \(example.label)")
+        sleep(3)
         snap("presupuesto-reparte")
     }
 

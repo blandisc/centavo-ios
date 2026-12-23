@@ -58,8 +58,7 @@ struct StoreErrorView: View {
                 }
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     Button { Task { await saveCopy() } } label: {
-                        LinkActionLabel("Guardar una copia de mis datos", systemImage: "externaldrive",
-                                        alignment: .leading)
+                        SecondaryButtonLabel("Guardar una copia de mis datos", systemImage: "externaldrive")
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("error-base-copia")
@@ -90,19 +89,10 @@ struct StoreErrorView: View {
         }
     }
 
-    static var stillShutText: String {
-        String(localized: "Todavía no abre. Puedes intentarlo otra vez más tarde; mientras, guarda una copia de tus datos.")
-    }
+    /// One line (A3, 2026-12-22): where it goes and that anyone with it can read it. It takes
+    /// every file of the app, also those of parts the app no longer shows.
     static var copyHint: String {
-        if Features.money {
-            return String(localized: "Guarda en Archivos los archivos de Al día tal como están, para que no dependan de la app. Con esa copia puedes pedir ayuda para recuperar tus gastos. No lleva contraseña y trae también «Mi dinero»: guárdala donde solo tú la veas.")
-        }
-        // «Mi dinero» hidden (2026-11-18), but whoever had it still has its file, and the copy
-        // takes it: said without its name.
-        if MoneyStore.hasFile {
-            return String(localized: "Guarda en Archivos los archivos de Al día tal como están, para que no dependan de la app. Con esa copia puedes pedir ayuda para recuperar tus gastos. No lleva contraseña y trae también otros datos tuyos que la app no muestra: guárdala donde solo tú la veas.")
-        }
-        return String(localized: "Guarda en Archivos los archivos de Al día tal como están, para que no dependan de la app. Con esa copia puedes pedir ayuda para recuperar tus gastos. No lleva contraseña: guárdala donde solo tú la veas.")
+        String(localized: "La copia va a Archivos y no lleva contraseña.")
     }
     static var copyFailedText: String {
         String(localized: "No se pudo guardar la copia. Tus datos siguen donde estaban. Intenta otra vez.")

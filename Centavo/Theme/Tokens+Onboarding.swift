@@ -32,10 +32,6 @@ extension Theme.Size {
     static let companionCard = CGSize(width: 360, height: 480)
     /// Pixels per point of the floating guide's card.
     static let companionScale: CGFloat = 2
-    /// The least height between the bars of the Wallet guide (dock included) for a step's
-    /// picture to go before its written taps. Below it (iPhone SE about 380 pt, 13 mini about
-    /// 500) the taps go first, or they started past the bottom edge; a Pro Max has some 620.
-    static let guideRoomyHeight: CGFloat = 600
     /// Scaled. Width and height of the floating guide's thumbnail on a guide step (3:4).
     static let companionThumbWidth: CGFloat = 66
     static let companionThumbHeight: CGFloat = 88

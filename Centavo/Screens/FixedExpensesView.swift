@@ -37,13 +37,6 @@ struct FixedExpensesView: View {
         return String(localized: "La renta, la luz, tus suscripciones. Anótalos una vez: Al día los registra solos el día que toca.")
     }
 
-    /// Under the month's bar: what is set apart, or what a budget would do.
-    private var setApartNote: String? {
-        guard hasBudget else { return String(localized: "Con un presupuesto, Al día aparta lo que falta de tus fijos.") }
-        guard coming > 0 else { return nil }
-        return String(localized: "Lo que está por venir ya se apartó de «Hoy puedes gastar».")
-    }
-
     /// Over the suggestions: none yet, or some already there.
     private var suggestionsHeader: String {
         if items.isEmpty { return String(localized: "Empieza con uno") }
@@ -251,45 +244,74 @@ struct FixedExpensesView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The month's fixed expenses as one bar: what already came (brass) and what is still to
-    /// come (dotted), the part «Hoy puedes gastar» already sets apart.
+    /// The month's fixed expenses against the budget they come out of (C2, 2026-12-22): «$2,000 de
+    /// tus $8,000», what was charged, what is to come and what is left for the rest.
     private var monthSummary: some View {
         let total = arrived + coming
-        let share = total > 0 ? NSDecimalNumber(decimal: arrived / total).doubleValue : 0
-        return VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(money(total, primary))
-                    .font(.ticket(.heading))
-                    .foregroundStyle(Theme.ink)
-                Text("en fijos")
-                    .font(.ticket(.footnote))
-                    .foregroundStyle(Theme.muted)
-            }
-            GeometryReader { proxy in
-                HStack(spacing: Theme.Space.xxxs) {
-                    RoundedRectangle(cornerRadius: Theme.Radius.tile)
-                        .fill(Theme.brass)
-                        .frame(width: proxy.size.width * share)
-                    RoundedRectangle(cornerRadius: Theme.Radius.tile)
-                        .strokeBorder(Theme.brassLow, style: StrokeStyle(lineWidth: Theme.Stroke.emphasis,
-                                                                         dash: Theme.Dash.dotted))
-                }
-            }
-            .frame(height: Theme.Size.legendDot)
-            .accessibilityHidden(true)
-            // With the largest text the two figures go one under the other, whole.
-            AdaptiveStack {
-                summaryFigure("Ya cobrado", money(arrived, primary))
-                Spacer()
-                summaryFigure("Por venir", money(coming, primary), trailing: true)
-            }
-            if let setApartNote {
-                NoteText(setApartNote, color: Theme.faint)
+        let budget = BudgetStore.amount(from: storedBudget)
+        return VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            Text(summaryTitle(total, budget))
+                .fixedSize(horizontal: false, vertical: true)
+            summaryBar(of: max(total, budget ?? 0))
+            NoteText(summaryNote(total, budget), color: Theme.muted)
+            if budget == nil {
+                NoteText("Con un presupuesto, Al día aparta lo que falta de tus fijos.", color: Theme.faint)
             }
         }
         .padding(.vertical, Theme.Space.s)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("fijos-resumen")
+    }
+
+    /// The month's total big, and what it comes out of beside it.
+    private func summaryTitle(_ total: Decimal, _ budget: Decimal?) -> AttributedString {
+        let figure = money(total, primary)
+        let sentence: String
+        if let budget {
+            sentence = String(localized: "\(figure) de tus \(money(budget, primary))")
+        } else {
+            sentence = String(localized: "\(figure) en fijos")
+        }
+        var title = AttributedString(sentence)
+        title.font = .ticket(.footnote)
+        title.foregroundColor = Theme.muted
+        if let range = title.range(of: figure) {
+            title[range].font = .ticket(.heading)
+            title[range].foregroundColor = Theme.ink
+        }
+        return title
+    }
+
+    private func summaryNote(_ total: Decimal, _ budget: Decimal?) -> String {
+        let charged = money(arrived, primary)
+        let toCome = money(coming, primary)
+        var note = String(localized: "\(charged) ya se cobraron, \(toCome) por venir.")
+        guard let budget else { return note }
+        if total > budget {
+            note += " " + String(localized: "Pasan tu presupuesto por \(money(total - budget, primary)).")
+        } else {
+            note += " " + String(localized: "Te quedan \(money(budget - total, primary)) para lo demás.")
+        }
+        return note
+    }
+
+    /// Charged in brass, still to come in a darker one, the rest of the budget in grey.
+    private func summaryBar(of whole: Decimal) -> some View {
+        func share(_ part: Decimal) -> CGFloat {
+            whole > 0 ? CGFloat(NSDecimalNumber(decimal: max(part, 0) / whole).doubleValue) : Theme.Space.none
+        }
+        let charged = share(arrived)
+        let toCome = share(coming)
+        return GeometryReader { proxy in
+            HStack(spacing: Theme.Space.none) {
+                Theme.brass.frame(width: proxy.size.width * charged)
+                Theme.brassLow.frame(width: proxy.size.width * toCome)
+                Theme.raised
+            }
+        }
+        .frame(height: Theme.Size.legendDot)
+        .clipShape(Capsule())
+        .accessibilityHidden(true)
     }
 
     private var suggestionChips: some View {
@@ -305,15 +327,6 @@ struct FixedExpensesView: View {
         .scrollIndicators(.hidden)
         // The first chip on the headers' line (the row's own inset); they scroll to the edge.
         .scrollClipDisabled()
-    }
-
-    private func summaryFigure(_ label: LocalizedStringResource, _ amount: String, trailing: Bool = false) -> some View {
-        VStack(alignment: trailing ? .trailing : .leading, spacing: Theme.Space.xxxs) {
-            Text(label).ticketKey()
-            Text(amount)
-                .font(.ticket(.headline))
-                .foregroundStyle(Theme.ink)
-        }
     }
 
     /// One already running opens as an expense; one still to start, in its own sheet.

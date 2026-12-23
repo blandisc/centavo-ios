@@ -85,14 +85,6 @@ extension AllowanceMode {
         }
     }
 
-    /// Which one suits whom, under the drawing.
-    var suits: String {
-        switch self {
-        case .carry: String(localized: "Te conviene si un día gastas fuerte y otro poco: lo que no gastas hoy lo tienes mañana.")
-        case .spread: String(localized: "Te conviene si quieres un monto parejo cada día: lo que sobra o falta se reparte entre los que quedan.")
-        }
-    }
-
     var explanation: String {
         switch self {
         case .carry: String(localized: "Lo que te sobra o te pasas hoy se suma o se resta completo mañana.")
