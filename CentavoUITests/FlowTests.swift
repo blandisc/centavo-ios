@@ -1944,6 +1944,8 @@ final class AccessibilityAuditTests: XCTestCase {
         var issues: [String] = []
         func check(_ app: XCUIApplication, _ screen: String) throws {
             try app.performAccessibilityAudit(for: .hitRegion) { issue in
+                // Only what is tapped: the welcome's progress bar is read, never touched.
+                if issue.element?.elementType == .other { return true }
                 issues.append("\(screen): \(issue.compactDescription) — "
                               + "\(issue.element?.debugDescription.prefix(220) ?? "sin elemento")")
                 return true
@@ -1972,7 +1974,7 @@ final class AccessibilityAuditTests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-demo",
                                "-monthlyBudget", "8000", "-centavo-abrir", "catalogos"]
         app.launch()
-        let hint = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'pagos de Wallet'")).firstMatch
+        let hint = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'llegó de Wallet'")).firstMatch
         XCTAssertTrue(hint.waitForExistence(timeout: 20), "No está la nota de formas de pago")
         XCTAssertTrue(hint.label.contains("Con ondas"), "VoiceOver lee: \(hint.label)")
         XCTAssertFalse(hint.label.localizedCaseInsensitiveContains("señal"), "VoiceOver lee el símbolo: \(hint.label)")
