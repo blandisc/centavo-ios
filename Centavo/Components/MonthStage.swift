@@ -188,7 +188,7 @@ struct MonthStage<Trailing: View, Figure: View, Phrase: View>: View {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
                     Text(caption)
                         .ticketCaption(strong: true)
-                        .contentTransition(.opacity)
+                        .contentTransition(.identity)
                     Spacer(minLength: Theme.Space.none)
                     trailing
                 }

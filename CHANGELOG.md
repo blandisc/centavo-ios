@@ -4,6 +4,10 @@
 ### Fixed
 - Pasar de «Boleto» a «Calendario», y abrir o cerrar «ver cuenta», ya no encima los textos: todo lo de abajo sube y baja junto.
 - Al borrar un gasto o deshacerlo, los demás se acomodan con suavidad. Al elegir un día o una categoría con la pantalla recorrida, lo que ves ya no brinca.
+- En «Nuevo gasto», «Ver más» baja el teclado, que tapaba las categorías que abre.
+- Al empezar a buscar ya no aparece por un instante la pantalla de Hoy antes de los resultados.
+- Al cambiar de mes, las categorías ya no se enciman unas con otras, y al abrir «Nuevo gasto» ya no cambian de lugar mientras sube la hoja.
+- En la bienvenida, el botón y los textos cambian de una vez, sin encimarse. En un iPhone chico, las cantidades sugeridas ya no quedan cortadas detrás del botón.
 - Las hojas (gasto, respaldo, gastos fijos, comercio recordado) abren y cierran sus renglones sin saltos.
 - La acción «Registrar gasto» se describe en Atajos como «Guarda un pago de Wallet en Al día», sin nombrar a Apple: la App Store rechaza la versión por eso.
 - Si iCloud todavía está bajando tus gastos, restaurar un respaldo avisa antes: en ese momento podían quedar repetidos.

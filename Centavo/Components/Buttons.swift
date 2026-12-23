@@ -104,6 +104,11 @@ struct PrimaryButtonLabel: View {
                 Text(title)
             }
         }
+        // The next page's title takes the place of this one at once: both faded in the same spot
+        // and neither could be read (2026-12-23).
+        .contentTransition(.identity)
+        .transaction(value: title) { $0.animation = nil }
+        .geometryGroup()
         .font(.ticket(.footnoteStrong))
         // Explicit: inside a prominent button the hierarchical styles follow the tint.
         .foregroundStyle(Theme.onBrass)

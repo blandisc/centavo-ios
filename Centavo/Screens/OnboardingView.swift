@@ -761,10 +761,11 @@ struct OnboardingView: View {
     private var budgetChoices: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             // The keypad leaves room for one of the two: the amounts to tap while nothing is
-            // written, and what each day gets as it is typed.
+            // written, and what each day gets as it is typed. On a short iPhone only that one:
+            // the other showed cut in half behind the button.
             if budgetFocused, budget != nil {
                 perDay
-                quickAmounts
+                if !figureLeads { quickAmounts }
             } else {
                 quickAmounts
                 perDay

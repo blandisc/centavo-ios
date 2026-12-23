@@ -536,6 +536,9 @@ def lint_file(path: Path):
             found.append(("moves-apart",
                           "lo que está debajo de algo que se abre o cambia de alto viaja junto: "
                           "le falta .movesAsOne()"))
+        if ".contentTransition(.opacity)" in code:
+            found.append(("words-fade", "un texto que cambia, cambia de una vez: "
+                          ".contentTransition(.identity)"))
         if not found:
             continue
         rel = path.relative_to(ROOT)

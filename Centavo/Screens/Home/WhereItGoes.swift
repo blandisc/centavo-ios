@@ -47,6 +47,7 @@ struct WhereItGoes: View {
     var onSelect: (CategoryShare?) -> Void = { _ in }
     /// Every category, not only the three biggest («2 más ⌄»).
     @Binding var showsAll: Bool
+    let month: Date
 
     @AppStorage(UserCatalog.categoriesKey) private var storedCategories = ""
     @AppStorage(UserCatalog.categoryColorsKey) private var storedColors = ""
@@ -95,9 +96,12 @@ struct WhereItGoes: View {
             .accessibilityElement(children: .combine)
             switch style {
             case .bar:
-                ShareBarChart(lines: lines, money: money, selected: selected, onSelect: onSelect, showsAll: $showsAll)
+                ShareBarChart(lines: lines, money: money, selected: selected, onSelect: onSelect, showsAll: $showsAll,
+                              month: month)
             case .mosaic:
                 ShareMosaicChart(lines: lines, money: money, selected: selected, onSelect: onSelect)
+                    .id(month)
+                    .transition(.identity)
             case .hidden:
                 EmptyView()
             }
@@ -201,6 +205,7 @@ private struct ShareBarChart: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Every category, not only the three biggest (H2, 2026-12-22).
     @Binding var showsAll: Bool
+    let month: Date
     @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = Theme.Size.shareRow
     /// Where each line is, to give a touch to the nearest one.
     @State private var lineFrames: [String: CGRect] = [:]
@@ -316,6 +321,10 @@ private struct ShareBarChart: View {
             .accessibilityHidden(true)
 
             lineList
+                // Another month's categories take the place of these at once: fading, the names
+                // of the two months were read one over the other (2026-12-23).
+                .id(month)
+                .transition(.identity)
             if folds, showsAll || shownLines.count < lines.count { foldButton.movesAsOne() }
         }
     }

@@ -1022,7 +1022,8 @@ private struct HomeHeader: View {
                     BudgetPage(spent: summary.primary, pace: pace, isCurrentMonth: isCurrent,
                                shares: month.shares, returned: month.returned, note: note, style: style,
                                selectedCategory: selectedCategory, onSelectCategory: actions.selectCategory,
-                               onSetBudget: actions.setBudget, showsAll: Bindable(model).showsAllShares)
+                               onSetBudget: actions.setBudget, showsAll: Bindable(model).showsAllShares,
+                               month: viewed)
                         .padding(.top, Theme.Space.xxl)
                         .ticketRow()
                 }
@@ -1279,12 +1280,16 @@ private struct TopSearch: ViewModifier {
     @Binding var text: String
     @Binding var isOpen: Bool
     let settle: (String) -> Void
+    /// The list already shows results and not the month.
+    @State private var hasSearched = false
     private let prompt = String(localized: "Comercio, mes o monto…")
     /// What the suggestion writes in the field; `ExpenseSearch` reads it in either language.
     private static let uncounted = String(localized: "No cuentan")
 
     func body(content: Content) -> some View {
-        let isEmpty = isOpen && text.isEmpty
+        // Until the first word reaches the list, too: «Hoy» showed for an instant between the
+        // first letter and its results (2026-12-23).
+        let isEmpty = isOpen && (text.isEmpty || !hasSearched)
         content
             .accessibilityHidden(isEmpty)
             .searchable(text: $text, isPresented: $isOpen, prompt: prompt)
@@ -1299,6 +1304,7 @@ private struct TopSearch: ViewModifier {
                     guard !Task.isCancelled else { return }
                 }
                 settle(typed)
+                hasSearched = !typed.trimmingCharacters(in: .whitespaces).isEmpty
             }
     }
 }
@@ -1523,6 +1529,7 @@ private struct KeepsTime: ViewModifier {
                 _ = try? RecurringExpenses.logDue(in: context, now: now)
                 _ = try? ExpenseRecorder.repairBankMerchants(in: context)
                 WidgetBridge.refresh()
+                await ExpenseEditorView.takeCategoryOrder(from: context.container)
                 // With the app left open, nothing moved «now» when a fixed expense came due (rent
                 // at 9:00): it wasn't logged and «Hoy puedes gastar» still set it apart until the
                 // app was closed and opened (2026-11-18). Wakes right after the next one; a new

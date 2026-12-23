@@ -135,8 +135,9 @@ extension View {
     /// Its texts, icons and bars travel together when something over it grows or shrinks
     /// (2026-12-23). SwiftUI animates each piece's place on its own: a text that changed, or a row
     /// just built, was drawn at once where it would end, over what was still on its way there.
-    /// For whatever sits under a part of the screen whose height animates.
-    func movesAsOne() -> some View { geometryGroup() }
+    /// For whatever sits under a part of the screen whose height animates. Its words change at once:
+    /// one text fading into another reads as a blur. A figure that rolls says so on its own.
+    func movesAsOne() -> some View { contentTransition(.identity).geometryGroup() }
 }
 
 private struct PrintOut: ViewModifier {

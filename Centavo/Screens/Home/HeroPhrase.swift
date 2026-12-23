@@ -81,7 +81,7 @@ struct HeroPhrase: View {
         Text(line.text.strongParts(line.tint))
             .font(.ticket(.callout))
             .fixedSize(horizontal: false, vertical: true)
-            .contentTransition(.opacity)
+            .contentTransition(.identity)
             // A comma, not the drawn «·», as in every other sentence VoiceOver reads.
             .accessibilityLabel(String(line.text.characters).replacingOccurrences(of: " · ", with: ", "))
             .accessibilityIdentifier(line.id)

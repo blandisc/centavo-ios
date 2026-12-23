@@ -368,7 +368,7 @@ private struct ConnectAnimation: View {
             Text(caption(phase))
                 .font(.ticket(.label))
                 .foregroundStyle(Theme.brass)
-                .contentTransition(.opacity)
+                .contentTransition(.identity)
             // The list of the bubble's data opens over the action, as Atajos' menu does,
             // instead of in a space kept empty under it the rest of the loop: on an iPhone SE
             // that empty space left a gap inside the card and pushed the steps out of view

@@ -472,9 +472,8 @@ struct ExpenseEditorView: View {
                 .ignoresSafeArea(.keyboard)
         }
         .onAppear(perform: load)
-        // After `load`, once the sheet is up: the history it suggests from.
+        // After `load`, once the sheet is up: the rest of the history it suggests from.
         .task {
-            if let kept = Self.categoryOrder.kept(for: Self.orderDay) { knownCategories = kept }
             await readHistory()
         }
         .sheet(item: $creating) { kind in
@@ -1043,6 +1042,16 @@ struct ExpenseEditorView: View {
 
     /// The most-used order taken once a day for every sheet (`CategoryOrderMemo`).
     @MainActor private static var categoryOrder = CategoryOrderMemo()
+    /// Takes today's order while «Hoy» is on screen, off the main thread, so the first sheet of
+    /// the day already opens with it (2026-12-23). An empty store has none to keep yet.
+    static func takeCategoryOrder(from container: ModelContainer) async {
+        guard categoryOrder.kept(for: orderDay) == nil else { return }
+        let reading = Task.detached(priority: .utility) {
+            try await ExpenseSheetHistory(modelContainer: container).knownCategories()
+        }
+        guard let known = try? await reading.value, !known.isEmpty else { return }
+        _ = categoryOrder.order(for: orderDay, fresh: known)
+    }
     private static var orderDay: String {
         AppClock.now.formatted(.iso8601.year().month().day())
     }
@@ -1127,6 +1136,10 @@ struct ExpenseEditorView: View {
                         fadingCategories = false
                     }
                 } else {
+                    // The keypad covered what this opens: on a Duo closed nothing seemed to
+                    // happen (2026-12-23).
+                    amountFocused = false
+                    merchantFocused = false
                     withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
                         showsAllCategories = true
                     }
@@ -1386,6 +1399,8 @@ struct ExpenseEditorView: View {
     /// main thread (`readHistory`). Read here, 5,000 expenses held the sheet and its keyboard
     /// while it came up (2026-11-18).
     private func load() {
+        // Before the first frame: read later, the categories changed places as the sheet came up.
+        if let kept = Self.categoryOrder.kept(for: Self.orderDay) { knownCategories = kept }
         let drafts = draftsAtOpen ?? keepsDraft
         draftsAtOpen = drafts
         todayPace = try? MonthStatus.pace(in: context, budget: MonthStatus.savedBudget)
@@ -1890,6 +1905,10 @@ actor ExpenseSheetHistory {
         var known: [String]
         var cards: [String]
         var siblings: [PersistentIdentifier]
+    }
+
+    func knownCategories() throws -> [String] {
+        CategoryMemory.known(in: try modelContext.fetch(FetchDescriptor<Expense>()).map(\.categorized))
     }
 
     /// - `siblingTexts`: the texts the expense's merchant arrives as (`MerchantRules.texts`);

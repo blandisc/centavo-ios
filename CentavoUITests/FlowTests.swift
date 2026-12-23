@@ -1067,6 +1067,8 @@ final class FlowTests: XCTestCase {
         budget.tap(); budget.typeAmount("9000")
         require(app.staticTexts["bienvenida-por-dia"], "No dice cuánto puedes gastar al día")
         snap("bienvenida-2")
+        // Whole or gone: on an iPhone SE they showed cut in half behind the button (2026-12-23).
+        XCTAssertTrue(!quick.exists || quick.frame.maxY <= next.frame.minY, "El botón corta las cantidades")
         // «Continuar» rides above the number pad: nothing covers it.
         XCTAssertTrue(next.isHittable, "El teclado tapa «Continuar»")
         next.tap()

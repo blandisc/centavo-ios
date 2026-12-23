@@ -23,6 +23,8 @@ struct BudgetPage: View {
     let onSetBudget: () -> Void
     /// «En qué se va» shows every category («2 más ⌄»).
     @Binding var showsAll: Bool
+    /// The month shown: another one brings its own categories at once.
+    let month: Date
 
     @ScaledMetric(relativeTo: .body) private var scaledBarHeight: CGFloat = Theme.Size.budgetBar
     /// Today's budget: a month that is over and had none doesn't invite to set one that exists.
@@ -76,7 +78,8 @@ struct BudgetPage: View {
 
     private var whereItGoes: some View {
         WhereItGoes(shares: shares, style: style, isCurrentMonth: isCurrentMonth, money: money,
-                    returned: returned, selected: selectedCategory, onSelect: onSelectCategory, showsAll: $showsAll)
+                    returned: returned, selected: selectedCategory, onSelect: onSelectCategory, showsAll: $showsAll,
+                    month: month)
     }
 
     // MARK: Without a budget
