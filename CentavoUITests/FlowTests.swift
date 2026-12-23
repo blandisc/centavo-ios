@@ -382,6 +382,10 @@ final class FlowTests: XCTestCase {
         // They go in once the typing rests.
         let grouped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "12,500"), object: amount)
         XCTAssertEqual(XCTWaiter().wait(for: [grouped], timeout: 5), .completed, "No puso la coma de los miles")
+        // With the keypad up, the names of the first categories read whole over «Guardar».
+        let tile = require(app.buttons["categoria-Despensa"], "No hay categorías a la vista").frame
+        XCTAssertLessThan(tile.minY + tile.height * 0.85, app.buttons["hoja-guardar"].frame.minY,
+                          "El teclado corta los nombres de las categorías")
 
         app.textFields["comercio"].tap()
         require(app.buttons["Abarrotes"], "No sugirió un comercio ya visitado").tap()
@@ -404,34 +408,6 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(app.buttons["categoria-Despensa"].isSelected)
         app.buttons["hoja-guardar"].tap()
         require(row(app, containing: "12,500.00"), "El gasto no se guardó con su monto")
-    }
-
-    /// Owner's request: the whole expense in one sentence fills the sheet (plain rules; the
-    /// on-device model is off in the demo modes, so this is the same on every machine).
-    func testDiloEnUnaFraseLlenaLaHoja() {
-        let app = launch(demo: true)
-        app.buttons["Anotar gasto"].tap()
-        require(app.textFields["monto"], "No abrió la hoja de gasto")
-        // In words on a row of its own under the amount, in view from the start, keyboard up
-        // and all (owner, 2026-11-11).
-        let button = require(app.buttons["en-una-frase"], "No está «Dilo en una frase»")
-        XCTAssertTrue(button.isHittable, "«Dilo en una frase» no está a la vista al abrir la hoja")
-        XCTAssertTrue(button.label.localizedCaseInsensitiveContains("Dilo en una frase"), "Dice: \(button.label)")
-        button.tap()
-        let sentence = require(app.alerts.textFields.firstMatch, "No pidió la frase")
-        sentence.tap()
-        sentence.typeText("230 de tacos ayer, en efectivo")
-        app.alerts.buttons["Llenar"].tap()
-        // Back up to the amount. Give the fill a moment first: with changes in it, the sheet
-        // can't be swiped away; without them, swiping down would close it.
-        Thread.sleep(forTimeInterval: 2)
-        for _ in 0..<4 where !app.textFields["monto"].isHittable { app.swipeDown() }
-        // The sheet fills a moment after «Llenar» (the sentence is read off the main thread).
-        let filled = expectation(for: NSPredicate(format: "value == %@", "230"),
-                                 evaluatedWith: app.textFields["monto"])
-        wait(for: [filled], timeout: 10)
-        XCTAssertEqual(app.textFields["monto"].value as? String, "230", "No tomó el monto de la frase")
-        XCTAssertEqual(app.textFields["comercio"].value as? String, "Tacos", "No tomó el comercio de la frase")
     }
 
     /// Owner's request: set up how you pay (one by default) and categories of your own, each
@@ -574,24 +550,6 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["hoja-guardar"].isEnabled, "No dejó guardar con categoría y sin comercio")
         app.buttons["hoja-guardar"].tap()
         require(row(app, containing: "Despensa"), "No se guardó con el nombre de la categoría")
-    }
-
-    /// A sentence with no amount says so instead of doing nothing.
-    func testUnaFraseSinMontoLoDice() {
-        let app = launch()
-        app.buttons["Anotar gasto"].tap()
-        require(app.textFields["monto"], "No abrió la hoja de gasto")
-        // In words on a row of its own under the amount, in view from the start, keyboard up
-        // and all (owner, 2026-11-11).
-        let button = require(app.buttons["en-una-frase"], "No está «Dilo en una frase»")
-        XCTAssertTrue(button.isHittable, "«Dilo en una frase» no está a la vista al abrir la hoja")
-        XCTAssertTrue(button.label.localizedCaseInsensitiveContains("Dilo en una frase"), "Dice: \(button.label)")
-        button.tap()
-        let sentence = require(app.alerts.textFields.firstMatch, "No pidió la frase")
-        sentence.tap()
-        sentence.typeText("tacos ayer")
-        app.alerts.buttons["Llenar"].tap()
-        require(app.staticTexts["frase-sin-monto"], "No dijo que faltaba el monto")
     }
 
     // MARK: Editar y borrar

@@ -58,7 +58,7 @@ struct ExpenseEditorView: View {
     @State private var card = ""
     @State private var category = ""
     @State private var date = AppClock.now
-    /// The date was picked (by hand or in a sentence). A new one left alone is saved at the
+    /// The date was picked (by hand). A new one left alone is saved at the
     /// moment of «Guardar»: opened at 23:58 on the 31st and saved after midnight, it landed in
     /// the month that had ended and seemed lost (2026-11-18).
     @State private var dateChosen = false
@@ -100,15 +100,9 @@ struct ExpenseEditorView: View {
     @AppStorage(UserCatalog.sourcesKey) private var storedSources = ""
     @AppStorage(UserCatalog.defaultSourceKey) private var defaultSource = ""
     @State private var creating: Creating?
-    /// «230 de unos tacos ayer, en efectivo»: fills the sheet from one sentence.
-    @State private var sentence = ""
-    @State private var askingSentence = false
-    @State private var readingSentence = false
-    /// Said when a sentence had no amount in it, instead of doing nothing.
-    @State private var sentenceProblem: String?
     /// Said when what was pasted in the amount had a currency that isn't one, or no amount at
-    /// all. It goes when the currency is picked, a sentence fills the sheet, or the amount is
-    /// typed again (`PasteNote.clears`; 2026-11-18: picking the currency left it in view).
+    /// all. It goes when the currency is picked or the amount is typed
+    /// again (`PasteNote.clears`; 2026-11-18: picking the currency left it in view).
     @State private var pasteProblem: PasteNote?
     /// «Devolución» was turned on by a paste with a minus: a paste without one turns it off.
     @State private var refundFromPaste = false
@@ -121,8 +115,8 @@ struct ExpenseEditorView: View {
     @State private var pendingOthers = 0
     /// «Dejar de repetir» done on a copy with changes still to save: the sheet stays open.
     @State private var stoppedHere = false
-    /// The iPhone Duo's sheet, wide and short: «Dilo en una frase» goes beside the merchant, so
-    /// the categories show over the keyboard (D2, 2026-12-23).
+    /// The iPhone Duo's sheet, wide and short: less air, so the categories
+    /// show over the keyboard (D2, 2026-12-23).
     @State private var isSquat = false
 
     // Read once when the sheet opens, or when «Comercio» changes: rebuilding them from the
@@ -341,10 +335,9 @@ struct ExpenseEditorView: View {
             ScrollViewReader { form in
             Form {
                 whatSection
-                    .listSectionMargins(.vertical, isTight ? Theme.Space.none : nil)
+                    .listSectionMargins(.vertical, isSquat ? Theme.Space.none : nil)
                 categorySection
-                    .listSectionMargins(.top, isTight ? Theme.Space.none : nil)
-                    .listSectionMargins(.bottom, isTight ? Theme.Space.m : nil)
+                    .listSectionMargins(.vertical, isSquat ? Theme.Space.none : nil)
                 othersSection
                 howSection
                 detailsSection
@@ -411,9 +404,9 @@ struct ExpenseEditorView: View {
             }
             .ticketForm()
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: rowsShown)
-            .contentMargins(.top, isTight ? Theme.Space.none : nil, for: .scrollContent)
+            .contentMargins(.top, isSquat ? Theme.Space.none : nil, for: .scrollContent)
             // The amount, the merchant and the categories in one view, over the keyboard (G1).
-            .listSectionSpacing(isTight ? Theme.Space.none : Theme.Space.m)
+            .listSectionSpacing(isSquat ? Theme.Space.none : Theme.Space.m)
             // On a smaller iPhone, with the keyboard up, the merchant's suggestions ended under
             // «Guardar» and a tap on one landed on the bar (found on iOS 26, 2026-11-12): the
             // form brings the merchant to the top, so they are always in view.
@@ -441,14 +434,6 @@ struct ExpenseEditorView: View {
             }
             .saveBar(saveSummary, enabled: canSave && !savedOnce, next: nextField, action: save)
             .problemAlert(problem: $saveProblem)
-            .alert("Dilo en una frase", isPresented: $askingSentence) {
-                TextField("230 de tacos ayer, en efectivo", text: $sentence) // ds-allow: campo dentro de una alerta del sistema; la alerta pone su letra
-                    .accessibilityIdentifier("frase")
-                Button("Llenar") { Task { await fillFromSentence() } }
-                Button("Cancelar", role: .cancel) { sentence = "" }
-            } message: {
-                Text("Cuánto, dónde, qué día y cómo pagaste: «230 de tacos ayer, en efectivo». Revisa lo que se llenó antes de guardar.")
-            }
             .confirmsRemoval(isPresented: $confirmingStop, question: {
                 TicketQuestion(title: String(localized: "¿Dejar de repetir este gasto fijo?"),
                                name: expense?.shownName ?? "",
@@ -525,7 +510,6 @@ struct ExpenseEditorView: View {
             autofillCategory()
         }
         .onChange(of: amountText) { _, new in
-            sentenceProblem = nil
             if let pasteProblem, pasteProblem.clears(with: new) { self.pasteProblem = nil }
         }
         // The currency picked is the answer to «Elígela arriba a la derecha» (2026-11-18).
@@ -554,28 +538,20 @@ struct ExpenseEditorView: View {
                 .focused($merchantFocused)
                 .submitLabel(.done)
                 .frame(minHeight: Theme.Size.tapTarget)
-                .padding(.horizontal, showsSentenceIcon ? Theme.Size.tapTarget : Theme.Space.none)
-                .overlay(alignment: .trailing) { if showsSentenceIcon { sentenceIcon } }
                 .plainRow()
                 .id(Self.merchantRow)
             if showsMerchants {
                 merchantSuggestions.plainRow()
             }
-            // In words and always in view on a new expense (owner, 2026-11-11): as an icon beside
-            // the amount, hidden while the keyboard was up, hardly anyone found it.
-            if expense == nil, !isSquat { sentenceButton.plainRow() }
         } footer: {
             whatNote
         }
         .multilineTextAlignment(.center)
     }
 
-    /// What went wrong reading a sentence or a paste, or how the merchant is kept.
+    /// What went wrong reading a paste, or how the merchant is kept.
     @ViewBuilder private var whatNote: some View {
-        if let sentenceProblem {
-            NoteText(sentenceProblem)
-                .accessibilityIdentifier("frase-sin-monto")
-        } else if let pasteProblem {
+        if let pasteProblem {
             NoteText(pasteProblem.text)
                 .accessibilityIdentifier("pegado-sin-moneda")
         } else if let expense, let shown = expense.displayName, shown != expense.merchant,
@@ -695,35 +671,6 @@ struct ExpenseEditorView: View {
         .accessibilityIdentifier("moneda")
     }
 
-    /// Less air over the categories where the keypad is up: on an iPhone 17 Pro it cut their names
-    /// in half (2026-12-23). An expense being corrected opens without it.
-    private var isTight: Bool { expense == nil || isSquat }
-
-    private var showsSentenceIcon: Bool { expense == nil && isSquat }
-
-    /// The same as `sentenceButton`, with no row of its own.
-    private var sentenceIcon: some View {
-        Button("Dilo en una frase", systemImage: "text.bubble") { askingSentence = true }
-            .labelStyle(.iconOnly)
-            .font(Theme.Symbol.regular)
-            .foregroundStyle(Theme.brass)
-            .buttonStyle(.tapTarget)
-            .disabled(readingSentence)
-            .accessibilityHint("«230 de tacos ayer, en efectivo» llena el monto, el comercio, el día y cómo pagaste.")
-            .accessibilityIdentifier("en-una-frase")
-    }
-
-    /// The whole expense in one sentence, written or dictated: a row of its own under the amount.
-    private var sentenceButton: some View {
-        Button { askingSentence = true } label: {
-            LinkActionLabel("Dilo en una frase", systemImage: "text.bubble")
-        }
-        .buttonStyle(.borderless)
-        .disabled(readingSentence)
-        .accessibilityHint("«230 de tacos ayer, en efectivo» llena el monto, el comercio, el día y cómo pagaste.")
-        .accessibilityIdentifier("en-una-frase")
-    }
-
     private var categorySection: some View {
         // Worked out once per drawing: every row below needs it.
         let split = categorySplit
@@ -744,7 +691,7 @@ struct ExpenseEditorView: View {
             CaptionHeader("Categoría") { categoryActions(more: more.count) }
                 // Its buttons already bring their own air: with the keyboard up, the names of the
                 // categories are what has to be read.
-                .padding(.vertical, isTight ? -Theme.Space.s : Theme.Space.none)
+                .padding(.vertical, isSquat ? -Theme.Space.s : Theme.Space.none)
         } footer: {
             if let expense, expense.hasSuggestedCategory, category == expense.category {
                 HintText("Sugerida por Al día. Elige otra si no te queda; se recuerda.")
@@ -1654,43 +1601,6 @@ struct ExpenseEditorView: View {
     /// The fixed expense a copy came from, by its id (`RecurringExpenses.original(of:in:)`).
     private func originalOfCopy(_ expense: Expense) -> Expense? {
         RecurringExpenses.original(of: expense, in: context)
-    }
-
-    /// Fills the fields from `sentence` by plain rules. Nothing is saved until «Guardar». A
-    /// sentence with no amount says so, instead of doing nothing.
-    private func fillFromSentence() async {
-        let text = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !readingSentence else { return }
-        readingSentence = true
-        defer { readingSentence = false }
-        let sources = paymentSources.map(\.name)
-        guard let entry = await QuickExpense.read(text, sources: sources),
-              let parsed = AmountParser.parse(entry.amountText) else {
-            sentenceProblem = String(localized: "No hay un monto en «\(text)». Escríbelo arriba.")
-            sentence = ""
-            amountFocused = true
-            return
-        }
-        // Written as the field writes it, whatever the region: «1.234,5» (Spain) read as 1.23.
-        amountText = AmountTyping.text(for: parsed.value, decimals: 0...2)
-        // Only a currency said moves it: «20 de tacos» put back the main one over a currency
-        // already picked, and the expense was saved in pesos (2026-11-18).
-        if let marker = parsed.currencyMarker, !CurrencyResolver.isAmbiguous(marker) {
-            currency = ExpenseRecorder.spokenCurrency(marker, primary: CurrencyPreference.current)
-        }
-        // After the amount: changing it clears the problem lines.
-        sentenceProblem = nil
-        pasteProblem = nil
-        if let name = entry.merchant { merchant = name }
-        // Only a day said moves it: «230 de tacos» keeps the month being browsed, or a date
-        // already picked (2026-11-18).
-        if entry.daySaid {
-            date = min(entry.date, AppClock.now)
-            dateChosen = true
-            dateProposed = false
-        }
-        if let source = entry.source { card = source }
-        sentence = ""
     }
 
     /// «No cuenta»: leaves it out for the chosen reason; counting again counts it in full and

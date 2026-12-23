@@ -973,18 +973,6 @@
         }
       }
     },
-    "230 de tacos ayer, en efectivo" : {
-      "comment" : "Expense sheet: placeholder of the sentence field. The sentence reader only understands Spanish (verify)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "230 for tacos yesterday, cash"
-          }
-        }
-      }
-    },
     "3 · Toca la burbuja otra vez" : {
       "comment" : "Animated drawing in the setup guide.",
       "extractionState" : "manual",
@@ -4259,18 +4247,6 @@
         }
       }
     },
-    "Cuánto, dónde, qué día y cómo pagaste: «230 de tacos ayer, en efectivo». Revisa lo que se llenó antes de guardar." : {
-      "comment" : "Expense sheet: message of the sentence alert",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "How much, where, what day, and how you paid: “230 for tacos yesterday, cash.” Check what was filled in before saving."
-          }
-        }
-      }
-    },
     "Cámbiale el nombre o la categoría a un pago que llegó de Wallet, o elige la categoría de cualquier gasto, y guarda. Desde entonces, lo que vuelva a llegar igual se anota así, y aparece aquí." : {
       "comment" : "What I remember: empty state text",
       "extractionState" : "manual",
@@ -4555,18 +4531,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tells you how much you can spend today, like the big number in the app."
-          }
-        }
-      }
-    },
-    "Dilo en una frase" : {
-      "comment" : "Expense sheet: button and alert title to fill the sheet from one sentence",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Say it in a sentence"
           }
         }
       }
@@ -7748,18 +7712,6 @@
         }
       }
     },
-    "Llenar" : {
-      "comment" : "Expense sheet: alert button that fills the sheet from the sentence",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fill in"
-          }
-        }
-      }
-    },
     "Llevas" : {
       "comment" : "Hoy · month line and breakdown under the boleto: first word of «Llevas $X de $Y» (separate pieces that wrap)",
       "extractionState" : "manual",
@@ -8990,18 +8942,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "There are no expenses to delete."
-          }
-        }
-      }
-    },
-    "No hay un monto en «%@». Escríbelo arriba." : {
-      "comment" : "Expense sheet: note when the sentence had no amount; %@ is the sentence",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "There’s no amount in “%@”. Type it above."
           }
         }
       }
@@ -14578,18 +14518,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” is hidden or deleted and isn’t filled in on its own. Show it in “Payments and categories” or pick another."
-          }
-        }
-      }
-    },
-    "«230 de tacos ayer, en efectivo» llena el monto, el comercio, el día y cómo pagaste." : {
-      "comment" : "Expense sheet: VoiceOver hint of «Dilo en una frase»",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“230 for tacos yesterday, cash” fills in the amount, the merchant, the day, and how you paid."
           }
         }
       }

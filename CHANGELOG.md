@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+### Removed
+- «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.
+
 ### Fixed
 - Pasar de «Boleto» a «Calendario», y abrir o cerrar «ver cuenta», ya no encima los textos: todo lo de abajo sube y baja junto.
 - Al borrar un gasto o deshacerlo, los demás se acomodan con suavidad. Al elegir un día o una categoría con la pantalla recorrida, lo que ves ya no brinca.
@@ -38,7 +41,7 @@
 - Los botones dicen qué hacen: «Conservar la contraseña» en el cambio de contraseña; el pie de las copias de antes de restaurar menciona que también se pueden borrar.
 ### Changed
 - iPhone Duo abierto: Hoy se parte en dos en el doblez, con la cifra y el mes a la izquierda y tus gastos a la derecha. La bienvenida y «Cómo funciona» hacen lo mismo: el dibujo de un lado, lo que dice del otro.
-- iPhone Duo: al anotar un gasto, las categorías se ven arriba del teclado; «Dilo en una frase» queda como un botón junto al comercio.
+- iPhone Duo: al anotar un gasto, las categorías se ven arriba del teclado.
 - Al terminar la bienvenida, el boleto se queda en su lugar y a su alrededor aparece Hoy: sin pasar por negro y sin que la cifra vuelva a contar desde cero.
 - Al cambiar de mes, la cifra rueda y las barras se transforman en las del otro mes, que empieza desde arriba. Si bajas por la lista de un mes pasado, el título dice cuál es.
 - Al guardar un gasto, la cifra baja cuando la hoja ya se cerró y el gasto nuevo se ilumina un momento en su lugar.

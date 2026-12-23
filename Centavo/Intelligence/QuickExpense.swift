@@ -1,7 +1,7 @@
 import CentavoCore
 import Foundation
 
-/// One sentence into an expense, for Siri and for the expense sheet, by plain rules
+/// One sentence into an expense, for Siri and Atajos, by plain rules
 /// (`QuickEntryParser`) that work the same on every iPhone.
 enum QuickExpense {
     static func read(_ sentence: String, sources: [String], now: Date = AppClock.now) async -> QuickEntry? {

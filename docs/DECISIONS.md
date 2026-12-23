@@ -1126,7 +1126,8 @@ El dueño revisó la propuesta animada en el lienzo y la aprobó completa. Reemp
 ## 2026-12-23 · Pulido del iPhone Duo, de las transiciones y de los detalles (D1 a D3, M1, M2, G1 a G3)
 El dueño aprobó lo sugerido en la crítica («De acuerdo con tus sugerencias»). M3 no se construye.
 - **D1 y D3 · El Duo abierto se parte en el doblez**, la mitad de toda la pantalla, y nada queda escrito encima: Hoy (el mes | los gastos), la bienvenida y «Cómo funciona» (el dibujo | lo que dice y su botón). Cerrado, parado o junto a otra app sigue en una columna, como cualquier iPhone. Al abrirlo o cerrarlo, la lista se queda en el mismo gasto. Lo decide `FoldColumns`.
-- **D2 · En la hoja del Duo**, ancha y baja, «Dilo en una frase» es un botón junto al comercio para que las categorías se vean arriba del teclado.
+- **D2 · En la hoja del Duo**, ancha y baja, hay menos aire entre los bloques para que las categorías se vean arriba del teclado.
+- **«Dilo en una frase» se quita de la hoja del gasto** en todos los iPhone (dueño, el mismo día: «quiero que quites esa funcionalidad»; cambia lo del 2026-11-11). La acción «Anotar en una frase» de Siri y Atajos se queda, con su lector (`QuickExpense`).
 - **M1 · Cambiar de mes es una sola transformación:** la cifra rueda, las barras se vuelven las del otro mes y se empieza desde arriba. Con la cifra fuera de vista, el título nombra el mes si no es el de hoy.
 - **M2 · Lo que cambia al guardar se ve:** los números esperan a que la hoja se cierre y el gasto nuevo se ilumina un momento.
 - **G1 · Un día pasado de su tope es rojo en el boleto y en el calendario**, con la misma cuenta (`MonthCode.overDays`); un día en que volvió más de lo que salió se llama «Devolución».
