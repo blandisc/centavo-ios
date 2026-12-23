@@ -46,6 +46,7 @@ struct AmountInputField: View {
                             onUnreadablePaste: ((_ restored: String, _ isOneFigure: Bool) -> Void)? = nil) {
         self.title = String(title)
         self._text = text
+        self._typed = State(initialValue: text.wrappedValue)
         self.prompt = prompt
         self.size = size
         self.identifier = identifier
@@ -56,6 +57,8 @@ struct AmountInputField: View {
 
     @Environment(\.multilineTextAlignment) private var alignment
     @State private var width: CGFloat = Theme.Space.none
+    /// What the field holds while the fingers move (`GroupsThousands`).
+    @State private var typed: String
     @ScaledMetric(relativeTo: .largeTitle) private var fullSize = TicketStyle.amountInput.size
     @ScaledMetric(relativeTo: .largeTitle) private var heroSize = TicketStyle.hero.size
 
@@ -64,7 +67,7 @@ struct AmountInputField: View {
     /// ticket's type is monospaced, so how much fits is known without drawing it.
     private var fitted: CGFloat {
         let full = size == .regular ? fullSize : heroSize
-        let count = CGFloat(max(text.count, 1) + (symbol?.count ?? 0))
+        let count = CGFloat(max(typed.count, 1) + (symbol?.count ?? 0))
         guard width > 0 else { return full }
         let each = width / (count + Theme.Size.amountCursorRoom)
         return min(full, max(each / TicketFont.advance, TicketStyle.body.size))
@@ -101,13 +104,13 @@ struct AmountInputField: View {
     private var advance: CGFloat { fitted * TicketFont.advance }
     private var signWidth: CGFloat { advance * CGFloat(symbol?.count ?? 0) }
     /// From the middle of the row to the sign's: half of the figure it goes before.
-    private var signShift: CGFloat { -advance * CGFloat(text.isEmpty ? prompt.count : text.count) / 2 }
+    private var signShift: CGFloat { -advance * CGFloat(typed.isEmpty ? prompt.count : typed.count) / 2 }
 
     /// «$», quiet while nothing is typed.
     private func sign(_ symbol: String) -> some View {
         Text(symbol)
             .font(TicketFont.fixed(size: fitted, weight: .medium))
-            .foregroundStyle(text.isEmpty ? Theme.faint : tint)
+            .foregroundStyle(typed.isEmpty ? Theme.faint : tint)
             .lineLimit(1)
             .fixedSize()
             .allowsHitTesting(false)
@@ -120,13 +123,13 @@ struct AmountInputField: View {
     private var tint: Color { size == .hero ? Theme.brass : Theme.ink }
 
     private var field: some View {
-        TextField(title, text: $text, prompt: Text(prompt).foregroundStyle(Theme.faint))
+        TextField(title, text: $typed, prompt: Text(prompt).foregroundStyle(Theme.faint))
             .font(TicketFont.fixed(size: fitted, weight: .medium))
             .lineLimit(1)
             .multilineTextAlignment(alignment)
             .foregroundStyle(tint)
             .keyboardType(.decimalPad)
-            .groupsThousands($text, onPaste: onPaste, onUnreadablePaste: onUnreadablePaste)
+            .modifier(GroupsThousands(typed: $typed, text: $text, onPaste: onPaste, onUnreadablePaste: onUnreadablePaste))
             .anchorsRowSeparator()
             .accessibilityIdentifier(identifier ?? "")
     }
@@ -179,36 +182,56 @@ extension View {
     func anchorsRowSeparator() -> some View {
         alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     }
-
-    /// Puts the thousands in while an amount is typed ("8000" → "8,000").
-    func groupsThousands(_ text: Binding<String>, onPaste: ((ParsedAmount) -> Void)? = nil,
-                         onUnreadablePaste: ((_ restored: String, _ isOneFigure: Bool) -> Void)? = nil) -> some View {
-        modifier(GroupsThousands(text: text, onPaste: onPaste, onUnreadablePaste: onUnreadablePaste))
-    }
 }
 
 private struct GroupsThousands: ViewModifier {
+    /// What the field holds: for a moment, without its commas.
+    @Binding var typed: String
+    /// The amount the screen reads: always written with its commas.
     @Binding var text: String
     let onPaste: ((ParsedAmount) -> Void)?
     let onUnreadablePaste: ((_ restored: String, _ isOneFigure: Bool) -> Void)?
+    /// The commas about to go in, once the fingers rest.
+    @State private var commas: Task<Void, Never>?
 
     func body(content: Content) -> some View {
-        content.onChange(of: text) { old, new in
-            let commaIsDecimal = Locale.current.decimalSeparator == ","
-            switch AmountFieldEdit.read(old: old, new: new, commaIsDecimal: commaIsDecimal) {
-            case .typed(let shown):
-                if shown != new { text = shown }
-            case .pasted(let shown, carried: let carried):
-                // A currency or a minus the field cannot keep goes to the screen, not away
-                // (2026-11-18).
-                if let carried { onPaste?(carried) }
-                if shown != new { text = shown }
-            case .unreadable:
-                // «Pedido 4521 total $230» became 4,521,230 with nothing said (2026-11-18): the
-                // field goes back to what it held, and the screen says why.
-                text = old
-                onUnreadablePaste?(old, AmountFieldEdit.isOneFigure(new))
+        content
+            .onChange(of: typed) { old, new in read(old: old, new: new) }
+            // Put there by the screen: an expense being corrected, a sentence, a chip.
+            .onChange(of: text, initial: true) { _, new in
+                if AmountTyping.grouped(typed) != new { typed = new }
             }
+    }
+
+    private func read(old: String, new: String) {
+        commas?.cancel()
+        let commaIsDecimal = Locale.current.decimalSeparator == ","
+        switch AmountFieldEdit.read(old: old, new: new, commaIsDecimal: commaIsDecimal) {
+        case .typed(let shown):
+            if text != shown { text = shown }
+            guard shown != new else { return }
+            if AmountFieldEdit.canWait(from: new, to: shown) { rest(new, shown: shown) } else { typed = shown }
+        case .pasted(let shown, carried: let carried):
+            // A currency or a minus the field cannot keep goes to the screen, not away
+            // (2026-11-18).
+            if let carried { onPaste?(carried) }
+            if text != shown { text = shown }
+            if shown != new { typed = shown }
+        case .unreadable:
+            // «Pedido 4521 total $230» became 4,521,230 with nothing said (2026-11-18): the
+            // field goes back to what it held, and the screen says why.
+            typed = old
+            onUnreadablePaste?(AmountTyping.grouped(old), AmountFieldEdit.isOneFigure(new))
+        }
+    }
+
+    /// iOS drops the keys on their way when the app rewrites the field: «12345678» typed fast
+    /// stayed at 1,234 (2026-12-23). The commas wait for a pause; the amount doesn't.
+    private func rest(_ new: String, shown: String) {
+        commas = Task { @MainActor in
+            try? await Task.sleep(for: Theme.Motion.typingPause)
+            guard !Task.isCancelled, typed == new else { return }
+            typed = shown
         }
     }
 }
@@ -228,6 +251,12 @@ enum AmountFieldEdit: Equatable {
     case pasted(String, carried: ParsedAmount?)
     /// Pasted, and no amount in it: the field keeps what it held.
     case unreadable
+
+    /// Whether the rewrite can come a moment later: when only the thousands commas move. A decimal
+    /// comma must be a point before the next key.
+    static func canWait(from typed: String, to shown: String) -> Bool {
+        !typed.hasSuffix(",") && typed.filter { $0 != "," } == shown.filter { $0 != "," }
+    }
 
     static func read(old: String, new: String, commaIsDecimal: Bool) -> AmountFieldEdit {
         guard isPaste(old: old, new: new) else {
@@ -259,6 +288,8 @@ enum AmountFieldEdit: Equatable {
         if new.contains(where: { !isWritten($0) }) { return true }
         let before = Array(old)
         let after = Array(new)
+        // Keys typed fast arrive together («1,850» → «1,85000»): still typed.
+        if !old.isEmpty, new.hasPrefix(old), new.dropFirst(old.count).allSatisfy({ $0.isASCII && $0.isNumber }) { return false }
         // One key typed, or one run taken out (delete, cut).
         if after.count == before.count + 1, removesOneRun(from: after, leaving: before) { return false }
         if after.count < before.count, removesOneRun(from: before, leaving: after) { return false }

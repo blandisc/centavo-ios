@@ -752,6 +752,9 @@ private struct HomeContent: View, Equatable {
         // With the accessibility text sizes the rows show whole through the soft edge and got in
         // the way of the bar: it gets a floor (T2, 2026-12-22).
         .scrollEdgeEffectStyle(typeSize.isAccessibilitySize ? .hard : .soft, for: .bottom)
+        // In two columns only the right one passes under the title: the system's own floor was a gray
+        // slab cut at the fold (2026-12-23).
+        .scrollEdgeEffectStyle(fold == nil ? nil : .soft, for: .top)
         // A warning the moment the budget is blown.
         .sensoryFeedback(.warning, trigger: isCurrent && (month.pace?.remaining ?? 0) < 0) { old, new in
             !old && new

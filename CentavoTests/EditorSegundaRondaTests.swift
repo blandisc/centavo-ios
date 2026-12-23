@@ -10,6 +10,23 @@ final class EditorSegundaRondaTests: XCTestCase {
         AmountFieldEdit.read(old: old, new: new, commaIsDecimal: comma)
     }
 
+    /// The commas wait for a pause so no key is lost; a decimal comma or a digit too many doesn't
+    /// (2026-12-23).
+    func testOnlyTheThousandsWaitForAPause() {
+        XCTAssertTrue(AmountFieldEdit.canWait(from: "1234", to: "1,234"))
+        XCTAssertTrue(AmountFieldEdit.canWait(from: "12345678.5", to: "12,345,678.5"))
+        XCTAssertTrue(AmountFieldEdit.canWait(from: "12,34", to: "1,234"))
+        XCTAssertFalse(AmountFieldEdit.canWait(from: "12,", to: "12."))
+        XCTAssertFalse(AmountFieldEdit.canWait(from: "1.234", to: "1.23"))
+    }
+
+    /// Several keys that arrive together are typed, not pasted: read as a paste, «1,85000» was
+    /// one eighty-five.
+    func testKeysTypedFastArriveTogether() {
+        XCTAssertEqual(read("1,850", "1,85000"), .typed("185,000"))
+        XCTAssertEqual(read("1234", "12345678"), .typed("12,345,678"))
+    }
+
     // MARK: Pasting over what is there
 
     func testDecimalCommaPastedOverSameLengthIsTwelveFifty() {

@@ -580,7 +580,9 @@ struct ExpenseEditorView: View {
         } else if let expense, let shown = expense.displayName, shown != expense.merchant,
                   merchant == Expense.shownMerchant(expense.merchant) {
             HintText("Se muestra como «\(shown)». Si cambias el nombre, se muestra el tuyo.")
-        } else if trimmedMerchant.isEmpty, !trimmedCategory.isEmpty {
+        } else if trimmedMerchant.isEmpty, !trimmedCategory.isEmpty, !isSquat {
+            // Not on a short sheet: it pushed the categories down as one was tapped, and the bar
+            // of «Guardar» already says the name.
             HintText("Sin comercio, se guarda como «\(savedName)».")
         }
     }
@@ -737,6 +739,9 @@ struct ExpenseEditorView: View {
             }
         } header: {
             CaptionHeader("Categoría") { categoryActions(more: more.count) }
+                // Its buttons already bring their own air: with the keyboard up, the names of the
+                // categories are what has to be read.
+                .padding(.vertical, isSquat ? -Theme.Space.s : Theme.Space.none)
         } footer: {
             if let expense, expense.hasSuggestedCategory, category == expense.category {
                 HintText("Sugerida por Al día. Elige otra si no te queda; se recuerda.")

@@ -379,7 +379,9 @@ final class FlowTests: XCTestCase {
         let amount = require(app.textFields["monto"], "No abrió la hoja de gasto")
         amount.tap()
         amount.typeAmount("12500")
-        XCTAssertEqual(amount.value as? String, "12,500", "No puso la coma de los miles")
+        // They go in once the typing rests.
+        let grouped = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "12,500"), object: amount)
+        XCTAssertEqual(XCTWaiter().wait(for: [grouped], timeout: 5), .completed, "No puso la coma de los miles")
 
         app.textFields["comercio"].tap()
         require(app.buttons["Abarrotes"], "No sugirió un comercio ya visitado").tap()

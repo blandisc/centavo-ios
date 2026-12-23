@@ -215,6 +215,8 @@ extension Theme {
         /// How long a system alert takes to go: «Intentar otra vez» runs after it, so a second
         /// failure can show its own alert (`problemAlert`).
         static let alertHandoff: Duration = .milliseconds(400)
+        /// How long the amount's keys must rest before its thousands commas go in.
+        static let typingPause: Duration = .milliseconds(150)
         /// A tap's answer: selection, a filter, a small figure rolling. No bounce (owner: every
         /// animation settles, nothing overshoots; audit 2026-11-02).
         static let quick: Animation = .smooth(duration: 0.3)

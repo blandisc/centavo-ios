@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 ### Fixed
+- Al teclear muy rápido un monto, ya no se pierden dígitos: las comas de los miles se ponen cuando descansas.
+- Al subir el teclado en una hoja, o al bajar por tus gastos en el iPhone Duo abierto, ya no aparece una franja gris encima.
+- En el iPhone Duo, tocar una categoría ya no recorre las demás.
 - Al abrir la búsqueda ya no aparece una pantalla negra con otra letra: se ve como el resto de Al día. Y detrás de lo que dice la barra de «Guardar» ya no se transparenta el formulario.
 - Los datos de un gasto que no caben en un renglón («No cuenta · Transporte», «Banco morado») bajan completos, sin dejar un punto colgando; igual en la barra de «Guardar».
 - «En qué se va», en mosaico: un bloque mediano muestra también su monto, no solo el nombre. En Ajustes, la moneda principal cabe en un renglón («🇲🇽 MXN»).

@@ -131,8 +131,12 @@ private struct SaveBarPlacement: ViewModifier {
     let bar: SaveBar
 
     func body(content: Content) -> some View {
-        // A bar of the system's own: what scrolls under it fades, as under any toolbar.
-        content.safeAreaBar(edge: .bottom) { bar }
+        // What scrolls under it fades with the bar's own backing. The system's effect, besides being
+        // redundant, went ahead of the bar while the keyboard rose: a gray slab over the form
+        // (2026-12-23).
+        content
+            .scrollEdgeEffectHidden(for: .bottom)
+            .safeAreaBar(edge: .bottom) { bar }
     }
 }
 
