@@ -80,8 +80,6 @@ enum TicketStyle: CaseIterable {
     case hero
     /// 44 medium. An amount being typed (`AmountInputField`). Tracking `.amount`.
     case amountInput
-    /// 40 medium. An amount typed inside a card, where 44 leaves no room.
-    case amountInputCompact
     /// 32 semibold. A figure that heads a sheet (the amount in «¿Borrar este gasto?»).
     case display
     /// 28 semibold. A page title outside a navigation bar (onboarding).
@@ -131,7 +129,6 @@ enum TicketStyle: CaseIterable {
         switch self {
         case .hero: 68
         case .amountInput: 44
-        case .amountInputCompact: 40
         case .display: 32
         case .pageTitle: 28
         case .heading, .figure: 22
@@ -150,7 +147,7 @@ enum TicketStyle: CaseIterable {
 
     var weight: Font.Weight {
         switch self {
-        case .hero, .amountInput, .amountInputCompact, .heading, .headline, .bodyMedium: .medium
+        case .hero, .amountInput, .heading, .headline, .bodyMedium: .medium
         case .display, .pageTitle, .subheading, .rowAmount, .bodyStrong, .button, .footnoteStrong, .label,
              .captionStrong, .microStrong: .semibold
         default: .regular
@@ -160,7 +157,7 @@ enum TicketStyle: CaseIterable {
     /// The Dynamic Type style it grows with.
     var textStyle: Font.TextStyle {
         switch self {
-        case .hero, .amountInput, .amountInputCompact, .display: .largeTitle
+        case .hero, .amountInput, .display: .largeTitle
         case .pageTitle: .title
         case .heading, .figure: .title2
         case .subheading: .title3

@@ -168,7 +168,7 @@ enum UnreadNotice {
         CaptureArrival.forget(defaults: defaults)
         guard arguments.contains("-centavo-pendientes") else { return }
         note("Google", now: now.addingTimeInterval(-2 * 3600), defaults: defaults)
-        noteUnsaved(amount: "$319.00", merchant: "Liverpool", card: "BBVA", now: now.addingTimeInterval(-600), defaults: defaults)
+        noteUnsaved(amount: "$319.00", merchant: "Zapatería", card: "Banco azul", now: now.addingTimeInterval(-600), defaults: defaults)
     }
     #endif
 }

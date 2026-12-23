@@ -1091,7 +1091,7 @@ Pedido del dueño: «se reacomodan todas… esa animación no me gusta para nada
 - 2026-12-10 · Categoría: el dorado cambia al instante, sin desvanecer (el desvanecido hacía que el nombre anterior desapareciera y la nueva tardara). «Cuándo»: tira propia con Ayer, Hoy y el calendario, como las casillas de categoría, en vez del control gris del sistema.
 - 2026-12-10 · «Ver más»: las categorías llegan todas juntas con un desvanecido corto (ya no una por una); el retraso por casilla también frenaba cada elección ahí. Las casillas y Ayer/Hoy se hunden un poco al tocarlas, para que respondan desde que el dedo llega.
 - 2026-12-10 · Calendario de «Cuándo»: en pantallas anchas (Duo abierto, iPad) una tarjeta del tamaño del mes junto al ícono; en el iPhone, hoja de media pantalla. Al abrirlo se cierra el teclado.
-- 2026-12-22 · Un texto que dice «toca «X»» nombra un botón que está en esa pantalla (la bienvenida pedía «Continuar» y «Después», renombrados el 2026-11-20). Lo cuida `testLaBienvenidaNombraBotonesQueExisten`.
+- 2026-12-22 · Un texto que dice «toca «X»» nombra un botón que está en esa pantalla (la bienvenida pedía «Continuar» y «Después», renombrados el 2026-11-20). (Desde el 2026-12-23 las páginas ya no nombran botones y esa prueba se retiró.)
 - 2026-12-22 · Cada parte que se instala (la app y los widgets) lleva su propia declaración de privacidad (`PrivacyInfo.xcprivacy`) con todo lo que consulta; lo cuida `PrivacyManifestTests`.
 
 ## 2026-12-22 · Pulido de toda la app, sin cambiar «Noche ticket»
@@ -1111,3 +1111,14 @@ El dueño revisó un antes y después de cada pantalla y dictó qué códigos s�
 Pedido del dueño: «quiero que por ahora retires toda esa funcionalidad». Reemplaza el interruptor `Features.money` (2026-11-18), que ya no existe.
 - **Se fue:** pantallas, pestaña, importador, bloqueo con Face ID de la pestaña, demos y sus pruebas. Para recuperarlas, están en el commit 5889eea.
 - **Se queda:** los datos (`MoneyModels`, `MoneyIncomes`, `dinero.store`) y su lugar en el respaldo. Quien la usó no pierde nada, y un respaldo que la trae la restaura completa, sin nombrarla.
+
+## 2026-12-23 · La bienvenida y «Cómo funciona», con el boleto de la app (O1 a O17)
+El dueño revisó la propuesta animada en el lienzo y la aprobó completa. Reemplaza la bienvenida de noviembre y el tutorial con dibujos propios.
+- **Un boleto acompaña todo (O1, O4):** rótulo, cifra y días en su lugar, como en «Hoy», con las barras bajas de «Hoy» («las barras se ven muy altas»). Al terminar suben a su sitio, se imprime el encabezado del día y la bienvenida ya es «Hoy» (O7, O13).
+- **Presupuesto (O5, O12):** la cifra grande es el campo; la moneda, un menú. Al elegir una cantidad, los dígitos ruedan y una luz recorre el mes.
+- **Fijos (O2, O11):** de uno en uno, en una hoja; cada uno viaja a su día.
+- **Wallet (O6, O10):** el pago se ve completo y el aviso sale del iPhone dibujado. «Conectar Wallet» abre la guía encima y al cerrarla quedas en el final.
+- **Aviso y renglones de ejemplo (O9):** el aviso, con la letra del iPhone; los pagos, con el mismo renglón de la lista.
+- **«Cómo funciona» (O3, O8, O14):** cuatro historias. En la del respaldo sale una copia del boleto, una línea la vuelve puntos y se cierra un candado (la carpeta y el sobre no convencieron).
+- **Dudas (O15 a O17):** salen de recorrerla como siete tipos de persona, un ejercicio nuestro, no entrevistas.
+- **Sin marcas registradas en ningún ejemplo** (dueño: «usa genéricos»): «Tienda», «Taxi», «Banco azul», «Banco morado», «Streaming». Incluye los datos de demostración. El reconocimiento de comercios reales sí conserva sus nombres. Lo cuida la regla `brand-in-example` de `Tools/lint-design.py`.

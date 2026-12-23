@@ -1,37 +1,28 @@
 import CentavoCore
 import SwiftUI
 
-/// The stories of «Cómo funciona» (2026-11-01), in the order the app is learned: the figure,
-/// the boleto, what is left, how payments arrive, what doesn't count, where it goes, the backup;
-/// and a last one that closes them, like the end of a set of stories (2026-11-03).
+/// The stories of «Cómo funciona» (four since 2026-12-23, O3): the figure, what is left over, what
+/// doesn't count and the backup, told with the app's own caption, figure and boleto.
 enum TutorialStory: Int, CaseIterable, Identifiable {
-    case figure, bar, leftover, wallet, uncounted, categories, backup, done
+    case figure, leftover, uncounted, backup
 
     var id: Int { rawValue }
 
     var title: String {
         switch self {
-        case .figure: String(localized: "Cuánto puedes gastar hoy")
-        case .bar: String(localized: "Tu mes en un boleto")
-        case .leftover: String(localized: "Lo que sobra no se pierde")
-        case .wallet: String(localized: "Se anota solo")
+        case .figure: String(localized: "Tu cifra de hoy")
+        case .leftover: String(localized: "Lo que sobra pasa a mañana")
         case .uncounted: String(localized: "Lo que no es gasto")
-        case .categories: String(localized: "En qué se va")
         case .backup: String(localized: "Tu respaldo")
-        case .done: String(localized: "Ya sabes cómo funciona")
         }
     }
 
     var text: String {
         switch self {
-        case .figure: String(localized: "Tu presupuesto, menos tus fijos, entre los días del mes. A eso se suma o resta lo que te sobró o te pasaste antes: esa es la cifra de arriba, y baja con cada pago.")
-        case .bar: String(localized: "Cada celda es un día. Se llena con lo que gastas; si un día te pasas, se pinta de rojo. Los días por venir van punteados.")
-        case .leftover: String(localized: "Lo que no gastas hoy pasa a mañana. Si prefieres, se reparte entre los días que quedan.")
-        case .wallet: CaptureCopy.tutorial
-        case .uncounted: String(localized: "Un pago a tu tarjeta o un traspaso: mantenlo presionado y elige «No cuenta». Se queda en la lista, pero no cuenta en tu presupuesto.")
-        case .categories: String(localized: "Abajo ves tus categorías. Toca una para ver solo esos gastos.")
-        case .backup: String(localized: "Guarda una copia cada noche, cerrada con tu contraseña. Se activa en «··· › Ajustes › Respaldo diario».")
-        case .done: String(localized: "Mira tu cifra cada mañana y deja que los pagos se anoten solos. Estas historias siguen en «··· › Cómo funciona».")
+        case .figure: String(localized: "Es tu presupuesto menos tus fijos, entre los días del mes. Baja con cada pago.")
+        case .leftover: String(localized: "Hoy podías gastar $258 y gastaste $181. Mañana puedes gastar $335.")
+        case .uncounted: String(localized: "Mantén el dedo sobre un pago y elige «No cuenta». Se queda en tu lista sin restar.")
+        case .backup: String(localized: "Una copia cada noche, cerrada con tu contraseña. Se activa en Ajustes.")
         }
     }
 
@@ -61,10 +52,9 @@ enum TutorialStory: Int, CaseIterable, Identifiable {
     /// Where «Pruébalo» goes, if the story has somewhere to try it.
     var destination: TutorialDestination? {
         switch self {
-        case .figure, .leftover: .budget
-        case .wallet: .guide
+        case .figure: .budget
         case .backup: .settings
-        case .bar, .uncounted, .categories, .done: nil
+        case .leftover, .uncounted: nil
         }
     }
 
@@ -73,7 +63,7 @@ enum TutorialStory: Int, CaseIterable, Identifiable {
 
 /// What «Pruébalo» opens on «Hoy», once the stories are gone (two covers can't be up at once).
 enum TutorialDestination {
-    case budget, guide, settings
+    case budget, settings
 }
 
 struct TutorialView: View {
@@ -207,13 +197,20 @@ struct TutorialView: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Historia \(index + 1) de \(stories.count)")
-            HStack {
+            HStack(spacing: Theme.Space.s) {
+                Button("Historia anterior", systemImage: "chevron.left") { tap(index - 1) }
+                    .labelStyle(.iconOnly)
+                    .font(.ticket(.bodyStrong))
+                    .foregroundStyle(Theme.ink)
+                    .buttonStyle(.tapTarget)
+                    .opacity(isFirst ? Theme.Opacity.hidden : Theme.Opacity.visible)
+                    .disabled(isFirst)
+                    .accessibilityHidden(isFirst)
+                    .accessibilityIdentifier("tutorial-anterior")
                 Text("Cómo funciona")
-                    .font(.ticket(.microStrong))
-                    .tracking(Theme.Tracking.action)
-                    .textCase(.uppercase)
+                    .font(.ticket(.footnoteStrong))
                     .foregroundStyle(Theme.muted)
-                Spacer()
+                    .frame(maxWidth: .infinity)
                 Button("Cerrar", systemImage: "xmark") { dismiss() }
                     .labelStyle(.iconOnly)
                     .font(.ticket(.bodyStrong))
@@ -226,20 +223,15 @@ struct TutorialView: View {
 
     private var storyContent: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
-            PlayOnceClock(until: Theme.Motion.Tutorial.draw) { seconds in
-                TutorialArt(story: story, progress: seconds / Theme.Motion.Tutorial.draw)
-            }
-            .id(story)
-            .frame(maxWidth: .infinity)
-            .frame(height: Theme.Size.tutorialArt)
             Text(story.title)
                 .font(.ticket(.pageTitle))
                 .foregroundStyle(Theme.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("tutorial-titulo")
+            TutorialStage(story: story)
             Text(text)
-                .font(.ticket(.body))
+                .font(.ticket(.callout))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
                 // «··· › Ajustes» said «Más › Ajustes» (`MenuPath`).
@@ -260,29 +252,19 @@ struct TutorialView: View {
         .transition(still ? .identity : .storyChange)
     }
 
+    /// One wide button (O4), like every page's.
     private var footer: some View {
-        HStack(spacing: Theme.Space.m) {
-            Button { tap(index - 1) } label: {
-                LinkActionLabel("Anterior", systemImage: "chevron.left")
-            }
-            .buttonStyle(.plain)
-            .disabled(isFirst)
-            .opacity(isFirst ? Theme.Opacity.hidden : Theme.Opacity.visible)
-            .accessibilityHidden(isFirst)
-            .accessibilityIdentifier("tutorial-anterior")
-            Button { index == stories.count - 1 ? dismiss() : tap(index + 1) } label: {
-                PrimaryButtonLabel(nextTitle)
-            }
-            .ticketProminent()
-            .accessibilityIdentifier("tutorial-siguiente")
+        Button { tap(index + 1) } label: {
+            PrimaryButtonLabel(nextTitle)
         }
+        .ticketProminent()
+        .accessibilityIdentifier("tutorial-siguiente")
     }
 
-    /// «Ver la siguiente historia», and «Listo» on the last story. Never a bare «Siguiente»
-    /// (owner, X1-B, 2026-11-20: «Continuar» and «Siguiente» only with their object).
+    /// Never a bare «Siguiente» (owner, X1-B, 2026-11-20).
     private var nextTitle: String {
         if index == stories.count - 1 { return String(localized: "Listo") }
-        return String(localized: "Ver la siguiente historia")
+        return String(localized: "Siguiente historia")
     }
 
     /// A story's part of the bar when it isn't running: full once gone by, and the current one

@@ -33,7 +33,7 @@ final class GuiaTutorialTests: XCTestCase {
     /// Con VoiceOver no hay «mantener presionado»: la historia dice el camino por la hoja.
     func testUncountedWithVoiceOverSaysTheSheet() {
         let spoken = TutorialStory.uncounted.text(hasBudget: true, voiceOver: true)
-        XCTAssertFalse(spoken.contains("mantenlo presionado"))
+        XCTAssertFalse(spoken.contains("Mantén el dedo"))
         XCTAssertTrue(spoken.contains("«Tipo»"))
         XCTAssertEqual(TutorialStory.uncounted.text(hasBudget: true, voiceOver: false), TutorialStory.uncounted.text)
         for story in TutorialStory.allCases where story != .uncounted {

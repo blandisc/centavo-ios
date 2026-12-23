@@ -41,7 +41,7 @@ DRAWINGS = {
     APP / "Screens" / "ShortcutsDrawing.swift",
     APP / "Screens" / "GuideFrames.swift",
     APP / "Components" / "ArtKit.swift",
-    APP / "Screens" / "Tutorial" / "TutorialArt.swift",
+    APP / "Screens" / "Tutorial" / "StageArt.swift",
 }
 
 NUM = r"(?<![\w.])-?\d+(?:\.\d+)?(?![\w])"
@@ -133,10 +133,17 @@ PLUS_RE = re.compile(r'(?:Label|LinkActionLabel|PrimaryButtonLabel|IconRow|Butto
 PLUS_WORDS = ("Agregar", "Anotar", "Nueva", "Nuevo")
 AMBIGUOUS_SYMBOLS = ("square.and.arrow.down",)
 
+# No real brand in an example (owner, 2026-12-22): «Tienda», «Taxi», «Banco azul».
+BRAND_RE = re.compile(r'"[^"]*\b(Oxxo|OXXO|Uber|Netflix|Spotify|BBVA|Nu|Liverpool|Cinépolis|Steam|Starbucks|Walmart|Soriana|Rappi|Amazon|Amex|Banamex|Santander|Totalplay|Telmex)\b[^"]*"')
 
-def copy_problems_raw(raw: str):
+
+def copy_problems_raw(raw: str, brands: bool = True):
     code = strip_comment(raw)
     out = []
+    brand = BRAND_RE.search(code) if brands else None
+    if brand:
+        out.append(("brand-in-example",
+                    f"«{brand.group(1)}» es una marca: los ejemplos usan genéricos («Tienda», «Taxi», «Banco azul»)"))
     plus = PLUS_RE.search(code)
     if plus and not plus.group(1).startswith(PLUS_WORDS):
         out.append(("icon-one-idea",
@@ -551,7 +558,8 @@ def main(argv):
             for n, raw in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
                 if raw.strip().startswith("//"):
                     continue
-                for rule_id, message in copy_problems_raw(raw):
+                # CentavoCore knows real shops to recognize them in a payment: not examples.
+                for rule_id, message in copy_problems_raw(raw, brands=False):
                     problems.append((f.relative_to(ROOT), n, rule_id, message, raw.strip()))
 
     if summary:

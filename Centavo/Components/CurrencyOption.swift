@@ -27,75 +27,32 @@ struct CurrencyOptions: View {
     }
 }
 
-/// A currency as a tile: its symbol over its short name, brass when chosen. The welcome's
-/// three and «Mi dinero»'s carousel are the same tile. The caller wraps it in a `Button` and adds
-/// `.currencyTileAccessibility(code:selected:)`.
-struct CurrencyTile: View {
+/// «MXN ⌄»: what a currency menu shows beside an amount (the expense's, the welcome's budget).
+struct CurrencyMenuLabel: View {
     let code: String
-    let selected: Bool
-    /// Shares the row's width with its neighbors instead of sizing to its text.
-    var fills = false
 
     var body: some View {
-        VStack(spacing: Theme.Space.xxxs) {
-            Text(MoneyCurrency.symbol(code))
-                .font(.ticket(.bodyStrong))
-                .foregroundStyle(selected ? Theme.brass : Theme.ink)
-            Text(MoneyCurrency.name(code))
-                .font(.ticket(.micro))
-                .textCase(.uppercase)
-                .foregroundStyle(Theme.muted)
+        HStack(spacing: Theme.Space.xxs) {
+            Text(code)
+                .font(.ticket(.label))
+                .tracking(Theme.Tracking.label)
+            Image(systemName: "chevron.down") // ds-allow: parte de «MXN ⌄»: lleva el color de la moneda
+                .font(Theme.Symbol.regular)
+                .imageScale(.small)
+                .accessibilityHidden(true)
         }
-        .padding(.horizontal, fills ? Theme.Space.none : Theme.Space.xs)
-        .frame(minWidth: fills ? nil : Theme.Size.currencyTile,
-               maxWidth: fills ? .infinity : nil,
-               minHeight: Theme.Size.tallRow)
-        .background(selected ? Theme.brass.opacity(Theme.Opacity.currencyChosen) : .clear,
-                    in: RoundedRectangle(cornerRadius: Theme.Radius.control))
-        .overlay {
-            RoundedRectangle(cornerRadius: Theme.Radius.control)
-                .strokeBorder(selected ? Theme.brass : Theme.outline, lineWidth: Theme.Stroke.hairline)
-        }
-        .contentShape(Rectangle())
+        .foregroundStyle(Theme.brass)
     }
 }
 
-extension View {
-    /// What VoiceOver says for a `CurrencyTile` button: the currency's name, and «seleccionado».
-    func currencyTileAccessibility(code: String, selected: Bool) -> some View {
-        accessibilityLabel(MoneyCurrency.name(code))
-            .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-}
-
-/// The currencies «Mi dinero» counts in, with the symbol and short name its tiles print.
-enum MoneyCurrency {
-    /// In the order people here reach for them.
-    static let offered = ["MXN", "USD", "EUR", "GBP", "CAD", "JPY", "CHF"]
-
-    static func symbol(_ code: String) -> String {
+enum CurrencySymbol {
+    /// What goes before an amount being typed.
+    static func of(_ code: String) -> String {
         switch code {
         case "MXN": "$"
         case "USD": "US$"
         case "EUR": "€"
-        case "GBP": "£"
-        case "CAD": "CA$"
-        case "JPY": "¥"
-        default: code
-        }
-    }
-
-    static func name(_ code: String) -> String {
-        switch code {
-        case "MXN": String(localized: "pesos")
-        case "USD": String(localized: "dólares")
-        case "EUR": String(localized: "euros")
-        case "GBP": String(localized: "libras")
-        case "CAD": String(localized: "dól. can.")
-        case "JPY": String(localized: "yenes")
-        case "CHF": String(localized: "francos")
         default: code
         }
     }
 }
-

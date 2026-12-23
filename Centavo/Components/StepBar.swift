@@ -12,7 +12,6 @@ struct StepBar: View {
     var done = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var sheen: CGFloat = -Theme.Size.sheenShare
 
     /// A literal step name: looked up in the catalog.
@@ -30,30 +29,23 @@ struct StepBar: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.s) {
-            HStack(spacing: Theme.Space.xxs) {
-                ForEach(1...of, id: \.self) { part in
-                    Capsule()
-                        .fill(part <= step ? Theme.brass : Theme.raised)
-                        .frame(height: Theme.Size.stepBar)
-                        .overlay {
-                            if part == step && !MotionPolicy.isStill(reduceMotion: reduceMotion) {
-                                GeometryReader { proxy in
-                                    LinearGradient(colors: [.clear, Theme.ink.opacity(Theme.Opacity.paceBehind), .clear],
-                                                   startPoint: .leading, endPoint: .trailing)
-                                        .frame(width: proxy.size.width * Theme.Size.sheenShare)
-                                        .offset(x: proxy.size.width * sheen)
-                                }
+        HStack(spacing: Theme.Space.xxs) {
+            ForEach(1...of, id: \.self) { part in
+                Capsule()
+                    .fill(part <= step ? Theme.brass : Theme.raised)
+                    .frame(height: Theme.Size.stepBar)
+                    .overlay {
+                        if part == step && !MotionPolicy.isStill(reduceMotion: reduceMotion) {
+                            GeometryReader { proxy in
+                                LinearGradient(colors: [.clear, Theme.ink.opacity(Theme.Opacity.paceBehind), .clear],
+                                               startPoint: .leading, endPoint: .trailing)
+                                    .frame(width: proxy.size.width * Theme.Size.sheenShare)
+                                    .offset(x: proxy.size.width * sheen)
                             }
                         }
-                        .clipShape(Capsule())
-                }
+                    }
+                    .clipShape(Capsule())
             }
-            caption
-                .font(.ticket(.microStrong))
-                .tracking(Theme.Tracking.action)
-                .textCase(.uppercase)
-                .foregroundStyle(Theme.muted)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -67,25 +59,6 @@ struct StepBar: View {
     private var spoken: String {
         if done { return label }
         return String(localized: "Paso \(step) de \(of), \(label)")
-    }
-
-    @ViewBuilder private var caption: some View {
-        let number = Text("Paso \(Text("\(step) de \(of)").foregroundStyle(Theme.ink))")
-        if done {
-            Text(label)
-        } else if typeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: Theme.Space.none) {
-                number
-                Text(label)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        } else {
-            HStack {
-                number
-                Spacer(minLength: Theme.Space.s)
-                Text(label)
-            }
-        }
     }
 
     /// Back to the start with no animation (it would run backwards over the bar), then across

@@ -5,8 +5,6 @@ import SwiftUI
 // `StoryTiming` (it depends on how much there is to read), not a token.
 
 extension Theme.Size {
-    /// Height of a story's drawing.
-    static let tutorialArt: CGFloat = 220
     /// Height of each part of the progress bar along the top.
     static let tutorialProgress: CGFloat = 3
     /// How far down a drag must go to close the stories.
@@ -19,8 +17,9 @@ extension Theme.Size {
 
 extension Theme.Motion {
     enum Tutorial {
-        /// How long a story's drawing plays before it stays still.
-        static let draw: Double = 2.4
+        /// Pauses of a story's example, in seconds: before it starts, between its moments.
+        static let start: Double = 1.0
+        static let beat: Double = 1.1
         /// How often the clock checks again while a story is held (seconds).
         static let tick: Double = 0.05
         /// The progress bar filling the rest of the story, evenly.

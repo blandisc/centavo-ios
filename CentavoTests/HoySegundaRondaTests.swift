@@ -21,7 +21,7 @@ final class HoySegundaRondaTests: XCTestCase {
         }
         XCTAssertEqual(WalletCard(.recent(now))?.title, "Wallet conectado")
         XCTAssertEqual(WalletCard(.quiet(days: 5))?.title, "Sin pagos de Wallet desde hace 5 días")
-        XCTAssertTrue(WalletCard(.first(now))?.detail.hasPrefix("Último pago ") ?? false)
+        XCTAssertTrue(WalletCard(.first(now))?.detail?.hasPrefix("Último pago ") ?? false)
     }
 
     func testNeverConnectedStillAsksToConnect() {

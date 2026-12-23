@@ -78,7 +78,7 @@ struct HeroPhrase: View {
     }
 
     private func sentence(_ line: Line) -> some View {
-        Text(Self.colored(line))
+        Text(line.text.strongParts(line.tint))
             .font(.ticket(.callout))
             .fixedSize(horizontal: false, vertical: true)
             .contentTransition(.opacity)
@@ -86,15 +86,17 @@ struct HeroPhrase: View {
             .accessibilityLabel(String(line.text.characters).replacingOccurrences(of: " · ", with: ", "))
             .accessibilityIdentifier(line.id)
     }
+}
 
-    /// The sentence in grey, and its «**» parts in the line's color and a step stronger.
-    private static func colored(_ line: Line) -> AttributedString {
+extension AttributedString {
+    /// A sentence in grey, and its «**» parts in `tint` and a step stronger.
+    func strongParts(_ tint: Color = Theme.ink) -> AttributedString {
         var result = AttributedString()
-        for run in line.text.runs {
+        for run in runs {
             let marked = run.inlinePresentationIntent?.contains(.stronglyEmphasized) ?? false
-            var piece = AttributedString(line.text[run.range])
+            var piece = AttributedString(self[run.range])
             piece.inlinePresentationIntent = nil
-            piece.foregroundColor = marked ? line.tint : Theme.muted
+            piece.foregroundColor = marked ? tint : Theme.muted
             result.append(piece)
         }
         return result

@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A suggestion one tap away («Oxxo», «+ Renta», «café»): the same small rounded tag on every
+/// A suggestion one tap away («Tienda», «+ Renta», «café»): the same small rounded tag on every
 /// screen, outlined so it reads on the paper and on a form row alike. `selected` fills it in
 /// brass (the onboarding's chosen fixed expense). Never the system's grey `.bordered`.
 struct TicketChip: View {
@@ -59,7 +59,7 @@ struct TicketChip: View {
 
 #Preview("Pastillas") {
     HStack(spacing: Theme.Space.s) {
-        TicketChip("Oxxo") {}
+        TicketChip("Tienda") {}
         TicketChip("Renta", systemImage: "plus") {}
         TicketChip("Luz", selected: true) {}
     }

@@ -83,8 +83,8 @@ struct FixedExpensesView: View {
          Suggestion(id: "Luz", name: String(localized: "Luz")),
          Suggestion(id: "Internet", name: "Internet"),
          Suggestion(id: "Celular", name: String(localized: "Celular")),
-         Suggestion(id: "Netflix", name: "Netflix"),
-         Suggestion(id: "Spotify", name: "Spotify"),
+         Suggestion(id: "Streaming", name: String(localized: "Streaming")),
+         Suggestion(id: "Música", name: String(localized: "Música")),
          Suggestion(id: "Gimnasio", name: String(localized: "Gimnasio")),
          Suggestion(id: "Agua", name: String(localized: "Agua")),
          Suggestion(id: "Gas", name: String(localized: "Gas"))]
@@ -510,10 +510,10 @@ struct FixedPlanSheet: View {
 
                 Section {
                     TextField("Qué es", text: $merchant,
-                              prompt: Text("Renta, limpieza, Netflix…").foregroundStyle(Theme.faint))
+                              prompt: Text("Renta, limpieza, streaming…").foregroundStyle(Theme.faint))
                         .ticketField()
                         .textInputAutocapitalization(.sentences)
-                        // Names like «Netflix» or «Totalplay» are not in the dictionary (2026-11-18).
+                        // Names of services are not in the dictionary (2026-11-18).
                         .autocorrectionDisabled()
                         .focused($nameFocused)
                         .submitLabel(.done)

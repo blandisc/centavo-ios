@@ -62,7 +62,7 @@ struct MonthCodeView: View {
                 }
                 .gesture(scrub)
                 .sensoryFeedback(.selection, trigger: touched) { _, new in new != nil }
-            axis
+            MonthAxis(count: code.days.count, marked: code.days.first { $0.kind == .today }?.number)
         }
         .opacity(shown ? Theme.Opacity.visible : Theme.Opacity.hidden)
         .onAppear {
@@ -147,39 +147,6 @@ struct MonthCodeView: View {
                     .strokeBorder(Theme.ink, lineWidth: Theme.Stroke.emphasis)
             }
         }
-    }
-
-    /// «1 · hoy · 31» under the cells, each number under its day, so the strip reads as the month
-    /// without a caption over it (H3, 2026-12-22). «hoy» wins over a number it would touch.
-    private var axis: some View {
-        let count = code.days.count
-        let today = code.days.first { $0.kind == .today }?.number
-        let middle = today.map { width * (CGFloat($0) - 0.5) / CGFloat(max(count, 1)) }
-        let clear = Theme.Size.axisClearance
-        let total = width
-        let showsFirst = middle.map { $0 > clear } ?? true
-        let showsLast = middle.map { $0 < width - clear } ?? true
-        return HStack(spacing: Theme.Space.none) {
-            Text(verbatim: "1").opacity(showsFirst ? Theme.Opacity.visible : Theme.Opacity.hidden)
-            Spacer(minLength: Theme.Space.none)
-            Text(verbatim: "\(count)").opacity(showsLast ? Theme.Opacity.visible : Theme.Opacity.hidden)
-        }
-        .foregroundStyle(Theme.muted)
-        .overlay(alignment: .leading) {
-            if let middle {
-                Text("hoy")
-                    .foregroundStyle(Theme.ink)
-                    .fixedSize()
-                    .visualEffect { effect, proxy in
-                        let half = proxy.size.width / 2
-                        return effect.offset(x: min(max(middle - half, Theme.Space.none), max(total - half - half, Theme.Space.none)))
-                    }
-            }
-        }
-        .font(.ticket(.micro))
-        // It is as wide as the strip, which doesn't widen with the type.
-        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        .accessibilityHidden(true)
     }
 
     /// Past the day's limit, today included (today is outlined, and red too once over it).

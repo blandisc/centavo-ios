@@ -207,7 +207,7 @@ struct AdaptiveStack<Content: View>: View {
 #Preview("Etiquetas y filas") {
     Form {
         Section {
-            IconRow("BBVA", systemImage: "creditcard")
+            IconRow("Banco azul", systemImage: "creditcard")
             IconRow("Despensa", systemImage: "cart") {
                 Image(systemName: "star.fill").foregroundStyle(Theme.brass)
             }

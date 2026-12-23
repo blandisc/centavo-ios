@@ -79,15 +79,15 @@ enum DemoData {
 
         // (day, amount, marker, merchant, card, category)
         let thisMonth: [(Int, Decimal, String, String, String?, String?)] = [
-            (1, 215, "$", "Soriana", "BBVA", "Despensa"),
-            (2, 89, "$", "Oxxo", "BBVA", "Despensa"),
-            (4, 1234.5, "$", "Liverpool", "BBVA", "Ropa"),
-            (5, 62, "$", "Starbucks", "Nu", "Café"),
-            (7, 540, "$", "CFE", nil, "Servicios"),
-            (8, 98, "$", "Oxxo", "BBVA", "Despensa"),
-            (9, -230, "$", "Liverpool", "BBVA", "Ropa"),
-            (11, 24.99, "USD", "Steam", "BBVA", nil),
-            (12, 310, "$", "Cinépolis", "Nu", "Salidas"),
+            (1, 215, "$", "Súper", "Banco azul", "Despensa"),
+            (2, 89, "$", "Abarrotes", "Banco azul", "Despensa"),
+            (4, 1234.5, "$", "Zapatería", "Banco azul", "Ropa"),
+            (5, 62, "$", "Cafetería", "Banco morado", "Café"),
+            (7, 540, "$", "Luz", nil, "Servicios"),
+            (8, 98, "$", "Abarrotes", "Banco azul", "Despensa"),
+            (9, -230, "$", "Zapatería", "Banco azul", "Ropa"),
+            (11, 24.99, "USD", "Videojuegos", "Banco azul", nil),
+            (12, 310, "$", "Cine", "Banco morado", "Salidas"),
         ]
         for (day, amount, marker, merchant, card, category) in thisMonth where day <= today {
             guard let date = at(day: day) else { continue }
@@ -97,22 +97,22 @@ enum DemoData {
         // Today's own payment, so the list always opens on something recent.
         // Captured by the Wallet automation (it keeps the raw text), so the setup guide can
         // show that capture works.
-        context.insert(Expense(amount: 47.5, currencyMarker: "$", merchant: "Oxxo",
-                               card: "BBVA", date: now.addingTimeInterval(-3_600), category: "Despensa",
+        context.insert(Expense(amount: 47.5, currencyMarker: "$", merchant: "Abarrotes",
+                               card: "Banco azul", date: now.addingTimeInterval(-3_600), category: "Despensa",
                                rawAmount: "$47.50"))
         // A work trip that gets paid back: in the list, in no total («No cuenta»). Earlier
-        // than the Oxxo, so the list still opens on it; never yesterday.
-        let trip = Expense(amount: 230, currencyMarker: "$", merchant: "Uber", card: "Nu",
+        // than the Abarrotes, so the list still opens on it; never yesterday.
+        let trip = Expense(amount: 230, currencyMarker: "$", merchant: "Taxi", card: "Banco morado",
                            date: max(calendar.startOfDay(for: now), now.addingTimeInterval(-7_200)),
                            category: "Transporte")
         trip.markUncounted(.reimbursed)
         context.insert(trip)
 
         let lastMonth: [(Int, Decimal, String, String, String?, String?)] = [
-            (3, 880, "$", "Soriana", "BBVA", "Despensa"),
+            (3, 880, "$", "Súper", "Banco azul", "Despensa"),
             (10, 2400, "$", "Renta", nil, "Casa"),
-            (17, 150, "$", "Uber", "Nu", "Transporte"),
-            (24, 399, "$", "Netflix", "BBVA", "Suscripciones"),
+            (17, 150, "$", "Taxi", "Banco morado", "Transporte"),
+            (24, 399, "$", "Streaming", "Banco azul", "Suscripciones"),
         ]
         for (day, amount, marker, merchant, card, category) in lastMonth {
             guard let date = at(day: day, monthsAgo: 1) else { continue }
@@ -125,8 +125,8 @@ enum DemoData {
 
     /// Five thousand payments over about two years: what a few years of real use look like.
     private static func seedLarge(_ context: ModelContext) throws {
-        let merchants = ["Oxxo", "Soriana", "Liverpool", "Uber", "Starbucks", "CFE", "Netflix",
-                         "Cinépolis", "Farmacia del Ahorro", "Walmart", "Rappi", "Spotify"]
+        let merchants = ["Abarrotes", "Súper", "Zapatería", "Taxi", "Cafetería", "Luz", "Streaming",
+                         "Cine", "Farmacia del Ahorro", "Mercado", "Comida corrida", "Música"]
         let categories: [String?] = ["Despensa", "Ropa", "Transporte", "Café", "Servicios", nil]
         let now = AppClock.now
         for i in 0..<5_000 {
@@ -137,7 +137,7 @@ enum DemoData {
                 amount: i % 37 == 0 ? -amount : amount,
                 currencyMarker: i % 53 == 0 ? "USD" : "$",
                 merchant: merchants[i % merchants.count],
-                card: i % 3 == 0 ? "BBVA" : "Nu",
+                card: i % 3 == 0 ? "Banco azul" : "Banco morado",
                 date: min(date, now),
                 category: categories[i % categories.count]
             ))

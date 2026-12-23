@@ -10,8 +10,8 @@ struct AmountInputField: View {
     enum Size {
         /// 44 pt, tight tracking: the first row of a sheet's form.
         case regular
-        /// 40 pt: inside a card, where 44 leaves no room (onboarding).
-        case compact
+        /// 68 pt, brass: the figure that leads the page, being typed (the welcome's budget).
+        case hero
     }
 
     let title: String
@@ -19,6 +19,8 @@ struct AmountInputField: View {
     var prompt: String = "0"
     var size: Size = .regular
     var identifier: String?
+    /// «$», in front of what is typed and of its size.
+    var symbol: String?
     /// What was pasted, read whole, when it carried what the decimal pad cannot type: a
     /// currency («USD 25.00», «€20») or a minus («-$50», «(50.00)»). The field keeps only the
     /// figure; the screen decides what to do with the rest (2026-11-18).
@@ -31,22 +33,23 @@ struct AmountInputField: View {
     /// A literal title (what VoiceOver calls the field): looked up in the catalog. The prompt
     /// is a figure («0.00») and is shown as it is.
     init(_ title: LocalizedStringResource, text: Binding<String>, prompt: String = "0", size: Size = .regular,
-         identifier: String? = nil, onPaste: ((ParsedAmount) -> Void)? = nil,
+         identifier: String? = nil, symbol: String? = nil, onPaste: ((ParsedAmount) -> Void)? = nil,
          onUnreadablePaste: ((_ restored: String, _ isOneFigure: Bool) -> Void)? = nil) {
         self.init(String(localized: title), text: text, prompt: prompt, size: size,
-                  identifier: identifier, onPaste: onPaste, onUnreadablePaste: onUnreadablePaste)
+                  identifier: identifier, symbol: symbol, onPaste: onPaste, onUnreadablePaste: onUnreadablePaste)
     }
 
     /// A title made at run time, shown as it is.
     @_disfavoredOverload
     init<S: StringProtocol>(_ title: S, text: Binding<String>, prompt: String = "0", size: Size = .regular,
-                            identifier: String? = nil, onPaste: ((ParsedAmount) -> Void)? = nil,
+                            identifier: String? = nil, symbol: String? = nil, onPaste: ((ParsedAmount) -> Void)? = nil,
                             onUnreadablePaste: ((_ restored: String, _ isOneFigure: Bool) -> Void)? = nil) {
         self.title = String(title)
         self._text = text
         self.prompt = prompt
         self.size = size
         self.identifier = identifier
+        self.symbol = symbol
         self.onPaste = onPaste
         self.onUnreadablePaste = onUnreadablePaste
     }
@@ -54,26 +57,45 @@ struct AmountInputField: View {
     @Environment(\.multilineTextAlignment) private var alignment
     @State private var width: CGFloat = Theme.Space.none
     @ScaledMetric(relativeTo: .largeTitle) private var fullSize = TicketStyle.amountInput.size
-    @ScaledMetric(relativeTo: .largeTitle) private var compactSize = TicketStyle.amountInputCompact.size
+    @ScaledMetric(relativeTo: .largeTitle) private var heroSize = TicketStyle.hero.size
 
     /// The figure's size: whole while it fits, smaller as it grows, never cut (G2, 2026-12-22: a
     /// field being typed in ignores `minimumScaleFactor`, and a long amount lost its start). The
     /// ticket's type is monospaced, so how much fits is known without drawing it.
     private var fitted: CGFloat {
-        let full = size == .regular ? fullSize : compactSize
-        let count = CGFloat(max(text.count, 1))
+        let full = size == .regular ? fullSize : heroSize
+        let count = CGFloat(max(text.count, 1) + (symbol?.count ?? 0))
         guard width > 0 else { return full }
         let each = width / (count + Theme.Size.amountCursorRoom)
         return min(full, max(each / TicketFont.advance, TicketStyle.body.size))
     }
 
     var body: some View {
+        HStack(spacing: Theme.Space.none) {
+            if let symbol {
+                Text(symbol)
+                    .font(TicketFont.fixed(size: fitted, weight: .medium))
+                    .foregroundStyle(text.isEmpty ? Theme.faint : tint)
+                    .accessibilityHidden(true)
+            }
+            field
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // Trimmed to the digits, as `heroFigure()`: the figure stays put between typed and shown.
+        .padding(.leading, size == .hero ? Theme.Space.outset : Theme.Space.none)
+        .padding(.top, size == .hero ? Theme.Space.heroTrimTop : Theme.Space.none)
+        .padding(.bottom, size == .hero ? Theme.Space.heroTrim : Theme.Space.none)
+        .anchorsRowSeparator()
+    }
+
+    private var tint: Color { size == .hero ? Theme.brass : Theme.ink }
+
+    private var field: some View {
         TextField(title, text: $text, prompt: Text(prompt).foregroundStyle(Theme.faint))
             .font(TicketFont.fixed(size: fitted, weight: .medium))
             .lineLimit(1)
             .multilineTextAlignment(alignment)
-            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            .foregroundStyle(Theme.ink)
+            .foregroundStyle(tint)
             .keyboardType(.decimalPad)
             .groupsThousands($text, onPaste: onPaste, onUnreadablePaste: onUnreadablePaste)
             .anchorsRowSeparator()
@@ -262,11 +284,11 @@ enum AmountFieldEdit: Equatable {
     Form {
         Section {
             AmountInputField("Monto", text: $amount, prompt: "0.00")
-            TicketTextField("Comercio", text: $name, prompt: "Oxxo, Uber…")
+            TicketTextField("Comercio", text: $name, prompt: "Tienda, taxi…")
         }
         .listRowBackground(Theme.surface)
         Section {
-            AmountInputField("Presupuesto", text: $name, prompt: "8000", size: .compact)
+            AmountInputField("Presupuesto", text: $name, prompt: "0", size: .hero, symbol: "$")
         }
         .listRowBackground(Theme.surface)
     }

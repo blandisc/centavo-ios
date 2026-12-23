@@ -474,7 +474,7 @@ struct ExpenseEditorView: View {
                     pinnedCategories.append(saved.name)
                 }
             case .source:
-                LabeledIconSheet(title: "Forma de pago", prompt: "BBVA, Nu, Efectivo…",
+                LabeledIconSheet(title: "Forma de pago", prompt: "Débito, crédito, efectivo…",
                                  icons: UserCatalog.sourceIcons, taken: paymentSources.map(\.name),
                                  colorKind: .source,
                                  siblings: PaymentChoices.names(sources: paymentSources, known: knownCards,
@@ -662,17 +662,8 @@ struct ExpenseEditorView: View {
                 CurrencyOptions(codes: currencies)
             }
         } label: {
-            HStack(spacing: Theme.Space.xxs) {
-                Text(currency)
-                    .font(.ticket(.label))
-                    .tracking(Theme.Tracking.label)
-                Image(systemName: "chevron.down") // ds-allow: parte de «MXN ⌄»: lleva el color de la moneda
-                    .font(Theme.Symbol.regular)
-                    .imageScale(.small)
-                    .accessibilityHidden(true)
-            }
-            .foregroundStyle(Theme.brass)
-            .padding(.horizontal, Theme.Space.xs)
+            CurrencyMenuLabel(code: currency)
+                .padding(.horizontal, Theme.Space.xs)
         }
         .accessibilityLabel("Moneda")
         // «pesos», not «M X N» spelled out (2026-11-18).

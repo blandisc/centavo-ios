@@ -460,7 +460,10 @@ struct ExpenseListView: View {
                         if Store.syncsBudget { BudgetSync.markOnboarded() }
                     }
                     afterOnboarding = exit
-                    showingOnboarding = false
+                    // It already turned into «Hoy» (O7): nothing left to slide away.
+                    var leaves = Transaction()
+                    leaves.disablesAnimations = exit == .landed
+                    withTransaction(leaves) { showingOnboarding = false }
                 }
             }
             .fullScreenCover(isPresented: $showingTutorial, onDismiss: openAfterTutorial) {
@@ -1431,7 +1434,6 @@ private extension ExpenseListView {
         let exit = afterOnboarding
         afterOnboarding = nil
         switch exit {
-        case .guide: showingSetup = true
         case .tutorial: showingTutorial = true
         // Ajustes › Respaldo, already asking to restore (2026-11-19). Not when iCloud brought
         // the setup meanwhile: the data is coming from there, and its notice is what shows (an
@@ -1440,7 +1442,7 @@ private extension ExpenseListView {
             guard !foundICloud else { break }
             settingsOpensRestore = true
             showingSettings = true
-        case .home, nil: break
+        case .home, .landed, nil: break
         }
     }
 
@@ -1490,7 +1492,6 @@ private extension ExpenseListView {
         afterTutorial = nil
         switch destination {
         case .budget: showingBudget = true
-        case .guide: showingSetup = true
         case .settings: showingSettings = true
         }
     }
@@ -2226,13 +2227,13 @@ private struct LedgerRow: View {
 #Preview {
     let container = try! ModelContainer(for: Expense.self, configurations: .init(isStoredInMemoryOnly: true))
     let context = container.mainContext
-    context.insert(Expense(amount: 89, currencyMarker: "$", merchant: "Oxxo",
-                           card: "BBVA", date: AppClock.now.addingTimeInterval(-86_400 * 4), category: "Despensa"))
-    context.insert(Expense(amount: 1234.5, currencyMarker: "$", merchant: "Liverpool",
-                           card: "BBVA", date: AppClock.now.addingTimeInterval(-86_400 * 3), category: "Ropa"))
-    context.insert(Expense(amount: -230, currencyMarker: "$", merchant: "Liverpool",
+    context.insert(Expense(amount: 89, currencyMarker: "$", merchant: "Tienda",
+                           card: "Banco azul", date: AppClock.now.addingTimeInterval(-86_400 * 4), category: "Despensa"))
+    context.insert(Expense(amount: 1234.5, currencyMarker: "$", merchant: "Ropa",
+                           card: "Banco azul", date: AppClock.now.addingTimeInterval(-86_400 * 3), category: "Ropa"))
+    context.insert(Expense(amount: -230, currencyMarker: "$", merchant: "Ropa",
                            date: AppClock.now.addingTimeInterval(-86_400), category: "Ropa"))
-    context.insert(Expense(amount: 24.99, currencyMarker: "USD", merchant: "Steam", card: "BBVA"))
+    context.insert(Expense(amount: 24.99, currencyMarker: "USD", merchant: "Juegos", card: "Banco azul"))
     let list = ExpenseListView()
     let filled = list.modelContainer(container)
     return filled.ticketPreview()
@@ -2327,7 +2328,7 @@ private struct UndoBarPlacement: ViewModifier {
     }
 }
 
-/// "Borraste Oxxo · Deshacer", for a few seconds after a delete (or «Anotaste otra vez»).
+/// "Borraste Tienda · Deshacer", for a few seconds after a delete (or «Anotaste otra vez»).
 private struct UndoBar: View {
     let text: String
     var identifier = "deshacer-borrado"
@@ -2377,7 +2378,7 @@ private struct SearchHeaderRow: View {
 
     /// What the search understands, one tap each: it reads phrases, not just names, in Spanish
     /// and in English (2026-11-19: an iPhone in English offered them in Spanish).
-    private let examples = [String(localized: "café"), String(localized: "uber de octubre"),
+    private let examples = [String(localized: "café"), String(localized: "taxi de octubre"),
                             String(localized: "más de 500")]
 
     /// «5,000», like every other figure of the app (2026-11-18: it said «5000»).
@@ -2579,15 +2580,7 @@ private struct DayDivider: View {
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var dayText: some View { dayWords(label) }
-
-    private func dayWords(_ words: String) -> some View {
-        Text(words)
-            .font(.ticket(.microStrong))
-            .tracking(Theme.Tracking.caption)
-            .textCase(.uppercase)
-            .foregroundStyle(Theme.ink)
-    }
+    private var dayText: some View { DayWords(label) }
 
     @ViewBuilder private var totalText: some View {
         if showsTotal, let total {
@@ -2606,8 +2599,8 @@ private struct DayDivider: View {
             ViewThatFits(in: .horizontal) {
                 dayText.lineLimit(1)
                 VStack(alignment: .leading, spacing: Theme.Space.none) {
-                    dayWords(nearName)
-                    dayWords(shortDate)
+                    DayWords(nearName)
+                    DayWords(shortDate)
                 }
             }
         } else {

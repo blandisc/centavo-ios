@@ -18,6 +18,10 @@
 - Guía de Wallet: las instrucciones sobre cada captura y su número crecen con la letra grande y usan los espacios del sistema.
 - Los botones dicen qué hacen: «Conservar la contraseña» en el cambio de contraseña; el pie de las copias de antes de restaurar menciona que también se pueden borrar.
 ### Changed
+- Bienvenida nueva: el mismo boleto de «Hoy» te acompaña de principio a fin. Ves llegar un pago de Wallet y bajar tu cifra, escribes tu presupuesto y se reparte en el mes, agregas tus fijos de uno en uno y cada uno cae en su día. Al terminar, la bienvenida se convierte en «Hoy».
+- La bienvenida aclara lo que más se pregunta: que el presupuesto incluye la renta, de dónde sale la cifra, que Al día no entra a tu banco y que el efectivo se anota con «+».
+- «Cómo funciona» son cuatro historias con las piezas reales de la app. La del respaldo muestra cómo sale una copia que solo se abre con tu contraseña.
+- Los ejemplos usan nombres genéricos («Tienda», «Taxi», «Banco azul»), sin marcas.
 - Hoy: una frase explica la cifra, los bloques respiran igual, el boleto es más limpio y se cambia a «Calendario» por su nombre. Las tres categorías más grandes llevan su porcentaje y el banco va del color de su tarjeta. El aviso de Wallet solo sale si algo falla.
 - Anotar un gasto cabe en una sola vista, con la moneda arriba y cuánto te queda para hoy después de guardarlo.
 - Presupuesto, gastos fijos, categorías, ajustes y respaldo dicen lo mismo con menos texto. El respaldo empieza por decir si tus gastos están a salvo.

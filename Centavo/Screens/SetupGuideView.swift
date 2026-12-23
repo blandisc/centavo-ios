@@ -419,7 +419,7 @@ enum GuideDebug {
         guard ProcessInfo.processInfo.arguments.contains("-centavo-guia-llega-pago") else { return }
         try? await Task.sleep(for: .milliseconds(1500))
         guard !Task.isCancelled else { return }
-        CaptureArrival.note(amount: "$47.50", merchant: "Oxxo")
+        CaptureArrival.note(amount: "$47.50", merchant: "Abarrotes")
         #endif
     }
 }

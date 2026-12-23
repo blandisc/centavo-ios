@@ -133,7 +133,7 @@ final class FlowTests: XCTestCase {
     /// Scrolls a list row until the month bar is no longer sitting on it. `swipeUp()` starts
     /// mid-screen and can change the carousel page, so this drags from the list itself.
     ///
-    /// The demo's Uber of today («No cuenta») is two lines of meta and pushed Cinépolis
+    /// The demo's Taxi of today («No cuenta») is two lines of meta and pushed Cine
     /// under the glass of «OCT 2026»; a swipe there hits the bar instead of the row. The
     /// app is fine: SwipeToDelete still works on a row you can actually touch.
     private func uncoverListRow(_ app: XCUIApplication, _ element: XCUIElement) {
@@ -263,7 +263,7 @@ final class FlowTests: XCTestCase {
         let app = launch(demo: true)
         require(app.buttons["Buscar"], "No está la lupa").tap()
         let field = require(app.searchFields.firstMatch, "La lupa no abrió el campo")
-        field.typeText("oxxo")
+        field.typeText("abarrotes")
         let header = app.descendants(matching: .any)["resultados-busqueda"]
         let sums = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label CONTAINS[c] %@ AND label CONTAINS %@", "3 gastos", "$234.50"),
@@ -313,7 +313,7 @@ final class FlowTests: XCTestCase {
         app.buttons["hoja-guardar"].tap()
         expectTotal(app, "$50.00")
 
-        fillExpense(app, amount: "20", merchant: "Steam")
+        fillExpense(app, amount: "20", merchant: "Videojuegos")
         pickCurrency(app, "USD")
         app.buttons["hoja-guardar"].tap()
         let others = require(app.staticTexts["otras-monedas"], "El gasto en USD no salió aparte")
@@ -335,7 +335,7 @@ final class FlowTests: XCTestCase {
         if app.buttons["ajustes-listo"].waitForExistence(timeout: 2) { app.buttons["ajustes-listo"].tap() }
         require(app.buttons["Así está bien"], "No preguntó por el presupuesto al cambiar de moneda").tap()
 
-        for (amount, merchant) in [("100", "Oxxo"), ("200", "Soriana")] {
+        for (amount, merchant) in [("100", "Abarrotes"), ("200", "Súper")] {
             fillExpense(app, amount: amount, merchant: merchant)
             pickCurrency(app, "MXN")
             app.buttons["hoja-guardar"].tap()
@@ -366,7 +366,7 @@ final class FlowTests: XCTestCase {
 
     func testEscribirPesosNoSacaElGastoDelTotal() {
         let app = launch()
-        fillExpense(app, amount: "89 pesos", merchant: "Oxxo")
+        fillExpense(app, amount: "89 pesos", merchant: "Abarrotes")
         app.buttons["hoja-guardar"].tap()
         expectTotal(app, "$89.00", "«89 pesos» no contó en el total")
     }
@@ -382,9 +382,9 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(amount.value as? String, "12,500", "No puso la coma de los miles")
 
         app.textFields["comercio"].tap()
-        require(app.buttons["Oxxo"], "No sugirió un comercio ya visitado").tap()
+        require(app.buttons["Abarrotes"], "No sugirió un comercio ya visitado").tap()
         // A slow simulator can read the field before the pick lands.
-        let picked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Oxxo"),
+        let picked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Abarrotes"),
                                                object: app.textFields["comercio"])
         XCTAssertEqual(XCTWaiter().wait(for: [picked], timeout: 5), .completed,
                        "El comercio dice: \(app.textFields["comercio"].value as? String ?? "")")
@@ -439,7 +439,7 @@ final class FlowTests: XCTestCase {
         app.buttons["Más"].tap()
         require(app.buttons["Categorías"], "No está en «···»").tap()
         // The cards that came with payments show up without setting them up.
-        require(app.buttons["fuente-BBVA"], "No aparecen las tarjetas de los pagos")
+        require(app.buttons["fuente-Banco azul"], "No aparecen las tarjetas de los pagos")
 
         func create(_ add: String, _ name: String, icon: String) {
             let addButton = require(app.buttons[add], "No se puede agregar")
@@ -457,7 +457,7 @@ final class FlowTests: XCTestCase {
             iconButton.tap()
             app.buttons["guardar-nuevo"].tap()
         }
-        create("agregar-fuente", "Nu", icon: "creditcard.fill")
+        create("agregar-fuente", "Banco morado", icon: "creditcard.fill")
         create("agregar-fuente", "Efectivo", icon: "banknote")
         create("agregar-categoria", "Mascotas", icon: "pawprint")
         // Each card is a tile whose menu makes it the default (2026-10-29). On a small phone the
@@ -596,7 +596,7 @@ final class FlowTests: XCTestCase {
 
     func testEditarUnGastoCambiaLaListaYElTotal() {
         let app = launch(demo: true)
-        require(row(app, containing: "Cinépolis"), "No hay fila de Cinépolis").tap()
+        require(row(app, containing: "Cine"), "No hay fila de Cine").tap()
         let amount = require(app.textFields["monto"], "No abrió la hoja de edición")
         amount.tap()
         amount.clearAndType("999")
@@ -610,7 +610,7 @@ final class FlowTests: XCTestCase {
     /// about it in «Pagos y categorías › Lo que recuerdo», where it can be forgotten.
     func testCorregirUnGastoLoDejaEnLoQueRecuerdo() {
         let app = launch(demo: true)
-        require(row(app, containing: "Cinépolis"), "No hay fila de Cinépolis").tap()
+        require(row(app, containing: "Cine"), "No hay fila de Cine").tap()
         let merchant = require(app.textFields["comercio"], "No abrió la hoja de edición")
         merchant.tap()
         merchant.clearAndType("Cine del centro\n")
@@ -623,7 +623,7 @@ final class FlowTests: XCTestCase {
         let link = app.buttons["lo-que-recuerdo"]
         for _ in 0..<6 where !isClear(link, app) { scrollForm(app) }
         require(link, "No está «Lo que recuerdo» en «Pagos y categorías»").tap()
-        let rule = require(app.buttons["recuerdo-cinepolis"], "No recuerda el comercio corregido")
+        let rule = require(app.buttons["recuerdo-cine"], "No recuerda el comercio corregido")
         XCTAssertTrue(rule.label.localizedCaseInsensitiveContains("Cine del centro"), "Dice: \(rule.label)")
         // The category it already had goes with the new name.
         XCTAssertTrue(rule.label.localizedCaseInsensitiveContains("Salidas"), "Dice: \(rule.label)")
@@ -648,22 +648,22 @@ final class FlowTests: XCTestCase {
     /// the switch is turned on.
     func testCorregirUnGastoOfreceCambiarLosOtrosDelMismoComercio() {
         let app = launch(demo: true)
-        require(row(app, containing: "Oxxo"), "No hay fila de Oxxo").tap()
+        require(row(app, containing: "Abarrotes"), "No hay fila de Abarrotes").tap()
         let merchant = require(app.textFields["comercio"], "No abrió la hoja de edición")
         XCTAssertFalse(app.switches["cambiar-los-otros"].exists, "Ofrece cambiar los otros sin haber cambiado nada")
         merchant.tap()
-        merchant.clearAndType("Oxxo esquina\n")
+        merchant.clearAndType("Abarrotes esquina\n")
         let others = app.switches["cambiar-los-otros"]
         for _ in 0..<4 where !isClear(others, app) { scrollForm(app) }
-        require(others, "No ofrece cambiar los otros gastos de Oxxo")
+        require(others, "No ofrece cambiar los otros gastos de Abarrotes")
         XCTAssertTrue(others.label.localizedCaseInsensitiveContains("los otros 2 gastos"), "Dice: \(others.label)")
         turnOn(others, "Cambiar también los otros")
         snap("flujo-cambiar-los-otros")
         app.buttons["hoja-guardar"].tap()
-        let renamed = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Oxxo esquina"))
+        let renamed = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "Abarrotes esquina"))
         require(renamed.firstMatch, "El nombre nuevo no aparece en la lista")
         for _ in 0..<4 where renamed.count < 2 { scrollForm(app) }
-        XCTAssertGreaterThanOrEqual(renamed.count, 2, "Los otros gastos de Oxxo no tomaron el nombre")
+        XCTAssertGreaterThanOrEqual(renamed.count, 2, "Los otros gastos de Abarrotes no tomaron el nombre")
     }
 
     /// «Lo que recuerdo» with the largest text: each rule stacks and nothing leaves the screen.
@@ -696,14 +696,14 @@ final class FlowTests: XCTestCase {
     /// ones with only a category folded behind «Ver todos», and a search that looks in both.
     func testLoQueRecuerdoSeparaLosQueTienenNombreYBusca() {
         let app = launch(demo: true, extra: ["-centavo-recuerdos"])
-        // Only a category chosen for Cinépolis: remembered without a name.
-        require(row(app, containing: "Cinépolis"), "No hay fila de Cinépolis").tap()
+        // Only a category chosen for Cine: remembered without a name.
+        require(row(app, containing: "Cine"), "No hay fila de Cine").tap()
         require(app.textFields["comercio"], "No abrió la hoja de edición")
         let pantry = app.buttons["categoria-Despensa"]
         for _ in 0..<4 where !isClear(pantry, app) { scrollForm(app) }
         require(pantry, "No está Despensa en la hoja").tap()
         app.buttons["hoja-guardar"].tap()
-        require(row(app, containing: "Cinépolis"), "No volvió a la lista")
+        require(row(app, containing: "Cine"), "No volvió a la lista")
 
         app.buttons["Más"].tap()
         require(app.buttons["Categorías"], "No está en «···»").tap()
@@ -714,7 +714,7 @@ final class FlowTests: XCTestCase {
         link.tap()
 
         let named = require(app.buttons["recuerdo-clip*mx taq guero 02 cdmx"], "No está el comercio con nombre")
-        let onlyCategory = app.buttons["recuerdo-cinepolis"]
+        let onlyCategory = app.buttons["recuerdo-cine"]
         // Fewer than five show as they are, without «Ver todos» (C3, 2026-12-22).
         require(onlyCategory, "No muestra el que solo tiene categoría")
         XCTAssertTrue(onlyCategory.label.localizedCaseInsensitiveContains("Despensa"), "Dice: \(onlyCategory.label)")
@@ -735,25 +735,25 @@ final class FlowTests: XCTestCase {
 
     func testBorrarPideConfirmacionYLuegoQuitaElGasto() {
         let app = launch(demo: true)
-        require(row(app, containing: "Cinépolis"), "No hay fila de Cinépolis").tap()
+        require(row(app, containing: "Cine"), "No hay fila de Cine").tap()
         deleteButton(app).tap()
 
         let confirm = require(app.buttons["Borrar"], "No pidió confirmación")
         snap("flujo-confirmar-borrado")
         confirm.tap()
-        XCTAssertTrue(waitForDisappearance(row(app, containing: "Cinépolis")),
+        XCTAssertTrue(waitForDisappearance(row(app, containing: "Cine")),
                       "El gasto sigue en la lista")
     }
 
     func testDeshacerRegresaElGastoBorrado() {
         let app = launch(demo: true)
-        require(row(app, containing: "Cinépolis"), "No hay fila de Cinépolis").tap()
+        require(row(app, containing: "Cine"), "No hay fila de Cine").tap()
         deleteButton(app).tap()
         require(app.buttons["Borrar"], "No pidió confirmación").tap()
         let undo = require(app.buttons["deshacer-borrado"], "No ofreció deshacer", timeout: 4)
         snap("flujo-deshacer")
         undo.tap()
-        require(row(app, containing: "Cinépolis"), "Deshacer no regresó el gasto")
+        require(row(app, containing: "Cine"), "Deshacer no regresó el gasto")
         expectTotal(app, "$2,366.00", "El total no volvió a ser el de antes")
     }
 
@@ -763,12 +763,12 @@ final class FlowTests: XCTestCase {
         let day12 = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Día 12'")).firstMatch
         require(day12, "No se puede tocar el día 12").tap()
         require(app.buttons["ver-todo-el-mes"], "No dice que está filtrado")
-        require(row(app, containing: "Cinépolis"), "No muestra el gasto del día 12")
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Liverpool'")).firstMatch.exists,
+        require(row(app, containing: "Cine"), "No muestra el gasto del día 12")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Zapatería'")).firstMatch.exists,
                        "Muestra gastos de otros días")
         snap("flujo-dia-filtrado")
         app.buttons["ver-todo-el-mes"].tap()
-        require(row(app, containing: "Liverpool"), "No regresó a todo el mes")
+        require(row(app, containing: "Zapatería"), "No regresó a todo el mes")
     }
 
     /// Arrastrar despacio, como un dedo (dueño, 2026-10-30: «se regresa» y «cambia de golpe»): unos
@@ -823,19 +823,19 @@ final class FlowTests: XCTestCase {
         snap("flujo-mosaico-detalle")
         require(app.buttons["Ver sus gastos"], "No ofrece ver los gastos de la categoría").tap()
         require(app.buttons["ver-todo-el-mes"], "No filtró por la categoría")
-        require(row(app, containing: "Liverpool"), "No muestra el gasto de Ropa")
+        require(row(app, containing: "Zapatería"), "No muestra el gasto de Ropa")
     }
 
     func testTocarUnaCategoriaMuestraSoloSusGastos() {
         let app = launch(demo: true, budget: true, extra: ["-whereItGoesStyle", "mosaic"])
         require(app.buttons["parte-Ropa"], "No hay bloque de Ropa").tap()
         require(app.buttons["ver-todo-el-mes"], "No dice que está filtrado")
-        require(row(app, containing: "Liverpool"), "No muestra el gasto de Ropa")
-        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Cinépolis'")).firstMatch.exists,
+        require(row(app, containing: "Zapatería"), "No muestra el gasto de Ropa")
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Cine'")).firstMatch.exists,
                        "Muestra gastos de otras categorías")
         snap("flujo-categoria-filtrada")
         app.buttons["ver-todo-el-mes"].tap()
-        require(row(app, containing: "Cinépolis"), "No regresó a todo el mes")
+        require(row(app, containing: "Cine"), "No regresó a todo el mes")
     }
 
     /// The lines of «En qué se va» are drawn at 29 pt and touched at 44 (owner, X4-B, 2026-11-20):
@@ -876,17 +876,17 @@ final class FlowTests: XCTestCase {
 
     func testDeslizarUnGastoPideBorrarlo() {
         let app = launch(demo: true)
-        let cinepolis = require(row(app, containing: "Cinépolis"), "No hay fila de Cinépolis")
+        let cinepolis = require(row(app, containing: "Cine"), "No hay fila de Cine")
         uncoverListRow(app, cinepolis)
         cinepolis.swipeLeft(velocity: .fast)
         let confirm = require(app.buttons["Borrar"], "Deslizar no pidió confirmación")
         confirm.tap()
-        XCTAssertTrue(waitForDisappearance(row(app, containing: "Cinépolis")), "El gasto sigue en la lista")
+        XCTAssertTrue(waitForDisappearance(row(app, containing: "Cine")), "El gasto sigue en la lista")
     }
 
     func testDeslizarPocoMuestraBorrarYTocarLoCierra() {
         let app = launch(demo: true)
-        let cinepolis = require(row(app, containing: "Cinépolis"), "No hay fila de Cinépolis")
+        let cinepolis = require(row(app, containing: "Cine"), "No hay fila de Cine")
         uncoverListRow(app, cinepolis)
         let start = cinepolis.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
         start.press(forDuration: 0.05, thenDragTo: cinepolis.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.5)),
@@ -917,12 +917,12 @@ final class FlowTests: XCTestCase {
 
     func testCancelarLaConfirmacionNoBorra() {
         let app = launch(demo: true)
-        require(row(app, containing: "Cinépolis"), "No hay fila de Cinépolis").tap()
+        require(row(app, containing: "Cine"), "No hay fila de Cine").tap()
         deleteButton(app).tap()
         require(app.buttons["Borrar"], "No pidió confirmación")
         app.buttons["Conservar"].tap()
         require(app.buttons["hoja-cancelar"], "La hoja de edición se cerró").tap()
-        XCTAssertTrue(row(app, containing: "Cinépolis").waitForExistence(timeout: 5),
+        XCTAssertTrue(row(app, containing: "Cine").waitForExistence(timeout: 5),
                       "Se borró aunque se canceló")
     }
 
@@ -1052,7 +1052,8 @@ final class FlowTests: XCTestCase {
         let next = require(app.buttons["bienvenida-siguiente"], "No apareció la bienvenida", timeout: 20)
         snap("bienvenida-1")
         next.tap()
-        require(app.buttons["bienvenida-moneda"], "No ofrece pesos").tap()
+        require(app.buttons["bienvenida-moneda"], "No deja cambiar la moneda")
+        // The keyboard is already up (O5): the amount is typed right away.
         let budget = require(app.textFields["bienvenida-presupuesto"], "No pide presupuesto")
         budget.tap(); budget.typeAmount("9000")
         require(app.staticTexts["bienvenida-por-dia"], "No dice cuánto puedes gastar al día")
@@ -1060,17 +1061,19 @@ final class FlowTests: XCTestCase {
         // «Continuar» rides above the number pad: nothing covers it.
         XCTAssertTrue(next.isHittable, "El teclado tapa «Continuar»")
         next.tap()
-        let name = require(app.textFields["bienvenida-fijo-nombre"], "No pide gastos fijos")
-        name.tap(); name.typeText("Renta")
-        let amount = app.textFields["bienvenida-fijo-monto"]
+        // One at a time (O2): «Renta» opens its sheet with only the amount and the day.
+        require(app.buttons["Renta"], "No ofrece la renta").tap()
+        let amount = require(app.textFields["bienvenida-fijo-monto"], "No pide cuánto es la renta")
+        XCTAssertFalse(app.textFields["bienvenida-fijo-nombre"].exists, "Pide el nombre de lo que ya se eligió")
         amount.tap(); amount.typeAmount("6500")
         app.buttons["bienvenida-fijo-agregar"].tap()
+        require(next, "No volvió a los gastos fijos")
         snap("bienvenida-3")
         next.tap()
         snap("bienvenida-4")
         require(app.buttons["bienvenida-despues"], "No ofrece conectar después").tap()
         // The end says what each day gets, then «Ver mi día».
-        require(app.staticTexts["bienvenida-cada-dia"], "El final no dice cuánto tienes cada día")
+        require(app.descendants(matching: .any)["bienvenida-cada-dia"], "El final no dice cuánto tienes cada día")
         snap("bienvenida-final")
         require(app.buttons["bienvenida-siguiente"], "No ofrece «Ver mi día»").tap()
 
@@ -1087,7 +1090,7 @@ final class FlowTests: XCTestCase {
                                "-centavo-empty", "-centavo-onboarding"]
         app.launch()
         require(app.buttons["bienvenida-omitir"], "No está «Ahora no»", timeout: 20).tap()
-        require(app.staticTexts["Si un gasto no debe contar, mantén el dedo sobre él y toca «No cuenta»."], "«Ahora no» no pasó por «Listo»")
+        require(app.buttons["bienvenida-tutorial"], "«Ahora no» no pasó por el final")
         require(app.buttons["bienvenida-siguiente"], "No ofrece «Ver mi día»").tap()
         require(app.buttons["Anotar gasto"], "No quedó «Hoy»")
     }
@@ -1109,7 +1112,7 @@ final class FlowTests: XCTestCase {
         let longName = String(repeating: "Farmacia del Ahorro Sucursal ", count: 5)
         fillExpense(app, amount: "999999999999.99", merchant: longName)
         app.buttons["hoja-guardar"].tap()
-        fillExpense(app, amount: "20", merchant: "Steam")
+        fillExpense(app, amount: "20", merchant: "Videojuegos")
         pickCurrency(app, "USD")
         app.buttons["hoja-guardar"].tap()
         fillExpense(app, amount: "30", merchant: "Devolución", refund: true)
@@ -1190,14 +1193,14 @@ final class FlowTests: XCTestCase {
         let code = require(app.descendants(matching: .any)["codigo-del-mes"], "No está el código del mes")
         XCTAssertTrue(app.staticTexts["folio"].exists || app.descendants(matching: .any)["folio"].exists,
                       "No está el folio")
-        // Day 12, the demo's Cinépolis: the middle of the 12th bar of the month's 31.
+        // Day 12, the demo's Cine: the middle of the 12th bar of the month's 31.
         let start = code.coordinate(withNormalizedOffset: CGVector(dx: (2 - 0.5) / 31, dy: 0.3))
         let point = code.coordinate(withNormalizedOffset: CGVector(dx: (12 - 0.5) / 31, dy: 0.3))
         // Along the code with the finger down, reading days on the way, and let go on the 12th.
         start.press(forDuration: 0.6, thenDragTo: point, withVelocity: 60, thenHoldForDuration: 1.2)
         snap("flujo-codigo-del-mes")
         require(app.buttons["ver-todo-el-mes"], "Soltar en un día no lo filtró")
-        require(row(app, containing: "Cinépolis"), "No muestra el gasto de ese día")
+        require(row(app, containing: "Cine"), "No muestra el gasto de ese día")
         // A quick swipe on the boleto goes to the calendar (owner, 2026-10-30).
         code.swipeLeft()
         require(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Día ")).firstMatch,
@@ -1456,7 +1459,7 @@ final class FlowTests: XCTestCase {
         let works = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "Ya funciona"),
                                               object: check)
         XCTAssertEqual(XCTWaiter().wait(for: [works], timeout: 10), .completed, "Dice: \(check.label)")
-        XCTAssertTrue(check.label.contains("Oxxo"), "Dice: \(check.label)")
+        XCTAssertTrue(check.label.contains("Abarrotes"), "Dice: \(check.label)")
         snap("flujo-guia-funciona")
     }
 
@@ -1527,12 +1530,12 @@ final class FlowTests: XCTestCase {
         XCTAssertLessThan(notice.frame.minY, first.frame.minY, "El aviso no va arriba del ticket vacío")
         snap("flujo-vacio-pagos-pendientes")
         notice.tap()
-        // The newest one first: «$319.00 en Liverpool», which read and couldn't be saved.
+        // The newest one first: «$319.00 en Zapatería», which read and couldn't be saved.
         let log = app.buttons.matching(identifier: "pendiente-anotar").firstMatch
         require(log, "No ofrece anotar el pago").tap()
         let amount = require(app.textFields["monto"], "«Anotar» no abrió la hoja de gasto")
         XCTAssertEqual(amount.value as? String, "319.00", "La hoja no trae el monto del pago")
-        XCTAssertEqual(app.textFields["comercio"].value as? String, "Liverpool", "La hoja no trae el comercio del pago")
+        XCTAssertEqual(app.textFields["comercio"].value as? String, "Zapatería", "La hoja no trae el comercio del pago")
         snap("flujo-pago-pendiente-hoja-llena")
         // Nothing touched: «Cancelar» closes without asking, and the payment is still pending.
         app.buttons["hoja-cancelar"].tap()
@@ -1544,7 +1547,7 @@ final class FlowTests: XCTestCase {
         let one = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", "1 pago no se pudo leer"),
                                             object: app.descendants(matching: .any)["pagos-pendientes"])
         XCTAssertEqual(XCTWaiter().wait(for: [one], timeout: 10), .completed, "El pago anotado sigue pendiente")
-        XCTAssertTrue(row(app, containing: "Liverpool").waitForExistence(timeout: 10), "El pago anotado no está en la lista")
+        XCTAssertTrue(row(app, containing: "Zapatería").waitForExistence(timeout: 10), "El pago anotado no está en la lista")
         // The one left arrived with only a name: the sheet opens with it as the shop, no amount.
         app.buttons.matching(identifier: "pendiente-anotar").firstMatch.tap()
         let empty = require(app.textFields["monto"], "«Anotar» no abrió la hoja de gasto")
@@ -1557,13 +1560,13 @@ final class FlowTests: XCTestCase {
     func testNavegarAMesesAnterioresMuestraSusDatos() {
         let app = launch(demo: true, budget: true)
         XCTAssertFalse(app.buttons["Mes siguiente"].isEnabled, "No debería poder ir al futuro")
-        require(row(app, containing: "Cinépolis"), "El mes actual no muestra sus pagos")
+        require(row(app, containing: "Cine"), "El mes actual no muestra sus pagos")
 
         app.buttons["Mes anterior"].tap()
         // Last month in the demo data: 880 + 2,400 + 150 + 399.
         expectTotal(app, "$3,829.00", "El total del mes anterior no es el esperado")
         require(row(app, containing: "Renta"), "El mes anterior no muestra sus pagos")
-        XCTAssertFalse(hasRow(app, containing: "Cinépolis"),
+        XCTAssertFalse(hasRow(app, containing: "Cine"),
                        "Los pagos de este mes aparecen en el mes anterior")
         // The earliest month: nothing behind it, so a tap opens the list of months instead.
         let back = app.buttons["Mes anterior"]
@@ -1585,7 +1588,7 @@ final class FlowTests: XCTestCase {
         snap("flujo-mes-anterior-calendario")
 
         app.buttons["Mes siguiente"].tap()
-        require(row(app, containing: "Cinépolis"), "No regresó al mes actual")
+        require(row(app, containing: "Cine"), "No regresó al mes actual")
     }
 
     func testAnotarMientrasSeVeUnMesAnteriorLoPoneEnESeMes() {
@@ -1599,7 +1602,7 @@ final class FlowTests: XCTestCase {
         require(row(app, containing: "Retroactivo"), "No aparece en el mes anterior")
 
         app.buttons["Mes siguiente"].tap()
-        require(row(app, containing: "Cinépolis"), "No regresó al mes actual")
+        require(row(app, containing: "Cine"), "No regresó al mes actual")
         XCTAssertFalse(hasRow(app, containing: "Retroactivo"),
                        "El gasto del mes pasado aparece en este mes")
     }
@@ -1768,44 +1771,21 @@ final class FlowTests: XCTestCase {
         return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
     }
 
-    /// A text that says «toca «X»» names a button that is there: the buttons were renamed (X1-B)
-    /// and the welcome still sent people to «Continuar» and «Después» (2026-12-22).
-    func testLaBienvenidaNombraBotonesQueExisten() throws {
-        let named = try NSRegularExpression(pattern: "[Tt]oca «([^»]+)»")
-        for page in ["1", "3"] {
-            let app = XCUIApplication()
-            app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-sin-animaciones",
-                                   "-centavo-empty", "-centavo-onboarding", "-centavo-bienvenida-pagina", page]
-            app.launch()
-            let next = page == "1" ? "bienvenida-siguiente" : "bienvenida-configurar"
-            require(app.buttons[next], "No abrió la página \(page) de la bienvenida", timeout: 20)
-            var names: [String] = []
-            for text in app.staticTexts.allElementsBoundByIndex.map(\.label) {
-                let whole = NSRange(text.startIndex..., in: text)
-                for match in named.matches(in: text, range: whole) {
-                    if let range = Range(match.range(at: 1), in: text) { names.append(String(text[range])) }
-                }
-            }
-            XCTAssertFalse(names.isEmpty, "La página \(page) ya no dice qué tocar")
-            for name in names {
-                XCTAssertTrue(app.buttons[name].exists, "La página \(page) pide tocar «\(name)» y no hay ese botón")
-            }
-        }
-    }
-
-    /// «Configurar ahora» in the welcome passes by «Listo» (what «Hoy» will show) and then opens
-    /// the Wallet guide once the welcome is gone (2026-11-18).
+    /// «Conectar Wallet» opens the guide over the welcome (O6, 2026-12-23), and closing it, connected
+    /// or not, lands on the welcome's end.
     func testLaBienvenidaLlevaALaGuia() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-sin-animaciones",
                                "-centavo-empty", "-centavo-onboarding", "-centavo-bienvenida-pagina", "3"]
         app.launch()
-        require(app.buttons["bienvenida-configurar"], "No está «Configurar ahora» en la bienvenida", timeout: 20).tap()
-        require(app.staticTexts["Si un gasto no debe contar, mantén el dedo sobre él y toca «No cuenta»."], "«Listo» no explica «Hoy»")
-        snap("flujo-bienvenida-listo-guia")
-        require(app.buttons["bienvenida-siguiente"], "«Listo» no lleva a la guía").tap()
+        require(app.buttons["bienvenida-configurar"], "No está «Conectar Wallet» en la bienvenida", timeout: 20).tap()
         let guide = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["guia-siguiente", "atajo-agregar"])).firstMatch
         require(guide, "No abrió la guía desde la bienvenida")
+        require(app.buttons["Cerrar"], "La guía no se puede cerrar").tap()
+        require(app.buttons["bienvenida-tutorial"], "Al cerrar la guía no quedó el final de la bienvenida")
+        snap("flujo-bienvenida-listo-guia")
+        app.buttons["bienvenida-siguiente"].tap()
+        require(app.buttons["Anotar gasto"], "«Ver mi día» no llevó a «Hoy»")
     }
 
     /// The welcome's last page offers «Cómo funciona», and it opens once the welcome is gone.
@@ -1828,24 +1808,16 @@ final class FlowTests: XCTestCase {
         require(app.buttons["Cómo funciona"], "No está «Cómo funciona» en «···»").tap()
         let title = app.staticTexts["tutorial-titulo"]
         require(title, "No abrió el tutorial")
-        XCTAssertEqual(title.label, "Cuánto puedes gastar hoy")
+        XCTAssertEqual(title.label, "Tu cifra de hoy")
         snap("tutorial-1")
-        app.buttons["tutorial-siguiente"].tap()
-        XCTAssertTrue(app.staticTexts["Tu mes en un boleto"].waitForExistence(timeout: 3), "«Ver la siguiente historia» no avanzó")
-        XCTAssertFalse(app.buttons["tutorial-pruebalo"].exists, "La barra no tiene dónde probarse")
-        snap("tutorial-2")
-        for story in 3...7 {
+        for (number, name) in [(2, "Lo que sobra pasa a mañana"), (3, "Lo que no es gasto"), (4, "Tu respaldo")] {
             app.buttons["tutorial-siguiente"].tap()
-            snap("tutorial-\(story)")
+            XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 3), "«Siguiente historia» no llegó a «\(name)»")
+            snap("tutorial-\(number)")
         }
-        XCTAssertEqual(app.buttons["tutorial-siguiente"].label, "Ver la siguiente historia", "El respaldo ya no es la última")
-        // A tap on the right of the last story goes to the closing one.
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.45)).tap()
-        require(app.staticTexts["Ya sabes cómo funciona"], "Tocar a la derecha no llevó a la historia final")
-        snap("tutorial-8")
         XCTAssertEqual(app.buttons["tutorial-siguiente"].label, "Listo", "La última no dice «Listo»")
-        for _ in 1...7 { app.buttons["tutorial-anterior"].tap() }
-        require(app.staticTexts["Cuánto puedes gastar hoy"], "«Anterior» no regresó")
+        for _ in 1...3 { app.buttons["tutorial-anterior"].tap() }
+        require(app.staticTexts["Tu cifra de hoy"], "«Historia anterior» no regresó")
         app.buttons["tutorial-pruebalo"].tap()
         require(app.textFields["presupuesto-monto"], "«Pruébalo» no abrió el presupuesto")
     }

@@ -125,8 +125,8 @@ struct DesignSystemCatalog: View {
 
                 section("Campos y filas") {
                     AmountInputField("Monto", text: $amount, prompt: "0.00")
-                    TicketTextField("Comercio", text: $name, prompt: "Oxxo, Uber…")
-                    IconRow("BBVA", systemImage: "creditcard")
+                    TicketTextField("Comercio", text: $name, prompt: "Tienda, taxi…")
+                    IconRow("Banco azul", systemImage: "creditcard")
                     Toggle(isOn: $toggle) { SectionLabel("Se repite") }.tint(Theme.brass)
                     TicketMenuPicker("Tipo", selection: $toggle, value: toggle ? "No cuenta" : "Gasto") {
                         Text("Gasto").tag(false)

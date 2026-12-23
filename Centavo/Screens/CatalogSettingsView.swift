@@ -146,7 +146,7 @@ struct CatalogSettingsView: View {
         let starSpoken = String(localized: "Con estrella: ya viene elegida.")
         let waveSpoken = String(localized: "Con ondas: llegó de Wallet.")
         if sources.isEmpty && detectedCards.isEmpty {
-            HintText("Agrega tus formas de pago (BBVA, Nu, efectivo…).")
+            HintText("Agrega tus formas de pago (débito, crédito, efectivo…).")
         } else if hasDefault && !detectedCards.isEmpty {
             HintText(Text("\(star) \(wave)"))
                 .accessibilityLabel(starSpoken + " " + waveSpoken)
@@ -319,7 +319,7 @@ struct CatalogSettingsView: View {
         switch item {
         case .source(let source):
             LabeledIconSheet(title: "Forma de pago",
-                             prompt: "BBVA, Nu, Efectivo…", icons: UserCatalog.sourceIcons,
+                             prompt: "Débito, crédito, efectivo…", icons: UserCatalog.sourceIcons,
                              taken: sources.map(\.name), initial: source,
                              // One that only arrived in payments isn't in the list: nothing to delete.
                              onDelete: source.flatMap { item in

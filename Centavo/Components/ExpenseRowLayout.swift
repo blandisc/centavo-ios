@@ -111,6 +111,22 @@ struct ExpenseMetaText: View {
     }
 }
 
+/// The day a group of the list opens with: «HOY · 23 OCT», small capitals in ink.
+struct DayWords: View {
+    let words: String
+
+    /// Text made at run time, shown as it is.
+    init(_ words: String) { self.words = words }
+
+    var body: some View {
+        Text(words)
+            .font(.ticket(.microStrong))
+            .tracking(Theme.Tracking.caption)
+            .textCase(.uppercase)
+            .foregroundStyle(Theme.ink)
+    }
+}
+
 /// A category's icon on a small tile, in the category's own color; grey with `color == nil`
 /// (no category, or an expense that does not count).
 struct CategoryIconTile: View {

@@ -106,7 +106,7 @@ final class ScreenshotTests: XCTestCase {
             XCUIDevice.shared.appearance = .dark
             app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-empty",
                                    "-centavo-onboarding", "-centavo-bienvenida-pagina", "\(page)",
-                                   "-centavo-dibujos-quietos"]
+                                   "-centavo-bienvenida-ejemplo", "-centavo-dibujos-quietos"]
             app.launch()
             XCTAssertTrue(app.buttons["bienvenida-siguiente"].waitForExistence(timeout: 20)
                           || app.buttons["bienvenida-configurar"].waitForExistence(timeout: 5), "No abrió la bienvenida")
@@ -134,7 +134,7 @@ final class ScreenshotTests: XCTestCase {
 
     func testEditarGasto() {
         let app = launch()
-        let liverpool = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Liverpool'")).firstMatch
+        let liverpool = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Zapatería'")).firstMatch
         for _ in 0..<4 where !liverpool.exists { app.swipeUp() }
         liverpool.tap()
         sleep(1)
@@ -235,11 +235,11 @@ final class ScreenshotTests: XCTestCase {
         snap("12-letra-grande-fijar-presupuesto")
     }
 
-    // MARK: «No cuenta» (el Uber de hoy de la demo, «Me lo reembolsan»)
+    // MARK: «No cuenta» (el Taxi de hoy de la demo, «Me lo reembolsan»)
 
-    /// The demo's Uber of today, the expense that doesn't count.
+    /// The demo's Taxi of today, the expense that doesn't count.
     private func uncountedRow(_ app: XCUIApplication) -> XCUIElement {
-        let uber = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Uber'")).firstMatch
+        let uber = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'Taxi'")).firstMatch
         for _ in 0..<4 where !uber.isHittable { app.swipeUp() }
         return uber
     }
@@ -258,7 +258,7 @@ final class ScreenshotTests: XCTestCase {
         let uncounted = app.switches["no-cuenta"]
         for _ in 0..<4 where !uncounted.isHittable { app.swipeUp() }
         XCTAssertTrue(uncounted.waitForExistence(timeout: 5), "No está el interruptor «No cuenta»")
-        XCTAssertEqual(uncounted.value as? String, "1", "El Uber de la demo no cuenta: el interruptor debe estar encendido")
+        XCTAssertEqual(uncounted.value as? String, "1", "El Taxi de la demo no cuenta: el interruptor debe estar encendido")
         XCTAssertFalse(app.buttons["motivo"].exists, "Ya no se pide el motivo")
         snap("nc-01-hoja-no-cuenta")
     }

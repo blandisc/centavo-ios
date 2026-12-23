@@ -57,7 +57,6 @@ Se usa así: `.font(.ticket(.body))`. Nunca `.ticket(15, …)` ni `.font(.system
 |---|---|---|---|---|
 | `.hero` | 54 medium | largeTitle | `Tracking.hero` | La cifra principal de la pantalla de inicio |
 | `.amountInput` | 44 medium | largeTitle | `Tracking.amount` | Monto que se escribe (`AmountInputField`) |
-| `.amountInputCompact` | 40 medium | largeTitle | — | Monto dentro de una tarjeta |
 | `.display` | 32 semibold | largeTitle | — | Cifra que encabeza una hoja |
 | `.pageTitle` | 28 semibold | title | — | Título de página sin barra (bienvenida) |
 | `.heading` | 22 medium | title2 | — | Título de un mensaje |
@@ -184,17 +183,17 @@ Más tokens de gráficas por zona en `Theme/Tokens+Home.swift`, `Tokens+Editor.s
 | `.ticketPanel()` | Panel callado (`surface`, radio `panel`) | nota, vista previa |
 | `.heroFigure()` | La cifra grande (lo que puedes gastar, lo que tienes): tamaño, el aire del «$» hacia atrás, recorte y encogido. El color lo pone quien la usa | `Text(left).heroFigure().foregroundStyle(Theme.brass)` |
 | `.rowName()` | Un nombre como lo imprime el ticket: peso medio, su espaciado y mayúsculas | `Text(account.name).rowName().foregroundStyle(Theme.ink)` |
-| `CurrencyTile` | Una moneda como ficha: símbolo sobre su nombre corto, latón si se eligió (bienvenida). Va dentro de un `Button` con `.currencyTileAccessibility(code:selected:)` | `CurrencyTile(code: code, selected: chosen, fills: true)` |
+| `CurrencyMenuLabel` | La moneda como menú: «MXN ⌄» (bienvenida, hoja del gasto) | `Menu { … } label: { CurrencyMenuLabel(code: code) }` |
 | `.problemAlert(problem:)` + `SaveProblem` | **El único** aviso de que algo no se guardó: el título dice qué («No se guardó el corte»), abajo «Nada cambió. Intenta otra vez.», y los botones «Intentar otra vez» (corre `retry`, que rehace todo el cambio: el `rollback` lo deshizo) y «Ahora no». `retry: nil` solo si reintentar no sirve (un archivo rechazado): entonces un solo «Entendido, cerrar». `retry` es obligatorio: quien avisa decide (CT-3, 2026-11-20) | `saveProblem = SaveProblem(title: "No se guardó el gasto", retry: save)` |
 | `RowChevron` | **La única** flecha de renglón: chica y gris tenue. `.opens` (›), `.discloses(Bool)` (› que gira a ⌄), `.folds(Bool)` (⌄ que gira a ⌃) | `RowChevron(.discloses(showsDetails))` |
 | `.ticketField(_:)` | Lo que hace a un campo del ticket: letra `.field` (o la que se pida), espaciado, tinta y la línea del renglón desde su borde | `TextField("Tasa", text: $rate, prompt: …).ticketField()` |
-| `.selectableCard(selected:)` | Opción como tarjeta con borde latón al elegirla | monedas en la bienvenida |
+| `.selectableCard(selected:)` | Opción como tarjeta con borde latón al elegirla | modos del presupuesto |
 | `StepEmblem` | Emblema de latón decorativo que acompaña al título; oculto con letra de accesibilidad | Se usa dentro de `StepHeader`, no sola |
 | `StepHeader` | Encabezado reutilizable de cada paso: «Paso X de N» + emblema junto al título | `StepHeader(step: 3, of: 8, title: "Conecta el importe", systemImage: "wallet.pass")` |
 | `CloseItem` | La salida de toda hoja que guarda algo: «✕» arriba a la izquierda; VoiceOver dice «Cancelar» | `.toolbar { CloseItem { dismiss() } }` |
 | `CaptionHeader` | Rótulo de una sección con su dato o su acción a la derecha | ver `CatalogSettingsView` |
 | `SecondaryButtonLabel` | La segunda acción, callada, junto a un `PrimaryButtonLabel` | ver `StoreErrorView` |
-| `CountUp` | Una cifra que cuenta una vez hasta su valor | `CountUp(value: 258, currency: "MXN")` |
+| `MonthStage` · `StageFigure` · `SampleRow` · `.walletNotice` | Enseñar algo con las piezas de «Hoy»: rótulo, cifra, boleto y un pago de ejemplo que llega (bienvenida y «Cómo funciona»). Los ejemplos, sin marcas registradas | `MonthStage(caption: …, days: …, outlined: 12) { … }` |
 | `StepDots` | Avance de pasos por puntitos en la barra inferior; decorativo (la etiqueta «Paso X de N» lleva el progreso) | `StepDots(current: 2, of: 5)` |
 | `.choiceTile(selected:)` | Cuadro chico de elección (categoría, símbolo) | cuadrícula de íconos |
 | `Perforation()` | Toda línea divisoria dentro de un ticket (renglones, la resta del presupuesto); nunca `Divider()` ahí | `.overlay(alignment: .top) { Perforation() }` |

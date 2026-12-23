@@ -61,6 +61,18 @@
         }
       }
     },
+    "%@ con %@" : {
+      "comment" : "Aviso de ejemplo de un pago: «$65.00 con BBVA» (monto, banco)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ with %@"
+          }
+        }
+      }
+    },
     "%@ con nombre" : {
       "comment" : "Payments and categories: beside «Lo que recuerdo»; %@ is a count",
       "extractionState" : "manual",
@@ -213,6 +225,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ came in with your Wallet payments: tap it to use it by default or give it an icon."
+          }
+        }
+      }
+    },
+    "%@ menos **%@** de fijos, entre %lld días." : {
+      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ minus **%2$@** in fixed expenses, over %3$lld days."
           }
         }
       }
@@ -1441,6 +1465,30 @@
         }
       }
     },
+    "Acerca tu iPhone" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold iPhone near"
+          }
+        }
+      }
+    },
+    "Acercas el iPhone y se anota solo. Al día **no entra a tu banco**." : {
+      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold your iPhone near the reader and it logs itself. Al día **never accesses your bank**."
+          }
+        }
+      }
+    },
     "Acumular día a día" : {
       "comment" : "Daily allowance rule (AllowanceMode, budget sheet): title.",
       "extractionState" : "manual",
@@ -1465,26 +1513,14 @@
         }
       }
     },
-    "Agrega tus formas de pago (BBVA, Nu, efectivo…)." : {
-      "comment" : "Payments and categories: payment footer with none",
+    "Agrega tus formas de pago (débito, crédito, efectivo…)." : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add your payment methods (BBVA, Nu, cash…)."
-          }
-        }
-      }
-    },
-    "Agrega tus formas de pago una vez (BBVA, Nu…). La que dejes por defecto en «··· › Categorías» ya vendrá elegida." : {
-      "comment" : "Expense sheet: payment footer; «Categorías» must match the ··· menu row",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add your payment methods once (BBVA, Nu…). The one you set as default in “··· › Categories” will already be picked."
+            "value" : "Add your payment methods (debit, credit, cash…)."
           }
         }
       }
@@ -1617,6 +1653,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Settings"
+          }
+        }
+      }
+    },
+    "Ajústalo en «··· › Presupuesto»." : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjust it in “··· › Budget”."
           }
         }
       }
@@ -2197,6 +2245,18 @@
         }
       }
     },
+    "Aprobado" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approved"
+          }
+        }
+      }
+    },
     "Aquí está lo correcto" : {
       "comment" : "Backup screen (BackupSettingsView): small line over «Este iPhone es el bueno».",
       "extractionState" : "manual",
@@ -2605,18 +2665,6 @@
         }
       }
     },
-    "BBVA, Nu, Efectivo…" : {
-      "comment" : "Placeholder of the payment method name field",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "BBVA, Nu, Cash…"
-          }
-        }
-      }
-    },
     "Baja casi hasta el final de la lista y toca «Wallet»." : {
       "comment" : "Setup guide, iOS 27 caption above a real Shortcuts screenshot: step 3.",
       "extractionState" : "manual",
@@ -2637,6 +2685,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bank"
+          }
+        }
+      }
+    },
+    "Banco azul" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blue Bank"
+          }
+        }
+      }
+    },
+    "Banco morado" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Purple Bank"
           }
         }
       }
@@ -3013,6 +3085,18 @@
         }
       }
     },
+    "Cada pago con Apple Pay se anota solo. Tú solo miras la cifra." : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every Apple Pay payment logs itself. You just look at the number."
+          }
+        }
+      }
+    },
     "Cada pago con Apple Pay se puede anotar solo." : {
       "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
       "extractionState" : "manual",
@@ -3045,6 +3129,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every payment you make by holding your iPhone near the reader is added on its own."
+          }
+        }
+      }
+    },
+    "Cada pago que haces acercando el iPhone se anota solo. Tú solo miras la cifra." : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every payment you make by holding your iPhone near the reader logs itself. You just look at the number."
           }
         }
       }
@@ -3093,6 +3189,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every week"
+          }
+        }
+      }
+    },
+    "Cafetería" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coffee shop"
           }
         }
       }
@@ -3609,6 +3717,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paid with"
+          }
+        }
+      }
+    },
+    "Con todo y renta. No tiene que ser exacto, lo cambias cuando quieras." : {
+      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent included. It doesn’t have to be exact; you can change it anytime."
           }
         }
       }
@@ -4471,6 +4591,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Two details of the payment get connected in the action: the amount and the merchant."
+          }
+        }
+      }
+    },
+    "Débito, crédito, efectivo…" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Debit, credit, cash…"
           }
         }
       }
@@ -5600,6 +5732,18 @@
         }
       }
     },
+    "Es tu presupuesto menos tus fijos, entre los días del mes. Baja con cada pago." : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s your budget minus your fixed expenses, split across the days of the month. It goes down with each payment."
+          }
+        }
+      }
+    },
     "Esa carpeta está solo en este iPhone" : {
       "comment" : "Backup screen (BackupSettingsView): alert title.",
       "extractionState" : "manual",
@@ -6560,6 +6704,18 @@
         }
       }
     },
+    "Gimnasio, agua, colegiatura…" : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gym, water, tuition…"
+          }
+        }
+      }
+    },
     "Gota" : {
       "comment" : "VoiceOver name of an icon to pick: drop",
       "extractionState" : "manual",
@@ -6800,6 +6956,18 @@
         }
       }
     },
+    "Historia anterior" : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Previous story"
+          }
+        }
+      }
+    },
     "Hogar" : {
       "comment" : "Built-in category, stored in Spanish and shown translated (BuiltInName): «Hoy», «En qué se va», the expense sheet, Pagos y categorías, Siri, widgets",
       "extractionState" : "manual",
@@ -6832,6 +7000,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Today"
+          }
+        }
+      }
+    },
+    "Hoy podías gastar $258 y gastaste $181. Mañana puedes gastar $335." : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today you could spend $258 and you spent $181. Tomorrow you can spend $335."
           }
         }
       }
@@ -7844,6 +8024,18 @@
         }
       }
     },
+    "Lo que pagues en efectivo lo anotas con «+»." : {
+      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log what you pay in cash with “+”."
+          }
+        }
+      }
+    },
     "Lo que queda del mes se divide parejo entre los días que faltan." : {
       "comment" : "Daily allowance rule (AllowanceMode, budget sheet): explanation.",
       "extractionState" : "manual",
@@ -7916,6 +8108,18 @@
         }
       }
     },
+    "Lo que sobra pasa a mañana" : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s left moves to tomorrow"
+          }
+        }
+      }
+    },
     "Lo que te sobra o te pasas hoy se suma o se resta completo mañana." : {
       "comment" : "Daily allowance rule (AllowanceMode, budget sheet): explanation.",
       "extractionState" : "manual",
@@ -7924,18 +8128,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Whatever you have left or go over today is added to or taken from tomorrow in full."
-          }
-        }
-      }
-    },
-    "Lo que te sobre pasa a mañana." : {
-      "comment" : "Bienvenida (OnboardingView): renglón de la página final.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Whatever you have left carries over to tomorrow."
           }
         }
       }
@@ -8084,6 +8276,18 @@
         }
       }
     },
+    "Mantén el dedo sobre un pago y elige «No cuenta». Se queda en tu lista sin restar." : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold a payment and choose “Doesn’t count”. It stays in your list without being subtracted."
+          }
+        }
+      }
+    },
     "Mantén presionado para elegir otro mes" : {
       "comment" : "Hoy: pista de VoiceOver de «Mes anterior», que al mantenerlo presionado lista los meses",
       "extractionState" : "manual",
@@ -8152,6 +8356,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tomorrow"
+          }
+        }
+      }
+    },
+    "Mañana puedes gastar" : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tomorrow you can spend"
           }
         }
       }
@@ -9532,6 +9748,18 @@
         }
       }
     },
+    "Otro gasto fijo" : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Another fixed expense"
+          }
+        }
+      }
+    },
     "Paga acercando el iPhone y aparecerá aquí solo." : {
       "comment" : "Hoy (2026-12-22): frase bajo la cifra, pestañas, filtro, aviso de Wallet, primera vez y menú.",
       "extractionState" : "manual",
@@ -9660,6 +9888,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You pay with Wallet, Shortcuts alerts Al día, and Al día logs it."
+          }
+        }
+      }
+    },
+    "Pago de tarjeta" : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Card payment"
           }
         }
       }
@@ -10228,6 +10468,18 @@
         }
       }
     },
+    "Quedan **%@** este mes. Lo que pagues en efectivo lo anotas con «+»." : {
+      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "**%@** left this month. Log what you pay in cash with “+”."
+          }
+        }
+      }
+    },
     "Quincena" : {
       "comment" : "Repeat picker: segment: the 15th and the last day of the month",
       "extractionState" : "manual",
@@ -10432,26 +10684,14 @@
         }
       }
     },
-    "Renta, Netflix…" : {
-      "comment" : "Bienvenida (OnboardingView): texto de ejemplo en el campo del nombre.",
+    "Renta, limpieza, streaming…" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Rent, Netflix…"
-          }
-        }
-      }
-    },
-    "Renta, limpieza, Netflix…" : {
-      "comment" : "Fixed expense sheet: name field placeholder",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rent, cleaning, Netflix…"
+            "value" : "Rent, cleaning, streaming…"
           }
         }
       }
@@ -11535,6 +11775,18 @@
         }
       }
     },
+    "Siguiente historia" : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next story"
+          }
+        }
+      }
+    },
     "Sin categoría" : {
       "comment" : "Lo que dice una regla que deja el gasto sin categoría",
       "extractionState" : "manual",
@@ -11799,6 +12051,30 @@
         }
       }
     },
+    "Son **%@** al día. Incluye tu renta y tus otros pagos fijos." : {
+      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "That’s **%@** a day. It includes your rent and other fixed payments."
+          }
+        }
+      }
+    },
+    "Streaming" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming"
+          }
+        }
+      }
+    },
     "Subiendo a iCloud" : {
       "comment" : "Pulido visual, 2026-12-22",
       "extractionState" : "manual",
@@ -11927,6 +12203,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filled card"
+          }
+        }
+      }
+    },
+    "Taxi" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Taxi"
           }
         }
       }
@@ -12167,6 +12455,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Phone"
+          }
+        }
+      }
+    },
+    "Tienda" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Corner store"
           }
         }
       }
@@ -12567,6 +12867,30 @@
         }
       }
     },
+    "Tu boleto" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your ticket"
+          }
+        }
+      }
+    },
+    "Tu cifra de hoy" : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your number for today"
+          }
+        }
+      }
+    },
     "Tu configuración llegó de iCloud" : {
       "comment" : "Hoy: alert title after the welcome closed by itself because this iCloud already had the person's setup (a second iPhone)",
       "extractionState" : "manual",
@@ -12587,6 +12911,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your setup came from iCloud: your other iPhone’s budget and fixed expenses stay."
+          }
+        }
+      }
+    },
+    "Tu copia" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your copy"
           }
         }
       }
@@ -12623,6 +12959,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your month on a ticket strip"
+          }
+        }
+      }
+    },
+    "Tu mes está listo" : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your month is ready"
           }
         }
       }
@@ -12759,6 +13107,18 @@
         }
       }
     },
+    "Tus fijos al mes" : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your fixed expenses per month"
+          }
+        }
+      }
+    },
     "Tus fijos pasan el presupuesto por" : {
       "comment" : "Hoy (main screen): caption over the figure",
       "extractionState" : "manual",
@@ -12879,6 +13239,18 @@
         }
       }
     },
+    "Tócalos uno por uno. Se anotan solos cada mes." : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap them one by one. They log themselves every month."
+          }
+        }
+      }
+    },
     "Un gasto de cero no se anota. ¿Cuánto fue?" : {
       "comment" : "Siri: the amount said was zero",
       "extractionState" : "manual",
@@ -12923,6 +13295,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "A declined payment can get logged too. Swipe it to the left and delete it."
+          }
+        }
+      }
+    },
+    "Una copia cada noche, cerrada con tu contraseña. Se activa en Ajustes." : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A copy every night, locked with your password. Turn it on in Settings."
           }
         }
       }
@@ -13587,6 +13971,18 @@
         }
       }
     },
+    "ahora" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "now"
+          }
+        }
+      }
+    },
     "ayer" : {
       "comment" : "Siri: the day of an expense, after a comma (“$89.00 at Oxxo, yesterday”)",
       "extractionState" : "manual",
@@ -13739,6 +14135,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "day %lld"
+          }
+        }
+      }
+    },
+    "día %lld · ya cobrado" : {
+      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "day %lld · already charged"
           }
         }
       }
@@ -13982,6 +14390,18 @@
         }
       }
     },
+    "mañana" : {
+      "comment" : "Historias de «Cómo funciona» (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "tomorrow"
+          }
+        }
+      }
+    },
     "miércoles" : {
       "comment" : "Día de la semana dentro de «cada miércoles»",
       "extractionState" : "manual",
@@ -14042,14 +14462,14 @@
         }
       }
     },
-    "uber de octubre" : {
-      "comment" : "Hoy, search with no results: an example of a merchant and a month, tapped to try it (lowercase, as typed)",
+    "taxi de octubre" : {
+      "comment" : "Ejemplos sin marcas y dibujos (2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "uber in october"
+            "value" : "taxi in October"
           }
         }
       }
@@ -14474,6 +14894,18 @@
         }
       }
     },
+    "¿Qué día te lo cobran?" : {
+      "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What day are you charged?"
+          }
+        }
+      }
+    },
     "¿Qué día te lo cobran? Tócalo en el calendario." : {
       "comment" : "Bienvenida (OnboardingView): indicación sobre el calendario.",
       "extractionState" : "manual",
@@ -14722,6 +15154,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "÷ Days left"
+          }
+        }
+      }
+    },
+    "último día · ya cobrado" : {
+      "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "last day · already charged"
           }
         }
       }

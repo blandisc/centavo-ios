@@ -423,7 +423,7 @@ struct PendingPaymentsPanel: View {
             log: { _ in }, discard: { _ in }, discardAll: {}, openGuide: {})
         PendingPaymentsPanel(
             pending: [PendingPayment(kind: .unread, text: "Google", date: now.addingTimeInterval(-7200)),
-                      PendingPayment(kind: .unread, text: "Oxxo", date: now.addingTimeInterval(-86_400))],
+                      PendingPayment(kind: .unread, text: "Tienda", date: now.addingTimeInterval(-86_400))],
             log: { _ in }, discard: { _ in }, discardAll: {}, openGuide: {})
     }
     .padding(Theme.Space.screen)

@@ -13,20 +13,22 @@ extension Theme.Size {
     /// Scaled. The brass circle with an action's number over each screenshot of the iOS 27
     /// guide («1», «2»): a little more than one line of `.bodyStrong`.
     static let stepBadge: CGFloat = 26
-    /// How far above its place the Wallet notice of the welcome's demo starts, before it drops.
+    /// How far above its place an example's Wallet notice starts, before it drops.
     static let noticeDrop: CGFloat = 36
-    /// How small the notice gets as it folds into the list (fraction of its size).
-    static let noticeFold: CGFloat = 0.6
-    /// How far below its place a block of an onboarding page starts, before it rises in.
-    static let entranceRise: CGFloat = 14
-    /// Scaled. A node of the «pagas → Atajos → Al día» chain on the welcome's Wallet page.
-    static let chainNode: CGFloat = 52
-    /// Height of the brass line that runs between two nodes of that chain.
-    static let chainLink: CGFloat = 2
-    /// With accessibility text the chain stacks (2026-11-18): the most a node grows, so its name
-    /// beside it keeps some width, and how long the line between two nodes runs.
-    static let chainNodeMax: CGFloat = 88
-    static let chainLinkRun: CGFloat = 16
+    /// How small the notice gets as it lands on its day (fraction of its size).
+    static let noticeFold: CGFloat = 0.12
+    /// Scaled. Wallet's icon in an example's notice, as big as the iPhone draws one.
+    static let noticeIcon: CGFloat = 38
+    /// The dot on a day a fixed expense is charged.
+    static let chargeDot: CGFloat = 5
+    /// How small the notice is as it comes out of the drawn iPhone, and how far under its place.
+    static let noticeBirth: CGFloat = 0.45
+    static let noticeRise: CGFloat = 70
+    /// The ring that opens on the day something landed on.
+    static let landingRing: CGFloat = 44
+    static let landingRingFrom: CGFloat = 0.15
+    /// Height of the drawing of a payment, and of the backup's.
+    static let stageArt: CGFloat = 220
     /// The floating guide's card, in points (rendered at `companionScale`): a portrait 3:4
     /// picture, big enough type that it still reads in the small Picture in Picture window.
     static let companionCard = CGSize(width: 360, height: 480)
@@ -75,44 +77,54 @@ extension Theme {
 }
 
 extension Theme.Size {
-    /// The welcome demo's month strip.
-    static let welcomeStrip: CGFloat = 22
-    /// A day gone, in the strip: filled this much.
-    static let welcomeDayGone: CGFloat = 0.6
-    /// Each payment of the demo fills today's cell this much more.
-    static let welcomeTodayStep: CGFloat = 0.3
     /// A fixed expense's stamp lands from this size on its day.
     static let stampFrom: CGFloat = 1.6
 }
 
 extension Theme.Opacity {
-    /// 0.15: a brass wash behind a node that is lit.
-    static let wash: Double = 0.15
+    /// 0.26: what the budget gives a day, behind what went.
+    static let dayShare: Double = 0.26
 }
 
 extension Theme.Motion {
-    /// The welcome: blocks rising in one after the other, and the demo of a payment arriving.
+    /// The welcome and «Cómo funciona»: the boleto filling, and a payment arriving.
     enum Onboarding {
-        /// One block of a page rising in; `index` staggers them top to bottom.
-        static func rise(_ index: Int) -> Animation {
-            .smooth(duration: 0.5).delay(0.08 + Double(index) * 0.07)
+        /// A day's cell reaching its height, one day after the other.
+        static func cell(_ number: Int, wait: Double = 0) -> Animation {
+            .smooth(duration: 0.5).delay(wait + Double(number) * 0.014)
         }
-        /// The Wallet notice dropping in from the top of the demo.
-        static let noticeIn: Animation = .smooth(duration: 0.6)
-        /// The notice folding into the list as a new row, and the figure going down.
+        /// The Wallet notice dropping in from the top.
+        static let noticeIn: Animation = .smooth(duration: 0.5)
+        /// The notice going into today's cell, and fading as it gets there.
+        static let fly: Animation = .easeInOut(duration: 0.6)
+        static let noticeGone: Animation = .easeOut(duration: 0.22).delay(0.38)
+        /// The figure going down and the payment joining the list.
         static let land: Animation = .smooth(duration: 0.6)
-        /// A node of the Wallet chain lighting up.
-        static let light: Animation = .easeOut(duration: 0.35)
-        /// Pauses of the demo loop, in seconds: before the notice, while it shows, after it lands.
-        static let beforeNotice: Double = 0.9
+        /// Pauses, in seconds: before anything moves, while the boleto fills, while a notice is
+        /// read, while it flies, and after it lands.
+        static let start: Double = 0.2
+        static let filling: Double = 1.7
         static let noticeShown: Double = 1.4
-        static let afterLanding: Double = 2.0
-        /// The demo plays this many payments, then stays still on the last.
-        static let loops = 3
-        /// Today's cell fills just after the row lands, so the eye goes row → cell.
-        static let fillDelay: Double = 0.35
-        /// Seconds each node of the Wallet chain stays lit.
-        static let chainBeat: Double = 0.9
+        static let flight: Double = 0.55
+        static let afterLanding: Double = 1.5
+        /// The drawing of a payment: its length, and when the notice comes (the check is there).
+        static let pay: Double = 2.8
+        static let paid: Double = 2.9
+        /// The drawing of the backup.
+        static let backup: Double = 4
+        /// The ring on the day something landed on.
+        static let ring: Animation = .easeOut(duration: 0.7)
+        /// Light going over the month as the budget is shared out.
+        static let glint: Animation = .easeInOut(duration: 0.9)
+        /// The digits of a budget picked with a tap, before the field takes them back.
+        static let rolled: Double = 0.7
+        /// The day's head printing on the last page, left to right.
+        static let print: Animation = .linear(duration: 0.55).delay(0.35)
+        /// A fixed expense lands on its day once its sheet is gone.
+        static let afterSheet: Double = 0.4
+        /// The welcome turning into «Hoy»: its pieces going to their place, and it giving way.
+        static let become: Animation = .smooth(duration: 0.6)
+        static let giveWay: Animation = .easeOut(duration: 0.25)
         /// With no slide to wait for («Reducir movimiento»), seconds before the new page's title
         /// takes VoiceOver's focus and the buttons answer again: one drawing of the new page.
         static let pageSettle: Double = 0.1

@@ -128,7 +128,7 @@ private struct SaveBarPlacement: ViewModifier {
         .ticketForm()
         .navigationBarTitleDisplayMode(.inline)
         .ticketBarTitle("Nuevo gasto")
-        .saveBar("$89.00 en Oxxo", enabled: true) {}
+        .saveBar("$89.00 en Tienda", enabled: true) {}
     }
     .ticketPreview()
 }

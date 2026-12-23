@@ -38,8 +38,8 @@ final class EnglishScreenshotTests: XCTestCase {
     /// The welcome, page by page (the app opens on the page asked for).
     func testBienvenida() {
         for page in 0...4 {
-            let app = launch(["-centavo-empty", "-centavo-onboarding", "-centavo-bienvenida-pagina", "\(page)"],
-                             waitingFor: page == 4 ? "bienvenida-configurar" : "bienvenida-siguiente")
+            let app = launch(["-centavo-empty", "-centavo-onboarding", "-centavo-bienvenida-ejemplo", "-centavo-bienvenida-pagina", "\(page)"],
+                             waitingFor: page == 3 ? "bienvenida-configurar" : "bienvenida-siguiente")
             snap("en-70-bienvenida-\(page + 1)")
             app.terminate()
         }
