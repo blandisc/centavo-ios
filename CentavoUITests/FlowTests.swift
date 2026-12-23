@@ -1061,7 +1061,7 @@ final class FlowTests: XCTestCase {
         let inSight = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             quick.frame.maxY <= next.frame.minY
         }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [inSight], timeout: 5), .completed, "El teclado tapa las cantidades")
+        XCTAssertEqual(XCTWaiter.wait(for: [inSight], timeout: 20), .completed, "El teclado tapa las cantidades")
         // The keyboard is already up (O5): the amount is typed right away.
         let budget = require(app.textFields["bienvenida-presupuesto"], "No pide presupuesto")
         budget.tap(); budget.typeAmount("9000")

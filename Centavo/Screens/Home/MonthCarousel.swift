@@ -50,7 +50,7 @@ struct MonthCarousel<Boleto: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.none) {
             pages
-            foot
+            foot.movesAsOne()
         }
             .task {
                 // The first layout passes of the screen (fonts, the boleto's entrance) are over by then.
@@ -70,12 +70,13 @@ struct MonthCarousel<Boleto: View>: View {
         Group {
             if let pace {
                 VStack(alignment: .leading, spacing: Theme.Space.none) {
-                    tabs
+                    tabs.movesAsOne()
                     if showsSum {
                         // It comes out from under the tabs like a receipt while the page grows, and
                         // slides back under them as it closes (owner, 2026-11-08).
                         MonthSum(pace: pace, isCurrentMonth: isCurrentMonth, wholeMoney: wholeMoney, outside: outside)
                             .padding(.top, Theme.Space.s)
+                            .movesAsOne()
                             .transition(.printOut)
                     }
                 }
@@ -155,16 +156,33 @@ private struct PageFade: ViewModifier {
     let motion: CarouselMotion
     let reduceMotion: Bool
 
+    func body(content: Content) -> some View {
+        content
+            .modifier(FadeAway(index: index, progress: motion.progress, reduceMotion: reduceMotion))
+            .allowsHitTesting(motion.page == index)
+            .accessibilityHidden(motion.page != index)
+    }
+}
+
+/// `Animatable`, so a tapped tab goes through every step the finger does, and not in a straight
+/// line from one end to the other (2026-12-23).
+private struct FadeAway: ViewModifier, Animatable {
+    let index: Int
+    var progress: CGFloat
+    let reduceMotion: Bool
+
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
     private var opacity: Double {
-        let away = min(abs(motion.progress - CGFloat(index)), 1)
+        let away = min(abs(progress - CGFloat(index)), 1)
         return reduceMotion ? Theme.Opacity.visible : Theme.Opacity.visible - away * away
     }
 
     func body(content: Content) -> some View {
-        content
-            .opacity(opacity)
-            .allowsHitTesting(motion.page == index)
-            .accessibilityHidden(motion.page != index)
+        content.opacity(opacity)
     }
 }
 
@@ -177,18 +195,35 @@ private struct CarouselFold: ViewModifier {
     /// Each page's own height.
     let heights: [Int: CGFloat]
 
+    func body(content: Content) -> some View {
+        content.modifier(FoldEdge(progress: motion.progress, boleto: heights[0], calendar: heights[1]))
+    }
+}
+
+/// `Animatable`: with a tapped tab the edge was a hard cut, its fade worked out only at the ends
+/// of the glide, where there is none (2026-12-23).
+private struct FoldEdge: ViewModifier, Animatable {
+    var progress: CGFloat
+    let boleto: CGFloat?
+    let calendar: CGFloat?
+
+    nonisolated var animatableData: CGFloat {
+        get { progress }
+        set { progress = newValue }
+    }
+
     /// The pages have different heights: the carousel's is the one between them that the swipe
     /// has reached, so the calendar comes out like a ticket from the printer,
     /// row by row with the finger, and is whole the moment it lands. An eased height that ran on
     /// its own clock ended after the page and left the last row cut for a moment (owner, 2026-10-26).
     private var height: CGFloat? {
-        guard let budget = heights[0], let calendar = heights[1] else { return heights.values.max() }
-        return budget + (calendar - budget) * min(max(motion.progress, 0), 1)
+        guard let boleto, let calendar else { return boleto ?? calendar }
+        return boleto + (calendar - boleto) * min(max(progress, 0), 1)
     }
 
     /// How much of the bottom edge fades while the height moves: none at rest, the most halfway.
     private var fold: CGFloat {
-        Theme.Size.carouselFold * max(min(motion.progress, 1 - motion.progress), 0) * 2
+        Theme.Size.carouselFold * max(min(progress, 1 - progress), 0) * 2
     }
 
     func body(content: Content) -> some View {

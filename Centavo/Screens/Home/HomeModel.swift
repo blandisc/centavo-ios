@@ -30,6 +30,8 @@ final class HomeModel {
     /// The sum behind the figure is open («ver cuenta ⌄»). Here, so it stays open when the Duo
     /// unfolds and the screen is laid out again.
     var showsSum = false
+    /// «En qué se va» shows every category. Here for the same reason, and after a search.
+    var showsAllShares = false
     /// The ticket's head scrolled away: on another month, the bar says which one.
     var headGone = false
     /// The list's rows on screen, the first one on top: where to go back to when the Duo folds.
@@ -42,6 +44,16 @@ final class HomeModel {
     /// The expense just written down, lit in the list for a moment.
     private(set) var landed: PersistentIdentifier?
     @ObservationIgnored private var landing: PersistentIdentifier?
+
+    /// The Duo folded or unfolded: a touch or a swiped row of the layout that went away would
+    /// leave the pages halfway, or the next tap doing nothing (2026-12-23).
+    func layoutChanged() {
+        openRow = nil
+        scrubbing = false
+        swipeBlocked = false
+        carousel.drag = 0
+        headGone = false
+    }
 
     func holdNumbers() { holdsNumbers = true }
 

@@ -21,6 +21,8 @@ struct BudgetPage: View {
     var selectedCategory: CategoryShare?
     var onSelectCategory: (CategoryShare?) -> Void = { _ in }
     let onSetBudget: () -> Void
+    /// «En qué se va» shows every category («2 más ⌄»).
+    @Binding var showsAll: Bool
 
     @ScaledMetric(relativeTo: .body) private var scaledBarHeight: CGFloat = Theme.Size.budgetBar
     /// Today's budget: a month that is over and had none doesn't invite to set one that exists.
@@ -44,10 +46,12 @@ struct BudgetPage: View {
             }
             if !shares.isEmpty, style != .hidden {
                 whereItGoes
+                    .movesAsOne()
                     .transition(.opacity)
             }
             if let note {
                 noteLine(note)
+                    .movesAsOne()
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -72,7 +76,7 @@ struct BudgetPage: View {
 
     private var whereItGoes: some View {
         WhereItGoes(shares: shares, style: style, isCurrentMonth: isCurrentMonth, money: money,
-                    returned: returned, selected: selectedCategory, onSelect: onSelectCategory)
+                    returned: returned, selected: selectedCategory, onSelect: onSelectCategory, showsAll: $showsAll)
     }
 
     // MARK: Without a budget

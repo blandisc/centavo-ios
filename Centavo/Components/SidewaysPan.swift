@@ -16,13 +16,19 @@ struct SidewaysPan: UIGestureRecognizerRepresentable {
     var ratio: CGFloat = Theme.Size.sidewaysRatio
     var alongside = false
     var holdsScroll = false
+    var isEnabled = true
     var changed: (CGFloat) -> Void = { _ in }
     let ended: (_ translation: CGFloat, _ velocity: CGFloat) -> Void
 
     func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
         let pan = UIPanGestureRecognizer()
         pan.delegate = context.coordinator
+        pan.isEnabled = isEnabled
         return pan
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        if recognizer.isEnabled != isEnabled { recognizer.isEnabled = isEnabled }
     }
 
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator {

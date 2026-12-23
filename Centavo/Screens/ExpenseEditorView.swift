@@ -409,6 +409,7 @@ struct ExpenseEditorView: View {
                 }
             }
             .ticketForm()
+            .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: rowsShown)
             .contentMargins(.top, isSquat ? Theme.Space.none : nil, for: .scrollContent)
             // The amount, the merchant and the categories in one view, over the keyboard (G1).
             .listSectionSpacing(isSquat ? Theme.Space.none : Theme.Space.m)
@@ -557,7 +558,7 @@ struct ExpenseEditorView: View {
                 .overlay(alignment: .trailing) { if showsSentenceIcon { sentenceIcon } }
                 .plainRow()
                 .id(Self.merchantRow)
-            if merchantFocused, !merchantMatches.isEmpty {
+            if showsMerchants {
                 merchantSuggestions.plainRow()
             }
             // In words and always in view on a new expense (owner, 2026-11-11): as an icon beside
@@ -580,11 +581,9 @@ struct ExpenseEditorView: View {
         } else if let expense, let shown = expense.displayName, shown != expense.merchant,
                   merchant == Expense.shownMerchant(expense.merchant) {
             HintText("Se muestra como «\(shown)». Si cambias el nombre, se muestra el tuyo.")
-        } else if trimmedMerchant.isEmpty, !trimmedCategory.isEmpty, !isSquat {
-            // Not on a short sheet: it pushed the categories down as one was tapped, and the bar
-            // of «Guardar» already says the name.
-            HintText("Sin comercio, se guarda como «\(savedName)».")
         }
+        // With no merchant, the bar of «Guardar» says the name it is kept with: a line here pushed
+        // the categories down as one was tapped (2026-12-23).
     }
 
     /// «Después te quedan $2,605 para hoy», while the amount is typed (G6, 2026-12-22). Before
@@ -781,7 +780,7 @@ struct ExpenseEditorView: View {
         Section {
             whenRow
             sourceRow
-            Toggle(isOn: uncounted) {
+            Toggle(isOn: uncounted.animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion))) {
                 SectionLabel("No cuenta")
             }
             .tint(Theme.brass)
@@ -863,7 +862,8 @@ struct ExpenseEditorView: View {
                     .frame(idealWidth: Theme.Size.calendarCard, maxWidth: Theme.Size.calendarCard,
                            minHeight: Theme.Size.calendarCardHeight)
                     .presentationCompactAdaptation(.sheet)
-                    .presentationDetents([.medium, .large])
+                    // The month whole: half of a small screen cut its last weeks.
+                    .presentationDetents([.height(Theme.Size.calendarCardHeight), .large])
                     .presentationDragIndicator(.visible)
                     .presentationBackground(Theme.background)
                 }
@@ -935,7 +935,7 @@ struct ExpenseEditorView: View {
                 }
                 .accessibilityIdentifier("tipo")
                 if expense?.isRepeat != true {
-                    Toggle(isOn: repeatsChoice) {
+                    Toggle(isOn: repeatsChoice.animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion))) {
                         SectionLabel("Se repite")
                     }
                     .tint(Theme.brass)
@@ -1001,6 +1001,14 @@ struct ExpenseEditorView: View {
         let day = date.formatted(.dateTime.day().month(.abbreviated).locale(locale))
         let time = date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
         return "\(day) \(time)"
+    }
+
+    private var showsMerchants: Bool { merchantFocused && !merchantMatches.isEmpty }
+
+    /// What comes and goes in the form by itself or with a tap: what is under it eases (2026-12-23).
+    private var rowsShown: [Bool] {
+        [showsMerchants, removesPlace, expense?.maybeRepeated == true,
+         rememberedCategory == nil, suggestedCategory == nil]
     }
 
     /// Places already paid at, one tap away while the name is typed.
@@ -1130,8 +1138,12 @@ struct ExpenseEditorView: View {
                         .contentTransition(.identity)
                     Image(systemName: "chevron.down") // ds-allow: parte de «Ver 6 más ⌄»
                         .rotationEffect(.degrees(showsAllCategories ? 180 : 0))
+                        .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: showsAllCategories)
+                        .movesAsOne()
                         .accessibilityHidden(true)
                 }
+                // The words change width at once, and the arrow goes with them.
+                .transaction(value: showsAllCategories) { $0.animation = nil }
                 .font(.ticket(.footnoteStrong))
                 .foregroundStyle(Theme.muted)
                 .frame(minHeight: Theme.Size.tapTarget)
@@ -1582,7 +1594,8 @@ struct ExpenseEditorView: View {
     private func countOthers() async {
         try? await Task.sleep(for: Self.countSettles)
         guard !Task.isCancelled else { return }
-        pendingOthers = backfill?.pending(in: siblings).count ?? 0
+        let count = backfill?.pending(in: siblings).count ?? 0
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) { pendingOthers = count }
     }
 
     /// What `countOthers` is worked out again for.
@@ -1991,6 +2004,7 @@ private struct Arriving: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(shown ? Theme.Opacity.visible : Theme.Opacity.hidden)
-            .animation(shown ? Theme.Motion.revealIn : Theme.Motion.revealOut, value: shown)
+            .animation(Theme.Motion.animation(shown ? Theme.Motion.revealIn : Theme.Motion.revealOut, reduceMotion: reduceMotion),
+                       value: shown)
     }
 }

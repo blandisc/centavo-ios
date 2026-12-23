@@ -690,8 +690,8 @@ struct CaptureCheck: View {
         let proof = proof
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             switch proof {
-            case .working(let date): celebration(date).transition(.opacity)
-            case .waiting(let last): waiting(last)
+            case .working(let date): celebration(date).movesAsOne().transition(.unfold)
+            case .waiting(let last): waiting(last).movesAsOne().transition(.unfold)
             }
         }
         .padding(Theme.Space.l)

@@ -5,6 +5,7 @@ import SwiftUI
 /// every N months. The day is the first charge's own.
 struct RepeatRulePicker: View {
     @Binding var rule: RepeatRule
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var kind: Binding<RepeatRule.Kind> {
         Binding(get: { rule.kind }, set: { rule = RepeatRule(kind: $0, count: 1) })
@@ -25,7 +26,7 @@ struct RepeatRulePicker: View {
     }
 
     var body: some View {
-        Picker("Frecuencia", selection: kind) {
+        Picker("Frecuencia", selection: kind.animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion))) {
             Text("Semana").tag(RepeatRule.Kind.weeks)
             Text("Quincena").tag(RepeatRule.Kind.semimonthly)
             Text("Mes").tag(RepeatRule.Kind.months)

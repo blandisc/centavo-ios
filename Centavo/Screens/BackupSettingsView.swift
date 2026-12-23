@@ -128,6 +128,7 @@ struct BackupSettingsView: View {
             copiesSection
         }
         .ticketForm()
+        .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: passwordProblem == nil)
         .foregroundStyle(Theme.ink)
         .navigationBarTitleDisplayMode(.inline)
         .ticketBarTitle("Respaldo")
@@ -593,8 +594,10 @@ struct BackupSettingsView: View {
         }
         newPassword = ""
         repeated = ""
-        hasPassword = true
-        changingPassword = false
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            hasPassword = true
+            changingPassword = false
+        }
     }
 
     /// «Cambiar contraseña» asks the owner first (2026-11-02 audit): whoever holds the phone
@@ -602,13 +605,13 @@ struct BackupSettingsView: View {
     private func startChanging() async {
         guard await OwnerCheck.confirm(reason: String(localized: "Para cambiar la contraseña del respaldo.")) else { return }
         shownPassword = nil
-        changingPassword = true
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) { changingPassword = true }
     }
 
     private func cancelChanging() {
         newPassword = ""
         repeated = ""
-        changingPassword = false
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) { changingPassword = false }
     }
 
     /// Restoring opens a backup with the saved password and replaces everything: the owner first.

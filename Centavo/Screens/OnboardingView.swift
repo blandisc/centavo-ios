@@ -270,7 +270,7 @@ struct OnboardingView: View {
 
     @ToolbarContentBuilder private var bar: some ToolbarContent {
         ToolbarItem(placement: .principal) {
-            Signature("al día", spoken: "Al día")
+            Signature("al día", spoken: "Al día").clearOfFold(fold)
         }
         // The condition outside the item (2026-11-19): an item left empty may keep its
         // glass capsule in iOS 26.
@@ -355,7 +355,10 @@ struct OnboardingView: View {
             }
         case pages - 1:
             SecondaryButton("Cómo funciona", identifier: "bienvenida-tutorial") { finish(.tutorial) }
-        default: EmptyView()
+        default:
+            // Its room, so the wide button stays under the thumb from page to page (2026-12-23).
+            // Not over the keyboard, where there is none to spare.
+            if !budgetFocused, !typeSize.isAccessibilitySize { SecondaryButton("Ahora no", identifier: "bienvenida-hueco") {}.hidden() }
         }
     }
 
@@ -497,7 +500,10 @@ struct OnboardingView: View {
                 }
                 titleText(Self.titles[page])
                     // The example's notice comes in over it.
-                    .opacity(noticeCoversTitle ? Theme.Opacity.hidden : Theme.Opacity.visible)
+                    // The page went up to the figure: half a line showed under the steps.
+                    .opacity(noticeCoversTitle || figureLeads ? Theme.Opacity.hidden : Theme.Opacity.visible)
+                    // Back in as it went: the notice lands at once, and the title popped in with it.
+                    .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: noticeCoversTitle || figureLeads)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($titleFocused)
                     .id(page)

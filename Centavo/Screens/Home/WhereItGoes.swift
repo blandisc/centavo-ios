@@ -45,6 +45,8 @@ struct WhereItGoes: View {
     /// The category whose expenses the list shows, if one was tapped.
     var selected: CategoryShare?
     var onSelect: (CategoryShare?) -> Void = { _ in }
+    /// Every category, not only the three biggest («2 más ⌄»).
+    @Binding var showsAll: Bool
 
     @AppStorage(UserCatalog.categoriesKey) private var storedCategories = ""
     @AppStorage(UserCatalog.categoryColorsKey) private var storedColors = ""
@@ -93,7 +95,7 @@ struct WhereItGoes: View {
             .accessibilityElement(children: .combine)
             switch style {
             case .bar:
-                ShareBarChart(lines: lines, money: money, selected: selected, onSelect: onSelect)
+                ShareBarChart(lines: lines, money: money, selected: selected, onSelect: onSelect, showsAll: $showsAll)
             case .mosaic:
                 ShareMosaicChart(lines: lines, money: money, selected: selected, onSelect: onSelect)
             case .hidden:
@@ -198,7 +200,7 @@ private struct ShareBarChart: View {
     @ScaledMetric(relativeTo: .footnote) private var barHeight: CGFloat = Theme.Size.shareBar
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Every category, not only the three biggest (H2, 2026-12-22).
-    @State private var showsAll = false
+    @Binding var showsAll: Bool
     @ScaledMetric(relativeTo: .footnote) private var rowHeight: CGFloat = Theme.Size.shareRow
     /// Where each line is, to give a touch to the nearest one.
     @State private var lineFrames: [String: CGRect] = [:]
@@ -224,17 +226,19 @@ private struct ShareBarChart: View {
             withAnimation(reduceMotion ? nil : Theme.Motion.fold) { showsAll.toggle() }
         } label: {
             HStack(spacing: Theme.Space.xs) {
-                if showsAll {
-                    Text("Ver menos")
-                } else {
-                    let count = hiddenCount
-                    Text("\(count) más")
-                }
+                // One text that changes at once: two fading into each other read as a blur.
+                let count = hiddenCount
+                Text(showsAll ? String(localized: "Ver menos") : String(localized: "\(count) más"))
+                    .contentTransition(.identity)
                 Image(systemName: "chevron.down") // ds-allow: parte de «2 más ⌄»
                     .imageScale(.small)
                     .rotationEffect(.degrees(showsAll ? 180 : 0))
+                    .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: showsAll)
+                    .movesAsOne()
                     .accessibilityHidden(true)
             }
+            // The words change width at once, and the arrow goes with them: only its turn is slow.
+            .transaction(value: showsAll) { $0.animation = nil }
             .font(.ticket(.footnote))
             .foregroundStyle(Theme.brass)
             .frame(minHeight: Theme.Size.tapTarget)
@@ -264,6 +268,8 @@ private struct ShareBarChart: View {
                     .accessibilityAddTraits(isSelected(line) ? [.isButton, .isSelected] : .isButton)
                     .accessibilityHint(hint(line))
                     .accessibilityAction { tap(line) }
+                    .movesAsOne()
+                    .transition(.unfold)
             }
         }
         .coordinateSpace(.named(Self.linesSpace))
@@ -303,12 +309,14 @@ private struct ShareBarChart: View {
                 }
                 .frame(width: proxy.size.width, alignment: .leading)
                 .clipShape(Capsule())
+                // Another month: with the figure and the boleto, on their clock.
+                .animation(Theme.Motion.animation(Theme.Motion.month, reduceMotion: reduceMotion), value: lines.map(\.share.share))
             }
             .frame(height: barHeight)
             .accessibilityHidden(true)
 
             lineList
-            if folds, showsAll || shownLines.count < lines.count { foldButton }
+            if folds, showsAll || shownLines.count < lines.count { foldButton.movesAsOne() }
         }
     }
 }

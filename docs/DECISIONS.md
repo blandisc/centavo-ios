@@ -1132,3 +1132,7 @@ El dueño aprobó lo sugerido en la crítica («De acuerdo con tus sugerencias»
 - **G1 · Un día pasado de su tope es rojo en el boleto y en el calendario**, con la misma cuenta (`MonthCode.overDays`); un día en que volvió más de lo que salió se llama «Devolución».
 - **G2 · El monto vacío** lleva el signo de su moneda y queda centrado.
 - **G3 · Descartar** pregunta por el gasto («¿Descartar este gasto?»), no por «cambios».
+
+## 2026-12-23 · Lo de abajo viaja junto, y el título del Duo cerrado
+- **Lo que está debajo de algo que se abre o cambia de alto se mueve en una sola pieza** (`movesAsOne`). El dueño lo vio en «Boleto / Calendario», en «ver cuenta» y al bajar a los gastos: los textos brincaban a su lugar final y las barras llegaban después, encimadas. Lo cuida la regla `moves-apart` del lint.
+- **Con el iPhone Duo cerrado, iOS esconde el título al bajar y lo regresa al subir.** Es del sistema (Ajustes de Apple hace lo mismo): se queda así. Abierto, el título no se va.

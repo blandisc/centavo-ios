@@ -50,3 +50,11 @@ extension View {
     /// Writes down where this screen splits in two, `nil` while it doesn't (`FoldColumns`).
     func readsFold(_ fold: Binding<CGFloat?>) -> some View { modifier(ReadsFold(fold: fold)) }
 }
+
+extension View {
+    /// The bar's title on the open iPhone Duo: the system centres it by the buttons at its side,
+    /// and its last letter fell on the fold (2026-12-23). A little to the left, it is whole.
+    func clearOfFold(_ fold: CGFloat?) -> some View {
+        padding(.trailing, fold == nil ? Theme.Space.none : Theme.Space.screen + Theme.Space.screen)
+    }
+}

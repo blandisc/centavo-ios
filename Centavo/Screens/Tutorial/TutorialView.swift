@@ -147,6 +147,8 @@ struct TutorialView: View {
         // Again when it starts or stops moving by itself (low power, VoiceOver, text size).
         .task(id: RunKey(index: index, moves: advancesByItself)) { await run() }
         .onChange(of: advancesByItself) { restartClock() }
+        // Folded, the example plays again: its clock with it.
+        .onChange(of: fold == nil) { restartClock() }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active, heldSince == nil {
                 heldSince = AppClock.now
@@ -214,6 +216,8 @@ struct TutorialView: View {
                     .font(.ticket(.footnoteStrong))
                     .foregroundStyle(Theme.muted)
                     .frame(maxWidth: .infinity)
+                    // Over the words, not on the fold.
+                    .padding(.leading, fold ?? Theme.Space.none)
                 Button("Cerrar", systemImage: "xmark") { dismiss() }
                     .labelStyle(.iconOnly)
                     .font(.ticket(.bodyStrong))
@@ -392,8 +396,17 @@ private struct StoryPage: View {
     let tryIt: (TutorialDestination) -> Void
     @State private var notice: SamplePayment?
     @State private var flies = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        page.onChange(of: fold == nil) { _, _ in
+            // Folded halfway, the example plays again from its start.
+            notice = nil
+            flies = false
+        }
+    }
+
+    @ViewBuilder private var page: some View {
         if let fold {
             HStack(alignment: .top, spacing: Theme.Space.screen + Theme.Space.screen) {
                 stage
@@ -412,6 +425,7 @@ private struct StoryPage: View {
             VStack(alignment: .leading, spacing: Theme.Space.l) {
                 title
                     .opacity(notice == nil ? Theme.Opacity.visible : Theme.Opacity.hidden)
+                    .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: notice == nil)
                     .padding(.bottom, Theme.Space.m)
                 stage
                 words

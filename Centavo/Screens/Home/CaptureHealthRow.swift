@@ -248,7 +248,7 @@ struct PendingPaymentsPanel: View {
         VStack(alignment: .leading, spacing: Theme.Space.none) {
             if folds {
                 Button {
-                    withAnimation(Theme.Motion.animation(Theme.Motion.toggle, reduceMotion: reduceMotion)) {
+                    withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
                         expanded.toggle()
                     }
                 } label: {
@@ -264,8 +264,8 @@ struct PendingPaymentsPanel: View {
                     .accessibilityIdentifier("pagos-pendientes")
             }
             if showsList {
-                ForEach(pending) { row($0) }
-                if hasUnread || folds { footer }
+                ForEach(pending) { row($0).movesAsOne().transition(.unfold) }
+                if hasUnread || folds { footer.movesAsOne().transition(.unfold) }
             }
         }
         .padding(.horizontal, Theme.Space.m)

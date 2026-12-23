@@ -63,6 +63,9 @@ private struct SwipeToDelete: ViewModifier {
             .onChange(of: openRow) { _, row in
                 if row != id, offset != 0 { withAnimation(settle) { offset = 0 } }
             }
+            // Gone from the screen (another month, a filter, a search) while open: the next tap on
+            // any row only «closed» it, and did nothing (2026-12-23).
+            .onDisappear { if openRow == id { openRow = nil; offset = 0 } }
             .accessibilityAction(named: "Borrar", onDelete)
     }
 

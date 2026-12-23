@@ -7,6 +7,7 @@ import SwiftUI
 /// which «Hoy puedes gastar» already sets apart.
 struct FixedExpensesView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// With VoiceOver the swipe is in its actions: the footer says so (2026-11-19).
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.modelContext) private var context
@@ -149,6 +150,7 @@ struct FixedExpensesView: View {
                 }
             }
             .ticketForm()
+            .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: items.map(\.id))
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Gastos fijos")
             .toolbar {

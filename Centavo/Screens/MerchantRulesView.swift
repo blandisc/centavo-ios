@@ -63,7 +63,9 @@ struct MerchantRulesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .ticketBarTitle("Lo que recuerdo")
         .sheet(item: $editing) { MerchantRuleSheet(rule: $0) }
-        .confirmsRemoval(of: $forgetting, question: { $0.forgetQuestion }) { UserCatalog.removeRule($0) }
+        .confirmsRemoval(of: $forgetting, question: { $0.forgetQuestion }) { rule in
+            withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) { UserCatalog.removeRule(rule) }
+        }
     }
 
     /// The two groups, or the line that says a search found nothing.
@@ -259,6 +261,7 @@ struct MerchantRuleSheet: View {
     @State private var offered: [String] = []
     /// The expenses already saved from this merchant, read once.
     @State private var saved: [Expense] = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var texts: [String] = []
     /// «Cambiar también los otros»: off until someone turns it on.
     @State private var changesSaved = false
@@ -376,6 +379,7 @@ struct MerchantRuleSheet: View {
                 .listRowBackground(Color.clear)
             }
             .ticketForm()
+            .animation(texts.isEmpty ? nil : Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: backfill.pending(in: saved).isEmpty)
             .scrollDismissesKeyboard(.immediately)
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Comercio recordado")

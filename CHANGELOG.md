@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 ### Fixed
+- Pasar de «Boleto» a «Calendario», y abrir o cerrar «ver cuenta», ya no encima los textos: todo lo de abajo sube y baja junto.
+- Al borrar un gasto o deshacerlo, los demás se acomodan con suavidad. Al elegir un día o una categoría con la pantalla recorrida, lo que ves ya no brinca.
+- Las hojas (gasto, respaldo, gastos fijos, comercio recordado) abren y cierran sus renglones sin saltos.
 - La acción «Registrar gasto» se describe en Atajos como «Guarda un pago de Wallet en Al día», sin nombrar a Apple: la App Store rechaza la versión por eso.
 - Si iCloud todavía está bajando tus gastos, restaurar un respaldo avisa antes: en ese momento podían quedar repetidos.
 - Revisión de estabilidad antes de TestFlight: un folio o tarjeta tapada ya no se toma como monto; «2 mil» dicho a Siri son 2000; un pago de $0 queda pendiente en «Hoy»; un gasto fijo semanal o quincenal no se anota dos veces tras un cambio de horario; tocar dos veces «Guardar» no duplica; deslizar para borrar ya no brinca; buscar «$300» encuentra; el widget estrena el mes a medianoche y se actualiza con lo que llega de iCloud.

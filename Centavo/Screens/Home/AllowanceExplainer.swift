@@ -13,7 +13,9 @@ struct AllowanceExplainer: View {
     let pace: BudgetPace?
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var stage = Stage.done
+    /// From the start: drawn done, it rewound as the sheet came up (2026-12-23).
+    @State private var played = Stage.start
+    private var stage: Stage { MotionPolicy.isStill(reduceMotion: reduceMotion) ? .done : played }
     @State private var replays = 0
 
     private enum Stage: Int, Comparable {
@@ -137,15 +139,12 @@ struct AllowanceExplainer: View {
     }
 
     private func play() async {
-        guard !MotionPolicy.isStill(reduceMotion: reduceMotion) else {
-            stage = .done
-            return
-        }
-        withAnimation(Theme.Motion.quick) { stage = .start }
+        guard !MotionPolicy.isStill(reduceMotion: reduceMotion) else { return }
+        withAnimation(Theme.Motion.quick) { played = .start }
         for next in [Stage.spent, .done] {
             // A switch of rule, or another tap, cancels this run: nothing more is drawn by it.
             guard (try? await Task.sleep(for: .seconds(Theme.Motion.Explainer.beat))) != nil, !Task.isCancelled else { return }
-            withAnimation(Theme.Motion.Explainer.fill) { stage = next }
+            withAnimation(Theme.Motion.Explainer.fill) { played = next }
         }
     }
 }

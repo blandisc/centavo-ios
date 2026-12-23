@@ -275,6 +275,7 @@ struct ExpenseListView: View {
                 ToolbarItem(placement: .principal) {
                     // «Al día. Punto.»
                     BarSignature(model: model, viewed: viewed, isCurrent: isCurrent)
+                        .clearOfFold(newestRows.isEmpty ? nil : fold)
                         // The «+» is read after the whole list: from the top, VoiceOver offers it
                         // here, the first thing on the screen (2026-11-18).
                         .accessibilityAction(named: "Anotar gasto") { adding = true }
@@ -507,7 +508,9 @@ struct ExpenseListView: View {
             openSettings: { showingSettings = true },
             // Opening the guide no longer clears what is pending: only the person does.
             openGuideFromWarning: { showingSetup = true },
-            ignoreWallet: { ignoresWallet = true },
+            ignoreWallet: {
+                withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) { ignoresWallet = true }
+            },
             logPending: { logPending($0) },
             discardPending: { removePending($0.id) },
             discardAllPending: {
@@ -640,6 +643,8 @@ private struct HomeContent: View, Equatable {
     @State private var scroll = ScrollPosition()
     /// The left column's.
     @State private var topScroll = ScrollPosition()
+    /// How much of the list shows at once.
+    @State private var viewport: CGFloat = .zero
 
     @Query private var monthRows: [Expense]
     @Query private var recentRows: [Expense]
@@ -711,8 +716,12 @@ private struct HomeContent: View, Equatable {
                 entrance: entrance, model: model, actions: actions
             )
         }
+        let filtered = selectedDay != nil || selectedCategory != nil
+        // A day or a category with few expenses, picked with the screen scrolled: the list got too
+        // short for where it was and everything leapt down. It keeps a screen's room (2026-12-23).
         let ledger = HomeLedger(groups: search?.groups ?? month.groups, primaryCurrency: primary, now: now,
                                 catalog: catalog, model: model, actions: actions)
+            .frame(minHeight: filtered && fold == nil && !searching ? viewport : nil, alignment: .top)
 
         // Not a `List`: a list snaps a row to its new height, and the carousel's height has
         // to ease with the list below it (it leapt and wobbled, measured frame by frame).
@@ -746,7 +755,20 @@ private struct HomeContent: View, Equatable {
             Theme.Motion.instantly { scroll.scrollTo(edge: .top); topScroll.scrollTo(edge: .top) }
         }
         // Folding or unfolding lays the list out again: it goes back to the row it was on.
-        .onChange(of: fold == nil) { _, _ in returnToRow(search?.groups ?? month.groups) }
+        .onChange(of: fold == nil) { _, _ in
+            model.layoutChanged()
+            returnToRow(search?.groups ?? month.groups)
+        }
+        // On its own side of the fold, what was picked is read from its first row.
+        .onChange(of: PickedFilter(day: selectedDay, category: selectedCategory)) { _, _ in
+            // Letting it go keeps the place.
+            if fold != nil, filtered { Theme.Motion.instantly { scroll.scrollTo(edge: .top) } }
+        }
+        // The picked category's last expense went away (deleted, filed elsewhere): nothing to show,
+        // and every line of «En qué se va» stayed dimmed (2026-12-23).
+        .onChange(of: selectedCategory != nil && month.shownCount == 0) { _, isEmpty in
+            if isEmpty { actions.clearCategory() }
+        }
         // Under the tabs, or under the «+»'s own bar without them (`RootView`), the list blurs the
         // way iOS does it under any bar.
         // With the accessibility text sizes the rows show whole through the soft edge and got in
@@ -783,6 +805,7 @@ private struct HomeContent: View, Equatable {
         }
         .scrollPosition(position)
         .frame(width: width)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { viewport = $0 }
         // Scrolling closes a row left open by a swipe, as in a system list.
         .onScrollPhaseChange { _, phase in
             if phase == .interacting, model.openRow != nil { model.openRow = nil }
@@ -798,6 +821,11 @@ private struct HomeContent: View, Equatable {
             Theme.Motion.instantly { scroll.scrollTo(id: row, anchor: .top) }
         }
     }
+}
+
+private struct PickedFilter: Equatable {
+    let day: Int?
+    let category: CategoryShare?
 }
 
 /// «al día.» in the bar; on another month whose head scrolled away, that month: «noviembre.»
@@ -899,7 +927,7 @@ private struct HomeHeader: View {
     /// buttons under it; up and down is still the screen's scroll.
     /// The pages follow the finger and glide on when it lets go (`CarouselMotion`).
     private var pageSwipe: SidewaysPan {
-        SidewaysPan(ratio: Theme.Size.pageSwipeRatio, alongside: true, holdsScroll: true, changed: { dx in
+        SidewaysPan(ratio: Theme.Size.pageSwipeRatio, alongside: true, holdsScroll: true, isEnabled: part != .list, changed: { dx in
             // Holding the boleto and sliding reads its days: not a page turn.
             if model.scrubbing { model.swipeBlocked = true }
             guard !model.swipeBlocked else { return }
@@ -994,7 +1022,7 @@ private struct HomeHeader: View {
                     BudgetPage(spent: summary.primary, pace: pace, isCurrentMonth: isCurrent,
                                shares: month.shares, returned: month.returned, note: note, style: style,
                                selectedCategory: selectedCategory, onSelectCategory: actions.selectCategory,
-                               onSetBudget: actions.setBudget)
+                               onSetBudget: actions.setBudget, showsAll: Bindable(model).showsAllShares)
                         .padding(.top, Theme.Space.xxl)
                         .ticketRow()
                 }
@@ -1047,6 +1075,7 @@ private struct HomeHeader: View {
         }
         // The whole top of the screen turns the carousel's page with a sideways swipe.
         .contentShape(Rectangle())
+        // Not over the list's own column on the open Duo: it turned the page across the fold.
         .gesture(pageSwipe)
     }
 
@@ -1161,10 +1190,15 @@ private struct HomeLedger: View {
                     // The menu's one-touch changes in VoiceOver's actions too: it doesn't reach
                     // a long press (2026-11-19). The category is in the sheet a tap opens.
                     .accessibilityActions { voiceOverActions(expense) }
+                    // Deleted, it goes at once: a row fading out would still be reading an expense
+                    // that no longer exists. The ones under it close up.
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
                 }
             }
         }
         .scrollTargetLayout()
+        // Moves as one sheet when what is over it grows or shrinks (`movesAsOne`).
+        .movesAsOne()
     }
 
     /// The row menu's quick changes, as VoiceOver actions. Apart: in the chain above it was one
@@ -1547,8 +1581,10 @@ private extension ExpenseListView {
 
     /// A change made from a row's menu, saved right then.
     func applyChange(_ edit: @escaping (Expense) -> Void, to expense: Expense) {
-        edit(expense)
-        persist(retry: { applyChange(edit, to: expense) })
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            edit(expense)
+            _ = persist(retry: { applyChange(edit, to: expense) })
+        }
     }
 
     var importAlertShown: Binding<Bool> {
@@ -1577,7 +1613,8 @@ private extension ExpenseListView {
     /// The list as it is kept now.
     private func reloadPending() {
         let stored = UserDefaults.standard.string(forKey: UnreadNotice.listKey) ?? ""
-        if stored != pendingStored { pendingStored = stored }
+        guard stored != pendingStored else { return }
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) { pendingStored = stored }
     }
 
     /// Something is already up over «Hoy»: a cover, a sheet, an alert or the file picker.
@@ -1693,16 +1730,18 @@ private extension ExpenseListView {
     /// Closes «Ajustes», then does what was asked from it: two sheets can't be up at once.
     private func afterSettings(_ action: @escaping () -> Void) {
         showingSettings = false
-        Task { try? await Task.sleep(for: .milliseconds(450)); action() }
+        Task { try? await Task.sleep(for: .milliseconds(450)); if !presentsSomething { action() } }
     }
 
     /// A category picked from the long press: a choice, remembered for the place, as in the sheet.
     private func setCategory(_ name: String, of expense: Expense) {
         let picked = expense.category == name ? nil : name
-        expense.categorySource = picked == nil ? Expense.clearedCategory : nil
-        expense.category = picked
-        UserCatalog.learnCategory(picked, for: expense.merchant)
-        persist(retry: { setCategory(name, of: expense) })
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            expense.categorySource = picked == nil ? Expense.clearedCategory : nil
+            expense.category = picked
+            UserCatalog.learnCategory(picked, for: expense.merchant)
+            _ = persist(retry: { setCategory(name, of: expense) })
+        }
     }
 
     /// The same expense again, now: the coffee of every morning without opening the sheet.
@@ -1713,8 +1752,11 @@ private extension ExpenseListView {
                            merchant: expense.merchant, card: expense.card, date: AppClock.now,
                            category: expense.category)
         copy.displayName = expense.displayName
-        context.insert(copy)
-        guard persist(retry: { logAgain(expense, elsewhere: elsewhere) }) else { return }
+        let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            context.insert(copy)
+            return persist(retry: { logAgain(expense, elsewhere: elsewhere) })
+        }
+        guard saved else { return }
         if !elsewhere { model.land(copy.persistentModelID) }
         // A tap in a menu is easy to make by mistake: it can be taken back (audit 2026-11-02).
         withAnimation(Theme.Motion.undo) {
@@ -1730,8 +1772,11 @@ private extension ExpenseListView {
             withAnimation(Theme.Motion.undo) { lastCopy = nil }
             return
         }
-        context.delete(copied.expense)
-        guard persist(retry: { undoCopy(copied) }) else { return }
+        let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            context.delete(copied.expense)
+            return persist(retry: { undoCopy(copied) })
+        }
+        guard saved else { return }
         countStore()
         model.storeSaved()
         withAnimation(Theme.Motion.undo) { lastCopy = nil }
@@ -1741,15 +1786,18 @@ private extension ExpenseListView {
         if let copied = lastCopy {
             UndoBar(text: copied.text, identifier: "deshacer-copia") { undoCopy(copied) }
                 .modifier(UndoBarPlacement(id: copied.id, spoken: copied.spoken,
-                                           reduceMotion: reduceMotion) {
+                                           reduceMotion: reduceMotion, isCovered: presentsSomething, fold: newestRows.isEmpty ? nil : fold) {
                     if lastCopy?.id == copied.id { lastCopy = nil }
                 })
         } else if let deleted = lastDeleted {
             let name = deleted.displayName ?? deleted.merchant
-            UndoBar(text: String(localized: "Borraste \(name)")) { restore(deleted) }
+            UndoBar(text: String(localized: "Borraste \(name)")) {
+                // Once: the bar can still be touched while it leaves.
+                if lastDeleted?.id == deleted.id { restore(deleted) }
+            }
                 .modifier(UndoBarPlacement(id: deleted.id,
                                            spoken: String(localized: "Borraste \(name). Puedes deshacerlo."),
-                                           reduceMotion: reduceMotion) {
+                                           reduceMotion: reduceMotion, isCovered: presentsSomething, fold: newestRows.isEmpty ? nil : fold) {
                     if lastDeleted?.id == deleted.id { lastDeleted = nil }
                 })
         }
@@ -1761,8 +1809,12 @@ private extension ExpenseListView {
         // jumping to this one under «Deshacer» (2026-11-18).
         let viewed = viewedMonth(shownOffset)
         if shownOffset < 0, MonthNavigator.isSameMonth(expense.date, as: viewed) { keptMonth = viewed }
-        context.delete(expense)
-        guard persist(retry: { delete(expense) }) else { return }
+        // The row goes and the ones under it close up; without it they jumped (2026-12-23).
+        let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            context.delete(expense)
+            return persist(retry: { delete(expense) })
+        }
+        guard saved else { return }
         countStore()
         // A search on screen is asked again, without the deleted expense.
         model.storeSaved()
@@ -1774,8 +1826,11 @@ private extension ExpenseListView {
 
     func restore(_ deleted: DeletedExpense) {
         guard let expense = deleted.make() else { return }
-        context.insert(expense)
-        guard persist(retry: { restore(deleted) }) else { return }
+        let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            context.insert(expense)
+            return persist(retry: { restore(deleted) })
+        }
+        guard saved else { return }
         model.storeSaved()
         countStore()
         withAnimation(Theme.Motion.undo) { lastDeleted = nil }
@@ -1863,6 +1918,7 @@ private struct TicketRow: ViewModifier {
     func body(content: Content) -> some View {
         content
             .frame(width: width, alignment: .leading)
+            .movesAsOne()
             .padding(.horizontal, horizontal)
             .padding(.bottom, bottom)
     }
@@ -2053,7 +2109,8 @@ private struct HeroTotal: View {
                 // A past month has none: the figure keeps where it was for coming back.
                 guard allowance != nil else { return }
                 entrance.heroFigure = value
-                withAnimation(reduceMotion ? nil : Theme.Motion.quick) { counted = value }
+                // On the same clock as the boleto, the categories and the list under it.
+                withAnimation(reduceMotion ? nil : Theme.Motion.fold) { counted = value }
             }
     }
 
@@ -2483,6 +2540,10 @@ private struct UndoBarPlacement: ViewModifier {
     let id: UUID
     let spoken: String
     let reduceMotion: Bool
+    /// A sheet is over it: nobody sees it, so the countdown waits as when the app is away.
+    let isCovered: Bool
+    /// The left column's width, on the open iPhone Duo: the bar goes under the list, not across.
+    let fold: CGFloat?
     let expire: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
@@ -2507,6 +2568,7 @@ private struct UndoBarPlacement: ViewModifier {
     func body(content: Content) -> some View {
         content
             .padding(.horizontal, Theme.Space.screen)
+            .padding(.leading, fold ?? Theme.Space.none)
             // Right above the bottom bar: the safe area already ends at the bar.
             .padding(.bottom, Theme.Space.m)
             // Read before the list under it, not after its last row (2026-11-18).
@@ -2518,9 +2580,10 @@ private struct UndoBarPlacement: ViewModifier {
                 inFront = front
                 round += 1
             }
+            .onChange(of: isCovered) { _, _ in round += 1 }
             .task(id: Countdown(id: id, round: round)) {
                 // Away: waits, with the bar still there, until the app is in front again.
-                guard inFront else { return }
+                guard inFront, !isCovered else { return }
                 let total = seconds
                 // A delete from the expense's sheet comes as the sheet closes, and VoiceOver's
                 // own word for the screen changing cut the announcement short: said once the

@@ -88,7 +88,7 @@ extension Theme.Motion {
     static let undoAnnounceDelay: Double = 0.6
     /// An expense just written down (M2, 2026-12-23): the figure, today's cell and the categories
     /// move together once its sheet is gone, and its row lights up and goes quiet again.
-    static let add: Animation = .smooth(duration: 0.6)
+    static let add: Animation = fold
     static let landedIn: Animation = .easeOut(duration: 0.25)
     static let landedOut: Animation = .easeInOut(duration: 0.9)
     static let landedSeconds: Double = 0.9
@@ -127,6 +127,14 @@ extension AnyTransition {
     static var printOut: AnyTransition {
         .modifier(active: PrintOut(tucked: true), identity: PrintOut(tucked: false))
     }
+}
+
+extension View {
+    /// Its texts, icons and bars travel together when something over it grows or shrinks
+    /// (2026-12-23). SwiftUI animates each piece's place on its own: a text that changed, or a row
+    /// just built, was drawn at once where it would end, over what was still on its way there.
+    /// For whatever sits under a part of the screen whose height animates.
+    func movesAsOne() -> some View { geometryGroup() }
 }
 
 private struct PrintOut: ViewModifier {

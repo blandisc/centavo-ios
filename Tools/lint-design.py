@@ -525,6 +525,17 @@ def lint_file(path: Path):
                 found.append(("tap-target-small",
                               f"área de toque de {small[1]:g} pt (`{small[0]}`): todo lo que se toca mide "
                               "44 (Theme.Size.tapTarget); lo chico se dibuja chico dentro de 44"))
+        # What sits under something that changes height travels in one piece (owner, 2026-12-23):
+        # without it the texts jumped to their final place and the bars came after, over them.
+        unfolds = re.search(r"\.transition\(\.(printOut|unfold)\)", code)
+        row = re.search(r"struct (HomeLedger|TicketRow)\b", code)
+        page = re.search(r"var body: some View", code) and path.name == "MonthCarousel.swift" \
+            and any("foot" in c for c in codes[n - 1:n + 5])
+        near = codes[max(0, n - 4):n] if unfolds else codes[n - 1:n + 110] if row else codes[n - 1:n + 5]
+        if (unfolds or row or page) and not any("movesAsOne()" in c for c in near):
+            found.append(("moves-apart",
+                          "lo que está debajo de algo que se abre o cambia de alto viaja junto: "
+                          "le falta .movesAsOne()"))
         if not found:
             continue
         rel = path.relative_to(ROOT)
