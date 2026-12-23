@@ -44,6 +44,17 @@ public enum AmountParser {
         read(raw, pointDecimal: false)
     }
 
+    /// «2 mil» or «1.5 millones» as Siri may write it down, turned into digits («2000»); any
+    /// other text comes back as it is. Without this «2 mil» was saved as 2.
+    public static func expandingSpokenThousands(_ raw: String) -> String {
+        let words = raw.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard words.count >= 2,
+              let times = ["mil": Decimal(1_000), "millon": Decimal(1_000_000), "millón": Decimal(1_000_000),
+                           "millones": Decimal(1_000_000)][words[1].lowercased()],
+              let figure = parse(words[0]), figure.currencyMarker == nil else { return raw }
+        return (["\(figure.value * times)"] + words.dropFirst(2)).joined(separator: " ")
+    }
+
     /// For the amount field while it is typed: a point just pressed («230.», which
     /// `AmountTyping.grouped` keeps for the cents to come) reads as the amount before it, so
     /// «Guardar» doesn't go dark with 230 in view (2026-11-18). Only for the field: in a Wallet

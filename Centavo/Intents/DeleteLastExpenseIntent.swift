@@ -27,6 +27,10 @@ struct DeleteLastExpenseIntent: AppIntent {
                                 denyLabel: "Conservarlo", denyAlternatives: ["No", "Cancelar"], destructive: true),
             dialog: "¿Borro \(described)?"
         )
+        // Gone while Siri waited for the answer (deleted in the app or by iCloud).
+        guard expense.modelContext != nil, !expense.isDeleted else {
+            return .result(dialog: "No hay gastos que borrar.")
+        }
         context.delete(expense)
         // The context is the screens' too: a delete left pending would go out with the next save.
         do { try context.save() } catch { context.rollback(); throw error }

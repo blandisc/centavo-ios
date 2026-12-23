@@ -76,6 +76,7 @@ struct OnboardingView: View {
     @State private var glints = 0
     /// The budget rolling to the amount picked with a tap; `nil`, the field shows it.
     @State private var rolling: Decimal?
+    @State private var rollTask: Task<Void, Never>?
     /// The fixed expense going from its sheet to its day (O11), and the day it lands on.
     @State private var flying: FixedDraft?
     @State private var fixedFlies = false
@@ -398,6 +399,9 @@ struct OnboardingView: View {
         moving = true
         titleFocused = false
         ticketWait = 0
+        // A chip still flying would cross the next page.
+        flying = nil
+        fixedFlies = false
         // Before the last page is drawn: it says what was saved.
         if target == pages - 1 { save() }
         scroll.scrollTo(edge: .top)
@@ -573,9 +577,11 @@ struct OnboardingView: View {
         guard !still, before != value else { return }
         rolling = before
         glints += 1
-        Task { @MainActor in
+        rollTask?.cancel()
+        rollTask = Task { @MainActor in
             withAnimation(Theme.Motion.Onboarding.land) { rolling = value }
             try? await Task.sleep(for: .seconds(Theme.Motion.Onboarding.rolled))
+            guard !Task.isCancelled else { return }
             Theme.Motion.instantly { rolling = nil }
         }
     }
@@ -1026,7 +1032,7 @@ struct OnboardingView: View {
         Task { @MainActor in
             guard await pause(Theme.Motion.Onboarding.afterSheet) else { return }
             withAnimation(Theme.Motion.Onboarding.fly) { fixedFlies = true }
-            guard await pause(Theme.Motion.Onboarding.flight) else { return }
+            guard await pause(Theme.Motion.Onboarding.flight), flying?.id == item.id else { return }
             landings += 1
             guard await pause(Theme.Motion.Onboarding.afterSheet), flying?.id == item.id else { return }
             Theme.Motion.instantly { flying = nil; fixedFlies = false }

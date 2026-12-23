@@ -76,7 +76,7 @@ struct LockView: View {
 
     private var rectangular: some View {
         VStack(alignment: .leading, spacing: Theme.Space.widgetHair) {
-            Caption(text: state.caption, color: ink.lockCaption, style: .captionSmall)
+            Caption(text: state.caption(at: entry.date), color: ink.lockCaption, style: .captionSmall)
             if state.isNeverOpened {
                 Caption(text: String(localized: "Abre Al día una vez"), color: ink.primary, style: .captionSmall,
                         capitals: false)

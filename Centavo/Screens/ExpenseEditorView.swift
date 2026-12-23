@@ -1463,6 +1463,7 @@ struct ExpenseEditorView: View {
         card = draft.card
         category = draft.category
         categoryAutofilled = draft.categoryAutofilled
+        categoryCleared = draft.categoryCleared ?? false
         if !draft.category.isEmpty { pinnedCategories = [draft.category] }
         // A date picked in the month on screen comes back; any other (one only proposed, or of
         // another month) leaves the sheet's own, for the month «+» was tapped in (2026-11-19).
@@ -1502,7 +1503,7 @@ struct ExpenseEditorView: View {
                             category: category, categoryAutofilled: categoryAutofilled, date: picked,
                             dateProposed: dateProposed, isRefund: isRefund, counts: counts,
                             reason: reason.rawValue, repeats: repeatsMonthly, rule: rule.stored,
-                            showsDetails: showsDetails)
+                            showsDetails: showsDetails, categoryCleared: categoryCleared)
     }
 
     /// The app goes away, or the sheet closes without «Guardar» nor «Descartar»: what was typed
@@ -1713,6 +1714,12 @@ struct ExpenseEditorView: View {
 
     private func save() {
         guard let parsed, !savedOnce else { return }
+        // Deleted while the sheet was open (Siri, another device): nothing left to change, and
+        // «Cambios guardados» would be untrue.
+        if let expense, expense.modelContext == nil || expense.isDeleted {
+            dismiss()
+            return
+        }
         // «Se repite» turned off on a fixed expense still repeating: asked first, as «Dejar de
         // repetir» is (2026-11-18).
         if let expense, expense.repeatsMonthly == true, !repeatsMonthly, !stopConfirmed {

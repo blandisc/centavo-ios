@@ -134,9 +134,11 @@ final class HomeModel {
     /// The month's numbers and its list, narrowed to the tapped day or category.
     private static func makeMonth(_ numbers: MonthNumbers, inputs: MonthInputs, rows: [Expense]) -> HomeMonth {
         let filtered = inputs.selectedDay != nil || inputs.selectedCategory != nil
+        // The line as it stands now: what «Otras» gathers changes with an edit.
+        let picked = inputs.selectedCategory.map { old in numbers.shares.first { $0.isSameLine(as: old) } ?? old }
         let shown = !filtered ? rows : rows.filter { expense in
             (inputs.selectedDay.map { Calendar.current.component(.day, from: expense.date) == $0 } ?? true)
-                && (inputs.selectedCategory?.contains(expense.category) ?? true)
+                && (picked?.contains(expense.category) ?? true)
         }
         return HomeMonth(
             summary: numbers.summary,

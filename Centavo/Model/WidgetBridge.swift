@@ -1,4 +1,5 @@
 import CentavoCore
+import CoreData
 import Foundation
 import SwiftData
 import WidgetKit
@@ -25,7 +26,9 @@ enum WidgetBridge {
     @MainActor static func start() {
         // The «Anotar gasto» control lands here (`OpenAddExpenseIntent`).
         AddExpenseLink.install()
-        NotificationCenter.default.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { _ in
+        // And what iCloud brings from another device.
+        for name in [ModelContext.didSave, .NSPersistentStoreRemoteChange] {
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
             // `queue: .main` runs this on the main thread; Swift just can't see it.
             MainActor.assumeIsolated {
                 // Later, never inside the save: a save can come while the store is still opening
@@ -38,6 +41,7 @@ enum WidgetBridge {
                     refresh()
                 }
             }
+        }
         }
     }
 

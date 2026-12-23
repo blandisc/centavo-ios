@@ -13,7 +13,7 @@ out="build/testflight"
 fail() { echo "testflight: $1" >&2; exit 1; }
 
 # The number testers see in «Ajustes» has to lead back to one exact commit.
-[[ -z "$(git status --porcelain --untracked-files=no)" ]] || fail "hay cambios sin commit; guárdalos primero."
+[[ -z "$(git status --porcelain --untracked-files=no)$(git status --porcelain -- Centavo CentavoWidgets Packages)" ]] || fail "hay cambios sin commit; guárdalos primero."
 build="$(git rev-list --count HEAD)"
 commit="$(git rev-parse --short HEAD)"
 signing=()
@@ -60,6 +60,8 @@ for extension in "$app"/PlugIns/*.appex; do
   [[ -f "$extension/PrivacyInfo.xcprivacy" ]] || fail "falta la declaración de privacidad de $(basename "$extension")."
   [[ "$(plutil -extract CFBundleVersion raw "$extension/Info.plist")" == "$build" ]] \
     || fail "$(basename "$extension") lleva otro número de versión que la app."
+  codesign -d --entitlements - --xml "$extension" 2>/dev/null | plutil -convert xml1 -o - - | grep -q group.com.blandisc.centavo \
+    || fail "$(basename "$extension") va sin el App Group."
 done
 echo "testflight: OK, lista para subir (no se subió nada): $(ls "$out"/*.ipa)"
 echo "Versión $(plutil -extract CFBundleShortVersionString raw "$app/Info.plist") ($build), commit $commit, $(du -h "$out"/*.ipa | cut -f1)"

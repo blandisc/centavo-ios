@@ -67,6 +67,15 @@ struct LogExpenseIntent: AppIntent {
             keepUnsaved()
             throw error
         }
+        switch outcome {
+        case .saved(let merchant), .maybeRepeated(let merchant):
+            // The notice that brought only this shop's name a moment ago was this payment.
+            UnreadNotice.settle(savedIn: [merchant, self.merchant ?? ""])
+            // The proof the setup guide waits for: it arrived on this iPhone (`CaptureArrival`).
+            CaptureArrival.note(amount: CaptureText.shown(amount), merchant: merchant, arrivedBefore: arrivedBefore)
+        case .unreadable, .empty:
+            break
+        }
         if let expense { ExpenseRecorder.addPlace(await PaymentPlace.current(), to: expense, in: context) }
         // What the dialog and the guide say: only the figure that was read («MXN 300.00»), not
         // the whole payment when that is what was connected («ALL 2 GO MXN 300.00», 2026-11-18).
@@ -92,17 +101,12 @@ struct LogExpenseIntent: AppIntent {
         case .empty:
             // Wallet sometimes hands over an empty payment. Failing loudly makes Atajos
             // show it, instead of a silent $0 in the list.
+            UnreadNotice.note(amount, always: true, merchant: merchant, card: card)
             throw CaptureError.empty
         case .maybeRepeated(let merchant):
-            UnreadNotice.settle(savedIn: [merchant, self.merchant ?? ""])
-            // The proof the setup guide waits for: it arrived on this iPhone (`CaptureArrival`).
-            CaptureArrival.note(amount: shown, merchant: merchant, arrivedBefore: arrivedBefore)
             let shop = Expense.shownMerchant(merchant)
             return .result(dialog: "Anotado: \(said) en \(shop). Es igual a uno de hace unos minutos: revísalo en Al día.")
         case .saved(let merchant):
-            // The notice that brought only this shop's name a moment ago was this payment.
-            UnreadNotice.settle(savedIn: [merchant, self.merchant ?? ""])
-            CaptureArrival.note(amount: shown, merchant: merchant, arrivedBefore: arrivedBefore)
             let shop = Expense.shownMerchant(merchant)
             // Only what was saved: the owner doesn't want the budget in the notice (2026-10-21).
             return .result(dialog: "Anotado: \(said) en \(shop).")

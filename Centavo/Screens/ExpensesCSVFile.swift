@@ -40,7 +40,7 @@ struct ExpensesCSVFile: Transferable {
                 uncountedReason: expense.reason
             )
         }
-        suggestedName = "AlDia-\(now.formatted(.iso8601.year().month().day())).csv"
+        suggestedName = "AlDia-\(BackupRetention.stamp(now)).csv"
     }
 
     static var transferRepresentation: some TransferRepresentation {

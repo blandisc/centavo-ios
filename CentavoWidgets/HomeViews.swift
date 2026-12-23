@@ -42,7 +42,7 @@ struct HoyView: View {
     /// Before the app ever wrote to the widgets: no numbers, just what to do. A tap opens the app.
     private var neverOpened: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
-            Caption(text: state.caption, color: ink.muted)
+            Caption(text: state.caption(at: entry.date), color: ink.muted)
             Spacer(minLength: Theme.Space.xs)
             NeverOpenedBox(ink: ink, subtitle: true)
             Spacer(minLength: Theme.Space.none)
@@ -59,7 +59,7 @@ struct HoyView: View {
     private var small: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
             // VoiceOver reads the caption as the whole widget in one sentence.
-            Caption(text: state.caption, color: ink.muted)
+            Caption(text: state.caption(at: entry.date), color: ink.muted)
                 .accessibilityLabel(spoken)
             Group {
                 Figure(text: money.whole(state.figure), color: figureColor)
@@ -101,7 +101,7 @@ struct HoyView: View {
             HStack(alignment: .top, spacing: Theme.Space.s) {
                 VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
                     // VoiceOver reads the caption as the whole widget in one sentence.
-                    Caption(text: state.caption, color: ink.muted)
+                    Caption(text: state.caption(at: entry.date), color: ink.muted)
                         .accessibilityLabel(spoken)
                     HStack(alignment: .lastTextBaseline, spacing: Theme.Space.s) {
                         Figure(text: money.whole(state.figure), color: figureColor, style: .figureLarge)
@@ -279,7 +279,7 @@ struct WhereItGoesView: View {
 
     private var today: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
-            Caption(text: state.caption, color: ink.muted)
+            Caption(text: state.caption(at: entry.date), color: ink.muted)
             Figure(text: money.whole(state.figure),
                    color: state.pace == nil ? ink.primary : state.isBad ? ink.danger : ink.brass, style: .figureCompact)
             if let note = entry.staleNote {

@@ -92,7 +92,7 @@ struct BackupSettingsView: View {
                 Text(setUpMessage ?? "")
             }
             .alert("Esa carpeta está solo en este iPhone", isPresented: $localFolder) {
-                Button("Elegir otra") { choosingFolder = true }
+                Button("Elegir otra") { folderPurpose = .backup; choosingFolder = true }
                 Button("Usarla así", role: .cancel) {}
             } message: {
                 Text("Si pierdes el iPhone, el respaldo se pierde con él. Elige una carpeta dentro de iCloud Drive.")
@@ -333,7 +333,7 @@ struct BackupSettingsView: View {
     /// Where it is kept, its password and how it runs by itself: a row each.
     private var howSection: some View {
         Section {
-            Button { choosingFolder = true } label: {
+            Button { folderPurpose = .backup; choosingFolder = true } label: {
                 IconRow("Carpeta", systemImage: "folder") {
                     Text(folderName ?? String(localized: "Elegir"))
                         .font(.ticket(.detail))
@@ -612,7 +612,8 @@ struct BackupSettingsView: View {
     /// count show before anything changes. Otherwise, or `pickingFile`, Archivos picks the file.
     private func startRestoring(pickingFile: Bool = false) async {
         guard await OwnerCheck.confirm(reason: String(localized: "Para restaurar un respaldo.")) else { return }
-        if !pickingFile, let newest = await Task.detached(operation: { DailyBackup.newestInOwnCloud() }).value {
+        // With a folder picked by hand, the newest file in Al día's own one is an old one.
+        if !pickingFile, DailyBackup.folderSource != .picked, let newest = await Task.detached(operation: { DailyBackup.newestInOwnCloud() }).value {
             open(newest, password: BackupPassword.read())
             return
         }
@@ -745,7 +746,12 @@ struct BackupSettingsView: View {
     private func askCopyFolder(for payload: BackupPayload) {
         needsCopyFolder = nil
         folderPurpose = .safetyCopy(payload)
-        choosingFolder = true
+        // The alert that asked may still be closing: as in `keepBackingUp`.
+        Task { @MainActor in
+            choosingFolder = false
+            try? await Task.sleep(for: .seconds(Theme.Motion.Restore.pickerReset))
+            choosingFolder = true
+        }
     }
 
     /// The folder picker closed: with a folder, or without one (cancelled, or it failed).

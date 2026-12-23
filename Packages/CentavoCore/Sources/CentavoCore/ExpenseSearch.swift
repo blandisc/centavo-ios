@@ -98,8 +98,10 @@ public enum ExpenseSearch {
                 continue
             }
             // «1,250» is how the amount is written, not how it is kept.
-            let plain = word.allSatisfy({ $0.isNumber || ",.".contains($0) })
-                ? AmountParser.parse(word).map { "\($0.value)" } ?? word : word
+            // «$300» is that amount too.
+            let figure = word.filter { $0 != "$" }
+            let plain = !figure.isEmpty && figure.allSatisfy({ $0.isNumber || ",.".contains($0) })
+                ? AmountParser.parse(figure).map { "\($0.value)" } ?? word : word
             if !stopWords.contains(word) { query.words.append(plain) }
             index += 1
         }

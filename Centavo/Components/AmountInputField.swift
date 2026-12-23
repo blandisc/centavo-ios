@@ -263,8 +263,9 @@ enum AmountFieldEdit: Equatable {
             var typed = new
             // Where the decimal pad has a "," key, the comma just typed is the decimal point;
             // the commas already there are the thousands this put in.
-            if commaIsDecimal, typed.hasSuffix(","), typed.count == old.count + 1 {
-                typed = String(typed.dropLast()) + "."
+            // Also typed in the middle («125» → «12,5»): dropped there, it saved ten times more.
+            if commaIsDecimal, typed.count == old.count + 1, let at = typedComma(old: old, new: typed) {
+                typed.replaceSubrange(at...at, with: ".")
             }
             return .typed(AmountTyping.grouped(typed))
         }
@@ -280,6 +281,16 @@ enum AmountFieldEdit: Equatable {
         }
         let carries = new.contains { !isWritten($0) }
         return .pasted(AmountTyping.grouped(typed), carried: carries ? parsed : nil)
+    }
+
+    /// Where the «,» just typed is: `new` is `old` with that one comma put in.
+    private static func typedComma(old: String, new: String) -> String.Index? {
+        for index in new.indices where new[index] == "," {
+            var without = new
+            without.remove(at: index)
+            if without == old { return index }
+        }
+        return nil
     }
 
     /// Whether `new` came in whole rather than typed.

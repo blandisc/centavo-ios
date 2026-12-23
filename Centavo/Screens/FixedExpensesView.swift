@@ -373,6 +373,7 @@ struct FixedPlanSheet: View {
     @State private var card = ""
     /// «Cancelar» or a swipe down with something changed: «¿Descartar cambios?».
     @State private var askingDiscard = false
+    @State private var savedOnce = false
     /// Read once when the sheet opens, not a live query of every expense.
     @State private var pastExpenses: [CategorizedExpense] = []
     @State private var knownCategories: [String] = []
@@ -572,7 +573,7 @@ struct FixedPlanSheet: View {
                 }
             }
             .saveBar(saveSummary,
-                     enabled: amount != nil && !name.isEmpty, next: nextField, action: save)
+                     enabled: amount != nil && !name.isEmpty && !savedOnce, next: nextField, action: save)
             .onAppear(perform: load)
             .problemAlert(problem: $problem)
             .onChange(of: merchant) { _, new in
@@ -596,7 +597,8 @@ struct FixedPlanSheet: View {
     }
 
     private func save() {
-        guard let amount else { return }
+        // A second tap while the sheet goes down would add the fixed expense twice.
+        guard let amount, !savedOnce else { return }
         // Started meanwhile (its day came, or another device started it): it is no longer a
         // plan, and saving would make a second one (independent review, 2026-11-02).
         if let editing, !FixedPlan.saved.contains(where: { $0.id == editing.id }) {
@@ -626,12 +628,14 @@ struct FixedPlanSheet: View {
         // it was changed (it opens already picked).
         let chosen = editing.map { !UserCatalog.same(categoryName, $0.category ?? "") } ?? pickedCategory
         if chosen, !categoryName.isEmpty { UserCatalog.learnCategory(categoryName, for: plan.merchant) }
+        savedOnce = true
         if plan.firstDate <= AppClock.now {
             context.insert(RecurringExpenses.original(from: plan))
             do {
                 try context.save()
             } catch {
                 context.rollback()
+                savedOnce = false
                 problem = SaveProblem(title: "No se guardó el gasto fijo", retry: save)
                 return
             }

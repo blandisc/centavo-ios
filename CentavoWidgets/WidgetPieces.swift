@@ -72,12 +72,13 @@ enum DayState {
     }
 
     /// The caption over the big figure.
-    var caption: String {
+    /// `date` is the entry's: WidgetKit draws the 1st's entry before the month turns.
+    func caption(at date: Date) -> String {
         switch self {
         case .neverOpened:
             return String(localized: "Al día")
         case .noBudget:
-            let month = Date.now.formatted(.dateTime.month(.wide).locale(Locale.current))
+            let month = date.formatted(.dateTime.month(.wide).locale(Locale.current))
             return String(localized: "Llevas en \(month)")
         case .overBudget:
             return String(localized: "Te pasaste")

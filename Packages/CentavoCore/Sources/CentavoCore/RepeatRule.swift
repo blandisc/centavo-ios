@@ -128,17 +128,25 @@ extension RecurringSchedule {
     /// the first charge (`anchor`) and keep its time of day.
     public static func dates(rule: RepeatRule, anchor: Date, day: Int? = nil, after: Date,
                              through: Date, calendar: Calendar = .current) -> [Date] {
+        // A charge already logged reads an hour or two later after a daylight-saving or time-zone
+        // change, and was logged a second time.
+        let logged = after.addingTimeInterval(sameChargeWindow)
         switch rule {
         case .months(1):
             return dueDates(anchor: anchor, day: day, after: after, now: through, calendar: calendar)
         case .months(let n):
             return everyFewMonths(n, anchor: anchor, day: day, after: after, through: through, calendar: calendar)
+                .filter { $0 > logged }
         case .weeks(let n):
             return everyFewWeeks(n, anchor: anchor, after: after, through: through, calendar: calendar)
+                .filter { $0 > logged }
         case .semimonthly:
             return semimonthly(anchor: anchor, after: after, through: through, calendar: calendar)
+                .filter { $0 > logged }
         }
     }
+
+    static let sameChargeWindow: TimeInterval = 3 * 60 * 60
 
     /// A cap so a clock set decades ahead cannot flood the store.
     static let maxDates = 120

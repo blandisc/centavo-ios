@@ -351,6 +351,11 @@ struct CatalogSettingsView: View {
                     guard rename(.category, from: category.name, to: saved.name) else { return false }
                     list[index] = saved
                     UserCatalog.renameCategory(category.name, to: saved.name)
+                    // A hidden one stays hidden under its new name.
+                    if hidden.contains(where: { UserCatalog.same($0, category.name) }) {
+                        let renamed = hidden.map { UserCatalog.same($0, category.name) ? saved.name : $0 }
+                        storedHidden = UserCatalog.encodeNames(renamed, keepingUnreadFrom: storedHidden)
+                    }
                 } else { list.append(saved) }
                 storedCategories = UserCatalog.encode(list, keepingUnreadFrom: storedCategories)
                 UserCatalog.markDeleted(saved.name, false)

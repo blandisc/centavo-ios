@@ -10,6 +10,7 @@ private struct SwipeToDelete: ViewModifier {
     @Binding var openRow: AnyHashable?
     let onDelete: () -> Void
 
+    @State private var dragStart: CGFloat?
     @State private var offset: CGFloat = .zero
     @State private var width: CGFloat = .zero
     @ScaledMetric(relativeTo: .footnote) private var buttonWidth: CGFloat = Theme.Size.swipeButton
@@ -66,14 +67,17 @@ private struct SwipeToDelete: ViewModifier {
     }
 
     private func changed(_ dx: CGFloat) {
+        // Fixed once per drag: worked out on each step, the row leapt a button's width mid-swipe.
+        let start = dragStart ?? (isOpen && offset <= -buttonWidth / 2 ? -buttonWidth : 0)
+        dragStart = start
         if openRow != id { openRow = id }
-        let start = isOpen && offset <= -buttonWidth / 2 ? -buttonWidth : 0
         let x = start + dx
         // Rightward past closed, it resists instead of moving away.
         offset = x > 0 ? x * 0.15 : x
     }
 
     private func ended(_ dx: CGFloat, _ velocity: CGFloat) {
+        dragStart = nil
         // Where a flick would carry the row, a fifth of a second on.
         let reach = -(offset + velocity * 0.2)
         if width > 0, -offset > width * 0.55 || reach > width * 0.8 {

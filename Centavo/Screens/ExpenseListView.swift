@@ -1424,7 +1424,7 @@ private struct RefreshesOnSave: ViewModifier {
         content
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in model.storeSaved() }
             // Posted off the main thread.
-            .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange).receive(on: DispatchQueue.main)) { _ in
                 Task { @MainActor in model.storeSaved() }
             }
     }
@@ -1442,7 +1442,7 @@ private struct CountsStore: ViewModifier {
         content
             .onReceive(NotificationCenter.default.publisher(for: ModelContext.didSave)) { _ in recount() }
             // What iCloud brought in the background (it doesn't post `didSave` here).
-            .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)) { _ in
+            .onReceive(NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange).receive(on: DispatchQueue.main)) { _ in
                 Task { @MainActor in recount() }
             }
             .onChange(of: scenePhase) { _, phase in if phase == .active { recount() } }

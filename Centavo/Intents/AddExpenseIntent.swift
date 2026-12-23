@@ -29,6 +29,7 @@ struct AddExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        let amount = AmountParser.expandingSpokenThousands(self.amount)
         // Told to Siri and not written down stays in «Hoy» like a Wallet payment (2026-11-18,
         // the rule of 2026-11-11): with the Action button and the phone locked, nobody may hear
         // the error. Only an amount that reads is kept, as Siri says it back («$89.00», which

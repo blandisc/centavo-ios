@@ -81,9 +81,6 @@ struct LogWalletNoticeIntent: AppIntent {
             keepUnsaved()
             throw error
         }
-        // Where the iPhone is right now, if «Guardar dónde pagas» is on: Wallet keeps its own.
-        // After saving, so a slow location never costs a payment.
-        if let expense { ExpenseRecorder.addPlace(await PaymentPlace.current(), to: expense, in: context) }
         // Only what was saved: the owner doesn't want the budget in the notice (2026-10-21).
         switch outcome {
         case .unreadable:
@@ -94,8 +91,11 @@ struct LogWalletNoticeIntent: AppIntent {
             // The proof the setup guide waits for: it arrived on this iPhone (`CaptureArrival`).
             CaptureArrival.note(amount: parsed.amountText, merchant: merchant, arrivedBefore: arrivedBefore)
         case .empty:
-            break
+            UnreadNotice.note(notice, always: true)
         }
+        // Where the iPhone is right now, if «Guardar dónde pagas» is on: Wallet keeps its own.
+        // After saving, so a slow location never costs a payment.
+        if let expense { ExpenseRecorder.addPlace(await PaymentPlace.current(), to: expense, in: context) }
         return .result()
     }
 }

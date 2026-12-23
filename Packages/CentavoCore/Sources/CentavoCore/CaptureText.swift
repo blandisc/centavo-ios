@@ -22,7 +22,10 @@ public enum CaptureText {
         if matches(singleAmount, visible) {
             // A bank's initials ("BBVA 1234") look like a currency code but are not one.
             guard let parsed = AmountParser.parse(text) else { return nil }
-            if let marker = parsed.currencyMarker, marker.allSatisfy(\.isUppercase), !isCurrency(marker) {
+            // Neither is a masked card nor a folio («•••• 1234», «#4521»): it would be saved as the amount.
+            if let marker = parsed.currencyMarker,
+               marker.contains(where: { "•*#·∙●".contains($0) })
+                || (marker.allSatisfy(\.isUppercase) && !isCurrency(marker)) {
                 return nil
             }
             return (visible, parsed)

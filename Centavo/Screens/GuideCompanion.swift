@@ -65,6 +65,7 @@ final class GuideCompanion: NSObject {
     @ObservationIgnored private var snapping = false
     /// What to open once the window floats (Atajos).
     @ObservationIgnored private var openWhenFloating: URL?
+    @ObservationIgnored private var floating: Task<Void, Never>?
     @ObservationIgnored private var building: Task<Void, Never>?
 
     private var pageSeconds: Double { Theme.Motion.companionPage }
@@ -102,13 +103,16 @@ final class GuideCompanion: NSObject {
         prepareController()
         openWhenFloating = url
         CompanionDiary.write("Tocar: soportado=\(Self.isSupported) posible=\(controller?.isPictureInPicturePossible ?? false) video=\(player.currentItem?.status.rawValue ?? -1) ventana=\(layer.superlayer != nil)")
-        Task { [weak self] in
+        floating?.cancel()
+        floating = Task { [weak self] in
             guard let self else { return }
             // The video may still be drawing the first time, and possible turns true a
             // moment after the player is ready.
             for _ in 0..<30 where !(self.controller?.isPictureInPicturePossible ?? false) {
                 try? await Task.sleep(for: .milliseconds(100))
             }
+            // The guide was closed meanwhile.
+            guard !Task.isCancelled else { return }
             if let controller = self.controller, controller.isPictureInPicturePossible {
                 CompanionDiary.write("Arrancando")
                 // Playing from the first moment: the window opens already moving on by itself,
@@ -120,7 +124,7 @@ final class GuideCompanion: NSObject {
             }
             guard url != nil else { return }
             try? await Task.sleep(for: .seconds(Theme.Motion.companionFallback))
-            guard let url = self.openWhenFloating else { return }
+            guard !Task.isCancelled, let url = self.openWhenFloating else { return }
             CompanionDiary.write("Sin respuesta a tiempo; se abre Atajos")
             self.openWhenFloating = nil
             await UIApplication.shared.open(url)
@@ -128,6 +132,8 @@ final class GuideCompanion: NSObject {
     }
 
     func stop() {
+        floating?.cancel()
+        openWhenFloating = nil
         controller?.stopPictureInPicture()
         player.pause()
     }
@@ -264,7 +270,10 @@ final class GuideCompanion: NSObject {
                 await Task.yield()
             }
             do {
-                try await Self.writeVideo(images, seconds: pageSeconds, to: url)
+                // Written apart and moved when whole: a half-written one was reused for good.
+                let partial = folder.appending(path: "parcial-" + name)
+                try await Self.writeVideo(images, seconds: pageSeconds, to: partial)
+                try FileManager.default.moveItem(at: partial, to: url)
                 CompanionDiary.write("Video listo: \(images.count) imágenes")
             } catch {
                 CompanionDiary.write("No se pudo escribir el video: \(error.localizedDescription)")
@@ -316,7 +325,10 @@ final class GuideCompanion: NSObject {
         guard writer.startWriting() else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
         writer.startSession(atSourceTime: .zero)
         func append(_ pixels: CVPixelBuffer, at time: Double) async throws {
-            while !input.isReadyForMoreMediaData { try await Task.sleep(for: .milliseconds(5)) }
+            while !input.isReadyForMoreMediaData {
+                guard writer.status == .writing else { throw writer.error ?? CocoaError(.fileWriteUnknown) }
+                try await Task.sleep(for: .milliseconds(5))
+            }
             adaptor.append(pixels, withPresentationTime: CMTime(seconds: time, preferredTimescale: 600))
         }
         // A frame at the start of each picture and one just before the next: players hold

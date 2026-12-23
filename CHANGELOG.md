@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Fixed
+- Revisión de estabilidad antes de TestFlight: un folio o tarjeta tapada ya no se toma como monto; «2 mil» dicho a Siri son 2000; un pago de $0 queda pendiente en «Hoy»; un gasto fijo semanal o quincenal no se anota dos veces tras un cambio de horario; tocar dos veces «Guardar» no duplica; deslizar para borrar ya no brinca; buscar «$300» encuentra; el widget estrena el mes a medianoche y se actualiza con lo que llega de iCloud.
 - Al teclear muy rápido un monto, ya no se pierden dígitos: las comas de los miles se ponen cuando descansas.
 - Al subir el teclado en una hoja, o al bajar por tus gastos en el iPhone Duo abierto, ya no aparece una franja gris encima.
 - En el iPhone Duo, tocar una categoría ya no recorre las demás.

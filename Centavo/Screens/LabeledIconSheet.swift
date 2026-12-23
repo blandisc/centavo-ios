@@ -28,6 +28,7 @@ struct LabeledIconSheet: View {
     let onSave: (LabeledIcon) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @State private var savedOnce = false
     @State private var name = ""
     @State private var icon = ""
     @State private var usesByDefault = false
@@ -209,6 +210,8 @@ struct LabeledIconSheet: View {
 
     /// Saves it and closes; a rename that fails stays open, with «Intentar otra vez».
     private func save() {
+        // A second tap while the sheet goes down would add it twice.
+        guard !savedOnce else { return }
         let saved = stored
         let item = LabeledIcon(name: saved, icon: icon.isEmpty ? (icons.first ?? "tag") : icon)
         if let commit {
@@ -219,6 +222,7 @@ struct LabeledIconSheet: View {
         } else {
             onSave(item)
         }
+        savedOnce = true
         // A renamed one leaves its old name's color behind.
         if let old = initial?.name, !UserCatalog.same(old, saved) {
             UserCatalog.setColor(nil, for: old, key: colorKind.key)
