@@ -151,6 +151,7 @@ struct MonthAxis: View {
         .overlay(alignment: .leading) {
             if let middle {
                 Text(label)
+                    .contentTransition(.identity)
                     .foregroundStyle(Theme.ink)
                     .fixedSize()
                     .visualEffect { effect, proxy in

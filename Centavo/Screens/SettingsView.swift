@@ -169,8 +169,10 @@ struct SettingsView: View {
                     }
                 }
             }
-            .disabled(true)
-            .accessibilityHint("Todavía no hay gastos que exportar.")
+            // Off only once it is known there is nothing: read as the sheet opens, the row
+            // started faint and lit up a moment later (2026-12-23).
+            .disabled(csv != nil)
+            .accessibilityHint(csv == nil ? "" : "Todavía no hay gastos que exportar.")
         }
     }
 

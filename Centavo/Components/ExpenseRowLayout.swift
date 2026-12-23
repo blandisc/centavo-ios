@@ -110,6 +110,7 @@ struct ExpenseMetaText: View {
             .font(.ticket(.hint))
             .foregroundStyle(Theme.muted)
             .multilineTextAlignment(.leading)
+            .contentTransition(.identity)
     }
 }
 

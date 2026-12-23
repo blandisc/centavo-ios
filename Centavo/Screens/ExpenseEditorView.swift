@@ -341,9 +341,10 @@ struct ExpenseEditorView: View {
             ScrollViewReader { form in
             Form {
                 whatSection
-                    .listSectionMargins(.vertical, isSquat ? Theme.Space.none : nil)
+                    .listSectionMargins(.vertical, isTight ? Theme.Space.none : nil)
                 categorySection
-                    .listSectionMargins(.vertical, isSquat ? Theme.Space.none : nil)
+                    .listSectionMargins(.top, isTight ? Theme.Space.none : nil)
+                    .listSectionMargins(.bottom, isTight ? Theme.Space.m : nil)
                 othersSection
                 howSection
                 detailsSection
@@ -410,9 +411,9 @@ struct ExpenseEditorView: View {
             }
             .ticketForm()
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: rowsShown)
-            .contentMargins(.top, isSquat ? Theme.Space.none : nil, for: .scrollContent)
+            .contentMargins(.top, isTight ? Theme.Space.none : nil, for: .scrollContent)
             // The amount, the merchant and the categories in one view, over the keyboard (G1).
-            .listSectionSpacing(isSquat ? Theme.Space.none : Theme.Space.m)
+            .listSectionSpacing(isTight ? Theme.Space.none : Theme.Space.m)
             // On a smaller iPhone, with the keyboard up, the merchant's suggestions ended under
             // «Guardar» and a tap on one landed on the bar (found on iOS 26, 2026-11-12): the
             // form brings the merchant to the top, so they are always in view.
@@ -694,6 +695,10 @@ struct ExpenseEditorView: View {
         .accessibilityIdentifier("moneda")
     }
 
+    /// Less air over the categories where the keypad is up: on an iPhone 17 Pro it cut their names
+    /// in half (2026-12-23). An expense being corrected opens without it.
+    private var isTight: Bool { expense == nil || isSquat }
+
     private var showsSentenceIcon: Bool { expense == nil && isSquat }
 
     /// The same as `sentenceButton`, with no row of its own.
@@ -739,7 +744,7 @@ struct ExpenseEditorView: View {
             CaptionHeader("Categoría") { categoryActions(more: more.count) }
                 // Its buttons already bring their own air: with the keyboard up, the names of the
                 // categories are what has to be read.
-                .padding(.vertical, isSquat ? -Theme.Space.s : Theme.Space.none)
+                .padding(.vertical, isTight ? -Theme.Space.s : Theme.Space.none)
         } footer: {
             if let expense, expense.hasSuggestedCategory, category == expense.category {
                 HintText("Sugerida por Al día. Elige otra si no te queda; se recuerda.")

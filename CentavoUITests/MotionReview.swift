@@ -53,6 +53,7 @@ final class MotionReview: XCTestCase {
         let app = start(["-centavo-demo", "-monthlyBudget", "8000"])
         tap(app.buttons["Anotar gasto"])
         app.typeText("125"); sleep(1)
+        tap(app.buttons["Ir al comercio"].firstMatch); app.typeText("Cafetería"); sleep(1)
         tap(app.buttons["ver-todas-categorias"]); tap(app.buttons["ver-todas-categorias"])
         tap(app.buttons["categoria-Café"])
         tap(app.buttons["mas-detalles"]); app.swipeUp(); sleep(1)

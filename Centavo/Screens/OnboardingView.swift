@@ -563,15 +563,19 @@ struct OnboardingView: View {
                          identifier: "bienvenida-presupuesto", symbol: CurrencySymbol.of(currency))
             .focused($budgetFocused)
             .opacity(rolling == nil ? Theme.Opacity.visible : Theme.Opacity.hidden)
+            // At once: fading, what was typed showed through the figure that rolls.
+            .transaction(value: rolling == nil) { $0.animation = nil }
             .overlay(alignment: .leading) {
                 if let rolling {
                     StageFigure(value: rolling, currency: currency)
                         .lineLimit(1)
                         .minimumScaleFactor(Theme.MinimumScale.figure)
                         .accessibilityHidden(true)
+                        .transition(.identity)
                 }
             }
-            .transition(.opacity)
+            // One figure out, then the other in: «$12,000» and «$387» never one over the other.
+            .transition(.storyChange)
     }
 
     /// Common budgets are picked with a tap: the figure rolls and the light goes over the month.
@@ -596,7 +600,7 @@ struct OnboardingView: View {
         StageFigure(value: figure, currency: currency, tint: figureTint)
             .accessibilityLabel(spokenFigure)
             .accessibilityIdentifier("bienvenida-cada-dia")
-            .transition(.opacity)
+            .transition(.storyChange)
     }
 
     /// Beside the caption: the currency while the budget is typed, or that this is an example.
@@ -740,7 +744,8 @@ struct OnboardingView: View {
             SampleDay(payments: landedPayments, currency: currency)
             ForEach(landedPayments) { payment in
                 SampleRow(payment: payment, currency: currency, perforated: payment != landedPayments.first)
-                    .transition(.opacity)
+                    // Once the row below has made room, as everything that unfolds.
+                    .transition(.unfold)
             }
         }
     }
