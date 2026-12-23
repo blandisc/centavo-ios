@@ -7,6 +7,8 @@ import SwiftUI
 /// What goes below («En qué se va») is no longer on the boleto's page: it stays under either.
 struct MonthCarousel<Boleto: View>: View {
     let calendarModel: MonthCalendar
+    /// The days past the limit a day (`MonthCode.overDays`).
+    var overDays: Set<Int> = []
     var selectedDay: Int?
     var onSelectDay: (Int?) -> Void = { _ in }
     let spent: MoneyTotal
@@ -18,13 +20,13 @@ struct MonthCarousel<Boleto: View>: View {
     /// "$846": whole money in the month's currency.
     let wholeMoney: (Decimal) -> String
 
+    /// The sum behind the figure is open («ver cuenta ⌄»).
+    @Binding var showsSum: Bool
     /// Where the pages stand; the swipe over the whole top of the screen moves it.
     let motion: CarouselMotion
     /// The first page.
     @ViewBuilder let boleto: Boleto
 
-    /// The sum behind the figure is open («ver cuenta ⌄»).
-    @State private var showsSum = false
     /// Each page's own height.
     @State private var heights: [Int: CGFloat] = [:]
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,7 +60,8 @@ struct MonthCarousel<Boleto: View>: View {
     }
 
     private var calendarPage: some View {
-        CalendarPage(model: calendarModel, selectedDay: selectedDay, onSelectDay: onSelectDay, currency: currency)
+        CalendarPage(model: calendarModel, overDays: overDays, selectedDay: selectedDay,
+                     onSelectDay: onSelectDay, currency: currency)
     }
 
     /// The tabs and, open under them, the sum. VoiceOver hears the whole budget as their name.

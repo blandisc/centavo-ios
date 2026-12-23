@@ -114,6 +114,8 @@ struct MonthCodeView: View {
                               begins: shown, after: Theme.Motion.todayBreathAfter)
             }
         }
+        // Another month: its cells grow or shrink from the ones that were there (M1, 2026-12-23).
+        .animation(Theme.Motion.animation(Theme.Motion.month, reduceMotion: reduceMotion), value: month)
     }
 
     private func cell(_ day: MonthCode.Day) -> some View {
@@ -121,7 +123,7 @@ struct MonthCodeView: View {
         return ZStack(alignment: .bottom) {
             if day.kind == .future {
                 shape.strokeBorder(Theme.dimmed, lineWidth: Theme.Stroke.hairline)
-            } else if isOver(day) {
+            } else if code.isOver(day) {
                 shape.fill(Theme.danger)
             } else {
                 shape.fill(Theme.raised)
@@ -132,7 +134,7 @@ struct MonthCodeView: View {
         .frame(maxWidth: .infinity)
         .frame(height: height)
         .overlay(alignment: .top) {
-            if isOver(day), withoutColor {
+            if code.isOver(day), withoutColor {
                 // Past the day's limit, for whoever asked iOS not to tell things apart by color
                 // alone: a tick over the cell.
                 RoundedRectangle(cornerRadius: Theme.Radius.bar)
@@ -147,13 +149,6 @@ struct MonthCodeView: View {
                     .strokeBorder(Theme.ink, lineWidth: Theme.Stroke.emphasis)
             }
         }
-    }
-
-    /// Past the day's limit, today included (today is outlined, and red too once over it).
-    private func isOver(_ day: MonthCode.Day) -> Bool {
-        if day.kind == .over { return true }
-        guard day.kind == .today, let limit = code.limitPerDay else { return false }
-        return day.input.variable > limit
     }
 
     /// How much of the cell what went that day fills: against the day's limit, or against the

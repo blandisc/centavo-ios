@@ -31,6 +31,14 @@ public struct MonthCalendar: Equatable, Sendable {
     public let weekdaySymbols: [String]
     public let cells: [Cell]
 
+    /// Whether more came back than went out that day.
+    public func isRefund(_ number: Int) -> Bool {
+        cells.contains { cell in
+            if case .day(let day) = cell { return day.number == number && day.state == .refund }
+            return false
+        }
+    }
+
     /// Builds the month of `reference`.
     ///
     /// Only the primary currency is drawn, for the same reason the month total is: a

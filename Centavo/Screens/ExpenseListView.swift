@@ -144,6 +144,8 @@ struct ExpenseListView: View {
     /// `containerRelativeFrame`, which kept the landscape width after turning the phone back
     /// upright and left the whole screen wider and pushed off to the left (owner, 2026-10-27).
     @State private var listWidth: CGFloat?
+    /// How wide the left column is on the open iPhone Duo; `nil`, one column (D1, 2026-12-23).
+    @State private var fold: CGFloat?
 
     private var primaryCurrency: String { CurrencyPreference.resolve(storedCurrency) }
 
@@ -226,7 +228,7 @@ struct ExpenseListView: View {
                 health: health,
                 pending: isCurrent ? UnreadNotice.pending(stored: pendingStored, now: now) : [],
                 selectedDay: selectedDay, selectedCategory: selectedCategory,
-                entrance: entrance, listWidth: listWidth, actions: actions
+                entrance: entrance, listWidth: listWidth, fold: newestRows.isEmpty ? nil : fold, actions: actions
             )
             .equatable()
             // Not drawn under the welcome (2026-11-19): mounted there, the figure counted up, the
@@ -234,10 +236,6 @@ struct ExpenseListView: View {
             // already done. Drawn as the welcome goes, its entrance plays where it is seen.
             let content = Group {
                 if welcomeHides { Theme.background } else { home }
-            }
-            // Scrolling closes a row left open by a swipe, as in a system list.
-            .onScrollPhaseChange { _, phase in
-                if phase == .interacting, model.openRow != nil { model.openRow = nil }
             }
             .modifier(TopSearch(text: Bindable(model).searchText, isOpen: $searchOpen) { model.query = $0 })
             .modifier(RefreshesOnSave(model: model))
@@ -265,7 +263,7 @@ struct ExpenseListView: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     // «Al día. Punto.»
-                    Signature("al día", spoken: "Al día")
+                    BarSignature(model: model, viewed: viewed, isCurrent: isCurrent)
                         // The «+» is read after the whole list: from the top, VoiceOver offers it
                         // here, the first thing on the screen (2026-11-18).
                         .accessibilityAction(named: "Anotar gasto") { adding = true }
@@ -331,7 +329,8 @@ struct ExpenseListView: View {
             .onChange(of: storedCurrency) { WidgetBridge.refresh() }
             // The widgets get the new rule with the snapshot, and redraw.
             .onChange(of: storedMode) { WidgetBridge.refresh() }
-            .sheet(isPresented: $adding, onDismiss: { resolvingPending = nil }) {
+            .onChange(of: adding) { _, isUp in if isUp { model.holdNumbers() } }
+            .sheet(isPresented: $adding, onDismiss: sheetGone) {
                 // Adding while looking at a past month puts the expense in that month. A pending
                 // payment being written down fills the sheet with what was read of it, and goes
                 // from the list only when the sheet says it saved.
@@ -340,7 +339,7 @@ struct ExpenseListView: View {
                 // and the sheet came up empty.
                 NewExpenseSheet(pending: $resolvingPending,
                                 initialDate: isCurrent ? nil : MonthNavigator.closingMoment(of: viewed),
-                                primaryCurrency: primaryCurrency, saved: removePending)
+                                primaryCurrency: primaryCurrency, saved: removePending, landed: model.willLand)
             }
             // The intents and «Descartar» write the list straight to `UserDefaults`.
             .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)
@@ -474,6 +473,7 @@ struct ExpenseListView: View {
         // content's width, so a width read there stayed at the landscape one. Its size is
         // already inside the sides kept clear in landscape (the Dynamic Island).
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { listWidth = $0 }
+        .readsFold($fold)
     }
 
     /// What the scrolling part asks of the frame: sheets to open, filters to set, an expense to
@@ -622,7 +622,13 @@ private struct HomeContent: View, Equatable {
     let selectedCategory: CategoryShare?
     let entrance: Entrance
     let listWidth: CGFloat?
+    /// The left column's width, on the open iPhone Duo.
+    let fold: CGFloat?
     let actions: HomeActions
+    /// The list's scroll: the only one, or the right column's.
+    @State private var scroll = ScrollPosition()
+    /// The left column's.
+    @State private var topScroll = ScrollPosition()
 
     @Query private var monthRows: [Expense]
     @Query private var recentRows: [Expense]
@@ -632,7 +638,7 @@ private struct HomeContent: View, Equatable {
     init(model: HomeModel, viewed: Date, now: Date, isCurrent: Bool, storeIsEmpty: Bool, stamp: StoreStamp,
          settings: HomeSettings, catalog: CategoryCatalog, health: CaptureHealth, pending: [PendingPayment],
          selectedDay: Int?, selectedCategory: CategoryShare?, entrance: Entrance, listWidth: CGFloat?,
-         actions: HomeActions) {
+         fold: CGFloat?, actions: HomeActions) {
         self.model = model
         self.viewed = viewed
         self.now = now
@@ -647,6 +653,7 @@ private struct HomeContent: View, Equatable {
         self.selectedCategory = selectedCategory
         self.entrance = entrance
         self.listWidth = listWidth
+        self.fold = fold
         self.actions = actions
         _monthRows = Query(HomeModel.monthRows(of: viewed))
         _recentRows = Query(HomeModel.recentRows(now: now, isCurrent: isCurrent))
@@ -659,7 +666,7 @@ private struct HomeContent: View, Equatable {
             && lhs.stamp == rhs.stamp && lhs.settings == rhs.settings && lhs.catalog == rhs.catalog
             && lhs.health == rhs.health && lhs.pending == rhs.pending
             && lhs.selectedDay == rhs.selectedDay && lhs.selectedCategory == rhs.selectedCategory
-            && lhs.entrance === rhs.entrance && lhs.listWidth == rhs.listWidth
+            && lhs.entrance === rhs.entrance && lhs.listWidth == rhs.listWidth && lhs.fold == rhs.fold
     }
 
     var body: some View {
@@ -673,45 +680,62 @@ private struct HomeContent: View, Equatable {
         let search = searching ? model.search(now: now, stamp: stamp, currency: primary, in: context) : nil
         // The note is only on this month's carousel; past the budget, the plan above already says
         // where the month closes.
-        let showsCarousel = !searching && !storeIsEmpty
+        // In two columns the month stays on the left while the right one searches.
+        let showsCarousel = (!searching || fold != nil) && !storeIsEmpty
         let note = showsCarousel && isCurrent && (month.pace?.remaining ?? 0) >= 0
             ? model.note(rows: recentRows, now: now, primary: primary, budget: settings.budget,
                          reserved: month.pace?.reserved ?? 0)
             : nil
+        let shown = model.numbers(for: month, viewed: viewed)
+        let header = { (part: HomeHeader.Part) in
+            HomeHeader(
+                part: part, month: part == .list ? month : shown,
+                searchCount: search?.count, searchTotal: search?.total, storeIsEmpty: storeIsEmpty,
+                viewed: viewed, now: now, isCurrent: isCurrent, currency: primary, note: note,
+                style: WhereItGoesStyle(rawValue: settings.whereItGoesStyle) ?? .bar,
+                selectedDay: selectedDay, selectedCategory: selectedCategory,
+                showsCapture: isCurrent && !settings.ignoresWallet,
+                health: health, pending: pending,
+                backupWarning: isCurrent ? settings.backupWarning : nil,
+                entrance: entrance, model: model, actions: actions
+            )
+        }
+        let ledger = HomeLedger(groups: search?.groups ?? month.groups, primaryCurrency: primary, now: now,
+                                catalog: catalog, model: model, actions: actions)
 
         // Not a `List`: a list snaps a row to its new height, and the carousel's height has
         // to ease with the list below it (it leapt and wobbled, measured frame by frame).
-        ScrollView {
-            // The top (hero, carousel, filters) is not lazy: it is a handful of views, and a lazy
-            // one dropped them when scrolled far, taking the carousel's page and the entrance with
-            // it. Only the days below are lazy.
-            VStack(alignment: .leading, spacing: Theme.Space.none) {
-                HomeHeader(
-                    month: month, searchCount: search?.count, searchTotal: search?.total, storeIsEmpty: storeIsEmpty,
-                    viewed: viewed, now: now, isCurrent: isCurrent, currency: primary, note: note,
-                    style: WhereItGoesStyle(rawValue: settings.whereItGoesStyle) ?? .bar,
-                    selectedDay: selectedDay, selectedCategory: selectedCategory,
-                    showsCapture: isCurrent && !settings.ignoresWallet,
-                    health: health, pending: pending,
-                    backupWarning: isCurrent ? settings.backupWarning : nil,
-                    entrance: entrance, model: model, actions: actions
-                )
-                HomeLedger(groups: search?.groups ?? month.groups, primaryCurrency: primary, now: now,
-                           catalog: catalog, model: model, actions: actions)
-            }
-            .padding(.top, Theme.Space.s)
-            .environment(\.listWidth, listWidth)
-            // A tap anywhere else lets the picked day or category go, its card with it (owner,
-            // 2026-10-30). Rows, bars and buttons take their own taps first.
-            .contentShape(Rectangle())
-            .onTapGesture {
-                // Not while searching (2026-11-18): the filter is hidden then, and a tap to put
-                // the keyboard away let it go unseen; it comes back when the search closes.
-                guard !searching else { return }
-                if selectedDay != nil { actions.clearDay() }
-                if selectedCategory != nil { actions.clearCategory() }
+        Group {
+            if let fold, let listWidth {
+                // The open iPhone Duo (D1, 2026-12-23): the month on one side of the fold and its
+                // expenses on the other, each with its own scroll.
+                HStack(spacing: Theme.Space.none) {
+                    column(width: fold, position: $topScroll, searching: searching) { header(.month) }
+                        .modifier(TellsHeadGone(model: model))
+                    column(width: listWidth - fold, position: $scroll, searching: searching, top: -Theme.Space.s) {
+                        header(.list)
+                        ledger
+                    }
+                    .modifier(KeepsPlace(model: model))
+                }
+            } else {
+                // The top (hero, carousel, filters) is not lazy: it is a handful of views, and a lazy
+                // one dropped them when scrolled far, taking the carousel's page and the entrance with
+                // it. Only the days below are lazy.
+                column(width: listWidth, position: $scroll, searching: searching) {
+                    header(.whole)
+                    ledger
+                }
+                .modifier(TellsHeadGone(model: model))
+                .modifier(KeepsPlace(model: model))
             }
         }
+        // Another month starts at its top, where its figure is (M1, 2026-12-23).
+        .onChange(of: viewed) { _, _ in
+            Theme.Motion.instantly { scroll.scrollTo(edge: .top); topScroll.scrollTo(edge: .top) }
+        }
+        // Folding or unfolding lays the list out again: it goes back to the row it was on.
+        .onChange(of: fold == nil) { _, _ in returnToRow(search?.groups ?? month.groups) }
         // Under the tabs, or under the «+»'s own bar without them (`RootView`), the list blurs the
         // way iOS does it under any bar.
         // With the accessibility text sizes the rows show whole through the soft edge and got in
@@ -723,11 +747,115 @@ private struct HomeContent: View, Equatable {
         }
         .onChange(of: searching) { _, isOn in if !isOn { model.searchClosed() } }
     }
+
+    /// A scroll of the screen: the only one, or one of the two columns.
+    private func column(width: CGFloat?, position: Binding<ScrollPosition>, searching: Bool,
+                        top: CGFloat = Theme.Space.s, @ViewBuilder content: () -> some View) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Theme.Space.none) { content() }
+                // On the right the first day has its own air: up, to sit on the line of the date.
+                .padding(.top, top)
+                .environment(\.listWidth, width)
+                // A tap anywhere else lets the picked day or category go, its card with it (owner,
+                // 2026-10-30). Rows, bars and buttons take their own taps first.
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    // Not while searching (2026-11-18): the filter is hidden then, and a tap to put
+                    // the keyboard away let it go unseen; it comes back when the search closes.
+                    guard !searching else { return }
+                    if selectedDay != nil { actions.clearDay() }
+                    if selectedCategory != nil { actions.clearCategory() }
+                }
+        }
+        .scrollPosition(position)
+        .frame(width: width)
+        // Scrolling closes a row left open by a swipe, as in a system list.
+        .onScrollPhaseChange { _, phase in
+            if phase == .interacting, model.openRow != nil { model.openRow = nil }
+        }
+    }
+
+    private func returnToRow(_ groups: [DayGroup]) {
+        let first = groups.first?.items.first?.persistentModelID
+        guard let row = model.visibleRows.first, !model.visibleRows.contains(where: { $0 == first }) else { return }
+        Task { @MainActor in
+            // Once the new layout has its rows.
+            try? await Task.sleep(for: .seconds(Theme.Motion.Onboarding.pageSettle))
+            Theme.Motion.instantly { scroll.scrollTo(id: row, anchor: .top) }
+        }
+    }
+}
+
+/// «al día.» in the bar; on another month whose head scrolled away, that month: «noviembre.»
+/// (M1, 2026-12-23). A view of its own, so scrolling past the head redraws it and not the screen.
+private struct BarSignature: View {
+    let model: HomeModel
+    let viewed: Date
+    let isCurrent: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var month: String {
+        let style = Date.FormatStyle.dateTime.month(.wide).locale(Locale.current)
+        let sameYear = Calendar.current.isDate(viewed, equalTo: AppClock.now, toGranularity: .year)
+        return viewed.formatted(sameYear ? style : style.year())
+    }
+
+    var body: some View {
+        let namesMonth = !isCurrent && model.headGone
+        Group {
+            if namesMonth {
+                Signature(month, spoken: month).transition(.opacity)
+            } else {
+                Signature("al día", spoken: "Al día").transition(.opacity)
+            }
+        }
+        .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: namesMonth)
+    }
+}
+
+private struct TellsHeadGone: ViewModifier {
+    let model: HomeModel
+
+    func body(content: Content) -> some View {
+        content.onScrollGeometryChange(for: Bool.self) { scroll in
+            scroll.contentOffset.y + scroll.contentInsets.top > Theme.Size.headGone
+        } action: { _, gone in model.headGone = gone }
+    }
+}
+
+/// Writes down which expenses are on screen (`HomeModel.visibleRows`).
+private struct KeepsPlace: ViewModifier {
+    let model: HomeModel
+
+    func body(content: Content) -> some View {
+        content.onScrollTargetVisibilityChange(idType: PersistentIdentifier.self) { model.visibleRows = $0 }
+    }
+}
+
+/// The brass behind the expense just written down, for a moment (M2, 2026-12-23).
+private struct LandedGlow: ViewModifier {
+    let id: PersistentIdentifier
+    let model: HomeModel
+
+    func body(content: Content) -> some View {
+        let isLit = model.landed == id
+        content.background {
+            RoundedRectangle(cornerRadius: Theme.Radius.chip)
+                .fill(Theme.brass)
+                .opacity(isLit ? Theme.Opacity.landed : Theme.Opacity.hidden)
+                .padding(.horizontal, -Theme.Space.s)
+                .animation(isLit ? Theme.Motion.landedIn : Theme.Motion.landedOut, value: isLit)
+                .accessibilityHidden(true)
+        }
+    }
 }
 
 /// The top of the ticket: the hero, the overspend plan, the carousel, the Wallet line and the
 /// filter in use; or, while searching, how many it found.
 private struct HomeHeader: View {
+    /// All of it, or its half in one of the two columns: the month, or what goes over the list.
+    enum Part { case whole, month, list }
+    let part: Part
     let month: HomeMonth
     /// How many the search found; `nil` when not searching.
     let searchCount: Int?
@@ -781,6 +909,12 @@ private struct HomeHeader: View {
         return total.label + amount.formatted(.number.precision(.fractionLength(0)))
     }
 
+    /// The figure, the carousel and the notices: not over a search's results, but still on the left
+    /// of them in two columns.
+    private var showsMonth: Bool { part == .month || (part == .whole && searchCount == nil) }
+    /// The day or category picked, or that there is nothing: over the list.
+    private var showsListTop: Bool { part != .month && searchCount == nil }
+
     /// Whether `BudgetPage` has anything to draw.
     private var showsPanel: Bool {
         month.pace == nil || (!month.shares.isEmpty && style != .hidden) || note != nil
@@ -791,10 +925,11 @@ private struct HomeHeader: View {
         let pace = month.pace
         // Inside a stack with no spacing, as the lines were before: the layout is the same.
         VStack(alignment: .leading, spacing: Theme.Space.none) {
-            if let searchCount {
+            if let searchCount, part != .month {
                 SearchHeaderRow(count: searchCount, total: searchTotal) { model.searchText = $0 }
                     .ticketRow(bottom: Theme.Space.s)
-            } else if !(storeIsEmpty && pace == nil) {
+            }
+            if showsMonth, !(storeIsEmpty && pace == nil) {
                 // With nothing spent and no budget, a giant «$0.00» says nothing: the empty
                 // ticket below asks for the first step instead.
                 // The ticket's head: the date, and the folio on the same line (owner, 2026-10-29).
@@ -819,9 +954,10 @@ private struct HomeHeader: View {
             // to come hollow, today outlined, the same as any other day (owner, 2026-11-11).
             // Never while searching, the store empty or not (2026-11-18: an empty store with a
             // budget kept it under the search's results).
-            if searchCount == nil, !storeIsEmpty || pace != nil {
+            if showsMonth, !storeIsEmpty || pace != nil {
                 MonthCarousel(
                     calendarModel: month.calendar,
+                    overDays: month.code.overDays,
                     selectedDay: selectedDay,
                     onSelectDay: actions.selectDay,
                     spent: summary.primary,
@@ -830,6 +966,7 @@ private struct HomeHeader: View {
                     outside: summary.outside,
                     currency: currency,
                     wholeMoney: wholeMoney,
+                    showsSum: Bindable(model).showsSum,
                     motion: model.carousel
                 ) {
                     MonthCodeView(code: month.code, selectedDay: selectedDay, onSelectDay: actions.selectDay,
@@ -850,14 +987,14 @@ private struct HomeHeader: View {
             }
             // Payments the capture couldn't write down: said with or without expenses, above the
             // empty ticket too (the first payment may be the one that didn't read; 2026-11-11).
-            if searchCount == nil, !pending.isEmpty {
+            if showsMonth, !pending.isEmpty {
                 PendingPaymentsPanel(pending: pending, log: actions.logPending, discard: actions.discardPending,
                                      discardAll: actions.discardAllPending, openGuide: actions.openGuideFromWarning)
                     .ticketRow()
             }
             // While searching, only the results: with nothing in the store the empty ticket said
             // «Tu mes empieza aquí» under «Sin resultados» (2026-11-18).
-            if searchCount == nil, storeIsEmpty {
+            if showsMonth, storeIsEmpty {
                 // A day picked on the empty calendar says so, and how to let it go (2026-11-18).
                 filters
                 // «Avisar si no llegan pagos» off: the empty screen stops asking to connect Wallet
@@ -867,7 +1004,7 @@ private struct HomeHeader: View {
                             onAdd: actions.add, onBudget: actions.setBudget, onSetup: actions.setup,
                             onIgnoreWallet: actions.ignoreWallet)
                     .ticketRow()
-            } else if searchCount == nil {
+            } else if showsMonth {
                 // Only when something is wrong, or the first payment just came (H8, 2026-12-22): a
                 // line every day to say that all is well was one more to read. The last payment is
                 // still in «Conectar Wallet». Between the carousel and the list, not under «Hoy»:
@@ -883,7 +1020,8 @@ private struct HomeHeader: View {
                     BackupWarningRow(text: backupWarning, open: actions.openSettings)
                         .ticketRow()
                 }
-
+            }
+            if showsListTop, !storeIsEmpty {
                 filters
                 if !month.hasExpenses {
                     emptyLine("Sin gastos este mes")
@@ -901,7 +1039,7 @@ private struct HomeHeader: View {
     /// The day or the category picked, over the list.
     @ViewBuilder private var filters: some View {
         if let day = selectedDay {
-            FilterRow(title: String(localized: "Día \(day)"), count: month.shownCount, total: month.shownTotal,
+            FilterRow(title: String(localized: "Día \(day)"), note: refundNote(day), count: month.shownCount, total: month.shownTotal,
                       clear: actions.clearDay)
                 .ticketRow()
         }
@@ -910,6 +1048,11 @@ private struct HomeHeader: View {
                       count: month.shownCount, total: month.shownTotal, clear: actions.clearCategory)
                 .ticketRow()
         }
+    }
+
+    /// A day more came back than went out: outlined in the calendar, and said here (G1, 2026-12-23).
+    private func refundNote(_ day: Int) -> String? {
+        month.calendar.isRefund(day) ? String(localized: "Devolución") : nil
     }
 
     /// The picked category's name: its own, or «Otras», «Sin categoría».
@@ -956,6 +1099,7 @@ private struct HomeLedger: View {
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityAddTraits(.isButton)
+                        .modifier(LandedGlow(id: expense.persistentModelID, model: model))
                         .ticketRow()
                     .swipeToDelete(id: expense.persistentModelID, openRow: Bindable(model).openRow) {
                         actions.askDelete(expense)
@@ -1006,6 +1150,7 @@ private struct HomeLedger: View {
                 }
             }
         }
+        .scrollTargetLayout()
     }
 
     /// The row menu's quick changes, as VoiceOver actions. Apart: in the chain above it was one
@@ -1241,12 +1386,16 @@ private struct NewExpenseSheet: View {
     let initialDate: Date?
     let primaryCurrency: String
     let saved: (PendingPayment.ID) -> Void
+    let landed: (PersistentIdentifier) -> Void
 
     var body: some View {
         let payment = pending
         ExpenseEditorView(expense: nil, initialDate: initialDate,
                           prefill: payment?.prefill(primary: primaryCurrency),
-                          onSave: payment.map { payment in { saved(payment.id) } },
+                          onSave: { id in
+                              landed(id)
+                              if let payment { saved(payment.id) }
+                          },
                           keepsDraft: payment == nil)
     }
 }
@@ -1390,6 +1539,12 @@ private extension ExpenseListView {
 
     var importAlertShown: Binding<Bool> {
         Binding(get: { importMessage != nil }, set: { if !$0 { importMessage = nil } })
+    }
+
+    /// The sheet of a new expense is gone: the numbers move now, where they are seen (M2).
+    private func sheetGone() {
+        resolvingPending = nil
+        model.releaseNumbers(reduceMotion: reduceMotion)
     }
 
     /// «Anotar» on a pending payment: the sheet of a new expense, filled with what was read.
@@ -1546,6 +1701,7 @@ private extension ExpenseListView {
         copy.displayName = expense.displayName
         context.insert(copy)
         guard persist(retry: { logAgain(expense, elsewhere: elsewhere) }) else { return }
+        if !elsewhere { model.land(copy.persistentModelID) }
         // A tap in a menu is easy to make by mistake: it can be taken back (audit 2026-11-02).
         withAnimation(Theme.Motion.undo) {
             lastDeleted = nil
@@ -1830,6 +1986,63 @@ private struct HeroTotal: View {
         return text
     }
 
+    /// What goes over the figure.
+    private var title: String {
+        if allowance != nil { return allowanceTitle }
+        // The month went past its budget: the figure that matters now is by how much.
+        if overage != nil { return String(localized: "Te pasaste del presupuesto") }
+        return caption
+    }
+
+    private var figureText: AttributedString {
+        if allowance != nil { return AttributedString(countedText) }
+        return overage.map { AttributedString(wholeMoney($0)) } ?? totalText
+    }
+
+    private var figureTint: Color {
+        if allowance != nil { return isOverToday ? Theme.danger : Theme.brass }
+        return overage == nil ? Theme.ink : Theme.danger
+    }
+
+    /// The number the figure rolls from and to.
+    private var figureValue: Double {
+        if allowance != nil { return counted }
+        return NSDecimalNumber(decimal: overage ?? summary.primary.amount).doubleValue
+    }
+
+    /// One text for whatever the figure is, so from one month to another it rolls instead of being
+    /// changed for another (M1, 2026-12-23).
+    private var figure: some View {
+        let text = figureText
+        let plain = String(text.characters)
+        let identifier = allowance != nil ? "hoy-puedes-gastar" : overage != nil ? "te-pasaste" : "total-mes"
+        return Text(text)
+            .accessibilityIdentifier(identifier)
+            .accessibilityLabel(allowance != nil ? spokenAllowance : plain)
+            .heroFigure()
+            .foregroundStyle(figureTint)
+            .contentTransition(.numericText(value: figureValue))
+            // «Hoy puedes gastar» rolls by itself (`counted`); the rest, and going from one to
+            // the other, here.
+            .animation(Theme.Motion.animation(Theme.Motion.month, reduceMotion: reduceMotion),
+                       value: allowance != nil ? identifier : plain)
+            // Counts up from zero when the screen opens, and rolls to the new figure after every
+            // payment.
+            .onAppear {
+                guard allowance != nil else { return }
+                // Starts from where it last counted to: a rebuilt row is already there.
+                defer { entrance.heroFigure = allowanceValue }
+                guard !reduceMotion else { counted = allowanceValue; return }
+                withAnimation(Theme.Motion.countUp) { counted = allowanceValue }
+            }
+            .onChange(of: allowanceValue) { _, value in
+                // A past month has none: the figure keeps where it was for coming back.
+                guard allowance != nil else { return }
+                entrance.heroFigure = value
+                withAnimation(reduceMotion ? nil : Theme.Motion.quick) { counted = value }
+            }
+    }
+
     private var othersText: String {
         summary.others
             .map { "\($0.label) \(plainAmount($0.amount))" }
@@ -1840,54 +2053,21 @@ private struct HeroTotal: View {
         // The caption, the figure and its sentence are one block (H7, 2026-12-22): closer to each
         // other than anything else on the page.
         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            if allowance != nil {
-                Text(allowanceTitle)
-                    // Read with the figure, as one sentence.
-                    .accessibilityHidden(true)
-                    // Grey like every other caption, so the brass figure under it leads.
-                    .ticketCaption(strong: true)
-                // Counts up from zero when the screen opens, and rolls to the new figure after
-                // every payment.
-                Text(countedText)
-                    .accessibilityIdentifier("hoy-puedes-gastar")
-                    .accessibilityLabel(spokenAllowance)
-                    .heroFigure()
-                    .foregroundStyle(isOverToday ? Theme.danger : Theme.brass)
-                    .contentTransition(.numericText(value: counted))
-                    .onAppear {
-                        // Starts from where it last counted to: a rebuilt row is already there.
-                        defer { entrance.heroFigure = allowanceValue }
-                        guard !reduceMotion else { counted = allowanceValue; return }
-                        withAnimation(Theme.Motion.countUp) { counted = allowanceValue }
-                    }
-                    .onChange(of: allowanceValue) { _, value in
-                        entrance.heroFigure = value
-                        withAnimation(reduceMotion ? nil : Theme.Motion.quick) { counted = value }
-                    }
-
-            } else if let fixedExcess {
+            if let fixedExcess {
                 FixedOverBudgetHero(excess: fixedExcess, text: wholeMoney(fixedExcess))
-            } else if let overage {
-                // The month went past its budget: the figure that matters now is by how much.
-                Text("Te pasaste del presupuesto")
-                    .ticketCaption(strong: true)
-                Text(wholeMoney(overage))
-                    .accessibilityIdentifier("te-pasaste")
-                    .heroFigure()
-                    .foregroundStyle(Theme.danger)
-                    .contentTransition(.numericText())
-                    .animation(reduceMotion ? nil : Theme.Motion.quick, value: overage)
             } else {
-                Text(verbatim: caption).ticketCaption(strong: true)
-                Text(totalText)
-                    .accessibilityIdentifier("total-mes")
-                    .heroFigure()
-                    .foregroundStyle(Theme.ink)
-                    .contentTransition(.numericText())
-                    .animation(reduceMotion ? nil : Theme.Motion.quick, value: summary.primary.amount)
+                Text(verbatim: title)
+                    // Grey like every other caption, so the figure under it leads.
+                    .ticketCaption(strong: true)
+                    // Changed at once: fading one into the other, both read as one blur.
+                    .contentTransition(.identity)
+                    // «Hoy puedes gastar» is read with the figure, as one sentence.
+                    .accessibilityHidden(allowance != nil)
+                figure
             }
             if let pace {
                 HeroPhrase(pace: pace, isCurrentMonth: isCurrentMonth, wholeMoney: wholeMoney)
+                    .contentTransition(.identity)
             }
             // Adding currencies together would be a lie, so they ride along separately, under the
             // month's total; with «Hoy puedes gastar» on top they would only crowd it (each one
@@ -2432,6 +2612,8 @@ private struct SearchHeaderRow: View {
 /// what they add up to at the other end, and the one way out under them.
 private struct FilterRow: View {
     let title: String
+    /// What kind of day it is, after its name: «Devolución».
+    var note: String?
     let count: Int
     /// What they add up to, «$310»; `nil` with nothing to add.
     var total: String?
@@ -2446,10 +2628,10 @@ private struct FilterRow: View {
 
     private var heading: DottedLine {
         let name = Text(title).fontWeight(.semibold).foregroundStyle(Theme.ink)
-        return DottedLine([name, Text(countText)])
+        return DottedLine([name, note.map { Text($0) }, Text(countText)].compactMap { $0 })
     }
 
-    private var spoken: String { [title, countText, total].compactMap { $0 }.joined(separator: ", ") }
+    private var spoken: String { [title, note, countText, total].compactMap { $0 }.joined(separator: ", ") }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.none) {

@@ -15,6 +15,8 @@ extension Theme.Size {
     static let stepBadge: CGFloat = 26
     /// How far above its place an example's Wallet notice starts, before it drops.
     static let noticeDrop: CGFloat = 36
+    /// Room over the figure for that notice, in two columns, where the title is on the other side.
+    static let noticeRoom: CGFloat = 84
     /// How small the notice gets as it lands on its day (fraction of its size).
     static let noticeFold: CGFloat = 0.12
     /// Scaled. Wallet's icon in an example's notice, as big as the iPhone draws one.

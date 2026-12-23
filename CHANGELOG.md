@@ -23,6 +23,12 @@
 - Guía de Wallet: las instrucciones sobre cada captura y su número crecen con la letra grande y usan los espacios del sistema.
 - Los botones dicen qué hacen: «Conservar la contraseña» en el cambio de contraseña; el pie de las copias de antes de restaurar menciona que también se pueden borrar.
 ### Changed
+- iPhone Duo abierto: Hoy se parte en dos en el doblez, con la cifra y el mes a la izquierda y tus gastos a la derecha. La bienvenida y «Cómo funciona» hacen lo mismo: el dibujo de un lado, lo que dice del otro.
+- iPhone Duo: al anotar un gasto, las categorías se ven arriba del teclado; «Dilo en una frase» queda como un botón junto al comercio.
+- Al cambiar de mes, la cifra rueda y las barras se transforman en las del otro mes, que empieza desde arriba. Si bajas por la lista de un mes pasado, el título dice cuál es.
+- Al guardar un gasto, la cifra baja cuando la hoja ya se cerró y el gasto nuevo se ilumina un momento en su lugar.
+- El calendario pinta de rojo los días que pasaron tu tope, igual que el boleto, y dice cuándo un día fue de «Devolución».
+- El monto vacío lleva su signo de pesos y queda centrado. Al cerrar un gasto sin guardar, la pregunta habla de ese gasto.
 - Bienvenida nueva: el mismo boleto de «Hoy» te acompaña de principio a fin. Ves llegar un pago de Wallet y bajar tu cifra, escribes tu presupuesto y se reparte en el mes, agregas tus fijos de uno en uno y cada uno cae en su día. Al terminar, la bienvenida se convierte en «Hoy».
 - La bienvenida aclara lo que más se pregunta: que el presupuesto incluye la renta, de dónde sale la cifra, que Al día no entra a tu banco y que el efectivo se anota con «+».
 - «Cómo funciona» son cuatro historias con las piezas reales de la app. La del respaldo muestra cómo sale una copia que solo se abre con tu contraseña.

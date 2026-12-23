@@ -8,6 +8,15 @@ import Testing
                            fixedPayments: fixed > 0 ? 1 : 0)
     }
 
+    /// The boleto and the calendar paint the same days red (G1, 2026-12-23): today too, once past
+    /// its limit, and never a day taken over it only by a fixed charge.
+    @Test func theDaysPastTheLimitAreTheSameEverywhere() {
+        let code = MonthCode(days: [day(90), day(400, fixed: 350), day(180), day(120), MonthCode.DayInput()],
+                             today: 4, limitPerDay: 100)
+        #expect(code.overDays == [3, 4])
+        #expect(MonthCode(days: [day(900)], today: 1, limitPerDay: nil).overDays.isEmpty)
+    }
+
     @Test func eachDaySaysWhatItWas() {
         // 100 a day. Today is the 4th.
         let code = MonthCode(days: [day(90), day(400, fixed: 350), day(180), day(20), MonthCode.DayInput()],

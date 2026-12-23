@@ -45,7 +45,8 @@ struct BudgetSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    AmountInputField("Presupuesto", text: $text, prompt: "0", identifier: "presupuesto-monto")
+                    AmountInputField("Presupuesto", text: $text, prompt: "0", identifier: "presupuesto-monto",
+                                     symbol: CurrencySymbol.of(currency))
                         .focused($focused)
                         .plainRowInsets()
                     effect

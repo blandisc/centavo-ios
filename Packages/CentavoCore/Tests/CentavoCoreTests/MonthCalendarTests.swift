@@ -100,6 +100,9 @@ import Testing
         let all = days(build([spend(100, on: 9), spend(-230, on: 9)]))
         #expect(all.first { $0.number == 9 }?.state == .refund)
         #expect(all.first { $0.number == 9 }?.total == -130)
+        let month = build([spend(100, on: 9), spend(-230, on: 9), spend(50, on: 10)])
+        #expect(month.isRefund(9))
+        #expect(!month.isRefund(10))
     }
 
     @Test func aDayThatCancelsOutIsEmpty() {

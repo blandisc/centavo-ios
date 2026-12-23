@@ -72,13 +72,16 @@ struct AmountInputField: View {
 
     var body: some View {
         HStack(spacing: Theme.Space.none) {
-            if let symbol {
-                Text(symbol)
-                    .font(TicketFont.fixed(size: fitted, weight: .medium))
-                    .foregroundStyle(text.isEmpty ? Theme.faint : tint)
-                    .accessibilityHidden(true)
-            }
-            if size == .hero {
+            if let symbol, !isCentered { sign(symbol) }
+            if isCentered {
+                // The field takes the whole row and the sign goes with the figure, both centred
+                // as one («$0.00», G2, 2026-12-23).
+                field
+                    .padding(.leading, signWidth)
+                    .overlay {
+                        if let symbol { sign(symbol).offset(x: signShift) }
+                    }
+            } else if size == .hero {
                 // The cursor is as tall as the whole line and reached what is over the figure.
                 field.mask { Rectangle().padding(.top, cursorTrim).padding(.bottom, Theme.Space.xxs) }
             } else {
@@ -91,6 +94,24 @@ struct AmountInputField: View {
         .padding(.top, size == .hero ? Theme.Space.heroTrimTop : Theme.Space.none)
         .padding(.bottom, size == .hero ? Theme.Space.heroTrim : Theme.Space.none)
         .anchorsRowSeparator()
+    }
+
+    private var isCentered: Bool { alignment == .center && size == .regular }
+    /// The width of one character: the ticket's type is monospaced.
+    private var advance: CGFloat { fitted * TicketFont.advance }
+    private var signWidth: CGFloat { advance * CGFloat(symbol?.count ?? 0) }
+    /// From the middle of the row to the sign's: half of the figure it goes before.
+    private var signShift: CGFloat { -advance * CGFloat(text.isEmpty ? prompt.count : text.count) / 2 }
+
+    /// «$», quiet while nothing is typed.
+    private func sign(_ symbol: String) -> some View {
+        Text(symbol)
+            .font(TicketFont.fixed(size: fitted, weight: .medium))
+            .foregroundStyle(text.isEmpty ? Theme.faint : tint)
+            .lineLimit(1)
+            .fixedSize()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     /// The air over the digits, as big as the figure is now.

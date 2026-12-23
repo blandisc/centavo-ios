@@ -64,6 +64,9 @@ struct OnboardingView: View {
     @State private var headingEnd: CGFloat = 0
     @State private var stageEnd: CGFloat = 0
     @State private var inSight: CGFloat = 0
+    /// Where the open iPhone Duo folds: the drawing on one side, the words and the button on the
+    /// other (D3, 2026-12-23). `nil`, one column.
+    @State private var fold: CGFloat?
     /// Where the page's example is.
     @State private var scene = Example()
     @State private var landings = 0
@@ -150,11 +153,26 @@ struct OnboardingView: View {
     }
 
     private var content: some View {
+        // A stack, so folding the phone doesn't play the page over (`task`).
+        VStack(spacing: Theme.Space.none) {
+            if let fold { columns(fold) } else { onePage }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The step bar stays put and only fills its next part (audit 2026-11-02).
+        .safeAreaInset(edge: .top, spacing: Theme.Space.none) {
+            if !becoming { stepBar }
+        }
+        .readsFold($fold)
+        .background(Theme.background.ignoresSafeArea())
+        .task(id: page) { await play() }
+    }
+
+    private var onePage: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.none) {
                 heading
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: { headingEnd = $0 }
-                if !(page == pages - 1 && foundInICloud) {
+                if showsStage {
                     stage
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(Self.space)).maxY } action: { stageEnd = $0 }
                 }
@@ -176,28 +194,65 @@ struct OnboardingView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .tellsMoreBelow(flagging: $moreBelow)
-        // The step bar stays put and only fills its next part (audit 2026-11-02).
-        .safeAreaInset(edge: .top, spacing: Theme.Space.none) {
-            if !becoming { stepBar }
-        }
-        .background(Theme.background.ignoresSafeArea())
         .safeAreaInset(edge: .bottom) {
             bottomBar.opacity(becoming ? Theme.Opacity.hidden : Theme.Opacity.visible)
         }
-        .task(id: page) { await play() }
     }
+
+    /// The open iPhone Duo: on the left what «Hoy» has on its left, in its place, and on the
+    /// right what the page says and asks.
+    private func columns(_ fold: CGFloat) -> some View {
+        HStack(alignment: .top, spacing: Theme.Space.none) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.none) {
+                    // Wallet's notice comes in here, over the figure.
+                    if becoming { homeHead.padding(.bottom, Theme.Space.xxl) } else { Color.clear.frame(height: Theme.Size.noticeRoom) }
+                    if showsStage { stage }
+                    if page == 0 { exampleRows.padding(.top, Theme.Space.l).opacity(asideOpacity) }
+                    if page == 3 { payArt.padding(.top, Theme.Space.l).opacity(asideOpacity) }
+                }
+                .walletNotice(still ? nil : scene.notice, currency: currency, flies: scene.flies)
+                .fixedFlight(flying.map { "\($0.name) \(whole($0.amount))" }, flies: fixedFlies)
+                .padding(.horizontal, Theme.Space.screen)
+                .padding(.top, becoming ? Theme.Space.none : Theme.Space.m)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: fold)
+            VStack(spacing: Theme.Space.none) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: Theme.Space.none) {
+                        heading
+                        below
+                    }
+                    .padding(.horizontal, Theme.Space.screen)
+                    .padding(.top, Theme.Space.xxxl)
+                    .padding(.bottom, Theme.Space.xl)
+                }
+                .scrollPosition($scroll)
+                .scrollDismissesKeyboard(.interactively)
+                .scrollBounceBehavior(.basedOnSize)
+                .tellsMoreBelow(flagging: $moreBelow)
+                bottomBar
+            }
+            .opacity(asideOpacity)
+        }
+    }
+
+    private var showsStage: Bool { !(page == pages - 1 && foundInICloud) }
+    /// What «Hoy» doesn't have goes as the welcome turns into it.
+    private var asideOpacity: Double { becoming ? Theme.Opacity.hidden : Theme.Opacity.visible }
 
     private nonisolated static let space = "bienvenida"
 
     /// On a short iPhone the keypad covered the amounts to tap: the page goes up to the figure.
     private var figureLeads: Bool {
-        page == 1 && budgetFocused && inSight > 0
+        fold == nil && page == 1 && budgetFocused && inSight > 0
             && stageEnd + Theme.Space.l + Theme.Size.tapTarget + Theme.Space.s > inSight
     }
 
     /// What the page has left for the drawing of a payment and its line; `nil`, as tall as it is.
     private var artRoom: CGFloat? {
-        guard !typeSize.isAccessibilitySize, inSight > 0, stageEnd > 0 else { return nil }
+        guard fold == nil, !typeSize.isAccessibilitySize, inSight > 0, stageEnd > 0 else { return nil }
         return max(inSight - stageEnd - Theme.Space.l - Theme.Space.xl, Theme.Size.tapTarget)
     }
 
@@ -425,14 +480,8 @@ struct OnboardingView: View {
 
     private var heading: some View {
         ZStack(alignment: .topLeading) {
-            if becoming {
-                // «Hoy»'s own head, in its place.
-                TicketHead(title: TicketHead.day(AppClock.now), number: charged.count, spoken: String())
-                    .mask(alignment: .leading) {
-                        Rectangle().scaleEffect(x: printed ? Theme.Size.barFullScale : Theme.Size.landingRingFrom, anchor: .leading)
-                    }
-                    .onAppear { withAnimation(Theme.Motion.Onboarding.print) { printed = true } }
-                    .transition(.opacity)
+            if becoming, fold == nil {
+                homeHead
             } else {
                 // The tallest title holds the room, so the figure under it never moves between
                 // steps. Not with accessibility text, where it would only push things down.
@@ -452,7 +501,17 @@ struct OnboardingView: View {
         .padding(.bottom, Theme.Space.xxl)
     }
 
-    private var noticeCoversTitle: Bool { page == 0 && scene.notice != nil }
+    /// «Hoy»'s own head, in its place.
+    private var homeHead: some View {
+        TicketHead(title: TicketHead.day(AppClock.now), number: charged.count, spoken: String())
+            .mask(alignment: .leading) {
+                Rectangle().scaleEffect(x: printed ? Theme.Size.barFullScale : Theme.Size.landingRingFrom, anchor: .leading)
+            }
+            .onAppear { withAnimation(Theme.Motion.Onboarding.print) { printed = true } }
+            .transition(.opacity)
+    }
+
+    private var noticeCoversTitle: Bool { fold == nil && page == 0 && scene.notice != nil }
 
     private static let titles: [String] = [
         String(localized: "¿Cuánto puedes gastar hoy?"), String(localized: "¿Cuánto quieres gastar al mes?"),
@@ -634,10 +693,13 @@ struct OnboardingView: View {
     private var below: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xl) {
             switch page {
-            case 0: welcomeRows
+            case 0:
+                line(welcomeLine)
+                if fold == nil { exampleRows.padding(.top, -Theme.Space.s) }
             case 1: budgetChoices
             case 2: fixedChoices
-            case 3: walletArt
+            case 3:
+                if fold == nil { walletArt } else { walletLine }
             default: doneNotes
             }
         }
@@ -658,15 +720,12 @@ struct OnboardingView: View {
 
     private func line(_ text: String) -> some View { line(AttributedString(text)) }
 
-    private var welcomeRows: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.m) {
-            line(welcomeLine)
-            VStack(spacing: Theme.Space.none) {
-                SampleDay(payments: landedPayments, currency: currency)
-                ForEach(landedPayments) { payment in
-                    SampleRow(payment: payment, currency: currency, perforated: payment != landedPayments.first)
-                        .transition(.opacity)
-                }
+    private var exampleRows: some View {
+        VStack(spacing: Theme.Space.none) {
+            SampleDay(payments: landedPayments, currency: currency)
+            ForEach(landedPayments) { payment in
+                SampleRow(payment: payment, currency: currency, perforated: payment != landedPayments.first)
+                    .transition(.opacity)
             }
         }
     }
@@ -789,17 +848,21 @@ struct OnboardingView: View {
         line(AttributedString(localized: "Acercas el iPhone y se anota solo. Al día **no entra a tu banco**.").strongParts())
     }
 
+    private var payArt: some View {
+        PlayOnceClock(until: Theme.Motion.Onboarding.pay) { seconds in
+            PayArt(amount: whole(WelcomeSample.coming[0].amount), seconds: seconds)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: Theme.Size.stageArtLeast,
+               idealHeight: artRoom == nil ? Theme.Size.stageArt : Theme.Size.stageArtLeast,
+               maxHeight: Theme.Size.stageArt)
+        .anchorPreference(key: NoticeSourceKey.self, value: .bounds) { $0 }
+    }
+
     private var walletPlay: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
             walletLine
-            PlayOnceClock(until: Theme.Motion.Onboarding.pay) { seconds in
-                PayArt(amount: whole(WelcomeSample.coming[0].amount), seconds: seconds)
-            }
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: Theme.Size.stageArtLeast,
-                   idealHeight: artRoom == nil ? Theme.Size.stageArt : Theme.Size.stageArtLeast,
-                   maxHeight: Theme.Size.stageArt)
-            .anchorPreference(key: NoticeSourceKey.self, value: .bounds) { $0 }
+            payArt
         }
     }
 

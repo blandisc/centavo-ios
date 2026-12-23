@@ -54,6 +54,17 @@ public struct MonthCode: Equatable, Sendable {
     }
 
     public let days: [Day]
+    /// Past the limit a day, today included (today keeps its own kind): red, in the boleto and in
+    /// the calendar alike.
+    public func isOver(_ day: Day) -> Bool {
+        if day.kind == .over { return true }
+        guard day.kind == .today, let limitPerDay else { return false }
+        return day.input.variable > limitPerDay
+    }
+
+    /// The numbers of the days past the limit.
+    public var overDays: Set<Int> { Set(days.filter(isOver).map(\.number)) }
+
     /// Every payment of the month, counted or not: the ticket's folio.
     public let payments: Int
     /// What went a day so far, on average; `nil` before the first day is over.

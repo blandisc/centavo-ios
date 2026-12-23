@@ -153,6 +153,7 @@ Más tokens de gráficas por zona en `Theme/Tokens+Home.swift`, `Tokens+Editor.s
 | Componente | Cuándo usarlo | Ejemplo |
 |---|---|---|
 | `.ticketForm()` | Todo `Form`/`List` de pantalla u hoja | `Form { … }.ticketForm()` |
+| `.readsFold($fold)` | Pantalla que en el iPhone Duo abierto se parte en dos en el doblez (Hoy, la bienvenida, «Cómo funciona»); `nil` es una sola columna | `if let fold { dosColumnas(fold) } else { unaColumna }` |
 | `.ticketBarTitle(_:)` | Título chico en mayúsculas de una hoja | `.ticketBarTitle("Nuevo gasto")` con `.navigationBarTitleDisplayMode(.inline)` |
 | `Text(…).ticketCaption(strong:)` | Encabezado de `Section` y de cada bloque de la pantalla principal («En qué se va», «Cada día del mes»); `strong: true` solo sobre la cifra grande | `header: { Text("Formas de pago").ticketCaption() }` |
 | `Text(…).ticketKey(_:)` | Llave chica sobre una cifra dentro de un ticket («Llevas», «Nota») | `Text("Por venir").ticketKey()` |

@@ -9,6 +9,15 @@ extension Theme.Size {
     static let barFullScale: CGFloat = 1
     /// A tile held under the finger (`TilePressButtonStyle`).
     static let pressedScale: CGFloat = 0.95
+    /// The least width that splits in two columns: the open iPhone Duo lying down (951), not the
+    /// same one standing up (669).
+    static let twoColumns: CGFloat = 700
+    /// A sheet this wide and no taller than this is the iPhone Duo's (closed or lying open): over
+    /// its keyboard there is less room than on any other iPhone as wide.
+    static let squatSheetWidth: CGFloat = 441
+    static let squatSheetHeight: CGFloat = 700
+    /// Scrolled this far, the ticket's head is gone and the bar says which month it is (M1).
+    static let headGone: CGFloat = 44
     /// How many categories «En qué se va» shows before «2 más ⌄» (H2, 2026-12-22).
     static let shareFirstLines = 3
     /// The line under the tab in use («Boleto / Calendario»).
@@ -54,6 +63,8 @@ extension Theme.Size {
 extension Theme.Opacity {
     /// 0.65: the dimmest breath of today's tile.
     static let tileBreath: Double = 0.65
+    /// 0.2: the brass behind an expense that was just written down.
+    static let landed: Double = 0.2
 }
 
 extension Theme.Space {
@@ -75,6 +86,14 @@ extension Theme.Motion {
     /// With VoiceOver, «Borraste…» is said this long after the bar comes: once the expense's
     /// sheet has closed, whose own announcement cut it short (2026-11-18).
     static let undoAnnounceDelay: Double = 0.6
+    /// An expense just written down (M2, 2026-12-23): the figure, today's cell and the categories
+    /// move together once its sheet is gone, and its row lights up and goes quiet again.
+    static let add: Animation = .smooth(duration: 0.6)
+    static let landedIn: Animation = .easeOut(duration: 0.25)
+    static let landedOut: Animation = .easeInOut(duration: 0.9)
+    static let landedSeconds: Double = 0.9
+    /// Another month (M1, 2026-12-23): the figure rolls and the cells grow or shrink to its days.
+    static let month: Animation = .smooth(duration: 0.45)
     /// A panel folding or unfolding in place: slow enough to follow, no bounce.
     static let fold: Animation = .smooth(duration: foldSeconds)
     static let foldSeconds: Double = 0.42

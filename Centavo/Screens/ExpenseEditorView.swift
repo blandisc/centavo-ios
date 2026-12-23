@@ -18,7 +18,7 @@ struct ExpenseEditorView: View {
     /// How the list deletes, so «Deshacer» works from here too. Without it, a plain delete.
     var onDelete: ((Expense) -> Void)?
     /// Called once a new expense is saved, and only then (never on «Cancelar» or a failed save).
-    var onSave: (() -> Void)?
+    var onSave: ((PersistentIdentifier) -> Void)?
     /// «Hoy»'s new expense: what is typed is kept while the app is away, in case iOS closes it,
     /// and the sheet opens with it next time (`ExpenseDraft`, 2026-11-19). Not for a pending
     /// payment being written down: that payment is still kept, and saved from a draft it would
@@ -121,6 +121,9 @@ struct ExpenseEditorView: View {
     @State private var pendingOthers = 0
     /// «Dejar de repetir» done on a copy with changes still to save: the sheet stays open.
     @State private var stoppedHere = false
+    /// The iPhone Duo's sheet, wide and short: «Dilo en una frase» goes beside the merchant, so
+    /// the categories show over the keyboard (D2, 2026-12-23).
+    @State private var isSquat = false
 
     // Read once when the sheet opens, or when «Comercio» changes: rebuilding them from the
     // whole history on every key typed was felt with thousands of expenses (audit R10).
@@ -404,6 +407,7 @@ struct ExpenseEditorView: View {
                 }
             }
             .ticketForm()
+            .contentMargins(.top, isSquat ? Theme.Space.none : nil, for: .scrollContent)
             // The amount, the merchant and the categories in one view, over the keyboard (G1).
             .listSectionSpacing(Theme.Space.m)
             // On a smaller iPhone, with the keyboard up, the merchant's suggestions ended under
@@ -452,6 +456,14 @@ struct ExpenseEditorView: View {
                             undoable: onDelete != nil, onDelete: deleteExpense)
             }
         }
+        // Measured without the keyboard, or it would change as the keyboard comes and goes.
+        .background {
+            Color.clear
+                .onGeometryChange(for: Bool.self) { proxy in
+                    proxy.size.width >= Theme.Size.squatSheetWidth && proxy.size.height < Theme.Size.squatSheetHeight
+                } action: { isSquat = $0 }
+                .ignoresSafeArea(.keyboard)
+        }
         .onAppear(perform: load)
         // After `load`, once the sheet is up: the history it suggests from.
         .task {
@@ -486,7 +498,10 @@ struct ExpenseEditorView: View {
             }
         }
         // Swiping the sheet away, or «Cancelar», must not throw away what was typed: they ask.
-        .confirmsDiscard(hasChanges: hasChanges, isAsking: $askingDiscard) { finishDraft(); dismiss() }
+        .confirmsDiscard(hasChanges: hasChanges, isAsking: $askingDiscard, isNewExpense: expense == nil) {
+            finishDraft()
+            dismiss()
+        }
         // iOS may close the app while it is away: what is typed waits for the next time.
         .onChange(of: scenePhase) { _, phase in if phase == .background { keepDraft() } }
         // Closed without «Guardar» nor «Descartar» (by the app, not the person): kept too.
@@ -519,7 +534,7 @@ struct ExpenseEditorView: View {
         Section {
             VStack(spacing: Theme.Space.xxs) {
                 AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "monto",
-                                 onPaste: takePasted, onUnreadablePaste: pastedNoAmount)
+                                 symbol: CurrencySymbol.of(currency), onPaste: takePasted, onUnreadablePaste: pastedNoAmount)
                     .focused($amountFocused)
                 effectLine
             }
@@ -532,6 +547,8 @@ struct ExpenseEditorView: View {
                 .focused($merchantFocused)
                 .submitLabel(.done)
                 .frame(minHeight: Theme.Size.tapTarget)
+                .padding(.horizontal, showsSentenceIcon ? Theme.Size.tapTarget : Theme.Space.none)
+                .overlay(alignment: .trailing) { if showsSentenceIcon { sentenceIcon } }
                 .plainRow()
                 .id(Self.merchantRow)
             if merchantFocused, !merchantMatches.isEmpty {
@@ -539,7 +556,7 @@ struct ExpenseEditorView: View {
             }
             // In words and always in view on a new expense (owner, 2026-11-11): as an icon beside
             // the amount, hidden while the keyboard was up, hardly anyone found it.
-            if expense == nil { sentenceButton.plainRow() }
+            if expense == nil, !isSquat { sentenceButton.plainRow() }
         } footer: {
             whatNote
         }
@@ -671,6 +688,20 @@ struct ExpenseEditorView: View {
         .accessibilityIdentifier("moneda")
     }
 
+    private var showsSentenceIcon: Bool { expense == nil && isSquat }
+
+    /// The same as `sentenceButton`, with no row of its own.
+    private var sentenceIcon: some View {
+        Button("Dilo en una frase", systemImage: "text.bubble") { askingSentence = true }
+            .labelStyle(.iconOnly)
+            .font(Theme.Symbol.regular)
+            .foregroundStyle(Theme.brass)
+            .buttonStyle(.tapTarget)
+            .disabled(readingSentence)
+            .accessibilityHint("«230 de tacos ayer, en efectivo» llena el monto, el comercio, el día y cómo pagaste.")
+            .accessibilityIdentifier("en-una-frase")
+    }
+
     /// The whole expense in one sentence, written or dictated: a row of its own under the amount.
     private var sentenceButton: some View {
         Button { askingSentence = true } label: {
@@ -693,10 +724,10 @@ struct ExpenseEditorView: View {
             // frame inside one row, the whole form laid itself out again on every frame and
             // stuttered (owner, 2026-11-04).
             categoryGrid(split, fill: fill)
-                .categoryRow(top: Theme.Space.none, bottom: Theme.Space.none)
+                .categoryRow(top: Theme.Space.xxs, bottom: Theme.Space.xxs, sides: Theme.Space.xxs)
             if showsAllCategories, !more.isEmpty {
                 moreCategories(more)
-                    .categoryRow(top: Theme.Space.s, bottom: Theme.Space.none)
+                    .categoryRow(top: Theme.Space.xxs, bottom: Theme.Space.xxs, sides: Theme.Space.xxs)
             }
         } header: {
             CaptionHeader("Categoría") { categoryActions(more: more.count) }
@@ -1764,7 +1795,7 @@ struct ExpenseEditorView: View {
             if typedMerchant, !categoryName.isEmpty, !categoryAutofilled {
                 UserCatalog.learnCategory(categoryName, for: name)
             }
-            onSave?()
+            onSave?(new.persistentModelID)
             finishDraft()
             announceSaved(String(localized: "Anotado: \(summary)"))
             // Written down as it happens: where the iPhone is, if «Guardar dónde pagas» is on.
@@ -1900,10 +1931,11 @@ private struct PlaceMap: View {
 private extension View {
     /// A row of the category section: no separator, the form's side margins, and the vertical
     /// room given here so the grid's rows read as one.
-    func categoryRow(top: CGFloat, bottom: CGFloat) -> some View {
+    /// `sides`: in from the card's round corners, which cut the tiles at its edges (2026-12-23).
+    func categoryRow(top: CGFloat, bottom: CGFloat, sides: CGFloat = Theme.Space.none) -> some View {
         listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-            .listRowInsets(EdgeInsets(top: top, leading: Theme.Space.none, bottom: bottom, trailing: Theme.Space.none))
+            .listRowInsets(EdgeInsets(top: top, leading: sides, bottom: bottom, trailing: sides))
     }
 
     /// A row on the paper itself, with no card, line or air of its own.

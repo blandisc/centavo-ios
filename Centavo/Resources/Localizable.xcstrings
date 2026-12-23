@@ -4655,6 +4655,18 @@
         }
       }
     },
+    "Día %lld, hoy: gastaste %@, arriba del tope del día" : {
+      "comment" : "Calendar, VoiceOver: today, past the limit a day",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day %lld, today: you spent %@, over the daily limit"
+          }
+        }
+      }
+    },
     "Día %lld, hoy: sin gastos" : {
       "comment" : "Hoy · calendar page: VoiceOver",
       "extractionState" : "manual",
@@ -4687,6 +4699,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Day %1$lld: you spent %2$@"
+          }
+        }
+      }
+    },
+    "Día %lld: gastaste %@, arriba del tope del día" : {
+      "comment" : "Calendar, VoiceOver: a day past the limit a day",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day %lld: you spent %@, over the daily limit"
           }
         }
       }
@@ -7876,6 +7900,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your changes won’t be saved."
+          }
+        }
+      }
+    },
+    "Lo que escribiste no se guarda." : {
+      "comment" : "Note under «¿Descartar este gasto?» (confirmsDiscard)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you typed won’t be saved."
           }
         }
       }
@@ -14794,6 +14830,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Discard changes?"
+          }
+        }
+      }
+    },
+    "¿Descartar este gasto?" : {
+      "comment" : "Title of the sheet that asks before closing a new expense (confirmsDiscard)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Discard this expense?"
           }
         }
       }

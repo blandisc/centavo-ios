@@ -4,6 +4,8 @@ import SwiftUI
 /// Second page of the carousel: the month as a calendar, each day tinted by how much was spent.
 struct CalendarPage: View {
     let model: MonthCalendar
+    /// The days past the limit a day, red as in the boleto (G1, 2026-12-23).
+    var overDays: Set<Int> = []
     /// The day whose expenses the list shows, if one was tapped.
     var selectedDay: Int?
     var onSelectDay: (Int?) -> Void = { _ in }
@@ -64,7 +66,7 @@ struct CalendarPage: View {
                                     onSelectDay(selectedDay == day.number ? nil : day.number)
                                 } label: {
                                     DayCell(day: day, height: cellHeight, currency: currency,
-                                            isSelected: selectedDay == day.number)
+                                            isOver: overDays.contains(day.number), isSelected: selectedDay == day.number)
                                 }
                                 .buttonStyle(.plain)
                                 // The ring is drawn outside the cell: over its neighbours, not under.
@@ -90,7 +92,9 @@ private struct DayCell: View {
     let day: MonthCalendar.Day
     let height: CGFloat
     let currency: String
+    var isOver = false
     var isSelected = false
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The picked day is filled in ink; today keeps its ring (H4, 2026-12-22: both were rings,
@@ -100,6 +104,7 @@ private struct DayCell: View {
         return switch day.state {
         case .future, .refund: .clear
         case .empty: Theme.surface
+        case .spent where isOver: Theme.danger
         case .spent(let level): level >= 3 ? Theme.brass : level == 2 ? Theme.brassMid : Theme.brassLow
         }
     }
@@ -110,6 +115,7 @@ private struct DayCell: View {
         case .future: Theme.faint
         case .empty: Theme.muted
         case .refund: Theme.brass
+        case .spent where isOver: Theme.onBrass
         // Light text only holds up on the darkest tint (6.8:1); on the middle one it drops to 3.4:1.
         case .spent(let level): level == 1 ? Theme.ink : Theme.onBrass
         }
@@ -130,6 +136,10 @@ private struct DayCell: View {
             return String(localized: "Día \(number): devolvieron \(amount)")
         case .spent:
             let amount = day.total.formatted(currencyStyle(currency))
+            if isOver {
+                if day.isToday { return String(localized: "Día \(number), hoy: gastaste \(amount), arriba del tope del día") }
+                return String(localized: "Día \(number): gastaste \(amount), arriba del tope del día")
+            }
             if day.isToday { return String(localized: "Día \(number), hoy: gastaste \(amount)") }
             return String(localized: "Día \(number): gastaste \(amount)")
         }
@@ -138,6 +148,8 @@ private struct DayCell: View {
     var body: some View {
         Text("\(day.number)")
             .font(.ticket(.hint))
+            // Red isn't the only sign for whoever asked iOS not to tell things apart by color.
+            .underline(isOver && withoutColor)
             // The cell doesn't widen with the type, so its number stops growing while two digits
             // still fit in it, as `Signature` does in its bar (2026-11-11). The picked day is
             // read whole, at any size, in the list below.

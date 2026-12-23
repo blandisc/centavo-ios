@@ -501,7 +501,8 @@ struct FixedPlanSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "fijo-monto")
+                    AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "fijo-monto",
+                                     symbol: CurrencySymbol.of(currency))
                         .focused($amountFocused)
                 } header: {
                     Text("Monto (\(currency))").ticketCaption()

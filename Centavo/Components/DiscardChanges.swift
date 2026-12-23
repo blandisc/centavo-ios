@@ -32,15 +32,31 @@ extension View {
     ///
     /// `discard` closes the sheet; it runs once the question is gone, only after «Descartar».
     /// Saving must not go through here: «Guardar» calls `dismiss()` itself, as before.
-    func confirmsDiscard(hasChanges: Bool, isAsking: Binding<Bool>, discard: @escaping () -> Void) -> some View {
-        modifier(ConfirmsDiscard(hasChanges: hasChanges, isAsking: isAsking, discard: discard))
+    ///
+    /// `isNewExpense`: nothing was saved yet, so there are no «cambios» to speak of: it asks
+    /// «¿Descartar este gasto?» (G3, 2026-12-23).
+    func confirmsDiscard(hasChanges: Bool, isAsking: Binding<Bool>, isNewExpense: Bool = false,
+                         discard: @escaping () -> Void) -> some View {
+        modifier(ConfirmsDiscard(hasChanges: hasChanges, isAsking: isAsking, isNewExpense: isNewExpense,
+                                 discard: discard))
     }
 }
 
 private struct ConfirmsDiscard: ViewModifier {
     let hasChanges: Bool
     @Binding var isAsking: Bool
+    let isNewExpense: Bool
     let discard: () -> Void
+
+    private var title: String {
+        if isNewExpense { return String(localized: "¿Descartar este gasto?") }
+        return String(localized: "¿Descartar cambios?")
+    }
+
+    private var note: String {
+        if isNewExpense { return String(localized: "Lo que escribiste no se guarda.") }
+        return String(localized: "Lo que cambiaste no se guarda.")
+    }
 
     func body(content: Content) -> some View {
         content
@@ -51,8 +67,7 @@ private struct ConfirmsDiscard: ViewModifier {
                     .accessibilityHidden(true)
             }
             .confirmsRemoval(isPresented: $isAsking, question: {
-                TicketQuestion(title: String(localized: "¿Descartar cambios?"),
-                               note: String(localized: "Lo que cambiaste no se guarda."),
+                TicketQuestion(title: title, note: note,
                                verb: String(localized: "Descartar"),
                                keep: String(localized: "Seguir editando"))
             }, onConfirm: discard)

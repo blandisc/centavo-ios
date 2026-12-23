@@ -1122,3 +1122,13 @@ El dueño revisó la propuesta animada en el lienzo y la aprobó completa. Reemp
 - **«Cómo funciona» (O3, O8, O14):** cuatro historias. En la del respaldo sale una copia del boleto, una línea la vuelve puntos y se cierra un candado (la carpeta y el sobre no convencieron).
 - **Dudas (O15 a O17):** salen de recorrerla como siete tipos de persona, un ejercicio nuestro, no entrevistas.
 - **Sin marcas registradas en ningún ejemplo** (dueño: «usa genéricos»): «Tienda», «Taxi», «Banco azul», «Banco morado», «Streaming». Incluye los datos de demostración. El reconocimiento de comercios reales sí conserva sus nombres. Lo cuida la regla `brand-in-example` de `Tools/lint-design.py`.
+
+## 2026-12-23 · Pulido del iPhone Duo, de las transiciones y de los detalles (D1 a D3, M1, M2, G1 a G3)
+El dueño aprobó lo sugerido en la crítica («De acuerdo con tus sugerencias»). M3 no se construye.
+- **D1 y D3 · El Duo abierto se parte en el doblez**, la mitad de toda la pantalla, y nada queda escrito encima: Hoy (el mes | los gastos), la bienvenida y «Cómo funciona» (el dibujo | lo que dice y su botón). Cerrado, parado o junto a otra app sigue en una columna, como cualquier iPhone. Al abrirlo o cerrarlo, la lista se queda en el mismo gasto. Lo decide `FoldColumns`.
+- **D2 · En la hoja del Duo**, ancha y baja, «Dilo en una frase» es un botón junto al comercio para que las categorías se vean arriba del teclado.
+- **M1 · Cambiar de mes es una sola transformación:** la cifra rueda, las barras se vuelven las del otro mes y se empieza desde arriba. Con la cifra fuera de vista, el título nombra el mes si no es el de hoy.
+- **M2 · Lo que cambia al guardar se ve:** los números esperan a que la hoja se cierre y el gasto nuevo se ilumina un momento.
+- **G1 · Un día pasado de su tope es rojo en el boleto y en el calendario**, con la misma cuenta (`MonthCode.overDays`); un día en que volvió más de lo que salió se llama «Devolución».
+- **G2 · El monto vacío** lleva el signo de su moneda y queda centrado.
+- **G3 · Descartar** pregunta por el gasto («¿Descartar este gasto?»), no por «cambios».

@@ -96,6 +96,8 @@ struct TutorialView: View {
     /// The story didn't fit and scrolls: no press there to hold it, so it doesn't move on by
     /// itself while the person scrolls down to read it (QA on the SE, 2026-11-18).
     @State private var scrolls = false
+    /// Where the open iPhone Duo folds: the drawing on one side, the words on the other (D3).
+    @State private var fold: CGFloat?
 
     private var stories: [TutorialStory] { TutorialStory.allCases }
     private var story: TutorialStory { stories[index] }
@@ -136,6 +138,7 @@ struct TutorialView: View {
         }
         .padding(.horizontal, Theme.Space.screen)
         .padding(.vertical, Theme.Space.m)
+        .readsFold($fold)
         .background(Theme.background.ignoresSafeArea())
         .offset(y: max(drag, Theme.Space.none))
         // The spring back after a short pull is a full-screen move: none with «Reducir
@@ -222,7 +225,7 @@ struct TutorialView: View {
     }
 
     private var storyContent: some View {
-        StoryPage(story: story, text: text) { destination in
+        StoryPage(story: story, text: text, fold: fold) { destination in
             tryIt(destination)
             dismiss()
         }
@@ -237,6 +240,8 @@ struct TutorialView: View {
             PrimaryButtonLabel(nextTitle)
         }
         .ticketProminent()
+        // In two columns, as wide as the one with the words.
+        .padding(.leading, fold ?? Theme.Space.none)
         .accessibilityIdentifier("tutorial-siguiente")
     }
 
@@ -382,21 +387,52 @@ private struct StoryBar: View {
 private struct StoryPage: View {
     let story: TutorialStory
     let text: String
+    /// The left column's width, on the open iPhone Duo.
+    let fold: CGFloat?
     let tryIt: (TutorialDestination) -> Void
     @State private var notice: SamplePayment?
     @State private var flies = false
 
     var body: some View {
+        if let fold {
+            HStack(alignment: .top, spacing: Theme.Space.screen + Theme.Space.screen) {
+                stage
+                    // Where the notice comes in, over the figure and not on it.
+                    .padding(.top, Theme.Size.noticeRoom)
+                    .walletNotice(notice, currency: CurrencyPreference.fallback, flies: flies)
+                    .frame(width: fold - Theme.Space.screen - Theme.Space.screen)
+                VStack(alignment: .leading, spacing: Theme.Space.l) {
+                    title
+                    words
+                }
+                .padding(.top, Theme.Size.noticeRoom)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: Theme.Space.l) {
+                title
+                    .opacity(notice == nil ? Theme.Opacity.visible : Theme.Opacity.hidden)
+                    .padding(.bottom, Theme.Space.m)
+                stage
+                words
+            }
+            .walletNotice(notice, currency: CurrencyPreference.fallback, flies: flies)
+        }
+    }
+
+    private var title: some View {
+        Text(story.title)
+            .font(.ticket(.pageTitle))
+            .foregroundStyle(Theme.ink)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("tutorial-titulo")
+    }
+
+    private var stage: some View { TutorialStage(story: story, notice: $notice, flies: $flies) }
+
+    private var words: some View {
         VStack(alignment: .leading, spacing: Theme.Space.l) {
-            Text(story.title)
-                .font(.ticket(.pageTitle))
-                .foregroundStyle(Theme.ink)
-                .fixedSize(horizontal: false, vertical: true)
-                .opacity(notice == nil ? Theme.Opacity.visible : Theme.Opacity.hidden)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("tutorial-titulo")
-                .padding(.bottom, Theme.Space.m)
-            TutorialStage(story: story, notice: $notice, flies: $flies)
             Text(text)
                 .font(.ticket(.callout))
                 .foregroundStyle(Theme.muted)
@@ -411,7 +447,6 @@ private struct StoryPage: View {
                 .accessibilityIdentifier("tutorial-pruebalo")
             }
         }
-        .walletNotice(notice, currency: CurrencyPreference.fallback, flies: flies)
     }
 }
 

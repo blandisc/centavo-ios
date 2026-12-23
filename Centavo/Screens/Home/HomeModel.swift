@@ -27,6 +27,52 @@ final class HomeModel {
     @ObservationIgnored var swipeBlocked = false
     /// Where the carousel's pages stand, moved by the swipe over the whole top of the screen.
     let carousel = CarouselMotion()
+    /// The sum behind the figure is open («ver cuenta ⌄»). Here, so it stays open when the Duo
+    /// unfolds and the screen is laid out again.
+    var showsSum = false
+    /// The ticket's head scrolled away: on another month, the bar says which one.
+    var headGone = false
+    /// The list's rows on screen, the first one on top: where to go back to when the Duo folds.
+    @ObservationIgnored var visibleRows: [PersistentIdentifier] = []
+
+    /// The sheet of a new expense is up: the top keeps the numbers it had, so they move where they
+    /// are seen, once the sheet is gone (M2, 2026-12-23).
+    private(set) var holdsNumbers = false
+    @ObservationIgnored private var heldMonth: (viewed: Date, month: HomeMonth)?
+    /// The expense just written down, lit in the list for a moment.
+    private(set) var landed: PersistentIdentifier?
+    @ObservationIgnored private var landing: PersistentIdentifier?
+
+    func holdNumbers() { holdsNumbers = true }
+
+    /// Saved from the sheet: its row lights up once the sheet is gone.
+    func willLand(_ id: PersistentIdentifier) { landing = id }
+
+    func releaseNumbers(reduceMotion: Bool) {
+        withAnimation(Theme.Motion.animation(Theme.Motion.add, reduceMotion: reduceMotion)) { holdsNumbers = false }
+        guard let landing else { return }
+        self.landing = nil
+        land(landing)
+    }
+
+    func land(_ id: PersistentIdentifier) {
+        landed = id
+        Task {
+            try? await Task.sleep(for: .seconds(Theme.Motion.landedSeconds))
+            if landed == id { landed = nil }
+        }
+    }
+
+    /// The numbers the top shows: this month's, or the ones it had when the sheet came up.
+    func numbers(for month: HomeMonth, viewed: Date) -> HomeMonth {
+        guard holdsNumbers else { heldMonth = nil; return month }
+        if let heldMonth, heldMonth.viewed == viewed { return heldMonth.month }
+        // Without its rows: one deleted meanwhile must not be read.
+        let held = month.withoutRows
+        heldMonth = (viewed, held)
+        return held
+    }
+
     /// Goes up each time the store saves (here, or iCloud bringing changes), so a search on
     /// screen is asked again (an edit can make an expense match or stop matching) and the
     /// month's numbers are worked out again. Reading it is what has the screen redraw after an
@@ -482,6 +528,12 @@ struct HomeMonth {
     let shownTotal: String?
     /// The list: the month, narrowed to the tapped day or category, by day.
     let groups: [DayGroup]
+
+    var withoutRows: HomeMonth {
+        HomeMonth(summary: summary, pace: pace, calendar: calendar, code: code, shares: shares, returned: returned,
+                  currencySwitch: currencySwitch, hasExpenses: hasExpenses, shownCount: shownCount,
+                  shownTotal: shownTotal, groups: [])
+    }
 }
 
 /// A search's results, by day.

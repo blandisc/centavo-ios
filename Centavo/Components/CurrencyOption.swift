@@ -52,7 +52,8 @@ enum CurrencySymbol {
         case "MXN": "$"
         case "USD": "US$"
         case "EUR": "€"
-        default: code
+        // Apart from the figure: «COP 8,000», not «COP8,000».
+        default: code + "\u{00A0}"
         }
     }
 }
