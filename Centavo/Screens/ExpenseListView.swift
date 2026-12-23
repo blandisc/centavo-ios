@@ -19,6 +19,10 @@ import UniformTypeIdentifiers
 struct ExpenseListView: View {
     /// Goes up by one each time the «+» beside the tabs is tapped (`RootView`): opens «Anotar gasto».
     var addRequests = 0
+
+    /// Written out: the one the compiler makes up goes through every property below, and calling
+    /// it took longer than `verify.sh` allows (2026-12-22).
+    init(addRequests: Int = 0) { self.addRequests = addRequests }
     /// The newest and the oldest expense, one row each (audit 2026-11-02: it used to load every
     /// expense just to count them). How many there are is asked of the store as a count.
     @Query(HomeModel.newest(1)) private var newestRows: [Expense]
