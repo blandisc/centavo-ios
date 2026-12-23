@@ -190,10 +190,11 @@ struct OnboardingView: View {
         }
         .scrollPosition($scroll)
         .onScrollGeometryChange(for: CGFloat.self, of: roomInSight) { _, room in inSight = room }
-        .onChange(of: figureLeads) { _, leads in
-            withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-                scroll.scrollTo(y: leads ? headingEnd - Theme.Space.xxs : Theme.Space.none)
-            }
+        .onChange(of: figureLeads) { _, leads in leadWithFigure(leads) }
+        // Going up hides the system bar, and what it gave back stayed empty over the figure while
+        // the button cut the amounts in half (2026-12-23): up again by that much.
+        .onScrollGeometryChange(for: CGFloat.self) { $0.contentInsets.top } action: { _, _ in
+            if figureLeads { leadWithFigure(true) }
         }
         .scrollDismissesKeyboard(.interactively)
         .tellsMoreBelow(flagging: $moreBelow)
@@ -251,6 +252,12 @@ struct OnboardingView: View {
     private var figureLeads: Bool {
         fold == nil && page == 1 && budgetFocused && inSight > 0
             && stageEnd + Theme.Space.l + Theme.Size.tapTarget + Theme.Space.s > inSight
+    }
+
+    private func leadWithFigure(_ leads: Bool) {
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            scroll.scrollTo(y: leads ? headingEnd - Theme.Space.xxs : Theme.Space.none)
+        }
     }
 
     /// What the page has left for the drawing of a payment and its line; `nil`, as tall as it is.
@@ -618,8 +625,11 @@ struct OnboardingView: View {
             .accessibilityLabel("Moneda")
             .accessibilityValue(CurrencyPreference.spoken(currency))
             .accessibilityIdentifier("bienvenida-moneda")
+            // One out, then the other in: «Ejemplo» and «MXN» were read one over the other.
+            .transition(.storyChange)
         } else if isExample {
             Text("Ejemplo").ticketCaption()
+                .transition(.storyChange)
         }
     }
 

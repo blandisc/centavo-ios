@@ -190,6 +190,10 @@ struct MonthStage<Trailing: View, Figure: View, Phrase: View>: View {
                     Text(caption)
                         .ticketCaption(strong: true)
                         .contentTransition(.identity)
+                        // With its figure, not before it: «Cada día tienes» was read over the
+                        // month's budget (2026-12-23).
+                        .id(caption)
+                        .transition(.storyChange)
                     Spacer(minLength: Theme.Space.none)
                     trailing
                 }

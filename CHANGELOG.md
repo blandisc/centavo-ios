@@ -7,6 +7,13 @@
 ### Fixed
 - Pasar de «Boleto» a «Calendario», y abrir o cerrar «ver cuenta», ya no encima los textos: todo lo de abajo sube y baja junto.
 - Al borrar un gasto o deshacerlo, los demás se acomodan con suavidad. Al elegir un día o una categoría con la pantalla recorrida, lo que ves ya no brinca.
+- Al cerrar «Nuevo gasto», Hoy se queda donde estaba: antes la pantalla bajaba sola hasta la lista y la cifra quedaba fuera de vista.
+- La primera vez que se abre, la bienvenida aparece en su lugar; ya no sube por encima de «Hoy».
+- Al anotar el primer gasto del mes ya no se lee «Sin gastos este mes» encima de él.
+- En la bienvenida, cada letrero cambia junto con su cifra.
+- Al cerrar la búsqueda, la lista ya no cruza por encima de la cifra.
+- En la bienvenida, el botón ya no corta las cantidades sugeridas del presupuesto, y su texto cambia de una vez y centrado.
+- «Ver cuenta» se abre con aire entre las pestañas y «El ritmo».
 - En «Nuevo gasto», los nombres de las categorías ya no quedan cortados sobre el teclado.
 - En «Nuevo gasto», «Ver más» baja el teclado, que tapaba las categorías que abre.
 - Al empezar a buscar ya no aparece por un instante la pantalla de Hoy antes de los resultados.

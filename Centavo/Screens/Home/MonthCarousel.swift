@@ -75,7 +75,7 @@ struct MonthCarousel<Boleto: View>: View {
                         // It comes out from under the tabs like a receipt while the page grows, and
                         // slides back under them as it closes (owner, 2026-11-08).
                         MonthSum(pace: pace, isCurrentMonth: isCurrentMonth, wholeMoney: wholeMoney, outside: outside)
-                            .padding(.top, Theme.Space.s)
+                            .padding(.top, Theme.Space.sm)
                             .movesAsOne()
                             .transition(.printOut)
                     }

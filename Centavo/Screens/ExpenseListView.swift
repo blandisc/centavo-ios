@@ -160,6 +160,9 @@ struct ExpenseListView: View {
         welcomeYields = true
     }
 
+    /// What the welcome takes to be on screen at launch, even on a slow phone.
+    private static let coverGoesUp = Duration.milliseconds(400)
+
     /// The welcome is up, or may come up at this launch and it isn't decided yet: «Hoy» waits
     /// under it, undrawn, so its entrance isn't spent where nobody sees it (2026-11-19).
     private var welcomeHides: Bool {
@@ -248,6 +251,10 @@ struct ExpenseListView: View {
             let content = Group {
                 if welcomeHides { Theme.background } else { home }
             }
+            // A sheet's keyboard is not this screen's: it shrank the list behind, and iOS put the
+            // first expense on top, so closing «Nuevo gasto» left the figure out of sight
+            // (2026-12-23). Only the search types here.
+            .ignoresSafeArea(searchOpen ? [] : .keyboard)
             .modifier(TopSearch(text: Bindable(model).searchText, isOpen: $searchOpen) { model.query = $0 })
             .modifier(RefreshesOnSave(model: model))
             .modifier(CountsStore(newest: newestRows.first?.persistentModelID,
@@ -450,10 +457,13 @@ struct ExpenseListView: View {
                     return
                 }
                 if welcomes {
-                    // In place, not sliding up over a «Hoy» that was already drawn (2026-11-18).
-                    var appears = Transaction()
-                    appears.disablesAnimations = true
-                    withTransaction(appears) { showingOnboarding = true }
+                    // In place, not sliding up over a «Hoy» that was already drawn (2026-11-18). By
+                    // UIKit's switch: at launch the cover goes up after this update, without its
+                    // transaction, and slid over the bars all the same (2026-12-23).
+                    UIView.setAnimationsEnabled(false)
+                    showingOnboarding = true
+                    try? await Task.sleep(for: Self.coverGoesUp)
+                    UIView.setAnimationsEnabled(true)
                 } else {
                     onboarded = true
                 }
@@ -722,6 +732,10 @@ private struct HomeContent: View, Equatable {
         let ledger = HomeLedger(groups: search?.groups ?? month.groups, primaryCurrency: primary, now: now,
                                 catalog: catalog, model: model, actions: actions)
             .frame(minHeight: filtered && fold == nil && !searching ? viewport : nil, alignment: .top)
+            // Closing the search, the month's list starts in its place: it came down across the
+            // figure and «En qué se va» from where the results were (2026-12-23).
+            .id(searching)
+            .transition(.identity)
 
         // Not a `List`: a list snaps a row to its new height, and the carousel's height has
         // to ease with the list below it (it leapt and wobbled, measured frame by frame).

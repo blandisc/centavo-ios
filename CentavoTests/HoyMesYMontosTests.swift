@@ -42,4 +42,22 @@ final class HoyMesYMontosTests: XCTestCase {
         XCTAssertEqual(plainAmount(Decimal(string: "1234.5")!), "1,234.50")
         XCTAssertEqual(plainAmount(Decimal(string: "24.99")!), "24.99")
     }
+
+    /// The month's first expense, just saved: the figure still shows what it had, so it is seen
+    /// changing, but the list under it no longer says «Sin gastos este mes» (2026-12-23).
+    @MainActor func testTheFirstExpenseIsNotListedUnderNoExpenses() {
+        let now = date(2026, 12, 23)
+        let inputs = MonthInputs(viewed: now, now: now, isCurrent: true, budget: "8000", plans: "",
+                                 currency: "MXN", mode: "", selectedDay: nil, selectedCategory: nil)
+        let model = HomeModel()
+        model.holdNumbers()
+        let before = model.numbers(for: model.month(inputs, rows: [], originals: []), viewed: now)
+        XCTAssertFalse(before.hasExpenses)
+
+        let first = Expense(amount: 85, merchant: "Panadería", date: now)
+        let after = model.numbers(for: model.month(inputs, rows: [first], originals: []), viewed: now)
+        XCTAssertTrue(after.hasExpenses)
+        XCTAssertEqual(after.shownCount, 1)
+        XCTAssertEqual(after.pace?.remaining, before.pace?.remaining)
+    }
 }

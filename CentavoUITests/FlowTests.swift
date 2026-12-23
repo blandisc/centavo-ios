@@ -1587,6 +1587,20 @@ final class FlowTests: XCTestCase {
                        "El gasto del mes pasado aparece en este mes")
     }
 
+    /// Closing a new expense gives the screen back where it was: the sheet's keyboard shrank the
+    /// list behind it, which jumped to its first expense (2026-12-23).
+    func testCerrarNuevoGastoDejaHoyDondeEstaba() {
+        let app = launch(demo: true, budget: true)
+        let figure = require(app.staticTexts["hoy-puedes-gastar"], "No está la cifra")
+        let place = figure.frame.minY
+        app.buttons["Anotar gasto"].tap()
+        let amount = require(app.textFields["monto"], "No abrió la hoja de gasto")
+        require(app.keyboards.firstMatch, "El teclado no salió solo")
+        app.buttons["hoja-cancelar"].tap()
+        XCTAssertTrue(waitForDisappearance(amount), "La hoja no se cerró")
+        XCTAssertEqual(figure.frame.minY, place, accuracy: 1, "Al cerrar la hoja, Hoy se movió")
+    }
+
     // MARK: Volumen
 
     func testConCincoMilGastosLaPantallaAbreYRespondeDeprisa() {

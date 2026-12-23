@@ -106,13 +106,16 @@ struct PrimaryButtonLabel: View {
         }
         // The next page's title takes the place of this one at once: both faded in the same spot
         // and neither could be read (2026-12-23).
-        .contentTransition(.identity)
-        .transaction(value: title) { $0.animation = nil }
-        .geometryGroup()
+        // A view of its own per title: with or without an icon, and centred from its first frame
+        // instead of sliding over from where the shorter one started.
+        .id(title)
+        .transition(.identity)
         .font(.ticket(.footnoteStrong))
         // Explicit: inside a prominent button the hierarchical styles follow the tint.
         .foregroundStyle(Theme.onBrass)
         .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget)
+        // The title rides with its button when the keyboard moves it.
+        .geometryGroup()
     }
 }
 

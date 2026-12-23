@@ -78,7 +78,14 @@ final class HomeModel {
     /// The numbers the top shows: this month's, or the ones it had when the sheet came up.
     func numbers(for month: HomeMonth, viewed: Date) -> HomeMonth {
         guard holdsNumbers else { heldMonth = nil; return month }
-        if let heldMonth, heldMonth.viewed == viewed { return heldMonth.month }
+        if var held = heldMonth, held.viewed == viewed {
+            // What it says of the list goes with the list: the month's first expense was read
+            // under «Sin gastos este mes» (2026-12-23).
+            held.month.hasExpenses = month.hasExpenses
+            held.month.shownCount = month.shownCount
+            held.month.shownTotal = month.shownTotal
+            return held.month
+        }
         // Without its rows: one deleted meanwhile must not be read.
         let held = month.withoutRows
         heldMonth = (viewed, held)
@@ -536,10 +543,10 @@ struct HomeMonth {
     let returned: Decimal
     /// Most of this month's payments are in this other currency: offer to add up in it.
     let currencySwitch: String?
-    let hasExpenses: Bool
+    var hasExpenses: Bool
     /// How many the tapped day or category leaves, and what they add up to.
-    let shownCount: Int
-    let shownTotal: String?
+    var shownCount: Int
+    var shownTotal: String?
     /// The list: the month, narrowed to the tapped day or category, by day.
     let groups: [DayGroup]
 
