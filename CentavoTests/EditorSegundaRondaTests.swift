@@ -22,6 +22,12 @@ final class EditorSegundaRondaTests: XCTestCase {
 
     /// Several keys that arrive together are typed, not pasted: read as a paste, «1,85000» was
     /// one eighty-five.
+    /// The decimal key in the middle is a point; the field's own commas are not (2026-12-23).
+    func testACommaTypedInTheMiddleIsTheDecimalPoint() {
+        XCTAssertEqual(read("125", "12,5", comma: true), .typed("12.5"))
+        XCTAssertEqual(read("1234", "1,234", comma: true), .typed("1,234"))
+    }
+
     func testKeysTypedFastArriveTogether() {
         XCTAssertEqual(read("1,850", "1,85000"), .typed("185,000"))
         XCTAssertEqual(read("1234", "12345678"), .typed("12,345,678"))

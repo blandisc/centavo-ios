@@ -13,6 +13,7 @@ final class BugsAntesDeTestFlightTests: XCTestCase {
         XCTAssertEqual(AmountParser.expandingSpokenThousands("2 mil"), "2000")
         XCTAssertEqual(AmountParser.expandingSpokenThousands("2 mil pesos"), "2000 pesos")
         XCTAssertEqual(AmountParser.expandingSpokenThousands("89 pesos"), "89 pesos")
+        XCTAssertEqual(AmountParser.expandingSpokenThousands("2 mil 500"), "2 mil 500")
     }
 
     func testAChargeIsNotLoggedAgainAnHourLater() throws {

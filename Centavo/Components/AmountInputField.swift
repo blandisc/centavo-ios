@@ -264,7 +264,8 @@ enum AmountFieldEdit: Equatable {
             // Where the decimal pad has a "," key, the comma just typed is the decimal point;
             // the commas already there are the thousands this put in.
             // Also typed in the middle («125» → «12,5»): dropped there, it saved ten times more.
-            if commaIsDecimal, typed.count == old.count + 1, let at = typedComma(old: old, new: typed) {
+            // Not the field's own commas going in («1234» → «1,234»).
+            if commaIsDecimal, typed.count == old.count + 1, typed != AmountTyping.grouped(old), let at = typedComma(old: old, new: typed) {
                 typed.replaceSubrange(at...at, with: ".")
             }
             return .typed(AmountTyping.grouped(typed))

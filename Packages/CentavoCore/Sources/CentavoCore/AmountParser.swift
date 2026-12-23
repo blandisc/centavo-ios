@@ -48,12 +48,17 @@ public enum AmountParser {
     /// other text comes back as it is. Without this «2 mil» was saved as 2.
     public static func expandingSpokenThousands(_ raw: String) -> String {
         let words = raw.split(whereSeparator: \.isWhitespace).map(String.init)
-        guard words.count >= 2,
-              let times = ["mil": Decimal(1_000), "millon": Decimal(1_000_000), "millón": Decimal(1_000_000),
-                           "millones": Decimal(1_000_000)][words[1].lowercased()],
+        // Only «N mil», with at most a currency after: «2 mil 500» is asked again, not guessed.
+        guard words.count == 2 || (words.count == 3 && spokenCurrencies.contains(words[2].lowercased())),
+              let times = spokenMultipliers[words[1].lowercased()],
               let figure = parse(words[0]), figure.currencyMarker == nil else { return raw }
         return (["\(figure.value * times)"] + words.dropFirst(2)).joined(separator: " ")
     }
+
+    private static let spokenMultipliers: [String: Decimal] = [
+        "mil": 1_000, "millon": 1_000_000, "millón": 1_000_000, "millones": 1_000_000,
+    ]
+    private static let spokenCurrencies: Set<String> = ["pesos", "dólares", "dolares", "euros"]
 
     /// For the amount field while it is typed: a point just pressed («230.», which
     /// `AmountTyping.grouped` keeps for the cents to come) reads as the amount before it, so
