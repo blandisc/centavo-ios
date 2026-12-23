@@ -28,8 +28,22 @@ private struct SaveBar: View {
         // 16 on each side, as the bar at the top.
         .padding(.horizontal, Theme.Space.l)
         .padding(.vertical, Theme.Space.sm)
-        // Tall with accessibility type, the fade let the form show through the words (2026-12-23).
-        .background { if stacked { Theme.background.ignoresSafeArea() } }
+        // The system's fade alone let the form show through the words, first with accessibility
+        // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
+        // them, and the fade only above.
+        .background { backing }
+    }
+
+    private var backing: some View {
+        VStack(spacing: Theme.Space.none) {
+            LinearGradient(colors: [Theme.background.opacity(Theme.Opacity.hidden), Theme.background],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: Theme.Space.l)
+            Theme.background
+        }
+        .padding(.top, -Theme.Space.l)
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 
     @ViewBuilder private func summaryLine(stacked: Bool) -> some View {

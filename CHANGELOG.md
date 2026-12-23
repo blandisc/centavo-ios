@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Fixed
+- Al abrir la búsqueda ya no aparece una pantalla negra con otra letra: se ve como el resto de Al día. Y detrás de lo que dice la barra de «Guardar» ya no se transparenta el formulario.
 - Los datos de un gasto que no caben en un renglón («No cuenta · Transporte», «Banco morado») bajan completos, sin dejar un punto colgando; igual en la barra de «Guardar».
 - «En qué se va», en mosaico: un bloque mediano muestra también su monto, no solo el nombre. En Ajustes, la moneda principal cabe en un renglón («🇲🇽 MXN»).
 - iPhone Duo e iPhone chicos: al escribir el presupuesto en la bienvenida, la página sube para que las cantidades de un toque queden sobre el teclado; en «Cómo funciona» el aviso del pago ya no tapa la cifra.

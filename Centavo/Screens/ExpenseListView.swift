@@ -1091,17 +1091,13 @@ private struct TopSearch: ViewModifier {
     private static let uncounted = String(localized: "No cuentan")
 
     func body(content: Content) -> some View {
+        let isEmpty = isOpen && text.isEmpty
         content
+            .accessibilityHidden(isEmpty)
             .searchable(text: $text, isPresented: $isOpen, prompt: prompt)
-            .searchSuggestions {
-                // One tap to every expense left out of the budget, every month, to check they
-                // are the right ones (owner, 2026-11-22).
-                if text.isEmpty {
-                    Label(Self.uncounted, systemImage: "nosign")
-                        .searchCompletion(Self.uncounted)
-                        .accessibilityIdentifier("buscar-no-cuentan")
-                }
-            }
+            // Its own page and not `searchSuggestions`: the system drew those on pure black, in
+            // its own type, as if the search opened another app (2026-12-23).
+            .overlay { if isEmpty { SearchStart(uncounted: Self.uncounted) { text = Self.uncounted } } }
             .searchToolbarBehavior(.minimize)
             .task(id: text) {
                 let typed = text
@@ -1111,6 +1107,35 @@ private struct TopSearch: ViewModifier {
                 }
                 settle(typed)
             }
+    }
+}
+
+/// The search just opened, nothing written yet: one tap to every expense left out of the budget,
+/// every month, to check they are the right ones (owner, 2026-11-22).
+private struct SearchStart: View {
+    let uncounted: String
+    let search: () -> Void
+
+    var body: some View {
+        ScrollView {
+            Button(action: search) {
+                HStack(spacing: Theme.Space.m) {
+                    Image(systemName: "nosign")
+                        .foregroundStyle(Theme.brass)
+                        .accessibilityHidden(true)
+                    Text(uncounted)
+                        .foregroundStyle(Theme.ink)
+                }
+                .font(.ticket(.body))
+                .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, Theme.Space.screen)
+            .padding(.top, Theme.Space.m)
+            .accessibilityIdentifier("buscar-no-cuentan")
+        }
+        .background { Theme.background.ignoresSafeArea() }
     }
 }
 
