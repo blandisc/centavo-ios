@@ -6,7 +6,7 @@ import Foundation
 /// It runs in the background, never opens the app, and saves on-device only.
 struct LogExpenseIntent: AppIntent {
     static let title: LocalizedStringResource = "Registrar gasto"
-    static let description = IntentDescription("Guarda un pago de Apple Wallet en Al día.")
+    static let description = IntentDescription("Guarda un pago de Wallet en Al día.")
     static let openAppWhenRun = false
 
     // Titled «Importe» because that is what Atajos (in Spanish) calls the amount of a Wallet

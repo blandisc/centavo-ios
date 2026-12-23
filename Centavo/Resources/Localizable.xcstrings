@@ -6788,14 +6788,14 @@
         }
       }
     },
-    "Guarda un pago de Apple Wallet en Al día." : {
+    "Guarda un pago de Wallet en Al día." : {
       "comment" : "Shortcuts: description of Log expense",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saves an Apple Wallet payment in Al día."
+            "value" : "Saves a Wallet payment in Al día."
           }
         }
       }

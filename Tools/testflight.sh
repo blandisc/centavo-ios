@@ -55,6 +55,7 @@ has com.apple.developer.icloud-container-identifiers iCloud.com.blandisc.centavo
 has com.apple.developer.icloud-container-environment Production
 has aps-environment production
 if grep -A1 "<key>get-task-allow</key>" <<<"$rights" | grep -q "<true/>"; then fail "va firmada para desarrollo."; fi
+python3 Tools/check-intents.py "$app" || fail "App Store rechazaría la versión por el texto de una acción de Atajos."
 [[ -f "$app/PrivacyInfo.xcprivacy" ]] || fail "falta la declaración de privacidad de la app."
 for extension in "$app"/PlugIns/*.appex; do
   [[ -f "$extension/PrivacyInfo.xcprivacy" ]] || fail "falta la declaración de privacidad de $(basename "$extension")."

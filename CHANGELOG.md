@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Fixed
+- La acción «Registrar gasto» se describe en Atajos como «Guarda un pago de Wallet en Al día», sin nombrar a Apple: la App Store rechaza la versión por eso.
 - Si iCloud todavía está bajando tus gastos, restaurar un respaldo avisa antes: en ese momento podían quedar repetidos.
 - Revisión de estabilidad antes de TestFlight: un folio o tarjeta tapada ya no se toma como monto; «2 mil» dicho a Siri son 2000; un pago de $0 queda pendiente en «Hoy»; un gasto fijo semanal o quincenal no se anota dos veces tras un cambio de horario; tocar dos veces «Guardar» no duplica; deslizar para borrar ya no brinca; buscar «$300» encuentra; el widget estrena el mes a medianoche y se actualiza con lo que llega de iCloud.
 - Al teclear muy rápido un monto, ya no se pierden dígitos: las comas de los miles se ponen cuando descansas.
