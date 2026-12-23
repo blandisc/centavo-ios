@@ -97,7 +97,7 @@ private struct DayCell: View {
     /// and one was taken for the other).
     private var fill: Color {
         if isSelected { return Theme.ink }
-        switch day.state {
+        return switch day.state {
         case .future, .refund: .clear
         case .empty: Theme.surface
         case .spent(let level): level >= 3 ? Theme.brass : level == 2 ? Theme.brassMid : Theme.brassLow
@@ -106,7 +106,7 @@ private struct DayCell: View {
 
     private var textColor: Color {
         if isSelected { return Theme.onBrass }
-        switch day.state {
+        return switch day.state {
         case .future: Theme.faint
         case .empty: Theme.muted
         case .refund: Theme.brass

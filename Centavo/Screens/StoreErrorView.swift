@@ -89,6 +89,9 @@ struct StoreErrorView: View {
         }
     }
 
+    static var stillShutText: String {
+        String(localized: "Todavía no abre. Puedes intentarlo otra vez más tarde; mientras, guarda una copia de tus datos.")
+    }
     /// One line (A3, 2026-12-22): where it goes and that anyone with it can read it. It takes
     /// every file of the app, also those of parts the app no longer shows.
     static var copyHint: String {
