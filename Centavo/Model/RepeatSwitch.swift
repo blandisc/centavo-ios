@@ -236,6 +236,18 @@ enum RepeatSwitch {
         return made
     }
 
+    /// One still to start, as one that waits from that same day.
+    private static func waiting(from plan: FixedPlan) -> Subscription {
+        let look = SubscriptionWords.look(for: plan.merchant, among: SubscriptionBook.saved)
+        let first = Subscription.noon(of: plan.firstDate)
+        let day = plan.repeatRule.kind == .months ? plan.day ?? Calendar.current.component(.day, from: first) : nil
+        var made = Subscription(name: plan.merchant, icon: look.icon, color: look.color,
+                                terms: .init(from: Calendar.current.startOfDay(for: first), amount: plan.value, currency: plan.currency,
+                                             rule: plan.repeatRule, first: first, day: day))
+        made.counts = plan.counts
+        return made
+    }
+
     /// The expense that paid a charge was changed: it still did, under its new name, day or amount.
     /// Moved here to another time altogether, it is told again from scratch.
     private static func keepJoined(_ expense: Expense, in id: UUID, due: Date, sent: String?, dateUnchanged: Bool,
@@ -297,7 +309,9 @@ enum RepeatSwitch {
         // Its own id, not a new one: changed on two devices without a network, they are one.
         let newID = id.uuidString
         let isSamePrice = terms.estimated || paid.last?.row === touched || paid.last?.row.amount == terms.value
-        guard let last = paid.last, isSamePrice, isSameRule, stands(last.row.date, for: last.due, rule: rule) else {
+        // One still to come was said not to: only a plan can start after it.
+        let skipsNext = skipped(one).contains { $0 >= Subscription.dueKey(now) }
+        guard let last = paid.last, isSamePrice, isSameRule, !skipsNext, stands(last.row.date, for: last.due, rule: rule) else {
             // What was paid keeps counting as the charges they were, of something that no longer goes on.
             for (_, row) in paid { leave(row, asChargeOf: newID, isLast: row === paid.last?.row) }
             let amount = isSamePrice ? paid.last?.row.amount : nil
@@ -364,22 +378,20 @@ enum RepeatSwitch {
                 ($0.state == .ask([]) || $0.state == .next) && $0.due >= month && $0.due > last
                     && calendar.startOfDay(for: $0.due) <= now && Subscription.dueKey($0.due) < Subscription.dueKey(next)
             }
-            written += missing.map { charge in
-                let row = Expense(amount: charge.amount, currencyMarker: charge.currency,
-                                  merchant: String(old.name.prefix(ExpenseRecorder.maxMerchantLength)),
-                                  date: min(morning(of: charge.due), now), category: SubscriptionBook.category)
-                if old.counts == false { row.markUncounted(.reimbursed) }
-                context.insert(row)
-                return row
-            }
+            written += missing.map { writeDown(old, amount: $0.amount, currency: $0.currency, on: $0.due, in: context, now: now) }
         }
-        for row in written { leave(row, asChargeOf: newID, isLast: row === written.last) }
-        // The day on the sheet, unless that one was already paid or said not to come.
+        // The day on the sheet, unless that one was already paid or said not to come. With one of those
+        // among the days that already came, the plan starts after it, or it would be written again.
         let settled = Set(paid.map { Subscription.dueKey($0.due) }).union(skipped(old))
+        func isSettled(_ day: Date) -> Bool { settled.contains(Subscription.dueKey(day)) }
         let day = rule.kind == .months ? terms.day ?? calendar.component(.day, from: next) : nil
         let horizon = calendar.date(byAdding: .year, value: 3, to: max(next, now)) ?? next
-        let start = ([next] + RecurringSchedule.dates(rule: rule, anchor: next, day: day, after: next, through: horizon))
-            .first { !settled.contains(Subscription.dueKey($0)) } ?? next
+        let days = [next] + RecurringSchedule.dates(rule: rule, anchor: next, day: day, after: next, through: horizon)
+        let lastSettled = days.lastIndex { calendar.startOfDay(for: $0) <= now && isSettled($0) }
+        let before = days[..<(lastSettled ?? 0)].filter { !isSettled($0) }
+        written += before.map { writeDown(new, amount: terms.value, currency: terms.currency, on: $0, in: context, now: now) }
+        let start = days[(lastSettled ?? 0)...].first { !isSettled($0) } ?? next
+        for row in written { leave(row, asChargeOf: newID, isLast: row === written.last) }
         let plan = FixedPlan(id: id, merchant: String(new.name.prefix(ExpenseRecorder.maxMerchantLength)), amount: terms.amount,
                              currency: terms.currency, category: SubscriptionBook.category, rule: rule.stored,
                              firstDate: morning(of: start), day: day, counts: new.counts)
@@ -393,6 +405,18 @@ enum RepeatSwitch {
             throw error
         }
         _ = try? RecurringExpenses.logDue(in: context, now: now)
+    }
+
+    /// A charge that came and wasn't paid, as an expense of its own. Its hair of a second tells it from
+    /// the one another phone wrote, so both keep the same (`RecurringExpenses.tieBreakRange`).
+    private static func writeDown(_ one: Subscription, amount: Decimal, currency: String, on day: Date,
+                                  in context: ModelContext, now: Date) -> Expense {
+        let date = min(morning(of: day), now).addingTimeInterval(Double.random(in: RecurringExpenses.tieBreakRange))
+        let row = Expense(amount: amount, currencyMarker: currency, merchant: String(one.name.prefix(ExpenseRecorder.maxMerchantLength)),
+                          date: date, category: SubscriptionBook.category)
+        if one.counts == false { row.markUncounted(.reimbursed) }
+        context.insert(row)
+        return row
     }
 
     /// What was paid keeps counting as the charge it was, of something that is now written down some
@@ -508,10 +532,22 @@ enum RepeatSwitch {
         }
         let isFirst = copy.repeatsMonthly == true
         guard let original = isFirst ? copy : RecurringExpenses.original(of: copy, in: context) else {
-            // It no longer repeats: one of the two is enough.
             inherit()
+            // What it was a charge of may go on, still to start: from now on that waits. Else it no
+            // longer repeats, and one of the two is enough.
+            let plan = FixedPlan.saved.first { $0.id.uuidString == copy.fixedOf }
+            let of = copy.fixedOf
+            if of != nil, copy.fixedID == of {
+                // Its other charges are still those of something that stopped (`FixedCopies.stoppedIDs`).
+                let rest = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedOf == of }))
+                rest.first { $0 !== copy }?.fixedID = of
+            }
             context.delete(copy)
-            try saveOrBack()
+            try saveOrBack {
+                guard let plan else { return }
+                FixedPlan.save(FixedPlan.saved.filter { $0.id != plan.id })
+                SubscriptionBook.add(waiting(from: plan))
+            }
             return
         }
         let rule = original.rule

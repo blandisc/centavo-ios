@@ -977,8 +977,9 @@ enum DailyBackup {
         }
 
         /// Replaces this phone's settings with the backup's: what the backup doesn't have goes,
-        /// except the subscriptions when it is from before them.
-        static func restore(_ settings: [String: BackupSetting]) {
+        /// except the subscriptions when it is from before them. `fixed`: the ids of the fixed
+        /// expenses that came back with it.
+        static func restore(_ settings: [String: BackupSetting], fixed: Set<String> = []) {
             let defaults = UserDefaults.standard
             let keepsSubscriptions = isBeforeSubscriptions(settings)
             let staying = keepsSubscriptions ? subscriptionKeys : []
@@ -1012,6 +1013,12 @@ enum DailyBackup {
             let new = FixedPlan.replacing(plans, with: FixedPlan.decode(list), removed: known, anew: true)
             if !new.list.isEmpty { defaults.set(FixedPlan.encode(new.list, keepingUnreadFrom: list), forKey: FixedPlan.key) }
             if !new.removed.isEmpty { defaults.set(FixedPlan.encode(removed: new.removed), forKey: FixedPlan.removedKey) }
+            if keepsSubscriptions {
+                // It brings back as fixed one that now waits for its payment (it kept the id): the
+                // two would be set apart. As it was in the backup, it stays.
+                let back = fixed.union(FixedPlan.saved.map(\.id.uuidString))
+                for one in SubscriptionBook.saved where back.contains(one.id.uuidString) { SubscriptionBook.remove(one.id) }
+            }
             // With iCloud, the budget and catalog would otherwise come back from there at launch.
             for key in BudgetSync.keys { BudgetSync.push(defaults.string(forKey: key) ?? "", for: key) }
         }
@@ -1143,18 +1150,10 @@ enum DailyBackup {
             }
             throw error
         }
-        Settings.restore(payload.settings)
-        if Settings.isBeforeSubscriptions(payload.settings) { dropWaiting(for: expenses) }
+        Settings.restore(payload.settings, fixed: Set(expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID)))
         // «Aparte» compared the data that was just replaced (2026-11-11): the next backup says.
         UserDefaults.standard.removeObject(forKey: asideKey)
         WidgetBridge.refreshAfterIntent()
-    }
-
-    /// A backup from before the subscriptions brings back as fixed one that now waits for its payment
-    /// (it kept the id): the two would be set apart. As it was in the backup, it stays.
-    static func dropWaiting(for expenses: [Expense]) {
-        let back = Set(expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID) + FixedPlan.saved.map(\.id.uuidString))
-        for one in SubscriptionBook.saved where back.contains(one.id.uuidString) { SubscriptionBook.remove(one.id) }
     }
 
     /// Moves a store that doesn't open, with its `-wal` and `-shm`, to «dinero.store.danado-<fecha>»

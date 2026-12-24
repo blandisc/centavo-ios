@@ -27,7 +27,9 @@ enum RecurringExpenses {
             originals.removeAll { gone.contains(ObjectIdentifier($0)) }
             changed = true
         }
-        let ids = Set(originals.compactMap(\.fixedID))
+        // One still to start has its charges too (`RepeatSwitch.turnAlone`): two phones that each
+        // wrote the same one down leave one.
+        let ids = Set(originals.compactMap(\.fixedID) + FixedPlan.saved.map(\.id.uuidString))
         let copies = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.isRepeat == true },
                                                                 sortBy: [SortDescriptor(\.date)]))
         // A copy is known by its original and its exact day. Two of the same (another device on
