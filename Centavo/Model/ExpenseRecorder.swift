@@ -98,21 +98,21 @@ enum ExpenseRecorder {
     /// Where the iPhone was, added after the payment is already saved: waiting for a fix first
     /// could let Atajos stop the app with the payment still unsaved.
     ///
-    /// The position takes up to six seconds: an expense deleted meanwhile (by hand, or by a
+    /// The position takes up to eight seconds: an expense deleted meanwhile (by hand, or by a
     /// restored backup) is left alone, since writing on a deleted row crashes (2026-12-22).
     @MainActor
     static func addPlace(to expense: Expense, by way: PlaceNote.Way, in context: ModelContext,
                          find: () async -> PaymentPlace.Found = { await PaymentPlace.find() }) async {
         guard expense.modelContext != nil, !expense.isDeleted else { return }
         // Read before waiting: a deleted row can't be read.
-        let date = expense.date
-        let reason: PlaceNote.Reason?
+        // And what the iPhone allowed as it started: the app may be opened in between.
+        var note = PlaceNote(expense: expense.date, way: way)
         switch await find() {
         case .missing(.off): return
-        case .missing(let why): reason = why
-        case .place(let place): reason = write(place, on: expense, in: context)
+        case .missing(let why): note.reason = why
+        case .place(let place): note.reason = write(place, on: expense, in: context)
         }
-        PlaceNote(expense: date, reason: reason, way: way).keep()
+        note.keep()
     }
 
     private static func write(_ place: CLLocationCoordinate2D, on expense: Expense, in context: ModelContext) -> PlaceNote.Reason? {

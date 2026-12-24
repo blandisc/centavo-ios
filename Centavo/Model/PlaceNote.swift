@@ -23,7 +23,7 @@ struct PlaceNote: Codable, Equatable {
     /// The expense's own time: what tells which one it is.
     let expense: Date
     /// `nil`: it kept its place.
-    let reason: Reason?
+    var reason: Reason?
     let way: Way
     let access: String
     let isPrecise: Bool
@@ -34,7 +34,7 @@ struct PlaceNote: Codable, Equatable {
     static let kept = 200
 
     @MainActor
-    init(expense: Date, reason: Reason?, way: Way) {
+    init(expense: Date, reason: Reason? = nil, way: Way) {
         self.expense = expense
         self.reason = reason
         self.way = way

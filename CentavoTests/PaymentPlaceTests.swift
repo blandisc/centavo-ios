@@ -58,7 +58,7 @@ final class PaymentPlaceTests: XCTestCase {
         XCTAssertEqual([off, unasked, denied, slow, fine], [.off, .unasked, .denied, .noFix, nil])
     }
 
-    private func written(_ found: PaymentPlace.Found) async throws -> (expense: Expense, note: PlaceNote?) {
+    private func written(_ found: PaymentPlace.Found) async throws -> (latitude: Double?, note: PlaceNote?) {
         let before = UserDefaults.standard.data(forKey: PlaceNote.key)
         UserDefaults.standard.removeObject(forKey: PlaceNote.key)
         defer { UserDefaults.standard.set(before, forKey: PlaceNote.key) }
@@ -68,16 +68,16 @@ final class PaymentPlaceTests: XCTestCase {
         context.insert(expense)
         try context.save()
         await ExpenseRecorder.addPlace(to: expense, by: .wallet, in: context) { found }
-        return (expense, PlaceNote.all().last)
+        return (expense.latitude, PlaceNote.all().last)
     }
 
     func testAnExpenseWithoutPlaceKeepsWhy() async throws {
         let missing = try await written(.missing(.noFix))
-        XCTAssertNil(missing.expense.latitude)
+        XCTAssertNil(missing.latitude)
         XCTAssertEqual(missing.note?.reason, .noFix)
         XCTAssertEqual(missing.note?.way, .wallet)
         let kept = try await written(.place(.init(latitude: 19.4, longitude: -99.1)))
-        XCTAssertEqual(kept.expense.latitude, 19.4)
+        XCTAssertEqual(kept.latitude, 19.4)
         XCTAssertNotNil(kept.note, "Tampoco dice cuándo sí se guardó")
         XCTAssertNil(kept.note?.reason)
         let off = try await written(.missing(.off))

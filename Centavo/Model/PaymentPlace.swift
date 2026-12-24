@@ -102,19 +102,20 @@ enum PaymentPlace {
     }
 }
 
-/// The best position it can get in a few seconds, then it stops: a recent one if the iPhone already
-/// has it, else the first that is good enough, else the best that came. `requestLocation` kept
-/// quiet for up to ten seconds looking for its accuracy, and at six the app gave up with nothing (2026-12-24).
+/// One position, then it stops: a recent and good one if the iPhone already has it, else the one it
+/// is asked for, else the best at hand when the time is up. At six seconds the app used to give up
+/// with nothing (2026-12-24).
 @MainActor
 private final class OneShotLocation: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var continuation: CheckedContinuation<CLLocation?, Never>?
-    private var best: CLLocation?
 
     /// How old a position may be and still say where the payment was.
     private static let freshSeconds: TimeInterval = 120
     /// Meters: the shop, not only the neighborhood.
-    private static let goodEnough: CLLocationAccuracy = 100
+    private static let good: CLLocationAccuracy = 100
+    /// Past this it would put the pin on another part of the city.
+    private static let worst: CLLocationAccuracy = 1000
 
     private static func isFresh(_ location: CLLocation) -> Bool {
         // The system's clock, not `AppClock`: the position carries the real time.
@@ -122,41 +123,39 @@ private final class OneShotLocation: NSObject, CLLocationManagerDelegate {
     }
 
     func fetch(timeout: Duration) async -> CLLocation? {
-        if let last = manager.location, Self.isFresh(last) { return last }
+        if let last = manager.location, Self.isFresh(last), last.horizontalAccuracy <= Self.good { return last }
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
         return await withCheckedContinuation { continuation in
             self.continuation = continuation
-            manager.startUpdatingLocation()
+            // `requestLocation`, which is what has worked for a payment with the app closed.
+            manager.requestLocation()
             Task { @MainActor in
                 try? await Task.sleep(for: timeout)
-                self.finish()
+                self.finish(self.manager.location)
             }
         }
     }
 
-    private func finish() {
+    private func finish(_ location: CLLocation?) {
         guard let continuation else { return }
-        manager.stopUpdatingLocation()
         self.continuation = nil
-        continuation.resume(returning: best)
+        manager.stopUpdatingLocation()
+        continuation.resume(returning: location.flatMap { isWorthKeeping($0) ? $0 : nil })
     }
 
-    private func take(_ locations: [CLLocation]) {
-        for location in locations where Self.isFresh(location) {
-            if location.horizontalAccuracy <= best?.horizontalAccuracy ?? .infinity { best = location }
-        }
-        // An approximate permission never gets better: the first one is the one there is.
-        if let best, best.horizontalAccuracy <= Self.goodEnough || manager.accuracyAuthorization == .reducedAccuracy { finish() }
+    /// With an approximate permission kilometers is all there is, and the person chose it.
+    private func isWorthKeeping(_ location: CLLocation) -> Bool {
+        guard Self.isFresh(location) else { return false }
+        return location.horizontalAccuracy <= Self.worst || manager.accuracyAuthorization == .reducedAccuracy
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
-        Task { @MainActor in self.take(locations) }
+        let location = locations.last
+        Task { @MainActor in self.finish(location) }
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        // «Not yet» is not a no: it keeps looking until the time is up.
-        guard (error as? CLError)?.code != .locationUnknown else { return }
-        Task { @MainActor in self.finish() }
+        Task { @MainActor in self.finish(self.manager.location) }
     }
 }

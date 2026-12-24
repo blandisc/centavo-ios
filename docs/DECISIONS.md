@@ -1181,6 +1181,6 @@ El dueño: «antes aparecía el lugar en donde se hizo el gasto… y ya no apare
 - **Si la respuesta es «no»,** el interruptor se apaga: se acaba de contestar y no se insiste.
 - **Encendido y negado desde Ajustes del iPhone:** «Hoy» lo dice en un renglón. En Ajustes, el interruptor sale apagado, con «Permitir en Ajustes del iPhone» y «No guardar dónde pago».
 - **Causa confirmada:** Al día no aparecía en Localización de su iPhone; al apagar y prender el interruptor, iOS preguntó. Para que no vuelva a pasar en silencio, cada gasto anotado con «Guardar dónde pagas» deja en el iPhone por qué quedó sin lugar (`PlaceNote`): cuándo, por qué vía y qué dejaba el iPhone; sin coordenadas, comercio ni monto, y fuera del respaldo.
-- **Se acepta la mejor posición que llegue en 8 segundos.** Antes se pedía una precisa y a los 6 segundos se tiraba lo que hubiera.
+- **Si a los 8 segundos no llegó una posición precisa, se toma la más reciente que tenga el iPhone,** con un tope de 1 km. Antes, a los 6 segundos, el gasto se quedaba sin lugar.
 - **Los gastos que quedaron sin lugar no se rellenan.**
 - Regla para cualquier permiso, en DESIGN_SYSTEM §5. La cuida `PaymentPlaceTests`.
