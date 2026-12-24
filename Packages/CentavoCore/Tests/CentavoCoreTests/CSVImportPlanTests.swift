@@ -65,11 +65,11 @@ import Testing
     @Test func aCorrectedMerchantNameIsTheSameMerchant() {
         // El nombre se corrigió en la hoja del gasto: Al día recuerda el cambio.
         var merchants = MerchantRenames()
-        merchants.rename("REST BORU OUM 0234", to: "Boru Oum")
-        #expect(classify([row("REST BORU OUM 0234", 175)], [saved("Boru Oum", 175, shown: "Boru Oum")],
+        merchants.rename("REST LUMO NARA 0234", to: "Lumo Nara")
+        #expect(classify([row("REST LUMO NARA 0234", 175)], [saved("Lumo Nara", 175, shown: "Lumo Nara")],
                          merchants: merchants) == [.alreadyThere])
         // Sin recuerdo del cambio, el nombre que se muestra (`displayName`) también cuenta.
-        #expect(classify([row("Boru Oum", 175)], [saved("REST BORU OUM 0234", 175, shown: "Boru Oum")]) == [.alreadyThere])
+        #expect(classify([row("Lumo Nara", 175)], [saved("REST LUMO NARA 0234", 175, shown: "Lumo Nara")]) == [.alreadyThere])
     }
 
     @Test func sameMomentAndAmountWithAnotherNameLooksRepeated() {

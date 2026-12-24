@@ -21,13 +21,13 @@ final class ExpenseImporterTests: XCTestCase {
     func testAnExportComesBackWhole() throws {
         let date = Date(timeIntervalSince1970: 1_792_000_000)
         let csv = CSVExporter.csv(from: [
-            ExpenseRecord(date: date, merchant: "Boru Oum", amount: 175, currency: "MXN",
+            ExpenseRecord(date: date, merchant: "Lumo Nara", amount: 175, currency: "MXN",
                           card: "American Express México", category: "Comida"),
         ])
         XCTAssertEqual(try ExpenseImporter.importCSV(csv, into: context),
                        .init(added: 1, alreadyThere: 0, unreadable: 0))
         let expense = try XCTUnwrap(all().first)
-        XCTAssertEqual(expense.merchant, "Boru Oum")
+        XCTAssertEqual(expense.merchant, "Lumo Nara")
         XCTAssertEqual(expense.amount, 175)
         XCTAssertEqual(expense.currencyMarker, "MXN")
         XCTAssertEqual(expense.card, "American Express México")
@@ -81,7 +81,7 @@ final class ExpenseImporterTests: XCTestCase {
     private var oldExport: String {
         CSVExporter.csv(from: [
             ExpenseRecord(date: moment, merchant: "Uber", amount: 100, currency: "MXN", card: "American Express México"),
-            ExpenseRecord(date: moment.addingTimeInterval(60), merchant: "REST BORU OUM 0234", amount: 175, currency: "MXN",
+            ExpenseRecord(date: moment.addingTimeInterval(60), merchant: "REST LUMO NARA 0234", amount: 175, currency: "MXN",
                           card: "American Express México"),
         ])
     }
@@ -89,7 +89,7 @@ final class ExpenseImporterTests: XCTestCase {
     func testAnOldExportAfterRenamingACardDoesNotDuplicate() throws {
         // Hoy los dos gastos dicen «Amex» («Pagos y categorías» renombra en masa y lo recuerda).
         context.insert(Expense(amount: 100, currencyMarker: "MXN", merchant: "Uber", card: "Amex", date: moment))
-        context.insert(Expense(amount: 175, currencyMarker: "MXN", merchant: "REST BORU OUM 0234", card: "Amex",
+        context.insert(Expense(amount: 175, currencyMarker: "MXN", merchant: "REST LUMO NARA 0234", card: "Amex",
                                date: moment.addingTimeInterval(60)))
         try context.save()
         var cards = MerchantRenames()
@@ -101,18 +101,18 @@ final class ExpenseImporterTests: XCTestCase {
 
     func testAnOldExportAfterCorrectingAMerchantDoesNotDuplicate() throws {
         // El nombre se corrigió en la hoja del gasto: cambia `merchant` y Al día recuerda el cambio.
-        let boru = Expense(amount: 175, currencyMarker: "MXN", merchant: "Boru Oum", card: "American Express México",
+        let lumo = Expense(amount: 175, currencyMarker: "MXN", merchant: "Lumo Nara", card: "American Express México",
                            date: moment.addingTimeInterval(60))
-        boru.displayName = "Boru Oum"
+        lumo.displayName = "Lumo Nara"
         // Un pago de Wallet con nombre legible: `merchant` sigue igual, `displayName` es el que se ve.
         let uber = Expense(amount: 100, currencyMarker: "MXN", merchant: "UBER *TRIP HELP.UBER.COM",
                            card: "American Express México", date: moment)
         uber.displayName = "Uber"
-        context.insert(boru)
+        context.insert(lumo)
         context.insert(uber)
         try context.save()
         var merchants = MerchantRenames()
-        merchants.rename("REST BORU OUM 0234", to: "Boru Oum")
+        merchants.rename("REST LUMO NARA 0234", to: "Lumo Nara")
         XCTAssertEqual(try ExpenseImporter.importCSV(oldExport, into: context, merchantRenames: merchants, cardRenames: MerchantRenames()),
                        .init(added: 0, alreadyThere: 2, unreadable: 0, leftOut: 0))
         XCTAssertEqual(try all().count, 2)
@@ -204,13 +204,13 @@ final class ExpenseImporterTests: XCTestCase {
         context.insert(Expense(amount: 50, currencyMarker: "MXN", merchant: "Oxxo", date: day, category: "Despensa"))
         try context.save()
         var rules = CategoryRules()
-        rules.learn("Comida", for: "Boru Oum")
+        rules.learn("Comida", for: "Lumo Nara")
         rules.learn("Mascotas", for: "Petco")
         let csv = CSVExporter.csv(from: [
             ExpenseRecord(date: day.addingTimeInterval(60), merchant: "OXXO", amount: 89, currency: "MXN"),
             ExpenseRecord(date: day.addingTimeInterval(120), merchant: "Oxxo", amount: 30, currency: "MXN",
                           category: "Antojos"),
-            ExpenseRecord(date: day.addingTimeInterval(180), merchant: "boru oum", amount: 175, currency: "MXN"),
+            ExpenseRecord(date: day.addingTimeInterval(180), merchant: "lumo nara", amount: 175, currency: "MXN"),
             ExpenseRecord(date: day.addingTimeInterval(240), merchant: "Petco", amount: 300, currency: "MXN"),
             ExpenseRecord(date: day.addingTimeInterval(300), merchant: "Uber", amount: 120, currency: "MXN"),
         ])
