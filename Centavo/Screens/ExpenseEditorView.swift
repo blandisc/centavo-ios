@@ -1353,11 +1353,11 @@ struct ExpenseEditorView: View {
             dismiss()
         } else {
             let alone = RepeatSwitch.onlyPaid(by: expense, in: context)
-            let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context)
+            let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context), row = expense.fixedID
             context.delete(expense)
             guard persist(gone: gone, settle: {
                 if let alone { SubscriptionBook.remove(alone.id) }
-                RecurringExpenses.answer(written, gone: true)
+                RecurringExpenses.answer(written, row: row, gone: true)
             },
                           retry: { deleteExpense(expense) }) else { return }
             dismiss()
@@ -1823,7 +1823,7 @@ struct ExpenseEditorView: View {
             }
             expense.category = categoryName.isEmpty ? nil : categoryName
             let dateUnchanged = expense.date == date
-            let written = RecurringExpenses.onlyChargeID(expense, in: context)
+            let written = RecurringExpenses.chargeID(expense)
             expense.date = date
             let moved = RecurringExpenses.chargeID(expense)
             let counted = !expense.isUncounted
@@ -1841,8 +1841,8 @@ struct ExpenseEditorView: View {
             let settleAll: @MainActor () -> Void = {
                 settle()
                 guard moved != written else { return }
-                RecurringExpenses.answer(written, gone: true)
-                RecurringExpenses.answer(moved, gone: false)
+                RecurringExpenses.answer(written, row: expense.fixedID, gone: true)
+                RecurringExpenses.answer(moved, row: expense.fixedID, gone: false)
             }
             guard persist(after: expense, settle: settleAll, retry: save) else { return }
             // Only once it is saved: what Wallet sends as the old name comes in with this one

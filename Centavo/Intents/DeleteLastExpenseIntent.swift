@@ -33,13 +33,13 @@ struct DeleteLastExpenseIntent: AppIntent {
         }
         // The only payment of a charge that waits takes it along, as in the app.
         let charge = RepeatSwitch.onlyPaid(by: expense, in: context)
-        let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context)
+        let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context), row = expense.fixedID
         context.delete(expense)
         // The context is the screens' too: a delete left pending would go out with the next save.
         do {
             try PairedSave.save(context, gone: gone) {
                 if let charge { SubscriptionBook.remove(charge.id) }
-                RecurringExpenses.answer(written, gone: true)
+                RecurringExpenses.answer(written, row: row, gone: true)
             }
         } catch {
             context.rollback()

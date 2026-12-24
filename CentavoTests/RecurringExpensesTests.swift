@@ -367,7 +367,7 @@ final class RecurringExpensesTests: XCTestCase {
         _ = addNetflix()
         try RecurringExpenses.logDue(in: context, now: at(10, 30))
         let copy = try XCTUnwrap(all().last)
-        RecurringExpenses.answer(RecurringExpenses.chargeID(copy), gone: true)
+        RecurringExpenses.answer(RecurringExpenses.chargeID(copy), row: "la-del-otro", gone: true)
         try RecurringExpenses.logDue(in: context, now: at(10, 30))
         XCTAssertEqual(try all().map(\.date), [at(8, 24), at(9, 24)])
         // Todavía sin anotar aquí: tampoco lo anota.
@@ -382,17 +382,29 @@ final class RecurringExpensesTests: XCTestCase {
         try RecurringExpenses.logDue(in: context, now: at(10, 30))
         let copy = try XCTUnwrap(all().last)
         copy.amount = 249
-        RecurringExpenses.answer(RecurringExpenses.chargeID(copy), gone: true)
+        RecurringExpenses.answer(RecurringExpenses.chargeID(copy), row: "la-del-otro", gone: true)
         try RecurringExpenses.logDue(in: context, now: at(10, 30))
         XCTAssertEqual(try all().last?.amount, 249)
+    }
+
+    /// Lo quitado llega antes que el cambio de la propia copia (la movió, o la borró y deshizo): no se
+    /// borra aquí, porque ese borrado viajaría a los dos.
+    func testTheVeryOneThatWasMovedIsNeverDeletedHere() throws {
+        _ = addNetflix()
+        try RecurringExpenses.logDue(in: context, now: at(10, 30))
+        let copy = try XCTUnwrap(all().last)
+        XCTAssertNotNil(copy.fixedID)
+        RecurringExpenses.answer(RecurringExpenses.chargeID(copy), row: copy.fixedID, gone: true)
+        try RecurringExpenses.logDue(in: context, now: at(10, 30))
+        XCTAssertEqual(try all().count, 3)
     }
 
     func testUndoingTheDeletionKeepsIt() throws {
         _ = addNetflix()
         try RecurringExpenses.logDue(in: context, now: at(10, 30))
         let charge = try RecurringExpenses.chargeID(XCTUnwrap(all().last))
-        RecurringExpenses.answer(charge, gone: true)
-        RecurringExpenses.answer(charge, gone: false)
+        RecurringExpenses.answer(charge, row: "la-del-otro", gone: true)
+        RecurringExpenses.answer(charge, row: "la-del-otro", gone: false)
         try RecurringExpenses.logDue(in: context, now: at(10, 30))
         XCTAssertEqual(try all().count, 3)
     }

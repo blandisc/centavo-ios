@@ -1948,11 +1948,11 @@ private extension ExpenseListView {
         if shownOffset < 0, MonthNavigator.isSameMonth(expense.date, as: viewed) { keptMonth = viewed }
         // The row goes and the ones under it close up; without it they jumped (2026-12-23).
         let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-            let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context)
+            let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context), row = expense.fixedID
             context.delete(expense)
             return persist(gone: gone, settle: {
                 if let charge = snapshot.charge { SubscriptionBook.remove(charge.id) }
-                RecurringExpenses.answer(written, gone: true)
+                RecurringExpenses.answer(written, row: row, gone: true)
             },
                            retry: { delete(expense) })
         }
@@ -1972,7 +1972,7 @@ private extension ExpenseListView {
             context.insert(expense)
             return persist(after: expense, settle: {
                 if let charge = deleted.charge { SubscriptionBook.restore(charge) }
-                RecurringExpenses.answer(RecurringExpenses.chargeID(expense), gone: false)
+                RecurringExpenses.answer(RecurringExpenses.chargeID(expense), row: expense.fixedID, gone: false)
             },
                            retry: { restore(deleted) })
         }

@@ -7,7 +7,7 @@ import Testing
 
     @Test func theLastThingSaidRules() {
         let gone = AnsweredCharges.setting("a|1", gone: true, in: "", now: now)
-        #expect(AnsweredCharges.gone(gone) == ["a|1"])
+        #expect(Set(AnsweredCharges.gone(gone).keys) == ["a|1"])
         // Deshecho en el mismo segundo, o con el reloj atrasado.
         let back = AnsweredCharges.setting("a|1", gone: false, in: gone, now: now.addingTimeInterval(-60))
         #expect(AnsweredCharges.gone(back).isEmpty)
@@ -19,7 +19,7 @@ import Testing
         let mine = AnsweredCharges.setting("a|1", gone: true, in: "", now: now)
         let theirs = AnsweredCharges.setting("b|2", gone: true, in: "", now: now)
         let both = AnsweredCharges.join(mine, theirs)
-        #expect(AnsweredCharges.gone(both) == ["a|1", "b|2"])
+        #expect(Set(AnsweredCharges.gone(both).keys) == ["a|1", "b|2"])
         #expect(AnsweredCharges.join(both, both) == both)
         #expect(AnsweredCharges.join("", both) == both)
     }
@@ -30,6 +30,15 @@ import Testing
         let after = AnsweredCharges.restoring(["a|1"], over: before, with: "", now: now)
         #expect(AnsweredCharges.gone(AnsweredCharges.join(before, after)).isEmpty)
         // Lo que ya estaba quitado en el respaldo sigue quitado.
-        #expect(AnsweredCharges.gone(AnsweredCharges.restoring([], over: "", with: before, now: now)) == ["a|1"])
+        #expect(Set(AnsweredCharges.gone(AnsweredCharges.restoring([], over: "", with: before, now: now)).keys) == ["a|1"])
+        // Y uno posterior al respaldo, borrado desde entonces, no vuelve a anotarse.
+        #expect(Set(AnsweredCharges.gone(AnsweredCharges.restoring([], over: before, with: "", now: now)).keys) == ["a|1"])
+    }
+
+    @Test func itIsRecognisedFromAnotherTimeZone() {
+        let id = AnsweredCharges.id(of: "a", date: now)
+        #expect(AnsweredCharges.isGone(of: "a", date: now.addingTimeInterval(3600), in: [id]))
+        #expect(!AnsweredCharges.isGone(of: "a", date: now.addingTimeInterval(86_400), in: [id]))
+        #expect(!AnsweredCharges.isGone(of: "b", date: now, in: [id]))
     }
 }

@@ -8,6 +8,9 @@ public enum AnsweredCharges {
 
     struct Answer: Codable, Equatable {
         let id: String
+        /// The expense that was deleted or moved. That one is never deleted for this: its own change
+        /// travels with it, and may arrive later than this does.
+        let row: String?
         let at: Date
         /// `false`: put back with «Deshacer», or from a backup.
         let isGone: Bool
@@ -18,15 +21,25 @@ public enum AnsweredCharges {
         "\(of)|\(Int(date.timeIntervalSinceReferenceDate.rounded(.down)))"
     }
 
-    public static func gone(_ stored: String) -> Set<String> {
-        Set(answers(stored).values.filter(\.isGone).map(\.id))
+    /// The ones taken away, and the expense each one was.
+    public static func gone(_ stored: String) -> [String: String?] {
+        answers(stored).filter(\.value.isGone).mapValues(\.row)
     }
 
-    public static func setting(_ id: String, gone isGone: Bool, in stored: String, now: Date) -> String {
+    /// Whether the charge of a day was taken away. Near enough too: from another time zone it is
+    /// worked out an hour or two apart.
+    public static func isGone(of: String, date: Date, in gone: some Sequence<String>) -> Bool {
+        gone.contains { id in
+            guard let bar = id.lastIndex(of: "|"), id[..<bar] == of, let at = Double(id[id.index(after: bar)...]) else { return false }
+            return abs(at - date.timeIntervalSinceReferenceDate) <= RecurringSchedule.sameChargeWindow
+        }
+    }
+
+    public static func setting(_ id: String, row: String? = nil, gone isGone: Bool, in stored: String, now: Date) -> String {
         var all = answers(stored)
         // Later than what it answers, also with this iPhone's clock behind the other's.
         let at = max(now, all[id]?.at.addingTimeInterval(1) ?? now)
-        all[id] = Answer(id: id, at: at, isGone: isGone)
+        all[id] = Answer(id: id, row: row, at: at, isGone: isGone)
         return encode(all, keepingUnreadFrom: stored)
     }
 
@@ -44,7 +57,9 @@ public enum AnsweredCharges {
         var all: [String: Answer] = [:]
         for id in Set(old.keys).union(theirs.keys) {
             let last = max(old[id]?.at ?? .distantPast, theirs[id]?.at ?? .distantPast)
-            all[id] = Answer(id: id, at: max(now, last.addingTimeInterval(1)), isGone: theirs[id]?.isGone == true && !present.contains(id))
+            // One the backup knows nothing of was charged later: deleted, it stays so.
+            let said = theirs[id] ?? old[id]
+            all[id] = Answer(id: id, row: said?.row, at: max(now, last.addingTimeInterval(1)), isGone: said?.isGone == true && !present.contains(id))
         }
         return encode(all, keepingUnreadFrom: backup)
     }

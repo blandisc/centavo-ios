@@ -37,7 +37,7 @@ enum RecurringExpenses {
         var logged = started
         // Deleted or moved on any of the iPhones: neither written down again nor kept twice.
         let taken = answered
-        var existing = taken
+        var existing = Set<String>()
         var kept: [String: Expense] = [:]
         var legacy: [Expense] = []
         // Every device must keep the same one, or each keeps its own, deletes the other and
@@ -56,9 +56,10 @@ enum RecurringExpenses {
             case .of(let of):
                 // One from Wallet is a payment that was made: never deleted as a repeat.
                 let same = key(of, copy.date)
-                if taken.contains(same) {
-                    // Only as the app wrote it: one paid with Wallet or corrected here is theirs.
-                    if !copy.cameFromWallet, let original = originals.first(where: { $0.fixedID == of }), isAsWritten(copy, of: original) {
+                if let row = taken[same] {
+                    // Only this phone's own, as the app wrote it: never the very one that was moved or
+                    // put back, whose change may be on its way, nor one paid with Wallet or corrected.
+                    if let row, let mine = copy.fixedID, mine != row, !copy.cameFromWallet, let original = originals.first(where: { $0.fixedID == of }), isAsWritten(copy, of: original) {
                         context.delete(copy)
                         changed = true
                     }
@@ -103,7 +104,7 @@ enum RecurringExpenses {
             let dates = RecurringSchedule.dates(rule: rule, anchor: original.date, day: original.repeatDay,
                                                 after: original.repeatsThrough ?? original.date,
                                                 through: now, calendar: calendar)
-            for date in dates {
+            for date in dates where !AnsweredCharges.isGone(of: id, date: date, in: taken.keys) {
                 guard !existing.contains(key(id, date)), !takeLegacy(original, date, byDay: byDay) else { continue }
                 existing.insert(key(id, date))
                 let copy = Expense(amount: original.amount, currencyMarker: original.currencyMarker,
@@ -143,7 +144,7 @@ enum RecurringExpenses {
     private static func isAsWritten(_ copy: Expense, of original: Expense) -> Bool { says(copy) == says(original) }
 
     /// The charges deleted or moved, here or on another iPhone (`AnsweredCharges`).
-    private static var answered: Set<String> {
+    private static var answered: [String: String?] {
         AnsweredCharges.gone(PairedSave.read(AnsweredCharges.key, from: .standard))
     }
 
@@ -153,7 +154,7 @@ enum RecurringExpenses {
         return key(of, row.date)
     }
 
-    /// The same, of one about to be deleted or moved. `nil` with another one alike next to it (each
+    /// The same, of one about to be deleted. `nil` with another one alike next to it (each
     /// iPhone wrote its own): taking one away leaves the other, which is the charge.
     static func onlyChargeID(_ row: Expense, in context: ModelContext) -> String? {
         guard let charge = chargeID(row) else { return nil }
@@ -164,12 +165,12 @@ enum RecurringExpenses {
     }
 
     /// It was deleted, moved to another day or put back. In the `settle` of its save: both or none.
-    static func answer(_ charge: String?, gone: Bool) {
+    static func answer(_ charge: String?, row: String?, gone: Bool) {
         guard let charge else { return }
         let stored = PairedSave.read(AnsweredCharges.key, from: .standard)
         // Kept is what there is by default: only said of one that had been taken away.
-        guard gone || AnsweredCharges.gone(stored).contains(charge) else { return }
-        PairedSave.write(AnsweredCharges.setting(charge, gone: gone, in: stored, now: .now), to: AnsweredCharges.key, in: .standard)
+        guard gone || AnsweredCharges.gone(stored)[charge] != nil else { return }
+        PairedSave.write(AnsweredCharges.setting(charge, row: row, gone: gone, in: stored, now: .now), to: AnsweredCharges.key, in: .standard)
     }
 
     /// Two phones wrote the same charge down and the person corrected one of them (CFE came at

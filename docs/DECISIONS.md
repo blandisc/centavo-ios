@@ -1182,6 +1182,6 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 
 ## 2026-12-24 · Datos a salvo: un cobro borrado no regresa del otro iPhone
 - **Se recuerda lo quitado, no solo lo que queda** (`AnsweredCharges`, `cobrosQuitados` en los ajustes sincronizados), como ya se hacía con los cobros por empezar. Manda lo último que se dijo; en empate, se conserva.
-- **Por lo que dijo el otro iPhone solo se borra una copia tal como la app la anotó.** Lo corregido aquí y lo que llegó de Wallet se quedan siempre.
+- **Por lo que dijo el otro iPhone solo se borra una copia tal como la app la anotó.** Lo corregido aquí y lo que llegó de Wallet se quedan siempre, y también el gasto mismo que se movió o se borró: su propio cambio viaja con él y puede llegar después (revisión independiente).
 - **Si hay dos iguales y se borra una, la otra es el cobro** y no se recuerda nada.
 - **Un respaldo manda:** lo que trae vuelve, aunque se hubiera borrado después.
