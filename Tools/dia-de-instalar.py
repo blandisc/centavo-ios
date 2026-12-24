@@ -190,22 +190,23 @@ def place(text):
 
 def main(arguments):
     try:
-        match arguments:
-            case ["copiar", name]:
-                target = copy(name)
-                kept = read(target)
-                print(f"Copia lista: {target}\n{len(kept['gastos'])} gastos, {len(kept['ajustes'])} ajustes, "
-                      f"Mi dinero {'sí' if kept['dinero'] is not None else 'sin usar'}")
-            case ["comparar", first, second]:
-                lines, good = compare(place(first), place(second))
-                print("\n".join(lines))
-                print("Todo lo de antes sigue igual." if good else "ALTO: algo falta o cambió. No sigas; mira docs/DIA-DE-INSTALAR.md.")
-                return 0 if good else 1
-            case ["app", path]:
-                print(check_app(Path(path)))
-            case _:
-                print(__doc__)
-                return 2
+        # Not `match`: the Python that comes with Xcode doesn't know it.
+        order, rest = (arguments or [""])[0], arguments[1:]
+        if order == "copiar" and len(rest) == 1:
+            target = copy(rest[0])
+            kept = read(target)
+            print(f"Copia lista: {target}\n{len(kept['gastos'])} gastos, {len(kept['ajustes'])} ajustes, "
+                  f"Mi dinero {'sí' if kept['dinero'] is not None else 'sin usar'}")
+        elif order == "comparar" and len(rest) == 2:
+            lines, good = compare(place(rest[0]), place(rest[1]))
+            print("\n".join(lines))
+            print("Todo lo de antes sigue igual." if good else "ALTO: algo falta o cambió. No sigas; mira docs/DIA-DE-INSTALAR.md.")
+            return 0 if good else 1
+        elif order == "app" and len(rest) == 1:
+            print(check_app(Path(rest[0])))
+        else:
+            print(__doc__)
+            return 2
     except Problem as problem:
         print(f"ALTO: {problem}", file=sys.stderr)
         return 1
