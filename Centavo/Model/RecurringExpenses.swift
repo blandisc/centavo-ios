@@ -51,7 +51,8 @@ enum RecurringExpenses {
             case .stopped:
                 continue
             case .of(let of):
-                if existing.insert(key(of, copy.date)).inserted { continue }
+                // One from Wallet is a payment that was made: never deleted as a repeat.
+                if existing.insert(key(of, copy.date)).inserted || copy.cameFromWallet { continue }
                 context.delete(copy)
                 changed = true
             }

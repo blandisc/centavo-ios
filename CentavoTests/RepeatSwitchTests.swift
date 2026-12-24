@@ -413,6 +413,39 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertEqual(try rows().count, 1)
     }
 
+    /// Vencida la del 15 y dicho que la del 31 no se cobró: desde el gasto se anota solo la del 15.
+    func testAloneFromTheExpenseOneMissingAndTheNextSaidNotToCome() throws {
+        let id = waits(499, rule: .semimonthly, first: at(11, 30), paid: [at(11, 30)])
+        SubscriptionBook.change(id) { $0.skip(self.at(12, 31)) }
+        try choose(.alone, try XCTUnwrap(try rows().first), rule: .semimonthly, at(12, 24))
+        XCTAssertEqual(try rows().map { calendar.component(.day, from: $0.date) }, [30, 15])
+        _ = try RecurringExpenses.logDue(in: context, now: at(1, 2, year: 2027))
+        XCTAssertEqual(try rows().count, 2)
+    }
+
+    /// Con un pago parecido por contestar ese día, no se anota otro.
+    func testTurnedAloneFromADayWithAPaymentToAnswerItIsNotWritten() throws {
+        let id = waits(499, rule: .monthly, first: at(11, 15), paid: [at(11, 15)])
+        spend(520, "Gimnasio", at(12, 15), wallet: true)
+        try context.save()
+        try turnAlone(id, from: at(12, 15), rule: .monthly, lastPaid: at(11, 15), now: at(12, 24))
+        XCTAssertEqual(try rows().map(\.amount), [499, 520])
+        XCTAssertEqual(planDays(), ["2027-01-15"])
+    }
+
+    /// Dos pagos reales a la misma hora son dos: ninguno se borra como repetido.
+    func testTwoPaymentsAtTheSameTimeAreBothKept() throws {
+        let id = waits(499, rule: .weeks(2), first: at(12, 2), paid: [])
+        let both = [spend(499, "Gimnasio", at(12, 9)), spend(499, "Gimnasio", at(12, 9))]
+        try context.save()
+        for (row, due) in zip(both, [at(12, 2), at(12, 16)]) {
+            SubscriptionBook.change(id) { $0.join(SubscriptionBook.payment(row, primary: "MXN"), to: due) }
+        }
+        try turnAlone(id, from: at(12, 30), rule: .weeks(2), lastPaid: at(12, 16), now: at(12, 24))
+        _ = try RecurringExpenses.logDue(in: context, now: at(12, 25))
+        XCTAssertEqual(try rows().count, 2)
+    }
+
     /// Dos iPhone sin red anotan el mismo vencido: al juntarse queda uno, también antes de empezar.
     func testTheMissingOneWrittenOnTwoPhonesIsLeftOnce() throws {
         let id = waits(499, rule: .monthly, first: at(11, 10), paid: [at(11, 10)])
@@ -434,14 +467,18 @@ final class RepeatSwitchTests: XCTestCase {
         let id = waits(499, rule: .monthly, first: at(11, 22), paid: [at(11, 22)])
         try RepeatSwitch.turnAlone(id, from: at(1, 22, year: 2027), in: context, primary: "MXN", now: at(12, 24)) { _ in }
         let copy = try XCTUnwrap(try rows().last)
-        let paid = spend(499, "Gimnasio", at(12, 23), wallet: true)
+        let paid = spend(529, "SMARTFIT 123", at(12, 23), wallet: true)
         try context.save()
         try RepeatSwitch.keepPayment(paid, insteadOf: copy, in: context, primary: "MXN", now: at(12, 26))
         XCTAssertEqual(try rows().count, 2)
         XCTAssertTrue(FixedPlan.saved.isEmpty)
         XCTAssertEqual(SubscriptionBook.saved.map { Subscription.dueKey($0.current.first) }, ["2027-01-22"])
-        XCTAssertEqual(try budget(at(12, 26)).reserved, 0)
-        XCTAssertEqual(try budget(at(1, 2, year: 2027)).reserved, 499)
+        let after = try budget(at(12, 26))
+        XCTAssertEqual([after.reserved, after.spent, after.fixed], [0, 529, 529], "Sigue siendo el cobro, no un gasto del día")
+        XCTAssertEqual(try budget(at(1, 2, year: 2027)).reserved, 529, "Con lo que cuesta ahora")
+        spend(529, "SMARTFIT 123", at(1, 22, year: 2027), wallet: true)
+        try context.save()
+        XCTAssertEqual(try budget(at(1, 23, year: 2027)).reserved, 0, "Lo reconoce por el nombre con que llegó")
         XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(1, 23, year: 2027)), 0, "Desde ahora espera el pago")
     }
 
