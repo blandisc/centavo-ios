@@ -922,9 +922,16 @@ final class FlowTests: XCTestCase {
             require(app.buttons["ver-cobros"], "No está «Ver todos» (\(name))").tap()
             require(app.staticTexts["Internet"].firstMatch, "No abrió la lista (\(name))")
             snap("extremos-\(name)-todas")
+            // One that asks opens its question; the others, their detail.
             app.staticTexts["Internet"].firstMatch.tap()
-            require(app.staticTexts["estado-suscripcion"], "El detalle no dice su estado (\(name))")
+            require(app.staticTexts["Revisar cobro"].firstMatch, "No abrió la pregunta (\(name))")
             snap("extremos-\(name)-por-verificar")
+            app.buttons["hoja-cancelar"].firstMatch.tap()
+            sleep(1)
+            for _ in 0..<12 where !app.staticTexts["Trazo Pro"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+            app.staticTexts["Trazo Pro"].firstMatch.tap()
+            require(app.staticTexts["estado-suscripcion"], "El detalle no dice su estado (\(name))")
+            snap("extremos-\(name)-detalle")
             app.terminate()
         }
         let next = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos",
