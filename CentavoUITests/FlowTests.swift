@@ -826,6 +826,27 @@ final class FlowTests: XCTestCase {
         }
     }
 
+    /// Se anotó solo y además llegó de Wallet: pregunta, y al decir que es el mismo queda uno (RE1).
+    func testUnCobroQueLlegaDosVecesSePregunta() {
+        for (size, name) in [("UICTContentSizeCategoryAccessibilityXXXL", "grande"), (nil, "normal")] as [(String?, String)] {
+            let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos"]
+                             + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
+            for _ in 0..<12 where !isClear(app.buttons["Calendario"], app) { app.swipeUp(velocity: .slow) }
+            require(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
+            let question = app.buttons["doble-Bodega"]
+            for _ in 0..<12 where !isClear(question, app) { app.swipeUp(velocity: .slow) }
+            require(question, "No pregunta por el doble (\(name))")
+            snap("doble-\(name)-aviso")
+            question.tap()
+            let same = require(app.buttons["es-el-mismo"], "No abrió la pregunta (\(name))")
+            snap("doble-\(name)-hoja")
+            same.tap()
+            XCTAssertTrue(question.waitForNonExistence(timeout: 10), "Sigue preguntando (\(name))")
+            snap("doble-\(name)-junto")
+            app.terminate()
+        }
+    }
+
     /// Si la cifra baja por una suscripción, la pantalla lo dice por su nombre (2026-12-24).
     func testLaPantallaDiceQueBajoLaCifra() {
         for (size, name) in [(nil, "normal"), ("UICTContentSizeCategoryAccessibilityXXXL", "grande")] as [(String?, String)] {

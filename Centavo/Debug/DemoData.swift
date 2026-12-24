@@ -156,6 +156,19 @@ enum DemoData {
         if extreme {
             all += [("Colegiatura Instituto del Valle", "graduationcap", 2, 28, 128_450.90, "MXN", 1, false),
                     ("Servidor en la nube", "cloud", 4, 28, 1_249.99, "USD", 1, true)]
+            // One the app writes down alone, and that Wallet brought too this month.
+            if let first = at(10, 9, 1), let copied = at(10, 9, 0), let paid = at(11, 13, 0) {
+                let original = Expense(amount: 420, currencyMarker: "$", merchant: "Bodega", date: first, category: "Servicios")
+                original.repeatsMonthly = true
+                original.fixedID = UUID().uuidString
+                original.repeatsThrough = copied
+                let copy = Expense(amount: 420, currencyMarker: "$", merchant: "Bodega", date: copied, category: "Servicios")
+                copy.isRepeat = true
+                copy.fixedOf = original.fixedID
+                for one in [original, copy] { context.insert(one) }
+                context.insert(Expense(amount: 420, currencyMarker: "$", merchant: "BODEGA CENTRO", card: "Banco azul",
+                                       date: paid, category: "Servicios", rawAmount: "$420.00"))
+            }
         }
         let list = all.compactMap { name, icon, color, day, amount, currency, every, estimated -> Subscription? in
             guard let first = at(day, 12, 2) else { return nil }
