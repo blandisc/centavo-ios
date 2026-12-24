@@ -16820,6 +16820,28 @@
           }
         }
       }
+    },
+    "Siguen" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then"
+          }
+        }
+      }
+    },
+    "Siguen: %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Then: %@."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

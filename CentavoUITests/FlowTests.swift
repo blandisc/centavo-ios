@@ -1490,9 +1490,11 @@ final class FlowTests: XCTestCase {
         require(app.buttons["Cobros"], "No está «Cobros» en «···»").tap()
         snap("cobros-arriba")
         let bar = require(app.navigationBars.containing(.button, identifier: "hoja-listo").firstMatch, "No está la barra de «Cobros»")
-        let head = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Lo que pagas siempre'")).firstMatch
+        let head = app.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'Este mes'")).firstMatch
         let gap = require(head, "No está el inicio de «Cobros»").frame.minY - bar.frame.maxY
-        XCTAssertTrue((0..<24).contains(gap), "Entre la barra y «Cobros» hay \(gap) puntos")
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Lo que pagas siempre'")).firstMatch.exists,
+                       "Con cobros, la explicación ya no hace falta")
+        XCTAssertTrue((0..<32).contains(gap), "Entre la barra y «Cobros» hay \(gap) puntos")
         let row = app.buttons["renglon-Ondas"].firstMatch
         for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
         require(row, "No está «Ondas»").tap()

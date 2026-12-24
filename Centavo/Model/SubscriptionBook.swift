@@ -305,6 +305,18 @@ enum SubscriptionWords {
         date.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)).replacingOccurrences(of: ".", with: "")
     }
 
+    /// The two charges after the one that is shown: «26 feb y 26 mar».
+    static func following(_ rule: RepeatRule, anchor: Date, day: Int?, after date: Date, calendar: Calendar = .current) -> String {
+        let next = RecurringSchedule.upcoming(2, rule: rule, anchor: anchor, day: day, now: date, calendar: calendar)
+        // With their year when they are the same date: «20 may y 20 may» said nothing.
+        let isYearly = next.count == 2 && shortDay(next[0]) == shortDay(next[1])
+        let texts = next.map { one in
+            isYearly ? one.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+                : shortDay(one)
+        }
+        return texts.formatted(.list(type: .and).locale(Locale.current))
+    }
+
     /// «Hoy», «Mañana», «28 dic»: in a list, without the weekday, or next to a long amount the line
     /// broke in two in some rows and not in others.
     static func listDay(_ date: Date, now: Date = AppClock.now) -> String {

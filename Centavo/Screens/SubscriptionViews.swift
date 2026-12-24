@@ -302,6 +302,8 @@ struct SubscriptionDetailView: View {
                 } else if let next {
                     FactRow(title: SubscriptionWords.day(next.date),
                             value: price(next.terms.value, next.terms.currency, estimated: next.terms.estimated))
+                    FactRow(title: String(localized: "Siguen"),
+                            value: SubscriptionWords.following(next.terms.repeatRule, anchor: next.terms.first, day: next.terms.day, after: next.date))
                 }
                 if !isCancelled { NoticeToggle(isOn: noticeChoice(one)) }
             } header: {
@@ -921,6 +923,8 @@ struct SubscriptionEditorView: View {
                 .accessibilityIdentifier("suscripcion-proximo")
         } header: {
             Text("Cada cuándo").ticketCaption()
+        } footer: {
+            HintText(String(localized: "Siguen: \(SubscriptionWords.following(rule, anchor: next, day: askedDay, after: next))."))
         }
         .listRowBackground(Theme.surface)
     }

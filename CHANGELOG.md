@@ -15,6 +15,10 @@
 ### Removed
 - «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.
 
+### Changed
+- Cada cobro dice también las dos fechas que siguen, y «Nuevo cobro» las enseña al elegir cada cuándo.
+- La explicación de «Cobros» solo sale mientras no tienes ninguno.
+
 ### Fixed
 - Con la letra más grande, el total de «Cobros» ya no se parte en dos renglones.
 - Un cobro anual dice su fecha («cada 24 de diciembre»), y las hojas de un cobro dicen lo mismo con las mismas palabras.

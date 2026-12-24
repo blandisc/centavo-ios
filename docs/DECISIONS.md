@@ -1175,6 +1175,11 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Un respaldo anterior que trae como fijo algo que hoy espera su pago** deja solo el fijo (se reconocen por su id): los dos se apartarían. Las demás suscripciones se quedan.
 - **Un cobro que pasa a «Solo» se sigue viendo igual:** conserva el ícono y el color que tenía mientras esperaba, salvo que luego se cambie de categoría.
 
+## 2026-12-24 · Detalles de «Cobros»
+- **Cada cobro dice las dos fechas que siguen** («Siguen: 26 feb y 26 mar»), en su hoja, al editarlo y en «Nuevo cobro»: así se comprueba que la frecuencia quedó bien. El próximo no se repite, porque ya está encima. Las de cada año llevan el año.
+- **La explicación de «Cobros» solo sale con la lista vacía.** Con cobros, lo primero es lo de este mes.
+- **Una cifra nunca se parte en dos renglones** (`FigureTitle`): con letra muy grande se achica para caber.
+
 ## 2026-12-24 · El aviso antes de un cobro (AV-A)
 «Cobros» solo sirve si se abre la app. Elegida por la Torre de control; el dueño la ve antes de instalarla.
 - **Cada quien elige cuáles avisan.** Apagado en los de cada mes; encendido al guardar uno de cada año, que son los que se olvidan. Uno que ya existía nunca se enciende solo por abrirlo y guardarlo: «Cobros» lo sugiere una sola vez.
