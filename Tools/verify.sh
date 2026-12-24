@@ -8,6 +8,9 @@ mode="${1:-all}"
 Tools/lint-design.sh --quiet
 if [[ "$mode" == all || "$mode" == package ]]; then
   (cd Packages/CentavoCore && swift test)
+  # Again on GitHub's clock: at seven in the evening in Mexico it is already tomorrow there, and two
+  # tests that forgot whose day it was failed only in the CI (2026-12-24).
+  (cd Packages/CentavoCore && TZ=UTC swift test --skip-build)
 fi
 if [[ "$mode" == all || "$mode" == app ]]; then
   # On the owner's Mac `xcodebuild` waits its own turn (2026-12-23); counting builds here waited

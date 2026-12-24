@@ -91,7 +91,7 @@ public struct RepeatedPayment: Hashable, Identifiable, Sendable {
         let first = months.min { abs($0.timeIntervalSince(opening)) < abs($1.timeIntervalSince(opening)) }
             ?? Subscription.noon(of: opening, calendar: calendar)
         let terms = Subscription.Terms(from: calendar.startOfDay(for: first), amount: amount, currency: currency,
-                                       estimated: isEstimated, first: first, day: day)
+                                       estimated: isEstimated, first: first, day: day, calendar: calendar)
         var made = Subscription(name: name ?? self.name, icon: icon, color: color, terms: terms)
         let end = calendar.date(byAdding: .day, value: 20, to: payments[payments.count - 1].date) ?? opening
         var days = made.dues(in: DateInterval(start: calendar.startOfDay(for: first), end: max(end, first)), calendar: calendar).map(\.date)

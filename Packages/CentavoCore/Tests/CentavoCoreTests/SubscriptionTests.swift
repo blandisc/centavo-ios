@@ -18,7 +18,7 @@ import Testing
     private func cinema(_ amount: Decimal = 249, day: Int = 12, estimated: Bool = false, rule: RepeatRule = .monthly) -> Subscription {
         let first = at(2026, 10, day)
         return Subscription(name: "Cine Norte", icon: "film", color: 1,
-                            terms: .init(from: first, amount: amount, currency: "MXN", estimated: estimated, rule: rule, first: first))
+                            terms: .init(from: first, amount: amount, currency: "MXN", estimated: estimated, rule: rule, first: first, calendar: Self.calendar))
     }
 
     private func pay(_ index: Int, _ date: Date, _ amount: Decimal = 249, _ merchant: String = "CINE NORTE",
@@ -79,7 +79,7 @@ import Testing
 
     @Test func theLastDayFollowsTheMonth() {
         var one = cinema()
-        one.terms = [.init(from: at(2026, 11, 30), amount: 249, currency: "MXN", first: at(2026, 11, 30), day: 31)]
+        one.terms = [.init(from: at(2026, 11, 30), amount: 249, currency: "MXN", first: at(2026, 11, 30), day: 31, calendar: Self.calendar)]
         #expect(one.dues(in: month(2026, 12), calendar: Self.calendar).map(\.date) == [at(2026, 12, 31)])
         #expect(one.dues(in: month(2027, 2), calendar: Self.calendar).map(\.date) == [at(2027, 2, 28)])
     }
@@ -94,7 +94,7 @@ import Testing
 
     @Test func cancelledItStopsButKeepsWhatWas() {
         var one = cinema()
-        one.untilDay = SavedDay(at(2026, 11, 20))
+        one.untilDay = SavedDay(at(2026, 11, 20), calendar: Self.calendar)
         #expect(one.dues(in: month(2026, 11), calendar: Self.calendar).count == 1)
         #expect(one.dues(in: month(2026, 12), calendar: Self.calendar).isEmpty)
         #expect(one.nextDue(from: at(2026, 11, 21), calendar: Self.calendar) == nil)
@@ -233,7 +233,7 @@ import Testing
 
     @Test func aNewPriceLeavesWhatWasPaid() {
         var one = cinema()
-        let new = Subscription.Terms(from: at(2026, 11, 20), amount: 279, currency: "MXN", first: at(2026, 12, 15))
+        let new = Subscription.Terms(from: at(2026, 11, 20), amount: 279, currency: "MXN", first: at(2026, 12, 15), calendar: Self.calendar)
         one.change(to: new, lastPaid: at(2026, 11, 12), now: at(2026, 11, 20), calendar: Self.calendar)
         #expect(charges([one], [pay(0, at(2026, 11, 12))], in: month(2026, 11), now: at(2026, 11, 20)).map(\.isPaid) == [true])
         let december = charges([one], [], in: month(2026, 12), now: at(2026, 11, 20))
@@ -243,7 +243,7 @@ import Testing
 
     @Test func aMistakeBeforeAnyPaymentIsJustCorrected() {
         var one = cinema()
-        one.change(to: .init(from: at(2026, 10, 1), amount: 99, currency: "USD", first: at(2026, 10, 5)), lastPaid: nil,
+        one.change(to: .init(from: at(2026, 10, 1), amount: 99, currency: "USD", first: at(2026, 10, 5), calendar: Self.calendar), lastPaid: nil,
                    now: at(2026, 10, 1), calendar: Self.calendar)
         #expect(one.terms.count == 1)
         #expect(one.dues(in: month(2026, 10), calendar: Self.calendar).map(\.date) == [at(2026, 10, 5)])

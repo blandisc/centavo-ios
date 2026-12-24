@@ -943,7 +943,8 @@ final class FlowTests: XCTestCase {
                 for _ in 0..<8 where touchable() == nil { app.swipeUp(velocity: .slow) }
                 guard let found = touchable() else { return nil }
                 bringClear(found, app)
-                return found
+                // Found again: it goes by its place among them, and moving the list may change it.
+                return touchable() ?? found
             }
             guard let asks = inList("Internet") else { return XCTFail("No está «Internet» en la lista (\(name))") }
             // One that asks opens its question; the others, their detail.
