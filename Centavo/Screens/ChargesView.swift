@@ -174,9 +174,7 @@ struct ChargesView: View {
                             .swipeActions(edge: .trailing) { swipe(row) }
                     }
                     Button { adding = NewCharge(name: "") } label: {
-                        LinkActionLabel("Agregar cobro", systemImage: "plus", alignment: .leading)
-                            // In line with the names above.
-                            .padding(.leading, Theme.Space.s)
+                        AddRowLabel("Agregar cobro")
                     }
                     .snugRow()
                     .accessibilityIdentifier("agregar-cobro")

@@ -891,7 +891,8 @@ struct ExpenseEditorView: View {
                 HStack(spacing: Theme.Space.s) {
                     SectionLabel("Más detalles")
                     Spacer(minLength: Theme.Space.s)
-                    if !showsDetails {
+                    // Beside the summary, the largest type broke the label in two («DETALL-ES»).
+                    if !showsDetails, !typeSize.isAccessibilitySize {
                         Text(detailsSummary)
                             .font(.ticket(.footnote))
                             .foregroundStyle(Theme.muted)

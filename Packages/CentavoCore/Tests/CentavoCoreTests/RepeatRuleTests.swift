@@ -101,6 +101,20 @@ import Testing
                 "cada mes, el último día")
         #expect(RepeatRule.monthly.describe(anchor: monday, day: 30, calendar: Self.calendar) == "cada mes, el día 30")
     }
+
+    /// Once a year is said with its date. The month is written in whatever language the Mac runs.
+    @Test func yearlySaysItsDate() {
+        func month(_ date: Date) -> String {
+            date.formatted(Date.FormatStyle(locale: .current, calendar: Self.calendar, timeZone: Self.calendar.timeZone).month(.wide))
+        }
+        let yearly = RepeatRule.months(12)
+        let christmas = yearly.describe(anchor: Self.day(24, month: 12), calendar: Self.calendar)
+        #expect(christmas.contains("24") && christmas.contains(month(Self.day(24, month: 12))) && !christmas.contains("12 meses"))
+        let last = yearly.describe(anchor: Self.day(31, month: 12), calendar: Self.calendar)
+        #expect(last.contains("31") && !last.contains("último"))
+        let february = Self.day(28, month: 2)
+        #expect(yearly.describe(anchor: february, day: 31, calendar: Self.calendar) == "cada año, el último día de \(month(february))")
+    }
 }
 
 @Suite struct BudgetPaceReservedTests {

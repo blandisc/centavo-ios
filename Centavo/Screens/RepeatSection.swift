@@ -54,7 +54,7 @@ struct RepeatSection: View {
             }
         } footer: {
             if repeats, let name = facts.takenName {
-                WarningText("Ya tienes un cobro que se llama «\(name)». Si es el mismo, apaga «Se repite» aquí para no apartarlo dos veces.")
+                WarningText("Ya tienes un cobro que se llama «\(name)». Si es el mismo, apaga «Se repite» aquí para no tenerlo dos veces.")
                     .accessibilityIdentifier("cobro-ya-existe")
             }
         }

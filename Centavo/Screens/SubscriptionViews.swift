@@ -641,7 +641,7 @@ struct DoubledChargeView: View {
                 Section {
                     SubscriptionHead(name: item.name, icon: SubscriptionWords.icon(for: item.name), color: Theme.brass,
                                      price: SubscriptionWords.price(copy.amount, currency: copy.currency, main: primary),
-                                     detail: String(localized: "Anotado dos veces"))
+                                     detail: String(localized: "¿Se anotó dos veces?"))
                 }
                 Section {
                     fact(String(localized: "Ya estaba anotado"), item.found.copy)
@@ -661,7 +661,7 @@ struct DoubledChargeView: View {
             .staysUnderItsBar()
             .startsWithItsHead()
             .navigationBarTitleDisplayMode(.inline)
-            .ticketBarTitle("¿El mismo pago?")
+            .ticketBarTitle("Por verificar")
             .toolbar { CloseItem { dismiss() } }
             .problemAlert(problem: $problem)
             .safeAreaBar(edge: .bottom) {
@@ -795,9 +795,9 @@ struct SubscriptionEditorView: View {
         if amount == nil { return String(localized: "Falta el monto") }
         if trimmed.isEmpty { return String(localized: "Falta el nombre") }
         let when = rule.describe(anchor: next, day: askedDay)
-        let price = SubscriptionWords.price(amount ?? 0, currency: currency, main: CurrencyPreference.resolve(storedCurrency),
-                                            isEstimated: estimated && how == .payment)
-        return "\(trimmed) · \(price) · \(when.prefix(1).uppercased() + when.dropFirst())"
+        // The amount first and with its cents, as in the bar of an expense.
+        let money = formatMoney(amount ?? 0, isoCode: currency, label: currency, main: CurrencyPreference.resolve(storedCurrency))
+        return "\(estimated && how == .payment ? "≈" : "")\(money) · \(trimmed) · \(when.prefix(1).uppercased() + when.dropFirst())"
     }
 
     private var nextField: NextField? {
@@ -885,7 +885,7 @@ struct SubscriptionEditorView: View {
         } header: {
             Text("Nombre").ticketCaption()
         } footer: {
-            if repeatsFixed { WarningText("Ya hay otro cobro con ese nombre: se apartaría dos veces.") }
+            if repeatsFixed { WarningText("Ya hay otro cobro con ese nombre: lo tendrías dos veces.") }
         }
         .listRowBackground(Theme.surface)
     }

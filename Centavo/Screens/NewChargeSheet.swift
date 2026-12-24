@@ -103,7 +103,9 @@ struct NewChargeSheet: View {
     private var saveSummary: String {
         if amount == nil { return String(localized: "Falta el monto") }
         if name.isEmpty { return String(localized: "Falta qué es") }
-        return "\(name) · \(FixedWording.when(rule, from: firstDate, day: askedDay))"
+        // The amount first and with its cents, as in the bar of an expense.
+        let money = formatMoney(amount ?? 0, isoCode: currency, label: currency, main: CurrencyPreference.current)
+        return "\(money) · \(name) · \(FixedWording.when(rule, from: firstDate, day: askedDay))"
     }
 
     /// The amount is there and the name is what's missing: the bar takes the cursor to it.
@@ -189,7 +191,7 @@ struct NewChargeSheet: View {
                     Text("Qué es").ticketCaption()
                 } footer: {
                     if let takenName {
-                        WarningText("Ya tienes un cobro que se llama «\(takenName)»: se apartaría dos veces.")
+                        WarningText("Ya tienes un cobro que se llama «\(takenName)»: lo tendrías dos veces.")
                             .accessibilityIdentifier("cobro-ya-existe")
                     }
                 }

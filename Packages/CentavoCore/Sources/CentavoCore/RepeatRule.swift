@@ -82,6 +82,7 @@ public enum RepeatRule: Equatable, Hashable, Sendable {
                           comment: "Cómo se repite un gasto fijo: los días 15 y último de cada mes")
         case .months(let n):
             let onDay = day ?? calendar.component(.day, from: anchor)
+            if n == 12 { return Self.describeYearly(anchor: anchor, day: onDay, calendar: calendar) }
             // The 31st is the last day of every month: a shorter one charges on its own last
             // day (`dueDates`), so it is named that way, not «el día 31» (2026-11-19).
             if onDay >= Self.lastDayOfMonth { return Self.describeLastDay(every: n) }
@@ -105,6 +106,19 @@ public enum RepeatRule: Equatable, Hashable, Sendable {
         }
         return String(localized: "cada \(n) meses, el último día del mes", bundle: .main,
                       comment: "Cómo se repite un gasto fijo cada cuántos meses el día 31, que en los meses más cortos es su último día")
+    }
+
+    /// «cada 24 de diciembre»: once a year, the date says it all («cada 12 meses, el día 24» made
+    /// the person work out the month).
+    static func describeYearly(anchor: Date, day: Int, calendar: Calendar) -> String {
+        let format = Date.FormatStyle(locale: .current, calendar: calendar, timeZone: calendar.timeZone)
+        // Asked for the 31st in a shorter month: its last day, whichever it is that year.
+        if let days = calendar.range(of: .day, in: .month, for: anchor)?.count, day > days {
+            return String(localized: "cada año, el último día de \(anchor.formatted(format.month(.wide)))", bundle: .main,
+                          comment: "Cómo se repite un gasto fijo una vez al año, el último día de un mes («febrero»)")
+        }
+        return String(localized: "cada \(anchor.formatted(format.day().month(.wide)))", bundle: .main,
+                      comment: "Cómo se repite un gasto fijo; el día de la semana («cada lunes») o la fecha («cada 24 de diciembre»)")
     }
 
     /// The day of the week inside «cada lunes»: 0 is Sunday, as `Calendar` counts from 1.

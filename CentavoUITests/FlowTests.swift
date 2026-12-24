@@ -841,7 +841,7 @@ final class FlowTests: XCTestCase {
             require(question, "No pregunta por el doble (\(name))")
             snap("doble-\(name)-aviso")
             question.tap()
-            require(app.staticTexts["Anotado dos veces"], "No abrió la pregunta (\(name))")
+            require(app.staticTexts["¿Se anotó dos veces?"], "No abrió la pregunta (\(name))")
             snap("doble-\(name)-hoja")
             // Con la letra más grande las respuestas van después de los dos pagos.
             let same = app.buttons["es-el-mismo"]

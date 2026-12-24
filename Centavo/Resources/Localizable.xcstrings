@@ -16086,13 +16086,13 @@
         }
       }
     },
-    "Anotado dos veces" : {
+    "¿Se anotó dos veces?" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Added twice"
+            "value" : "Was it added twice?"
           }
         }
       }
@@ -16260,24 +16260,24 @@
         }
       }
     },
-    "Ya tienes un cobro que se llama «%@»: se apartaría dos veces." : {
+    "Ya tienes un cobro que se llama «%@»: lo tendrías dos veces." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You already have a charge called “%@”: it would be set aside twice."
+            "value" : "You already have a charge called “%@”: you’d have it twice."
           }
         }
       }
     },
-    "Ya tienes un cobro que se llama «%@». Si es el mismo, apaga «Se repite» aquí para no apartarlo dos veces." : {
+    "Ya tienes un cobro que se llama «%@». Si es el mismo, apaga «Se repite» aquí para no tenerlo dos veces." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You already have a charge called “%@”. If it’s the same one, turn off “Repeats” here so it isn’t set aside twice."
+            "value" : "You already have a charge called “%@”. If it’s the same one, turn off “Repeats” here so you don’t have it twice."
           }
         }
       }
@@ -16403,13 +16403,13 @@
         }
       }
     },
-    "¿El mismo pago?" : {
+    "cada año, el último día de %@" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Same payment?"
+            "value" : "every year, on the last day of %@"
           }
         }
       }
@@ -16447,13 +16447,13 @@
         }
       }
     },
-    "Ya hay otro cobro con ese nombre: se apartaría dos veces." : {
+    "Ya hay otro cobro con ese nombre: lo tendrías dos veces." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "There’s already a charge with that name: it would be set aside twice."
+            "value" : "There’s already a charge with that name: you’d have it twice."
           }
         }
       }

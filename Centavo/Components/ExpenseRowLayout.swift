@@ -93,6 +93,33 @@ struct ExpenseRowLayout<Meta: View, Amount: View>: View {
     }
 }
 
+/// The action that adds one more to a list of rows: its «+» centered under their icons and its
+/// words under their names, whatever the text size.
+struct AddRowLabel: View {
+    let title: LocalizedStringResource
+
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var tileSize: CGFloat = Theme.Size.rowTile
+
+    init(_ title: LocalizedStringResource) { self.title = title }
+
+    var body: some View {
+        // The rows drop their icon with an accessibility text size: nothing to line up with.
+        if typeSize.isAccessibilitySize {
+            LinkActionLabel(title, systemImage: "plus", alignment: .leading)
+        } else {
+            HStack(spacing: Theme.Space.m) {
+                Image(systemName: "plus")
+                    .font(.ticket(.footnoteStrong))
+                    .foregroundStyle(Theme.brass)
+                    .frame(width: tileSize)
+                    .accessibilityHidden(true)
+                LinkActionLabel(title, alignment: .leading)
+            }
+        }
+    }
+}
+
 /// The quiet line under an expense's name: small, grey and in lowercase, one step under the
 /// name. Wraps when it must, never shrinks.
 struct ExpenseMetaText: View {
