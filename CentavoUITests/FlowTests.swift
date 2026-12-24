@@ -789,8 +789,7 @@ final class FlowTests: XCTestCase {
         row.tap()
         require(app.buttons["cancelar-suscripcion"], "No abrió su detalle").tap()
         require(app.staticTexts["¿Dejar de repetir este cobro?"], "No preguntó antes de cancelar")
-        // The same words name the button behind it: the question's is the last.
-        app.buttons.matching(NSPredicate(format: "label == 'Dejar de repetir'")).allElementsBoundByIndex.last?.tap()
+        require(app.buttons["pregunta-si"], "La pregunta no tiene cómo decir que sí").tap()
         require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Ya no se cobra desde'")).firstMatch,
                 "No dice desde cuándo ya no se cobra")
         snap("cobros-cancelada")
@@ -1472,9 +1471,11 @@ final class FlowTests: XCTestCase {
             for _ in 0..<14 where !isClear(toggle, app) { scrollForm(app) }
             snap("grafico-\(name)-apagado")
             turnOn(toggle, "Se repite")
+            // Escrito a mano empieza en «Solo».
+            choose(app, "payment")
             let line = app.descendants(matching: .any)["proximos-cobros-payment"].firstMatch
-            for _ in 0..<14 where !isClear(line, app) { scrollForm(app) }
             require(line, "No enseña los próximos cobros (\(name))")
+            for _ in 0..<6 where !isClear(line, app) { scrollFormBack(app) }
             snap("grafico-\(name)")
             if name == "normal" {
                 for each in ["Semana", "Quincena", "Año"] {

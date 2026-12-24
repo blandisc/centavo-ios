@@ -168,6 +168,8 @@ private struct TicketQuestionSheet: View {
                         .frame(maxWidth: .infinity, minHeight: Theme.Size.wideCapsuleLabel)
                 }
                 .ticketProminent(.destructive)
+                // Its words can be the same as those of the button behind that asked.
+                .accessibilityIdentifier("pregunta-si")
 
                 Button { dismiss() } label: {
                     Text(question.keep)
