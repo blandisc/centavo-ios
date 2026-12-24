@@ -145,26 +145,26 @@
         }
       }
     },
-    "Al día · fijos de más %@" : {
+    "Al día · cobros de más %@" : {
       "comment" : "Inline Lock Screen widget: fixed expenses go past the budget by this much (LockView)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al día · fixed over %@"
+            "value" : "Al día · charges over %@"
           }
         }
       }
     },
-    "Al día · fijos: todo el presupuesto" : {
+    "Al día · cobros: todo el presupuesto" : {
       "comment" : "Inline Lock Screen widget: fixed expenses take the whole budget (LockView)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al día · fixed: whole budget"
+            "value" : "Al día · charges: whole budget"
           }
         }
       }
@@ -373,26 +373,26 @@
         }
       }
     },
-    "Fijos %@" : {
+    "Cobros %@" : {
       "comment" : "Medium widget key: fixed expenses this month, uppercase (keyText)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed %@"
+            "value" : "Charges %@"
           }
         }
       }
     },
-    "Fijos de más" : {
+    "Cobros de más" : {
       "comment" : "Widget caption over the amount fixed expenses go past the budget; the line under the figure says «sobre el presupuesto» (DayState.caption)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed over"
+            "value" : "Charges over"
           }
         }
       }
@@ -805,26 +805,26 @@
         }
       }
     },
-    "Tus fijos pasan el presupuesto por %@" : {
+    "Tus cobros pasan el presupuesto por %@" : {
       "comment" : "VoiceOver for the widgets when fixed expenses go past the budget (DayState.spoken)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your fixed expenses are %@ over budget"
+            "value" : "Your charges are %@ over budget"
           }
         }
       }
     },
-    "Tus fijos se llevan todo el presupuesto" : {
+    "Tus cobros se llevan todo el presupuesto" : {
       "comment" : "VoiceOver for the widgets when fixed expenses take the whole budget (DayState.spoken)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your fixed expenses take up the whole budget"
+            "value" : "Your charges take up the whole budget"
           }
         }
       }
@@ -1009,14 +1009,14 @@
         }
       }
     },
-    "tus fijos se llevan todo" : {
+    "tus cobros se llevan todo" : {
       "comment" : "Widget line under $0 when fixed expenses take the whole budget (Verdict)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "fixed take it all"
+            "value" : "charges take it all"
           }
         }
       }

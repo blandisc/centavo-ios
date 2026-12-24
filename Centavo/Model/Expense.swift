@@ -68,6 +68,9 @@ final class Expense {
     /// Fixed: the original or one of its copies.
     var isFixed: Bool { repeatsMonthly == true || isRepeat == true }
 
+    /// Captured from Apple Wallet: it keeps what it sent.
+    var cameFromWallet: Bool { rawAmount != nil || rawNotice != nil }
+
     /// How often a fixed expense comes back. `repeatsMonthly` keeps its old name: it means
     /// «repeats», at whatever rule this says.
     var rule: RepeatRule { RepeatRule(stored: repeatRule) }

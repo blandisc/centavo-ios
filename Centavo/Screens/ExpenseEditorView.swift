@@ -70,6 +70,16 @@ struct ExpenseEditorView: View {
     @State private var repeatsMonthly = false
     /// How often it comes back, once «Se repite» is on.
     @State private var rule = RepeatRule.monthly
+    /// «¿Cómo se anota?», once «Se repite» is on.
+    @State private var how = HowNoted.alone
+    /// What the expense was to what repeats when the sheet opened.
+    @State private var repeatState = RepeatSwitch.State.off
+    @State private var loadedRule = RepeatRule.monthly
+    /// «Juntar también los pagos anteriores», and the days of the ones there are.
+    @State private var takesEarlier = false
+    @State private var earlierDays: [Date] = []
+    /// Something that repeats already has this name.
+    @State private var takenName: String?
     @State private var confirmingDelete: Expense?
     /// «Borrar gasto» on a fixed expense still repeating: its own question, which says it stops.
     @State private var confirmingFixedDelete: Expense?
@@ -149,6 +159,10 @@ struct ExpenseEditorView: View {
     @State private var pinnedCategories: [String] = []
     /// The fixed expense a copy came from, found once.
     @State private var original: Expense?
+    /// The same, when what it follows is still to start (`RepeatSwitch.writeAlone`).
+    @State private var followingPlan: FixedPlan?
+    /// The charge this expense paid, of one that waits: its day, and the one of the month asked for.
+    @State private var paidCharge: PaidCharge?
     /// «Quitar ubicación» was tapped: the place goes on «Guardar», and «Cancelar» keeps it.
     @State private var removesPlace = false
     /// The other expenses from this same merchant (the texts in `merchantTexts`), read once:
@@ -196,7 +210,8 @@ struct ExpenseEditorView: View {
 
     /// What a new expense's fields hold, to compare with how the sheet opened.
     private var fieldsState: String {
-        let flags = ["\(counts)", "\(isRefund)", "\(repeatsMonthly)", "\(date.timeIntervalSinceReferenceDate)"]
+        let flags = ["\(counts)", "\(isRefund)", "\(repeatsMonthly)", repeatsMonthly ? how.rawValue : "",
+                     "\(date.timeIntervalSinceReferenceDate)"]
         return ([amountText, currency, merchant, card, category] + flags).joined(separator: "\u{1F}")
     }
 
@@ -217,7 +232,7 @@ struct ExpenseEditorView: View {
         // The currency as `load` read it: changed alone, «Cancelar» closed without asking (2026-11-18).
         let loadedCurrency = CurrencyResolver.isoCode(for: expense.currencyMarker, primary: CurrencyPreference.current)
             ?? CurrencyPreference.current
-        let repeatsChanged = repeatsMonthly != (expense.repeatsMonthly == true) || (repeatsMonthly && rule != expense.rule)
+        let repeatsChanged = repeatChoice.how != repeatState.how || (repeatsMonthly && rule != loadedRule)
         let whenChanged = currency != loadedCurrency || date != expense.date
         let contentChanged = amountChanged || kindChanged || namesChanged
         return contentChanged || whenChanged || repeatsChanged || removesPlace
@@ -304,12 +319,10 @@ struct ExpenseEditorView: View {
         return AppClock.now
     }
 
-    /// What «Más detalles» holds, said on its row while it is closed: «Gasto · Fijo».
+    /// What «Más detalles» holds, said on its row while it is closed: «Gasto».
     private var detailsParts: [String] {
         // The day lives in «Cuándo», in view (2026-12-10): not said twice.
-        var parts = [kind.wrappedValue.title]
-        if repeatsMonthly || expense?.isRepeat == true { parts.append(String(localized: "Fijo")) }
-        return parts
+        [kind.wrappedValue.title]
     }
 
     private var detailsSummary: String { detailsParts.joined(separator: " · ") }
@@ -322,8 +335,8 @@ struct ExpenseEditorView: View {
     }
 
     private var detailsHint: String {
-        if showsDetails { return String(localized: "Oculta el tipo y si se repite") }
-        return String(localized: "Muestra el tipo y si se repite")
+        if showsDetails { return String(localized: "Oculta si es gasto o devolución") }
+        return String(localized: "Muestra si es gasto o devolución")
     }
 
     /// The sheet's title: a new expense or one being corrected.
@@ -344,6 +357,7 @@ struct ExpenseEditorView: View {
                     .listSectionMargins(.top, isShort ? Theme.Space.none : nil)
                 othersSection
                 howSection
+                repeatSection
                 detailsSection
 
                 if showsDetails, !removesPlace, let expense, let latitude = expense.latitude, let longitude = expense.longitude {
@@ -374,9 +388,11 @@ struct ExpenseEditorView: View {
                     .listRowBackground(Theme.surface)
                 }
 
-                if expense?.isRepeat == true, original != nil || stoppedHere {
+                if isPlainCopy {
                     Section {
-                        if stoppedHere {
+                        if original == nil, followingPlan == nil, !stoppedHere {
+                            if let copyHint { NoteText(copyHint) }
+                        } else if stoppedHere {
                             NoteText(Self.stoppedWithChanges)
                                 .accessibilityIdentifier("dejo-de-repetir")
                         } else {
@@ -385,7 +401,9 @@ struct ExpenseEditorView: View {
                                 .accessibilityIdentifier("dejar-de-repetir")
                         }
                     } footer: {
-                        if !stoppedHere { HintText("Lo ya anotado se queda; el siguiente ya no llega.") }
+                        if original != nil || followingPlan != nil, !stoppedHere {
+                            HintText("Se anotó solo, de un cobro que se repite. Si dejas de repetirlo, lo ya anotado se queda y el siguiente ya no llega.")
+                        }
                     }
                     .listRowBackground(Theme.surface)
                 }
@@ -394,7 +412,7 @@ struct ExpenseEditorView: View {
                     Section {
                         DestructiveRowButton("Borrar gasto", identifier: "borrar-gasto") {
                             // A fixed expense still repeating stops with it: its question says so.
-                            if expense?.repeatsMonthly == true {
+                            if expense?.repeatsMonthly == true || expense.flatMap({ RepeatSwitch.onlyPaid(by: $0, in: context) }) != nil {
                                 confirmingFixedDelete = expense
                             } else {
                                 confirmingDelete = expense
@@ -450,9 +468,9 @@ struct ExpenseEditorView: View {
             .saveBar(saveSummary, enabled: canSave && !savedOnce, next: nextField, action: save)
             .problemAlert(problem: $saveProblem)
             .confirmsRemoval(isPresented: $confirmingStop, question: {
-                TicketQuestion(title: String(localized: "¿Dejar de repetir este gasto fijo?"),
+                TicketQuestion(title: String(localized: "¿Dejar de repetir este gasto?"),
                                name: expense?.shownName ?? "",
-                               note: String(localized: "Lo ya anotado se queda; el siguiente ya no llega."),
+                               note: stopNote,
                                verb: String(localized: "Dejar de repetir"))
             }, onConfirm: confirmStop)
             .confirmsRemoval(of: $confirmingFixedDelete, question: fixedDeleteQuestion, onConfirm: deleteExpense)
@@ -525,6 +543,7 @@ struct ExpenseEditorView: View {
         }
         // The currency picked is the answer to «Elígela arriba a la derecha» (2026-11-18).
         .onChange(of: currency) { _, _ in pasteProblem = nil }
+        .task(id: repeatKey) { await lookAround() }
         .task(id: othersKey) { await countOthers() }
     }
 
@@ -902,46 +921,98 @@ struct ExpenseEditorView: View {
                     ForEach(Kind.allCases, id: \.self) { Text($0.title).tag($0) }
                 }
                 .accessibilityIdentifier("tipo")
-                if expense?.isRepeat != true {
-                    Toggle(isOn: repeatsChoice.animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion))) {
-                        SectionLabel("Se repite")
-                    }
-                    .tint(Theme.brass)
-                    .accessibilityIdentifier("se-repite")
-                    if repeatsMonthly {
-                        RepeatRulePicker(rule: $rule)
-                    }
-                }
             }
         } footer: {
-            if showsDetails {
-                VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                    if isRefund {
-                        HintText("Una devolución resta de lo que llevas.")
-                    }
-                    if repeatsMonthly {
-                        HintText(FixedWording.howItRepeats(rule, from: shownDate, day: askedDay))
-                        if let started = expense, started.repeatsMonthly == true {
-                            // The original is the first charge too: its amount is that charge's.
-                            let firstCharge = started.date.formatted(.dateTime.day().month(.wide).locale(Locale.current))
-                            HintText("Cambiar el monto cambia también el primer cobro, del \(firstCharge). Para un aumento, deja de repetir este y agrega uno nuevo.")
-                        }
-                    } else if let copyHint {
-                        HintText(copyHint)
-                    }
-                }
-            }
+            if showsDetails, isRefund { HintText("Una devolución resta de lo que llevas.") }
         }
         .listRowBackground(Theme.surface)
     }
 
-    /// Under «Más detalles» of a copy of a fixed expense. A stopped original is one of its own
+    /// One the app wrote down itself, and that no subscription has as its payment: what repeats is
+    /// the one it came from.
+    private var isPlainCopy: Bool { expense?.isRepeat == true && repeatState == .off }
+
+    /// «Se repite», in view (RE1, 2026-12-24).
+    @ViewBuilder private var repeatSection: some View {
+        if !isPlainCopy {
+            RepeatSection(repeats: repeatsChoice, how: $how, rule: $rule, takesEarlier: $takesEarlier, facts: repeatFacts)
+        }
+    }
+
+    private var repeatFacts: RepeatSection.Facts {
+        let name = trimmedCategory
+        var facts = RepeatSection.Facts(date: shownDate, day: askedDay)
+        if !name.isEmpty {
+            facts.icon = CategoryStyle.icon(for: name, custom: customCategories)
+            facts.color = colors.category(name)
+        }
+        // Paid a day off, what comes next still counts from the day it was due.
+        if let paidCharge, date == expense?.date, rule == loadedRule { facts.due = paidCharge.due }
+        facts.isRefund = isRefund
+        facts.earlier = earlierDays
+        facts.takenName = takenName
+        if repeatState == .alone { facts.firstCharge = expense?.date }
+        return facts
+    }
+
+    /// What `lookAround` is worked out again for.
+    private struct RepeatKey: Equatable {
+        let repeats: Bool
+        let how: HowNoted
+        let rule: RepeatRule
+        let name: String
+        let amount: Decimal?
+        let date: Date
+    }
+
+    private var repeatKey: RepeatKey {
+        RepeatKey(repeats: repeatsMonthly, how: how, rule: rule, name: savedName, amount: parsed?.value, date: date)
+    }
+
+    /// The older payments that could join, and whether something that repeats already has this name:
+    /// only while «Se repite» is being turned on, and once typing settles.
+    private func lookAround() async {
+        guard repeatsMonthly, repeatState.how == nil else {
+            earlierDays = []
+            takenName = nil
+            return
+        }
+        try? await Task.sleep(for: Self.countSettles)
+        guard !Task.isCancelled else { return }
+        let name = savedName
+        var days: [Date] = []
+        if how == .payment, !isRefund, repeatState == .off, let amount = parsed?.value.magnitude {
+            // As it came from Wallet: the older ones have that name, not the one typed now.
+            let shop = expense?.merchant ?? name
+            let payment = SubscriptionPayment(index: -1, date: shownDate, amount: amount, currency: currency,
+                                              merchant: shop)
+            days = RepeatSwitch.earlier(than: payment, rule: rule, besides: expense, in: context).map(\.payment.date)
+        }
+        let taken = RepeatSwitch.isTaken(name, in: context, besides: expense)
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            earlierDays = days
+            takenName = taken ? name : nil
+        }
+    }
+
+    /// What the sheet asks for on «Guardar».
+    private var repeatChoice: RepeatSwitch.Choice {
+        guard repeatsMonthly else { return .init() }
+        return .init(how: isRefund ? .alone : how, rule: rule, takesEarlier: takesEarlier && !earlierDays.isEmpty)
+    }
+
+    private var stopNote: String {
+        if case .waiting = repeatState { return String(localized: "Lo ya anotado se queda; el siguiente ya no se espera.") }
+        return String(localized: "Lo ya anotado se queda; el siguiente ya no llega.")
+    }
+
+    /// Under a copy of a fixed expense. A stopped original is one of its own
     /// copies, but it was written by hand: «Se anotó solo» was not true of it (2026-11-18).
     private var copyHint: String? {
         guard let expense, expense.isRepeat == true else { return nil }
         let stoppedOriginal = expense.fixedID != nil && expense.fixedOf == expense.fixedID
-        if stoppedOriginal { return String(localized: "Fue un gasto fijo; ya no se repite.") }
-        return String(localized: "Se anotó solo, de un gasto fijo.")
+        if stoppedOriginal { return String(localized: "Fue un cobro que se repetía; ya no se repite.") }
+        return String(localized: "Se anotó solo, de un cobro que se repetía.")
     }
 
     /// «Llegó de Wallet · 28 oct 14:32 · «American Express México…»», one paragraph that fills
@@ -1217,10 +1288,15 @@ struct ExpenseEditorView: View {
     private static let stoppedWithChanges = String(localized: "Ya no se repite. Tus cambios a este gasto siguen sin guardar: toca «Guardar» para guardarlos.")
 
     private func stopRepeating() {
-        guard let original else { return }
-        // The original keeps counting as the fixed charge it was (`RecurringExpenses.stopRepeating`).
-        RecurringExpenses.stopRepeating(original)
-        guard persist(retry: stopRepeating) else { return }
+        if let original {
+            // The original keeps counting as the fixed charge it was (`RecurringExpenses.stopRepeating`).
+            RecurringExpenses.stopRepeating(original)
+            guard persist(retry: stopRepeating) else { return }
+        } else if let followingPlan {
+            FixedPlan.save(FixedPlan.saved.filter { $0.id != followingPlan.id })
+        } else {
+            return
+        }
         // Only the original was saved: with changes typed here, closing threw them away without
         // the «¿Descartar cambios?» every other way out asks (2026-11-18). The sheet stays open.
         guard hasChanges else {
@@ -1228,6 +1304,7 @@ struct ExpenseEditorView: View {
             return
         }
         self.original = nil
+        followingPlan = nil
         stoppedHere = true
         if voiceOver { AccessibilityNotification.Announcement(Self.stoppedWithChanges).post() }
     }
@@ -1235,7 +1312,7 @@ struct ExpenseEditorView: View {
     /// «Dejar de repetir» said yes to: on a copy, its original stops; on the original itself,
     /// with «Se repite» turned off, «Guardar» goes on and stops it the same way.
     private func confirmStop() {
-        if expense?.repeatsMonthly == true {
+        if repeatState.how != nil {
             stopConfirmed = true
             save()
         } else {
@@ -1279,8 +1356,11 @@ struct ExpenseEditorView: View {
             onDelete(expense)
             dismiss()
         } else {
+            let alone = RepeatSwitch.onlyPaid(by: expense, in: context)
             context.delete(expense)
-            if persist(retry: { deleteExpense(expense) }) { dismiss() }
+            guard persist(retry: { deleteExpense(expense) }) else { return }
+            if let alone { SubscriptionBook.remove(alone.id) }
+            dismiss()
         }
     }
 
@@ -1293,7 +1373,7 @@ struct ExpenseEditorView: View {
         } else {
             note = String(localized: "Deja de repetirse. Este cobro se borra; los siguientes ya anotados se quedan. No se puede deshacer.")
         }
-        return TicketQuestion(title: String(localized: "¿Borrar este gasto fijo?"),
+        return TicketQuestion(title: String(localized: "¿Borrar este cobro?"),
                               figure: ledgerAmount(for: expense, primary: CurrencyPreference.current),
                               name: expense.shownName,
                               note: note)
@@ -1405,6 +1485,8 @@ struct ExpenseEditorView: View {
             if let name = prefill.card?.trimmingCharacters(in: .whitespaces), !name.isEmpty { card = name }
             if let code = prefill.currency { currency = code }
             isRefund = prefill.isRefund
+            // It came from Wallet, so the next one will too.
+            how = .payment
             // «Tipo» is under «Más detalles»: open, so a refund is seen as one.
             showsDetails = prefill.isRefund
             merchant = prefill.merchant ?? ""
@@ -1436,13 +1518,25 @@ struct ExpenseEditorView: View {
         loadedAmountText = amountText
         // As the person reads it: «No merchant» in English, kept as «Sin comercio» (`trimmedMerchant`).
         merchant = Expense.shownMerchant(expense.merchant)
-        repeatsMonthly = expense.repeatsMonthly == true
-        rule = expense.rule
+        repeatState = RepeatSwitch.state(of: expense, in: context)
+        repeatsMonthly = repeatState.how != nil
+        how = repeatState.how ?? (expense.cameFromWallet ? .payment : .alone)
+        switch repeatState {
+        case .off, .alone: rule = expense.rule
+        case .waiting(let id, let due), .ended(let id, let due):
+            let terms = SubscriptionBook.saved.first { $0.id == id }?.current
+            rule = terms?.repeatRule ?? .monthly
+            paidCharge = PaidCharge(due: due, day: terms?.day)
+        }
+        loadedRule = rule
         card = expense.card ?? ""
         category = expense.category ?? ""
         pinnedCategories = [category]
         date = expense.date
         original = originalOfCopy(expense)
+        if original == nil, expense.isRepeat == true, let of = expense.fixedOf {
+            followingPlan = FixedPlan.saved.first { $0.id.uuidString == of }
+        }
         // A fixed expense and its copies are not a merchant's payments: they follow their plan.
         // The others from the same merchant come with the history (`readHistory`).
         if !expense.isFixed {
@@ -1450,8 +1544,7 @@ struct ExpenseEditorView: View {
         }
         refreshMerchant(expense.merchant)
         // Anything set in «Más detalles» is shown, not hidden behind it.
-        showsDetails = isRefund || repeatsMonthly || expense.isRepeat == true
-            || (expense.latitude != nil && expense.longitude != nil)
+        showsDetails = isRefund || (expense.latitude != nil && expense.longitude != nil)
     }
 
     /// What a draft held, back in the fields (`keepDraft`).
@@ -1484,12 +1577,13 @@ struct ExpenseEditorView: View {
         reason = draft.uncountedReason
         repeatsMonthly = draft.repeats
         rule = draft.repeatRule
+        if let noted = draft.howNoted.flatMap(HowNoted.init(rawValue:)) { how = noted }
         // «Se repite» on a proposed date starts on a day of its own, as its toggle does.
         if repeatsMonthly, dateProposed { date = Self.proposedFixedDate(in: date) }
         // Anything set in «Más detalles» is shown, as for an expense opened to correct; a date
         // too, picked or proposed by a past month, which the reopened sheet would otherwise hide.
         let dated = draft.date != nil || draft.dateProposed
-        let detailed = draft.isRefund || !draft.counts || draft.repeats
+        let detailed = draft.isRefund || !draft.counts
         showsDetails = draft.showsDetails || detailed || dated
     }
 
@@ -1502,7 +1596,8 @@ struct ExpenseEditorView: View {
                             category: category, categoryAutofilled: categoryAutofilled, date: picked,
                             dateProposed: dateProposed, isRefund: isRefund, counts: counts,
                             reason: reason.rawValue, repeats: repeatsMonthly, rule: rule.stored,
-                            showsDetails: showsDetails, categoryCleared: categoryCleared)
+                            showsDetails: showsDetails, categoryCleared: categoryCleared,
+                            howNoted: repeatsMonthly ? how.rawValue : nil)
     }
 
     /// The app goes away, or the sheet closes without «Guardar» nor «Descartar»: what was typed
@@ -1634,9 +1729,15 @@ struct ExpenseEditorView: View {
         }
     }
 
+    private struct PaidCharge: Equatable {
+        let due: Date
+        let day: Int?
+    }
+
     /// The day of the month a fixed expense already repeating was asked for («31» charged on
     /// the 30th), while its date and rule stay: what `setRepeats` keeps, and what is said.
     private var askedDay: Int? {
+        if let paidCharge, date == expense?.date, rule == loadedRule { return paidCharge.day }
         guard let expense, expense.repeatsMonthly == true, expense.date == date, expense.rule == rule
         else { return nil }
         return expense.repeatDay
@@ -1651,7 +1752,7 @@ struct ExpenseEditorView: View {
     ///   (`RecurringExpenses.stopRepeating`): with its fields only emptied, the rent became
     ///   everyday spending and «Hoy puedes gastar» dropped at once (2026-11-18).
     static func setRepeats(_ expense: Expense, repeats: Bool, rule: RepeatRule, date: Date,
-                           dateUnchanged: Bool = false) {
+                           dateUnchanged: Bool = false, now: Date = AppClock.now) {
         guard repeats else {
             if expense.repeatsMonthly == true {
                 RecurringExpenses.stopRepeating(expense)
@@ -1668,7 +1769,7 @@ struct ExpenseEditorView: View {
         let day = rule.kind == .months ? (asked ?? Calendar.current.component(.day, from: date)) : nil
         expense.repeatsThrough = RecurringExpenses.repeatsThrough(
             for: date, rule: rule, day: day, wasRepeating: expense.repeatsMonthly == true,
-            current: expense.repeatsThrough)
+            current: expense.repeatsThrough, now: now)
         expense.repeatsMonthly = true
         expense.repeatRule = rule.stored
         // The day of the month matters only to what repeats by months.
@@ -1685,7 +1786,7 @@ struct ExpenseEditorView: View {
         }
         // «Se repite» turned off on a fixed expense still repeating: asked first, as «Dejar de
         // repetir» is (2026-11-18).
-        if let expense, expense.repeatsMonthly == true, !repeatsMonthly, !stopConfirmed {
+        if expense != nil, repeatState.how != nil, !repeatsMonthly, !stopConfirmed {
             confirmingStop = true
             return
         }
@@ -1722,10 +1823,10 @@ struct ExpenseEditorView: View {
             expense.category = categoryName.isEmpty ? nil : categoryName
             let dateUnchanged = expense.date == date
             expense.date = date
+            let counted = !expense.isUncounted
             setCounts(expense)
-            if expense.isRepeat != true {
-                Self.setRepeats(expense, repeats: repeatsMonthly, rule: rule, date: date, dateUnchanged: dateUnchanged)
-            }
+            let settle = RepeatSwitch.apply(repeatChoice, to: expense, from: repeatState, dateUnchanged: dateUnchanged,
+                                            sent: renamed ? sent : nil, countsChanged: counted == expense.isUncounted, in: context)
             if removesPlace {
                 expense.latitude = nil
                 expense.longitude = nil
@@ -1734,6 +1835,7 @@ struct ExpenseEditorView: View {
             // The others asked for, in the same save: all of it is kept, or none of it.
             for other in others { MerchantBackfill.apply(other.change, to: other.expense) }
             guard persist(retry: save) else { return }
+            settle()
             // Only once it is saved: what Wallet sends as the old name comes in with this one
             // from now on, under this category. The newest choice wins, even when this expense
             // is older than others from the same place (`MerchantRules.learn`).
@@ -1762,14 +1864,15 @@ struct ExpenseEditorView: View {
                 new.displayName = (try? context.fetch(same))?.first?.displayName
             }
             setCounts(new)
-            Self.setRepeats(new, repeats: repeatsMonthly, rule: rule, date: date)
             savedOnce = true
             context.insert(new)
+            let settle = RepeatSwitch.apply(repeatChoice, to: new, from: .off, dateUnchanged: false, in: context)
             guard persist(retry: save) else {
                 // Not saved: «Guardar» can be tried again with what was typed.
                 savedOnce = false
                 return
             }
+            settle()
             // Only once it is saved, as on a correction: a failed save taught «Oxxo → Antojos»
             // for an expense that never was (2026-11-18). Only a category picked is learned: one
             // filled in from the merchant is not a choice.

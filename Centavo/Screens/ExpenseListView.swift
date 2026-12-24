@@ -316,7 +316,7 @@ struct ExpenseListView: View {
                             // One line each, no word broken in two (owner, 2026-11-11): the sheet already says
                             // «del mes», and the ways of paying are still inside «Categorías».
                             Button("Presupuesto", systemImage: "target") { showingBudget = true }
-                            Button("Gastos fijos", systemImage: "repeat") { showingFixed = true }
+                            Button("Cobros", systemImage: "repeat") { showingFixed = true }
                             Button("Categorías", systemImage: "creditcard") { showingCatalogs = true }
                         }
                         Section {
@@ -417,7 +417,7 @@ struct ExpenseListView: View {
             .modifier(KeepsTime(now: $now, monthOffset: $monthOffset, context: context))
             withSheets
             .modifier(CatalogsSheet(isPresented: $showingCatalogs))
-            .sheet(isPresented: $showingFixed) { FixedExpensesView() }
+            .sheet(isPresented: $showingFixed) { ChargesView() }
             .sheet(item: $subscriptionRoute) { SubscriptionSheet(route: $0) }
             .modifier(BackupWatch(warning: $backupWarning, now: now, settingsShown: showingSettings))
             .sheet(isPresented: $showingSettings, onDismiss: {
@@ -545,7 +545,7 @@ struct ExpenseListView: View {
             },
             setPrimary: { setPrimary($0) },
             edit: { editing = $0 },
-            openCharge: { route in if route == .fixed { showingFixed = true } else { subscriptionRoute = route } },
+            openCharge: { subscriptionRoute = $0 },
             askDelete: { pendingDelete = $0 },
             setCategory: { setCategory($0, of: $1) },
             change: { expense, edit in applyChange(edit, to: expense) },
@@ -1172,12 +1172,9 @@ private struct HomeHeader: View {
         .gesture(pageSwipe)
     }
 
-    /// Only with subscriptions in it: a fixed expense was always set apart, and the sum says it.
     private var setApart: String? {
-        guard isCurrent, let pace = month.pace, pace.subscriptionsToCome > 0 else { return nil }
-        let amount = wholeMoney(pace.reserved)
-        return pace.setApartFor == .both ? String(localized: "Ya se apartaron \(amount) para fijos y suscripciones.")
-            : String(localized: "Ya se apartaron \(amount) para suscripciones.")
+        guard isCurrent, let pace = month.pace, pace.reserved > 0 else { return nil }
+        return String(localized: "Ya se apartaron \(wholeMoney(pace.reserved)) para cobros.")
     }
 
     private var chargesList: some View {
@@ -1502,10 +1499,10 @@ private struct BudgetCurrencyCheck: ViewModifier {
         let old = CurrencyPreference.spoken(previous)
         let count = fixedLeft
         if count == 1 {
-            return String(localized: "Sigue siendo el mismo número, ahora en \(now). Tu gasto fijo sigue en \(old) y ya no se aparta de lo que puedes gastar.")
+            return String(localized: "Sigue siendo el mismo número, ahora en \(now). Tu cobro sigue en \(old) y ya no se aparta de lo que puedes gastar.")
         }
         if count > 1 {
-            return String(localized: "Sigue siendo el mismo número, ahora en \(now). Tus \(count) gastos fijos siguen en \(old) y ya no se apartan de lo que puedes gastar.")
+            return String(localized: "Sigue siendo el mismo número, ahora en \(now). Tus \(count) cobros siguen en \(old) y ya no se apartan de lo que puedes gastar.")
         }
         return String(localized: "Sigue siendo el mismo número, ahora en \(now).")
     }
@@ -1513,7 +1510,7 @@ private struct BudgetCurrencyCheck: ViewModifier {
     func body(content: Content) -> some View {
         content.alert("¿Y tu presupuesto?", isPresented: $isPresented) {
             Button("Cambiarlo", action: onReview)
-            if fixedLeft > 0 { Button("Ver gastos fijos", action: onFixed) }
+            if fixedLeft > 0 { Button("Ver cobros", action: onFixed) }
             Button("Así está bien", role: .cancel) {}
         } message: {
             Text(message)
@@ -1782,7 +1779,7 @@ private extension ExpenseListView {
         guard let at = args.firstIndex(of: "-centavo-abrir"), at + 1 < args.count else { return }
         switch args[at + 1] {
         case "catalogos": showingCatalogs = true
-        case "fijos": showingFixed = true
+        case "cobros", "fijos": showingFixed = true
         case "ajustes": showingSettings = true
         case "anotar": adding = true
         case "presupuesto": showingBudget = true
@@ -1940,7 +1937,7 @@ private extension ExpenseListView {
     }
 
     func delete(_ expense: Expense) {
-        let snapshot = DeletedExpense(expense)
+        let snapshot = DeletedExpense(expense, charge: RepeatSwitch.onlyPaid(by: expense, in: context))
         // Deleting a past month's last expense leaves that month on screen, empty, instead of
         // jumping to this one under «Deshacer» (2026-11-18).
         let viewed = viewedMonth(shownOffset)
@@ -1951,6 +1948,7 @@ private extension ExpenseListView {
             return persist(retry: { delete(expense) })
         }
         guard saved else { return }
+        if let charge = snapshot.charge { SubscriptionBook.remove(charge.id) }
         countStore()
         // A search on screen is asked again, without the deleted expense.
         model.storeSaved()
@@ -1967,6 +1965,7 @@ private extension ExpenseListView {
             return persist(retry: { restore(deleted) })
         }
         guard saved else { return }
+        if let charge = deleted.charge { SubscriptionBook.restore(charge) }
         model.storeSaved()
         countStore()
         withAnimation(Theme.Motion.undo) { lastDeleted = nil }
@@ -2261,8 +2260,7 @@ private struct HeroTotal: View {
         // other than anything else on the page.
         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
             if let fixedExcess {
-                FixedOverBudgetHero(excess: fixedExcess, hasSubscriptions: (pace?.subscriptionsMonth ?? 0) > 0,
-                                    text: wholeMoney(fixedExcess))
+                FixedOverBudgetHero(excess: fixedExcess, text: wholeMoney(fixedExcess))
             } else {
                 Text(verbatim: title)
                     // Grey like every other caption, so the figure under it leads.
@@ -2296,22 +2294,11 @@ private struct HeroTotal: View {
 /// overspent; the budget or the fixed expenses need a look.
 private struct FixedOverBudgetHero: View {
     let excess: Decimal
-    /// Then it is not only the fixed expenses that take it.
-    let hasSubscriptions: Bool
     let text: String
 
-    private var caption: LocalizedStringResource {
-        hasSubscriptions ? "Tus fijos y suscripciones pasan el presupuesto por" : "Tus fijos pasan el presupuesto por"
-    }
-
-    private var takesAll: LocalizedStringResource {
-        hasSubscriptions ? "Tus fijos y suscripciones se llevan todo el presupuesto" : "Tus fijos se llevan todo el presupuesto"
-    }
-
-    private var spoken: String {
-        if hasSubscriptions { return String(localized: "Tus fijos y suscripciones pasan el presupuesto por \(text)") }
-        return String(localized: "Tus fijos pasan el presupuesto por \(text)")
-    }
+    private let caption: LocalizedStringResource = "Tus cobros pasan el presupuesto por"
+    private let takesAll: LocalizedStringResource = "Tus cobros se llevan todo el presupuesto"
+    private var spoken: String { String(localized: "Tus cobros pasan el presupuesto por \(text)") }
 
     var body: some View {
         if excess > 0 {
@@ -2572,7 +2559,7 @@ private struct LedgerRow: View {
             parts.append(String(localized: "No cuenta"))
         }
         if isRefund { parts.append(String(localized: "Devolución")) }
-        if expense.isFixed { parts.append(String(localized: "Fijo")) }
+        if expense.isFixed { parts.append(String(localized: "Se repite")) }
         // The app's own names in the iPhone's language; stored in Spanish (2026-11-18).
         parts.append(expense.category.map { CategoryStyle.shown($0) })
         if withCard { parts.append(expense.card.map { CategoryStyle.shown($0) }) }

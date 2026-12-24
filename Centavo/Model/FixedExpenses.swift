@@ -22,6 +22,8 @@ struct FixedPlan: Codable, Hashable, Identifiable {
     /// The day of the month it was asked for, when `firstDate` had to fall earlier («31» in a
     /// 30-day month). Optional: plans saved before it decode.
     var day: Int? = nil
+    /// `false`: its charges are noted but «No cuenta» (paid by work). Optional: plans from before.
+    var counts: Bool? = nil
 
     var value: Decimal { Decimal(string: amount, locale: Locale(identifier: "en_US_POSIX")) ?? 0 }
     var repeatRule: RepeatRule { RepeatRule(stored: rule) }
@@ -93,7 +95,7 @@ enum FixedOutlook {
                 id: plan.id.uuidString,
                 name: MerchantName.readable(plan.merchant) ?? plan.merchant,
                 amount: plan.value,
-                counted: plan.value,
+                counted: plan.counts == false ? 0 : plan.value,
                 currency: plan.currency,
                 ruleText: rule.describe(anchor: plan.firstDate, day: plan.day, calendar: calendar),
                 // With the day asked for, as `logDue` will: «el último día» from a 30th showed

@@ -27,6 +27,9 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     public var settled: Date?
     /// Deleted: kept, never shown, so the other phone doesn't bring it back.
     public var deleted: Bool?
+    /// `false`: marked from an expense that doesn't count (work pays it back), so nothing is set
+    /// apart for it. `nil` is the usual one.
+    public var counts: Bool?
 
     public struct Terms: Codable, Hashable, Sendable {
         /// The day these terms begin to rule.
@@ -132,6 +135,7 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         changed = try values.decodeIfPresent(Date.self, forKey: .changed)
         settled = try values.decodeIfPresent(Date.self, forKey: .settled)
         deleted = try values.decodeIfPresent(Bool.self, forKey: .deleted)
+        counts = try values.decodeIfPresent(Bool.self, forKey: .counts)
         guard !terms.isEmpty, terms.allSatisfy({ $0.repeatRule.stored == $0.rule }) else {
             throw DecodingError.dataCorruptedError(forKey: .terms, in: values, debugDescription: "No terms this version knows")
         }
@@ -335,13 +339,18 @@ public struct SubscriptionPayment: Hashable, Sendable {
     public let merchant: String
     /// Filed under «Suscripciones».
     public let isSubscription: Bool
+    /// Written down by the app, or the one it copies. It is a subscription's only when it was said
+    /// so (`Mark`): never recognized by itself, or it would hide a charge still to come.
+    public let isFixed: Bool
 
-    public init(index: Int, date: Date, amount: Decimal, currency: String, merchant: String, isSubscription: Bool = false) {
+    public init(index: Int, date: Date, amount: Decimal, currency: String, merchant: String, isSubscription: Bool = false,
+                isFixed: Bool = false) {
         self.index = index
         self.date = date
         self.amount = amount
         self.currency = currency
         self.merchant = merchant
         self.isSubscription = isSubscription
+        self.isFixed = isFixed
     }
 }

@@ -59,6 +59,13 @@ struct RepeatRulePicker: View {
 
 /// The sentences that say how a fixed expense works, the same in every sheet.
 enum FixedWording {
+    /// «Solo, cada día 12», the answer that needs no payment to arrive.
+    static func alone(_ rule: RepeatRule, from date: Date, day: Int? = nil) -> String {
+        let onDay = day ?? Calendar.current.component(.day, from: date)
+        if rule == .monthly, onDay < RepeatRule.lastDayOfMonth { return String(localized: "Solo, cada día \(onDay)") }
+        return String(localized: "Solo, \(rule.describe(anchor: date, day: day))")
+    }
+
     /// «Cada lunes: se anota solo ese día, y lo que falta del mes se aparta de «Hoy puedes gastar».»
     /// `day`: the day of the month asked for, when the date had to fall earlier («31» in a
     /// 30-day month): said as «el último día», as it repeats.

@@ -7,16 +7,17 @@ enum SubscriptionRoute: Identifiable, Hashable {
     case add
     case verify(UUID, due: Date)
     case join(RepeatedPayment)
+    /// Written down by the app and also paid with Wallet: is it the same?
+    case doubled(DoubledItem)
+    /// «Cobros», where one the app writes down is changed too.
     case all
-    /// A fixed expense's charge: it is changed in «Gastos fijos».
-    case fixed
 
     var id: Self { self }
 
     init(_ item: ChargeItem) {
         switch item.source {
         case .subscription(let id, let due): self = item.status == .ask ? .verify(id, due: due) : .detail(id)
-        case .fixed: self = .fixed
+        case .fixed: self = .all
         }
     }
 }
@@ -208,6 +209,13 @@ struct UpcomingCharges: View {
                              identifier: "revisar-\(item.name)") { open(SubscriptionRoute(item)) }
                     .padding(.bottom, item.id == charges.asks.last?.id ? Theme.Space.xl : Theme.Space.s)
             }
+            ForEach(charges.doubled) { item in
+                let look = SubscriptionWords.look(for: item.name, among: [])
+                ChargeNotice(icon: look.icon, color: nil, title: String(localized: "¿\(item.name) es el mismo pago?"),
+                             detail: String(localized: "Ya estaba anotado y también llegó de Wallet"), verb: "Revisar",
+                             identifier: "doble-\(item.name)") { open(.doubled(item)) }
+                    .padding(.bottom, item.id == charges.doubled.last?.id ? Theme.Space.xl : Theme.Space.s)
+            }
             if isEmpty { invitation } else { list }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -220,7 +228,7 @@ struct UpcomingCharges: View {
     /// Nothing written down yet: what it is for, and the two ways in.
     private var invitation: some View {
         VStack(alignment: .leading, spacing: Theme.Space.s) {
-            heading(String(localized: "Suscripciones"), total: nil)
+            heading(String(localized: "Cobros"), total: nil)
             NoteText("Anota lo que se cobra solo y aquí verás qué día viene y cuánto.")
             repeatedNotice.padding(.top, charges.repeated.isEmpty ? Theme.Space.none : Theme.Space.s)
             addButton
@@ -258,10 +266,10 @@ struct UpcomingCharges: View {
             repeatedNotice.padding(.top, charges.repeated.isEmpty ? Theme.Space.none : Theme.Space.s)
             AdaptiveStack(spacing: Theme.Space.xl, stackedSpacing: Theme.Space.s) {
                 addButton
-                if charges.hasSubscriptions {
-                    Button { open(.all) } label: { LinkActionLabel("Ver suscripciones", fillsWidth: false) }
+                if charges.hasSubscriptions || !charges.items.isEmpty {
+                    Button { open(.all) } label: { LinkActionLabel("Ver todos", fillsWidth: false) }
                         .buttonStyle(.plain)
-                        .accessibilityIdentifier("ver-suscripciones")
+                        .accessibilityIdentifier("ver-cobros")
                 }
             }
         }
@@ -298,8 +306,8 @@ struct UpcomingCharges: View {
     private var addButton: some View {
         Button { open(.add) } label: { LinkActionLabel("Agregar", systemImage: "plus", fillsWidth: false) }
             .buttonStyle(.plain)
-            .accessibilityLabel("Agregar suscripción")
-            .accessibilityIdentifier("agregar-suscripcion")
+            .accessibilityLabel("Agregar cobro")
+            .accessibilityIdentifier("agregar-cobro")
     }
 
     /// Only the dearest one at a time: the rest come after it.

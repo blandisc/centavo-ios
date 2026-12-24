@@ -173,7 +173,7 @@ final class SecondAuditMoneyTests: XCTestCase {
         rent.repeatsMonthly = true
         context.insert(rent)
         let today = try MonthStatus.todaySentence(in: context, budget: 10_000, now: date(2026, 10, 5), primary: "USD")
-        XCTAssertEqual(today, "Tus fijos pasan el presupuesto por $3,000.")
+        XCTAssertEqual(today, "Tus cobros pasan el presupuesto por $3,000.")
     }
 
     func testSiriRoundsOverspendingUpLikeTheScreen() throws {
@@ -197,7 +197,7 @@ final class SecondAuditMoneyTests: XCTestCase {
         rent.repeatsMonthly = true  // Next charge: October 25th, still to come.
         context.insert(rent)
         let today = try MonthStatus.todaySentence(in: context, budget: 10_000, now: now, primary: "USD")
-        XCTAssertEqual(today, "Tus fijos pasan el presupuesto por $3,000.")
+        XCTAssertEqual(today, "Tus cobros pasan el presupuesto por $3,000.")
         let line = try XCTUnwrap(MonthStatus.budgetSentence(in: context, budget: 10_000, now: now, primary: "USD"))
         XCTAssertFalse(line.contains("pasaste"), line)
     }
@@ -210,7 +210,7 @@ final class SecondAuditMoneyTests: XCTestCase {
         context.insert(rent)
         context.insert(Expense(amount: 6_000, currencyMarker: "$", merchant: "Super", date: date(2026, 10, 5)))
         let line = try XCTUnwrap(MonthStatus.budgetSentence(in: context, budget: 10_000, now: now, primary: "USD"))
-        XCTAssertTrue(line.hasPrefix("Te quedan $4,000.00 y faltan $5,000.00 de fijos."), line)
+        XCTAssertTrue(line.hasPrefix("Te quedan $4,000.00 y faltan $5,000.00 de cobros."), line)
     }
 
     func testSpentExactlyTheBudgetIsNotMoreThanIt() throws {

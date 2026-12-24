@@ -1139,7 +1139,7 @@ El dueño aprobó lo sugerido en la crítica («De acuerdo con tus sugerencias»
 - **Con el iPhone Duo cerrado, iOS esconde el título al bajar y lo regresa al subir.** Es del sistema (Ajustes de Apple hace lo mismo): se queda así. Abierto, el título no se va.
 
 ## 2026-12-24 · Las suscripciones viven en el Calendario de «Hoy» (SU2, con IC1, CF1, DU1 y MO1)
-De tres propuestas en el lienzo se construyó SU2, en su propia rama hasta que el dueño la pruebe. «Gastos fijos» sigue igual.
+De tres propuestas en el lienzo se construyó SU2, en su propia rama hasta que el dueño la pruebe. (Los nombres y la lista los cambia RE1 y NO2, más abajo.)
 - **El color nunca compite:** el relleno de una celda es solo lo gastado (días pasados); un ícono en su color es solo lo que viene. Lo pagado va en la tinta de la celda con palomita; lo dudoso, con «?».
 - **Una suscripción no anota gastos.** Está pagada cuando su pago aparece entre los gastos. Si coincide en todo (comercio, monto y día) se reconoce sola; si algo no cuadra, se pregunta (CF1).
 - **Nada se junta sin «Juntar» (DU1),** y un pago es de un solo cobro.
@@ -1147,7 +1147,7 @@ De tres propuestas en el lienzo se construyó SU2, en su propia rama hasta que e
 - **Se guardan en los ajustes sincronizados, no en el almacén de gastos.** Una versión anterior abre los mismos gastos sin tocarlos, y no hay esquema de iCloud que publicar. Viajan en el respaldo.
 - **Un respaldo anterior a ellas no las quita:** no dice nada de suscripciones, así que se quedan las que hay y la pregunta de restaurar lo avisa. Uno que sí las conoce manda, aunque vengan vacías; por eso la lista se escribe siempre, también sin ninguna.
 - **El presupuesto las trata como fijos:** lo que falta por cobrarse se aparta. Un cobro con un pago parecido ya no se aparta, porque ese dinero ya salió.
-- **Si la cifra baja por ellas, se dice por qué, con su nombre.** «ver cuenta» les da su renglón («Suscripciones del mes» o «por venir»), la sección de cobros dice cuánto ya se apartó, y Siri y VoiceOver dicen «para suscripciones» o «para fijos y suscripciones»; antes todo decía «fijos». Sin suscripciones, cada texto queda igual. Los widgets siguen diciendo «fijos» si lo apartado pasa el presupuesto.
+- **Si la cifra baja por ellas, se dice por qué:** «ver cuenta» lleva su renglón («Cobros del mes» o «por venir») y la sección de cobros, Siri y VoiceOver dicen cuánto ya se apartó.
 - **Ninguna prueba lee lo que guardó la app del simulador** (`CleanSettings`): con las suscripciones de ejemplo guardadas, 16 pruebas del presupuesto fallaban sin que la cuenta hubiera cambiado. Los datos de ejemplo usan su propio cajón y solo existen en el simulador.
 - **Antes de su día nada se anota.** «Anotar» sale cuando el día ya llegó y vuelve a revisar antes de escribir; antes de eso se contesta «Todavía no llega». Anotado antes, el pago real lo duplicaba.
 - **Un cobro es un día, no un instante** (`SavedDay`, «2026-12-15»): así no cambia de día al viajar.
@@ -1155,3 +1155,14 @@ De tres propuestas en el lienzo se construyó SU2, en su propia rama hasta que e
 - **Dos aparatos sin red se unen por suscripción** (`SubscriptionMerge`): de cada una queda el cambio más nuevo, lo contestado en los dos se conserva, un cambio posterior no revive lo cancelado y lo borrado no vuelve.
 - **Abrir un día mueve la pantalla solo si sus cobros no caben**, y entonces lo justo.
 - **Símbolos propios, no logotipos (IC1).**
+
+## 2026-12-24 · Un gasto que se repite se marca en un solo lugar (RE1 y NO2)
+Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para lo mismo, y un cobro en las dos se apartaba dos veces. El dueño eligió «Una sola pregunta» y pidió darle carácter con un gráfico.
+- **«Se repite» está a la vista en la hoja del gasto,** ya no dentro de «Más detalles». Encendido, pregunta cada cuándo y «¿Cómo se anota?»: «Cuando llegue mi pago» (tarjeta en Wallet) o «Solo, cada día 12» (renta, efectivo). Si el gasto llegó de Wallet, ya viene contestado con lo primero.
+- **El gráfico son los próximos cobros:** línea continua y puntos llenos si se anota solo; punteada y huecos si espera el pago. Cambia con la frecuencia.
+- **Una sola lista, «Cobros»,** en «···» y desde «Hoy». Cada renglón dice «Se anota solo» o «Espera tu pago». Lo que ya existía conserva cómo se anota. La categoría «Suscripciones» no cambia.
+- **Un mismo cobro se aparta una sola vez.** Al cambiar cómo se anota, lo anterior se detiene en el mismo paso, y otro con el mismo nombre se avisa (no se impide: hay quien paga dos rentas). Si uno se anotó solo y además llegó de Wallet, se pregunta si es el mismo; nada se borra sin contestar. Lo cuida `RepeatSwitchTests`.
+- **Al pasar a «Solo», el cobro de este mes que ya venció sin pago se anota:** ya estaba apartado, así que «Hoy puedes gastar» no se mueve.
+- **Borrar el único pago de un cobro que espera se lleva el cobro,** y «Deshacer» regresa los dos.
+- **Apagar «Se repite» no borra nada:** lo ya anotado se queda y el siguiente ya no se espera.
+- **Los pagos anteriores del mismo lugar se juntan solo si se enciende «Juntar también».**

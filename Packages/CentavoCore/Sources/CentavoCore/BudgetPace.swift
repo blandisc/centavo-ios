@@ -94,24 +94,11 @@ public struct BudgetPace: Equatable, Sendable {
     public let fixedSpent: Decimal
     /// Fixed expenses that will come before the month ends and are not spent yet.
     public let reserved: Decimal
-    /// How much of `fixedMonth` and of `reserved` is subscriptions, to call it by its name. The
-    /// figures are the same either way.
+    /// How much of `fixedMonth` and of `reserved` is subscriptions: the widgets work out the
+    /// next month from it.
     public var subscriptionsMonth: Decimal = 0
     public var subscriptionsToCome: Decimal = 0
 
-    /// What `reserved` is for, to say it with the same words everywhere.
-    public enum SetApart: Sendable { case fixed, subscriptions, both }
-    public var setApartFor: SetApart {
-        guard subscriptionsToCome > 0 else { return .fixed }
-        return reserved > subscriptionsToCome ? .both : .subscriptions
-    }
-
-    /// `total` in whole units, split in fixed expenses and subscriptions so that both add up to it.
-    public static func split(_ total: Decimal, subscriptions: Decimal) -> (fixed: Decimal, subscriptions: Decimal) {
-        let all = whole(total, .bankers)
-        let theirs = min(whole(subscriptions, .bankers), all)
-        return total > subscriptions ? (all - theirs, theirs) : (0, all)
-    }
     /// What is left once the fixed expenses still to come are set apart: «te quedan $X
     /// libres». Never below zero.
     public var free: Decimal { max(0, remaining - reserved) }

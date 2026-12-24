@@ -167,13 +167,15 @@ Más tokens de gráficas por zona en `Theme/Tokens+Home.swift`, `Tokens+Editor.s
 | `.keyboardBar { … }` | **La única** barra sobre el teclado: a todo lo ancho, con fondo, pegada al teclado, con «Ocultar teclado» a la derecha. Nunca `ToolbarItemGroup(placement: .keyboard)` (el lint lo revisa). `tracksKeyboard(_:)` avisa para apartar otra barra de abajo | `.keyboardBar { Button("Sin cambio") { keep() }; Button("Siguiente") { next() } }` |
 | `WarningText` | Lo que avisa: triángulo en latón delante y texto en `ink`. `WarningText.inline(_:)` dentro de un renglón | `WarningText("Falta el tipo de cambio de EUR.")` |
 | `TicketHead` | La cabecera del ticket sobre su perforación: el día y el folio con dígitos en latón; con letra de accesibilidad, en una línea si cabe o en dos (día y folio), y deja de crecer en `accessibility2`. La usan «Hoy» y «Mi dinero» | `TicketHead(title: TicketHead.day(now), number: 42, spoken: "42 pagos este mes", titleIdentifier: "fecha-ticket", folioIdentifier: "folio")` |
-| `LinkActionLabel` | Acción callada en latón dentro de una pantalla («Ajustar presupuesto», «Agregar gasto fijo», «Deshacer») | `Button(action: a) { LinkActionLabel("Agregar", systemImage: "plus") }.buttonStyle(.plain)` |
+| `LinkActionLabel` | Acción callada en latón dentro de una pantalla («Ajustar presupuesto», «Agregar cobro», «Deshacer») | `Button(action: a) { LinkActionLabel("Agregar", systemImage: "plus") }.buttonStyle(.plain)` |
 | `DestructiveRowButton` | **La única** forma de borrar o quitar dentro de una hoja; luego se confirma | `DestructiveRowButton("Borrar gasto", identifier: "borrar-gasto") { … }` |
 | `TicketChip` | Toda sugerencia de un toque (comercios, fijos, ejemplos de búsqueda); `selected` la llena de latón | `TicketChip("Renta", systemImage: "plus") { … }` |
 | `CategoryTile` | Categoría o forma de pago como mosaico (hoja de gasto y «Pagos y categorías») | `CategoryTile(name: "Comida", icon: "fork.knife", color: colors.category("Comida"))` |
 | `ExpenseRowLayout` + `CategoryIconTile` + `ExpenseMetaText` | **La** fila de un gasto, en cualquier lista | `ExpenseRowLayout(name: n, tile: CategoryIconTile(icon: i, color: c)) { ExpenseMetaText("Comida · BBVA") } amount: { … }` |
-| `ChargeRow` | **El** renglón de un cobro (suscripción o fijo), en el día abierto del calendario y en «Cobros que vienen» | `ChargeRow(item: item, currency: currency) { open(SubscriptionRoute(item)) }` |
-| `IconAndColorSections` | Color y símbolo de lo que lleva nombre propio (categoría, tarjeta, suscripción) | `IconAndColorSections(icons: icons, icon: $icon, color: $color)` |
+| `ChargeRow` | **El** renglón de un cobro (se anote solo o espere el pago), en el día abierto del calendario y en «Cobros que vienen» | `ChargeRow(item: item, currency: currency) { open(SubscriptionRoute(item)) }` |
+| `RepeatTimeline` | Los próximos cobros de algo que se repite: línea continua y puntos llenos si se anota solo, punteada y huecos si espera el pago; con letra de accesibilidad, en columna | `RepeatTimeline(start: date, next: dates, how: .payment, icon: "dumbbell", color: tint)` |
+| `HowNotedSection` | **La** pregunta «¿Cómo se anota?», en la hoja del gasto y en la de un cobro nuevo | `HowNotedSection(…)` |
+| `IconAndColorSections` | Color y símbolo de lo que lleva nombre propio (categoría, tarjeta, cobro) | `IconAndColorSections(icons: icons, icon: $icon, color: $color)` |
 | `ColorRow`, `ColorMenu` | Elegir el color de una categoría o forma de pago (hoja o menú de un mosaico) | `ColorRow(selection: $color)` |
 | `AmountInputField` | Escribir un monto (teclado decimal, miles automáticos) | `AmountInputField("Monto", text: $t, prompt: "0.00", identifier: "monto")` |
 | `TicketTextField` | Escribir texto de una línea | `TicketTextField("Comercio", text: $n, prompt: "Oxxo, Uber…")` |
@@ -249,7 +251,7 @@ struct RecipeSheet: View {
             }
             .ticketForm()
             .navigationBarTitleDisplayMode(.inline)
-            .ticketBarTitle("Nuevo fijo")
+            .ticketBarTitle("Nuevo cobro")
             .toolbar {
                 CloseItem { dismiss() }
             }

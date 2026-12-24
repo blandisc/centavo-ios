@@ -19,16 +19,6 @@ import Testing
     private let snapshot = WidgetSnapshot(budget: 22_000, isoCode: "MXN", label: "$", takenAt: date(11, 1, hour: 20),
                                           spent: 300, spentToday: 300, reserved: 1_000)
 
-    /// Fixed expenses and subscriptions in whole units, always adding up to what came off.
-    @Test func whatIsSetApartSplitsToThePeso() {
-        let both = BudgetPace.split(Decimal(string: "1000.60")!, subscriptions: Decimal(string: "300.40")!)
-        #expect(both.fixed == 701 && both.subscriptions == 300)
-        let only = BudgetPace.split(Decimal(string: "18.99")!, subscriptions: Decimal(string: "18.99")!)
-        #expect(only.fixed == 0 && only.subscriptions == 19)
-        let none = BudgetPace.split(500, subscriptions: 0)
-        #expect(none.fixed == 500 && none.subscriptions == 0)
-    }
-
     /// What subscriptions took never changes the figure, and in a new month they are all to come.
     @Test func subscriptionsAreOnlyNamed() throws {
         var named = snapshot

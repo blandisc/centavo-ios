@@ -87,7 +87,7 @@ final class FlowTests: XCTestCase {
         }
     }
 
-    /// «Más detalles» open: «Tipo», «Fecha» and «Se repite» are under it.
+    /// «Más detalles» open: «Tipo» is under it.
     private func openDetails(_ app: XCUIApplication) {
         let details = app.buttons["mas-detalles"]
         for _ in 0..<6 where !isClear(details, app) { scrollForm(app) }
@@ -415,10 +415,10 @@ final class FlowTests: XCTestCase {
 
         // Picking a suggested merchant closes the keyboard, so the categories are in view.
         XCTAssertEqual(app.keyboards.count, 0, "El teclado siguió tapando las categorías")
-        // The demo never used Comida: it waits behind «Ver todas».
+        // The demo never used Comida: it waits behind «Ver todos».
         let food = app.buttons["categoria-Comida"]
-        if !food.exists { require(app.buttons["ver-todas-categorias"], "No ofrece «Ver todas»").tap() }
-        require(food, "No está Comida en «Ver todas»").tap()
+        if !food.exists { require(app.buttons["ver-todas-categorias"], "No ofrece «Ver todos»").tap() }
+        require(food, "No está Comida en «Ver todos»").tap()
         XCTAssertTrue(app.buttons["categoria-Comida"].isSelected, "No cambió de categoría con un toque")
         XCTAssertFalse(app.buttons["categoria-Despensa"].isSelected)
         app.buttons["hoja-guardar"].tap()
@@ -486,7 +486,7 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(require(source, "No ofrece la forma de pago").value as? String, "Efectivo",
                        "La predeterminada no vino elegida")
         let pets = app.buttons["categoria-Mascotas"]
-        // Not used yet, so it may wait behind «Ver todas».
+        // Not used yet, so it may wait behind «Ver todos».
         if !pets.exists, app.buttons["ver-todas-categorias"].exists { app.buttons["ver-todas-categorias"].tap() }
         for _ in 0..<4 where !pets.isSelected {
             if !pets.isHittable { app.swipeDown() }
@@ -774,9 +774,9 @@ final class FlowTests: XCTestCase {
     func testAgregarVerYCancelarUnaSuscripcion() {
         let app = launch(demo: true, budget: true)
         app.buttons["Calendario"].tap()
-        require(app.buttons["agregar-suscripcion"], "No ofrece agregar").tap()
-        require(app.textFields["suscripcion-monto"], "No abrió la hoja").typeText("149")
-        let name = app.textFields["suscripcion-nombre"]
+        require(app.buttons["agregar-cobro"], "No ofrece agregar").tap()
+        require(app.textFields["fijo-monto"], "No abrió la hoja").typeText("149")
+        let name = app.textFields["fijo-nombre"]
         name.tap()
         name.typeText("Dibujo")
         let save = app.buttons["Guardar"].firstMatch
@@ -810,13 +810,13 @@ final class FlowTests: XCTestCase {
             reach(day(app, 12), "No está el día 12 (\(name))").tap()
             sleep(1)
             snap("cobros-\(name)-dia-12")
-            _ = reach(app.buttons["ver-suscripciones"], "No está «Ver todas» (\(name))")
+            _ = reach(app.buttons["ver-cobros"], "No está «Ver todos» (\(name))")
             snap("cobros-\(name)-seccion")
             reach(app.buttons["juntar-pagos"], "No ofrece juntar (\(name))").tap()
             require(app.buttons["juntar"], "No abrió «Juntar pagos» (\(name))")
             snap("cobros-\(name)-juntar")
             app.buttons["Cancelar"].firstMatch.tap()
-            reach(app.buttons["ver-suscripciones"], "No está «Ver todas» (\(name))").tap()
+            reach(app.buttons["ver-cobros"], "No está «Ver todos» (\(name))").tap()
             require(app.staticTexts["Trazo Pro"].firstMatch, "No abrió la lista (\(name))")
             snap("cobros-\(name)-todas")
             reach(app.staticTexts["Ondas"].firstMatch, "No está «Ondas» (\(name))").tap()
@@ -835,14 +835,14 @@ final class FlowTests: XCTestCase {
             require(app.buttons["ver-cuenta"], "No ofrece ver la cuenta (\(name))").tap()
             sleep(1)
             let sum = require(app.descendants(matching: .any)["la-cuenta"].firstMatch, "No abrió la cuenta (\(name))")
-            XCTAssertTrue(sum.label.contains("Suscripciones"), "La cuenta no las nombra: \(sum.label)")
+            XCTAssertTrue(sum.label.contains("Cobros"), "La cuenta no las nombra: \(sum.label)")
             snap("cuenta-\(name)")
             for _ in 0..<3 { app.swipeUp(velocity: .slow) }
             snap("cuenta-\(name)-abajo")
             for _ in 0..<12 where !app.buttons["Calendario"].isHittable { app.swipeDown(velocity: .slow) }
             require(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
             sleep(1)
-            for _ in 0..<12 where !app.buttons["ver-suscripciones"].isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
             require(app.staticTexts["ya-apartado"], "La sección no dice lo apartado (\(name))")
             snap("cuenta-\(name)-apartado")
             app.terminate()
@@ -888,9 +888,9 @@ final class FlowTests: XCTestCase {
                 print("MEDIDA dia 28: termina en \(last.maxY), el límite es \(limit)")
                 XCTAssertLessThanOrEqual(last.maxY, limit, "El detalle del día 28 quedó tapado")
             }
-            for _ in 0..<12 where !app.buttons["ver-suscripciones"].isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
             snap("extremos-\(name)-seccion")
-            require(app.buttons["ver-suscripciones"], "No está «Ver suscripciones» (\(name))").tap()
+            require(app.buttons["ver-cobros"], "No está «Ver todos» (\(name))").tap()
             require(app.staticTexts["Internet"].firstMatch, "No abrió la lista (\(name))")
             snap("extremos-\(name)-todas")
             app.staticTexts["Internet"].firstMatch.tap()
@@ -916,10 +916,10 @@ final class FlowTests: XCTestCase {
         let empty = launch(demo: true, budget: true)
         for _ in 0..<6 where !empty.buttons["Calendario"].isHittable { empty.swipeUp(velocity: .slow) }
         empty.buttons["Calendario"].tap()
-        for _ in 0..<6 where !empty.buttons["agregar-suscripcion"].isHittable { empty.swipeUp(velocity: .slow) }
+        for _ in 0..<6 where !empty.buttons["agregar-cobro"].isHittable { empty.swipeUp(velocity: .slow) }
         snap("extremos-sin-suscripciones")
-        empty.buttons["agregar-suscripcion"].tap()
-        require(empty.textFields["suscripcion-monto"], "No abrió la hoja").typeText("1299")
+        empty.buttons["agregar-cobro"].tap()
+        require(empty.textFields["fijo-monto"], "No abrió la hoja").typeText("1299")
         empty.segmentedControls["frecuencia"].buttons["Año"].tap()
         sleep(1)
         snap("extremos-cada-ano")
@@ -933,7 +933,7 @@ final class FlowTests: XCTestCase {
         require(app.buttons["Calendar"], "No está el calendario en inglés", timeout: 20).tap()
         sleep(1)
         snap("cobros-en-calendario")
-        for _ in 0..<6 where !app.buttons["ver-suscripciones"].isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<6 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
         snap("cobros-en-seccion")
         require(app.buttons["revisar-Internet"], "No pregunta por el cobro").tap()
         sleep(1)
@@ -943,7 +943,7 @@ final class FlowTests: XCTestCase {
         require(app.buttons["juntar"], "No abrió la hoja")
         snap("cobros-en-juntar")
         app.buttons["Cancel"].firstMatch.tap()
-        require(app.buttons["ver-suscripciones"], "No está «See all»").tap()
+        require(app.buttons["ver-cobros"], "No está «See all»").tap()
         require(app.staticTexts["Ondas"].firstMatch, "No abrió la lista").tap()
         require(app.buttons["editar-suscripcion"], "No abrió el detalle")
         snap("cobros-en-detalle")
@@ -1335,42 +1335,83 @@ final class FlowTests: XCTestCase {
         snap("extremos-mes-anterior")
     }
 
-    // MARK: Gastos fijos
+    // MARK: Cobros
 
-    func testUnGastoFijoSeMarcaComoFijo() {
-        let app = launch()
-        fillExpense(app, amount: "8500", merchant: "Renta")
-        openDetails(app)
+    /// «Se repite» in the expense sheet, in view without opening «Más detalles» (RE1, 2026-12-24).
+    @discardableResult
+    private func turnOnRepeat(_ app: XCUIApplication) -> XCUIElement {
         let toggle = app.switches["se-repite"]
-        // «Se repite» is under «Más detalles», so it can start under «Guardar»: isHittable is
-        // true there, but the knob tap lands on Guardar and the sheet closes. Scroll until the
-        // save bar is clear of it.
+        // It can start under «Guardar»: isHittable is true there, but the knob tap lands on it.
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
-        require(toggle, "No ofrece repetir cada mes")
-        turnOn(toggle, "Se repite cada mes")
-        app.buttons["hoja-guardar"].tap()
-        require(row(app, containing: "Fijo"), "La lista no marca el gasto como fijo")
-        snap("flujo-gasto-fijo")
+        require(toggle, "No ofrece «Se repite» a la vista")
+        turnOn(toggle, "Se repite")
+        return toggle
     }
 
-    /// Owner's request: «todos los lunes me cobran 500»: set up once in «··· › Gastos fijos».
-    func testUnGastoFijoSemanalDesdeGastosFijos() {
+    private func choose(_ app: XCUIApplication, _ how: String) {
+        let option = app.buttons["como-se-anota-\(how)"]
+        for _ in 0..<8 where !isClear(option, app) { scrollForm(app) }
+        require(option, "No ofrece «\(how)»").tap()
+    }
+
+    func testUnGastoQueSeAnotaSolo() {
+        let app = launch()
+        fillExpense(app, amount: "8500", merchant: "Renta")
+        turnOnRepeat(app)
+        choose(app, "alone")
+        require(app.descendants(matching: .any)["proximos-cobros-alone"].firstMatch, "No enseña los próximos cobros")
+        snap("repite-solo")
+        app.buttons["hoja-guardar"].tap()
+        require(row(app, containing: "Se repite"), "La lista no dice que se repite")
+        app.buttons["Más"].tap()
+        require(app.buttons["Cobros"], "No está «Cobros» en «···»").tap()
+        XCTAssertEqual(require(app.staticTexts["como-Renta"].firstMatch, "No está en «Cobros»").label, "Se anota solo")
+        snap("repite-solo-en-cobros")
+    }
+
+    /// The answer kept: saved as «Cuando llegue mi pago», the sheet says so when it opens again.
+    func testUnGastoQueEsperaElPago() {
+        let app = launch()
+        fillExpense(app, amount: "199", merchant: "Ondas")
+        turnOnRepeat(app)
+        choose(app, "payment")
+        require(app.descendants(matching: .any)["proximos-cobros-payment"].firstMatch, "No enseña los próximos cobros")
+        snap("repite-pago")
+        app.buttons["hoja-guardar"].tap()
+        require(row(app, containing: "Ondas"), "No se guardó el gasto").tap()
+        let toggle = app.switches["se-repite"]
+        for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
+        XCTAssertEqual(require(toggle, "No abrió el gasto").value as? String, "1", "El gasto no recuerda que se repite")
+        let option = app.buttons["como-se-anota-payment"]
+        for _ in 0..<8 where !isClear(option, app) { scrollForm(app) }
+        XCTAssertTrue(option.isSelected, "No recuerda cómo se anota")
+        snap("repite-pago-abierto-otra-vez")
+    }
+
+    /// Owner's request: «todos los lunes me cobran 500»: set up once in «··· › Cobros».
+    func testUnCobroSemanalDesdeCobros() {
         let app = launch()
         app.buttons["Más"].tap()
-        require(app.buttons["Gastos fijos"], "No está «Gastos fijos» en «···»").tap()
-        require(app.buttons["agregar-fijo"], "No se puede agregar un gasto fijo").tap()
-        let amount = require(app.textFields["fijo-monto"], "No abrió la hoja del gasto fijo")
+        require(app.buttons["Cobros"], "No está «Cobros» en «···»").tap()
+        require(app.buttons["agregar-cobro"], "No se puede agregar un cobro").tap()
+        let amount = require(app.textFields["fijo-monto"], "No abrió la hoja del cobro")
         amount.tap()
         amount.typeAmount("500")
         app.textFields["fijo-nombre"].tap()
         app.textFields["fijo-nombre"].typeText("Limpieza")
-        app.segmentedControls["frecuencia"].buttons["Semana"].tap()
+        let week = app.segmentedControls["frecuencia"].buttons["Semana"]
+        for _ in 0..<8 where !isClear(week, app) { scrollForm(app) }
+        week.tap()
+        XCTAssertTrue(week.isSelected, "No quedó «Semana»")
+        choose(app, "alone")
+        snap("cobro-nuevo-semanal")
+        XCTAssertTrue(app.staticTexts["resumen-guardar"].label.localizedCaseInsensitiveContains("semana"),
+                      "El resumen no dice que es semanal: \(app.staticTexts["resumen-guardar"].label)")
         app.buttons["hoja-guardar"].tap()
-        require(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Limpieza")).firstMatch,
-                "No aparece en la lista de fijos")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH[c] %@", "cada ")).firstMatch.exists,
+        XCTAssertEqual(require(app.staticTexts["como-Limpieza"].firstMatch, "No aparece en la lista").label, "Se anota solo")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "cada semana")).firstMatch.exists,
                       "No dice cada cuándo se repite")
-        snap("flujo-gastos-fijos")
+        snap("cobros-lista")
     }
 
     // MARK: El código del mes

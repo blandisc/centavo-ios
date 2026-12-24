@@ -318,9 +318,9 @@ private struct DayCard: View {
             parts.append(String(localized: "\(payments) pagos"))
         }
         if fixed == 1 {
-            parts.append(String(localized: "1 fijo"))
+            parts.append(String(localized: "1 cobro"))
         } else if fixed > 1 {
-            parts.append(String(localized: "\(fixed) fijos"))
+            parts.append(String(localized: "\(fixed) cobros"))
         }
         if let biggest = day.input.biggest, payments > 1 {
             let name = biggest.name

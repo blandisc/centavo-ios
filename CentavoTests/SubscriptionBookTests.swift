@@ -213,7 +213,7 @@ final class SubscriptionBookTests: XCTestCase {
         XCTAssertEqual(SubscriptionBook.dismissed(UserDefaults.standard.string(forKey: Subscription.dismissedKey) ?? ""),
                        ["voces|MXN"])
         let question = BackupSettingsView.question("Respaldo.", plan: .copyToFolder, folder: "Al día", keepsSubscriptions: true)
-        XCTAssertTrue(question.contains(String(localized: "Este respaldo es anterior a las suscripciones; se quedan las que tienes.")))
+        XCTAssertTrue(question.contains(String(localized: "Este respaldo es anterior a los cobros que esperan tu pago; se quedan los que tienes.")))
     }
 
     /// One made with them, with a list: it rules.
@@ -254,23 +254,23 @@ final class SubscriptionBookTests: XCTestCase {
 
     // MARK: Por qué bajó la cifra
 
-    /// Lo apartado para una suscripción se llama por su nombre: decía «fijos» sin tener ninguno.
-    func testWhatIsSetApartForASubscriptionIsNotCalledFixed() throws {
+    /// Lo que se anota solo y lo que espera el pago se llaman igual: «cobros» (NO2, 2026-12-24).
+    func testWhatIsSetApartIsCalledCobros() throws {
         SubscriptionBook.save([sub("Nube Clara", 300, day: 20)])
         let now = at(12, 10)
         let line = try XCTUnwrap(MonthStatus.budgetSentence(in: context, budget: 9_300, now: now, primary: "MXN"))
-        XCTAssertTrue(line.contains("apartados para suscripciones"), line)
-        XCTAssertFalse(line.contains("fijos"), line)
+        XCTAssertTrue(line.contains("apartados para cobros"), line)
+        XCTAssertFalse(line.contains("fijos") || line.contains("suscripciones"), line)
         let siri = try MonthStatus.todaySentence(in: context, budget: 9_300, now: now, primary: "MXN", explains: true)
         XCTAssertTrue(siri.contains("300"), siri)
-        XCTAssertTrue(siri.contains("para suscripciones"), siri)
+        XCTAssertTrue(siri.contains("para cobros"), siri)
     }
 
-    /// Sin suscripciones, todo se dice como antes.
+    /// Sin nada por venir, no se dice nada de más.
     func testWithoutSubscriptionsNothingIsAdded() throws {
         let now = at(12, 10)
         let siri = try MonthStatus.todaySentence(in: context, budget: 9_300, now: now, primary: "MXN", explains: true)
-        XCTAssertFalse(siri.contains("suscripciones"), siri)
+        XCTAssertFalse(siri.contains("cobros"), siri)
         let plain = try snapshot([], now: now)
         XCTAssertNil(plain.subscriptionsToCome)
         XCTAssertNil(plain.subscriptionsSpent)

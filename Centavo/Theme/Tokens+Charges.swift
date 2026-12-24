@@ -21,6 +21,8 @@ extension Theme.Size {
     static let openedPointer: CGFloat = 12
     /// Charges listed before «Ver todos».
     static let chargesShown = 5
+    /// Scaled. A charge to come on the line of the expense that repeats.
+    static let timelineDot: CGFloat = 12
 }
 
 extension Theme.Space {

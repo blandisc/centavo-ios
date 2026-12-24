@@ -67,7 +67,7 @@ struct FixedDraftSheet: View {
                 .background(Theme.background.ignoresSafeArea())
                 .safeAreaInset(edge: .bottom) { addButton }
                 .navigationBarTitleDisplayMode(.inline)
-                .ticketBarTitle(asksName ? String(localized: "Otro gasto fijo") : start.name)
+                .ticketBarTitle(asksName ? String(localized: "Otro cobro") : start.name)
                 .toolbar {
                     CloseItem { if hasChanges { askingDiscard = true } else { dismiss() } }
                 }
@@ -114,7 +114,7 @@ struct FixedDraftSheet: View {
             add(FixedDraft(name: shownName, amount: amount, day: day))
             dismiss()
         } label: {
-            PrimaryButtonLabel("Agregar gasto fijo")
+            PrimaryButtonLabel("Agregar cobro")
         }
         .ticketProminent()
         .disabled(!isReady)
@@ -179,20 +179,20 @@ struct WelcomeFixedCalendar: View {
         let taken = stamped.contains { min($0, days) == chosen }
         let day = chosen
         if day >= RepeatRule.lastDayOfMonth {
-            if taken { return String(localized: "el último día del mes, con un fijo") }
+            if taken { return String(localized: "el último día del mes, con un cobro") }
             return String(localized: "el último día del mes")
         }
-        if taken { return String(localized: "el día \(day), con un fijo") }
+        if taken { return String(localized: "el día \(day), con un cobro") }
         return String(localized: "el día \(day)")
     }
 
     private func spokenCell(_ day: Int, stamped: Bool) -> String {
-        if stamped { return String(localized: "Día \(day), con un fijo") }
+        if stamped { return String(localized: "Día \(day), con un cobro") }
         return String(localized: "Día \(day)")
     }
 }
 
-#Preview("Un gasto fijo") {
+#Preview("Un cobro") {
     FixedDraftSheet(start: FixedStart(name: "Renta"), currency: "MXN", stamped: [12]) { _ in }
         .ticketPreview()
 }

@@ -113,9 +113,9 @@ struct LockView: View {
             case .overBudget: Text("Al día · te pasaste \(money.whole(state.figure))")
             case .fixedOverBudget:
                 if state.figure > 0 {
-                    Text("Al día · fijos de más \(money.whole(state.figure))")
+                    Text("Al día · cobros de más \(money.whole(state.figure))")
                 } else {
-                    Text("Al día · fijos: todo el presupuesto")
+                    Text("Al día · cobros: todo el presupuesto")
                 }
             case .overToday, .normal: Text("Al día \(signed) hoy")
             }

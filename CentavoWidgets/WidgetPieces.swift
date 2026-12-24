@@ -64,8 +64,8 @@ enum DayState {
         case .overToday:
             return String(localized: "Hoy te pasaste por \(amount)")
         case .fixedOverBudget:
-            if figure > 0 { return String(localized: "Tus fijos pasan el presupuesto por \(amount)") }
-            return String(localized: "Tus fijos se llevan todo el presupuesto")
+            if figure > 0 { return String(localized: "Tus cobros pasan el presupuesto por \(amount)") }
+            return String(localized: "Tus cobros se llevan todo el presupuesto")
         case .normal:
             return String(localized: "Hoy puedes gastar \(amount)")
         }
@@ -85,7 +85,7 @@ enum DayState {
         case .overToday:
             return String(localized: "Hoy te pasaste")
         case .fixedOverBudget:
-            if figure > 0 { return String(localized: "Fijos de más") }
+            if figure > 0 { return String(localized: "Cobros de más") }
             return String(localized: "Hoy puedes gastar")
         case .normal:
             return String(localized: "Hoy puedes gastar")
@@ -215,7 +215,7 @@ struct Verdict: View {
             return Text("del presupuesto").foregroundStyle(ink.muted)
         case .fixedOverBudget(let pace):
             if (pace.fixedOverBudgetShown ?? 0) > 0 { return Text("sobre el presupuesto").foregroundStyle(ink.muted) }
-            return Text("tus fijos se llevan todo").foregroundStyle(ink.muted)
+            return Text("tus cobros se llevan todo").foregroundStyle(ink.muted)
         case .overToday(let pace), .normal(let pace):
             guard let rhythm = pace.rhythm else {
                 if twoLines { return nil }
@@ -412,7 +412,7 @@ func keyText(_ line: KeyLine, _ value: String, ink: Ink) -> Text {
     let sentence: String
     switch line {
     case .spent: sentence = String(localized: "Llevas \(value)")
-    case .fixed: sentence = String(localized: "Fijos \(value)")
+    case .fixed: sentence = String(localized: "Cobros \(value)")
     case .budget: sentence = String(localized: "Presupuesto \(value)")
     case .shouldBe: sentence = String(localized: "Deberías llevar \(value)")
     case .couldBe: sentence = String(localized: "Podrías llevar \(value)")

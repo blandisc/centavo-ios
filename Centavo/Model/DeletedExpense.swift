@@ -7,8 +7,13 @@ import Foundation
 struct DeletedExpense: Identifiable {
     let id = UUID()
     let row: BackupExpense
+    /// The charge that waits for its payment and only this expense had paid: it went along, and comes back too.
+    let charge: Subscription?
 
-    init(_ expense: Expense) { row = expense.backedUp }
+    init(_ expense: Expense, charge: Subscription? = nil) {
+        row = expense.backedUp
+        self.charge = charge
+    }
 
     var merchant: String { row.merchant }
     /// The name «Deshacer» says: the one shown, never the stored «Sin comercio» (2026-11-18:

@@ -65,7 +65,7 @@ final class EnglishScreenshotTests: XCTestCase {
         let sheets: [(name: String, identifier: String)] = [
             ("anotar", "monto"),
             ("presupuesto", "presupuesto-monto"),
-            ("fijos", "agregar-fijo"),
+            ("cobros", "agregar-cobro"),
             ("catalogos", "agregar-categoria"),
             ("ajustes", "ajustes-listo"),
             ("tutorial", "tutorial-titulo"),

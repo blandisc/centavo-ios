@@ -25,7 +25,7 @@ public struct RepeatedPayment: Hashable, Identifiable, Sendable {
     /// of a subscription or of a fixed expense.
     public static func find(in payments: [SubscriptionPayment], subscriptions: [Subscription],
                             dismissed: Set<String>, now: Date, calendar: Calendar = .current) -> [RepeatedPayment] {
-        let shops = Dictionary(grouping: payments.filter { $0.amount > 0 && $0.date <= now }) {
+        let shops = Dictionary(grouping: payments.filter { $0.amount > 0 && !$0.isFixed && $0.date <= now }) {
             Subscription.merchantKey($0.merchant) + "|" + $0.currency
         }
         var found: [RepeatedPayment] = []

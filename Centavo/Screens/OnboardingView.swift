@@ -418,7 +418,7 @@ struct OnboardingView: View {
 
     /// Each page's name on the step bar; the end is «Listo».
     private static let labels: [String] = [
-        String(localized: "Bienvenida"), String(localized: "Tu mes"), String(localized: "Gastos fijos"),
+        String(localized: "Bienvenida"), String(localized: "Tu mes"), String(localized: "Cobros"),
         String(localized: "Conecta Wallet"), String(localized: "Listo"),
     ]
 
@@ -666,9 +666,9 @@ struct OnboardingView: View {
         case 1: return String(localized: "Presupuesto con todo y renta")
         default: break
         }
-        if excess != nil { return String(localized: "Tus fijos pasan el presupuesto por") }
+        if excess != nil { return String(localized: "Tus cobros pasan el presupuesto por") }
         if budget == nil {
-            if page == 2 { return String(localized: "Tus fijos al mes") }
+            if page == 2 { return String(localized: "Tus cobros al mes") }
             let month = AppClock.now.formatted(.dateTime.month(.wide).locale(Locale.current))
             return String(localized: "Llevas en \(month)")
         }
@@ -831,7 +831,7 @@ struct OnboardingView: View {
         }
         if let excess {
             let over = whole(excess)
-            return AttributedString(localized: "Tus fijos pasan el presupuesto por \(over).")
+            return AttributedString(localized: "Tus cobros pasan el presupuesto por \(over).")
         }
         let text = AttributedString(localized: "Son **\(whole(daily))** al día. Incluye tu renta y tus otros pagos fijos.")
         return text.strongParts()
@@ -902,7 +902,7 @@ struct OnboardingView: View {
         let sum = landedFixed.reduce(Decimal(0)) { $0 + $1.amount }
         guard let budget, sum <= budget else { return AttributedString(localized: "Se anotan solos cada mes.") }
         let total = whole(budget), taken = whole(sum), days = Self.daysInMonth
-        return AttributedString(localized: "\(total) menos **\(taken)** de fijos, entre \(days) días.").strongParts()
+        return AttributedString(localized: "\(total) menos **\(taken)** de cobros, entre \(days) días.").strongParts()
     }
 
     /// The drawing takes the room there is, so the bar never cuts it; with too little, only the line.
@@ -940,7 +940,7 @@ struct OnboardingView: View {
         if foundInICloud {
             // iCloud's setup stayed and nothing typed here was saved (2026-11-19): said in
             // place of the figure, which was this page's and not the one «Hoy» will show.
-            line(String(localized: "Tu configuración llegó de iCloud: se quedan el presupuesto y los gastos fijos de tu otro iPhone."))
+            line(String(localized: "Tu configuración llegó de iCloud: se quedan el presupuesto y los cobros de tu otro iPhone."))
         } else if budget == nil {
             line(Self.noBudgetText).spokenMenuPath(Self.noBudgetText)
         } else if excess != nil {
@@ -965,7 +965,7 @@ struct OnboardingView: View {
     // The texts that name a way through «···», kept as strings so VoiceOver can be told the
     // same one with the button's spoken name (`MenuPath`, 2026-11-19).
     private static var fixedNotSaved: String {
-        String(localized: "Al día no pudo guardar tus gastos fijos todavía. Revísalos en «··· › Gastos fijos».")
+        String(localized: "Al día no pudo guardar tus cobros todavía. Revísalos en «··· › Cobros».")
     }
     private static var noBudgetText: String {
         String(localized: "Fija tu presupuesto cuando quieras en «··· › Presupuesto» y Al día te dirá cuánto puedes gastar cada día.")
@@ -1046,7 +1046,7 @@ struct OnboardingView: View {
                     landedFixed = fixed
                 }
                 let name = item.name
-                say(String(localized: "Gasto fijo quitado: \(name)."))
+                say(String(localized: "Cobro quitado: \(name)."))
             }
             .labelStyle(.iconOnly)
             .foregroundStyle(Theme.faint)
@@ -1087,9 +1087,9 @@ struct OnboardingView: View {
         let name = item.name
         let day = item.day
         if day >= RepeatRule.lastDayOfMonth {
-            say(String(localized: "Gasto fijo agregado: \(name), \(amount), el último día del mes."))
+            say(String(localized: "Cobro agregado: \(name), \(amount), el último día del mes."))
         } else {
-            say(String(localized: "Gasto fijo agregado: \(name), \(amount), el día \(day)."))
+            say(String(localized: "Cobro agregado: \(name), \(amount), el día \(day)."))
         }
     }
 

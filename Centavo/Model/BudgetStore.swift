@@ -65,14 +65,9 @@ extension BudgetStore {
             return String(localized: "Este mes ya gastaste más que eso.")
         }
         if let excess = pace.fixedOverBudgetShown {
-            let hasSubscriptions = pace.subscriptionsMonth > 0
-            guard excess > 0 else {
-                return hasSubscriptions ? String(localized: "Con eso, tus fijos y suscripciones se llevan todo el presupuesto.")
-                    : String(localized: "Con eso, tus fijos se llevan todo el presupuesto.")
-            }
+            guard excess > 0 else { return String(localized: "Con eso, tus cobros se llevan todo el presupuesto.") }
             let text = excess.formatted(currencyStyle(currency).precision(.fractionLength(0)))
-            return hasSubscriptions ? String(localized: "Con eso, tus fijos y suscripciones pasan el presupuesto por \(text).")
-                : String(localized: "Con eso, tus fijos pasan el presupuesto por \(text).")
+            return String(localized: "Con eso, tus cobros pasan el presupuesto por \(text).")
         }
         // Spent exactly that: not «más que eso» (second audit, 2026-11-02).
         if pace.remaining == 0 { return String(localized: "Este mes ya gastaste justo eso.") }

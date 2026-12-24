@@ -19,7 +19,7 @@ enum TutorialStory: Int, CaseIterable, Identifiable {
 
     var text: String {
         switch self {
-        case .figure: String(localized: "Es tu presupuesto menos tus fijos, entre los días del mes. Baja con cada pago.")
+        case .figure: String(localized: "Es tu presupuesto menos tus cobros, entre los días del mes. Baja con cada pago.")
         case .leftover: String(localized: "Hoy podías gastar $258 y gastaste $181. Mañana puedes gastar $335.")
         case .uncounted: String(localized: "Mantén el dedo sobre un pago y elige «No cuenta». Se queda en tu lista sin restar.")
         case .backup: String(localized: "Una copia cada noche, cerrada con tu contraseña. Se activa en Ajustes.")
@@ -32,7 +32,7 @@ enum TutorialStory: Int, CaseIterable, Identifiable {
     func text(hasBudget: Bool) -> String {
         switch self {
         case .figure where !hasBudget:
-            String(localized: "Con un presupuesto, Al día lo reparte entre los días del mes, menos tus fijos, y arriba te dice cuánto puedes gastar hoy. Sin él, arriba ves lo que llevas en el mes.")
+            String(localized: "Con un presupuesto, Al día lo reparte entre los días del mes, menos tus cobros, y arriba te dice cuánto puedes gastar hoy. Sin él, arriba ves lo que llevas en el mes.")
         case .leftover where !hasBudget:
             String(localized: "Con un presupuesto, lo que no gastas hoy pasa a mañana. Si prefieres, se reparte entre los días que quedan.")
         default:

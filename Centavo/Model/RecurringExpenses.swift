@@ -176,6 +176,7 @@ enum RecurringExpenses {
         let expense = Expense(amount: plan.value, currencyMarker: plan.currency, merchant: plan.merchant,
                               card: plan.card, date: date, category: plan.category)
         expense.repeatsMonthly = true
+        if plan.counts == false { expense.markUncounted(.reimbursed) }
         // The plan's id: two devices starting the same plan make one fixed expense, not two.
         expense.fixedID = plan.id.uuidString
         // Its own date, fraction included: a weekly rule would otherwise repeat it the same day.

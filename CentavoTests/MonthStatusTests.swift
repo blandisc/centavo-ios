@@ -88,7 +88,7 @@ final class MonthStatusTests: XCTestCase {
         add(100, daysAgo: 1)
         let line = try XCTUnwrap(budgetLine(2300))
         XCTAssertTrue(line.contains("1,600.00 libres"), line)
-        XCTAssertTrue(line.contains("600.00 apartados para fijos"), line)
+        XCTAssertTrue(line.contains("600.00 apartados para cobros"), line)
         // (2,300 − 600) × 15 / 31 = 822.58, minus the 100 of yesterday.
         XCTAssertTrue(line.hasSuffix("722."), line)
     }

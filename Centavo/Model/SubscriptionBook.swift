@@ -31,6 +31,13 @@ enum SubscriptionBook {
         save(saved + [new])
     }
 
+    /// One removed a moment ago, back as a new one: what is deleted never returns under its id.
+    static func restore(_ subscription: Subscription) {
+        var again = subscription
+        again.id = UUID()
+        add(again)
+    }
+
     static func remove(_ id: UUID) { change(id) { $0.delete() } }
 
     static func change(_ id: UUID, _ edit: (inout Subscription) -> Void) {
@@ -72,15 +79,18 @@ enum SubscriptionBook {
 
     // MARK: Its payments
 
-    /// The expenses as payments. A fixed expense's are left out: they are already its charges.
+    /// The expenses as payments. The ones the app wrote down come marked: they pay a subscription's
+    /// charge only when it was said so. Left out altogether, one that was both stayed unpaid and was
+    /// set apart a second time (2026-12-24).
     static func payments(_ rows: [Expense], primary: String) -> [SubscriptionPayment] {
-        rows.enumerated().compactMap { index, row in
-            guard !row.isFixed else { return nil }
-            return SubscriptionPayment(
-                index: index, date: row.date, amount: row.amount,
-                currency: CurrencyResolver.isoCode(for: row.currencyMarker, primary: primary) ?? primary,
-                merchant: row.merchant, isSubscription: UserCatalog.same(row.category ?? "", category))
-        }
+        rows.enumerated().map { payment($1, index: $0, primary: primary) }
+    }
+
+    static func payment(_ row: Expense, index: Int = 0, primary: String) -> SubscriptionPayment {
+        SubscriptionPayment(index: index, date: row.date, amount: row.amount,
+                            currency: CurrencyResolver.isoCode(for: row.currencyMarker, primary: primary) ?? primary,
+                            merchant: row.merchant, isSubscription: UserCatalog.same(row.category ?? "", category),
+                            isFixed: row.isFixed)
     }
 
     /// The app's own category, as stored.
@@ -143,11 +153,22 @@ struct ChargeItem: Identifiable, Hashable {
     var day: Int { Calendar.current.component(.day, from: date) }
 }
 
+/// A charge the app wrote down and that also came from Wallet, with the two expenses it is about.
+struct DoubledItem: Identifiable, Hashable {
+    let found: DoubledCharge
+    let name: String
+    let copy: PersistentIdentifier
+    let payment: PersistentIdentifier
+    var id: String { found.id }
+}
+
 /// The charges of the month on screen.
 struct MonthCharges: Equatable {
     var items: [ChargeItem] = []
     /// What looks like a subscription among the expenses, the dearest first.
     var repeated: [RepeatedPayment] = []
+    /// What the app wrote down and also came from Wallet, to ask whether it is the same.
+    var doubled: [DoubledItem] = []
     /// There is some subscription, running or not.
     var hasSubscriptions = false
 
@@ -175,14 +196,39 @@ struct MonthCharges: Equatable {
         let wide = DateInterval(start: calendar.date(byAdding: .month, value: -1, to: window.start) ?? window.start,
                                 end: calendar.date(byAdding: .month, value: 1, to: window.end) ?? window.end)
         let byID = Dictionary(subscriptions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        var items = SubscriptionCharges.resolve(subscriptions, payments: payments, covering: covering, in: wide, now: now)
+        let charges = SubscriptionCharges.resolve(subscriptions, payments: payments, covering: covering, in: wide, now: now)
+        let joined = Set(charges.compactMap { $0.payment?.index })
+        var items = charges
             .filter { $0.date >= window.start && $0.date < window.end }
             .compactMap { charge -> ChargeItem? in byID[charge.subscription].map { item(charge, of: $0) } }
-        items += fixed(rows, window: window, now: now, originals: originals, plans: plans, primary: primary, catalog: catalog)
+        // One charge, one row: what the app wrote down and pays a subscription is already there.
+        let written = rows.indices.filter { !joined.contains($0) }.map { rows[$0] }
+        items += fixed(written, window: window, now: now, originals: originals, plans: plans, primary: primary, catalog: catalog)
         items.sort { ($0.date, $1.amount, $0.id) < ($1.date, $0.amount, $1.id) }
-        let repeated = MonthNavigator.isSameMonth(viewed, as: now)
-            ? RepeatedPayment.find(in: payments, subscriptions: subscriptions, dismissed: dismissed, now: now) : []
-        return MonthCharges(items: items, repeated: repeated, hasSubscriptions: !subscriptions.isEmpty)
+        guard MonthNavigator.isSameMonth(viewed, as: now) else {
+            return MonthCharges(items: items, hasSubscriptions: !subscriptions.isEmpty)
+        }
+        // One the app already writes down is not offered again as something that repeats.
+        let known = (originals.map(\.shownName) + originals.map(\.merchant) + plans.map(\.merchant)).map(UserCatalog.fold)
+        let repeated = RepeatedPayment.find(in: payments, subscriptions: subscriptions, dismissed: dismissed, now: now)
+            .filter { !known.contains(UserCatalog.fold($0.name)) }
+        func row(_ index: Int) -> DoubledCharge.Row {
+            .init(index: index, date: rows[index].date, amount: rows[index].amount, currency: payments[index].currency,
+                  merchant: rows[index].merchant)
+        }
+        let recent = calendar.date(byAdding: .day, value: -31, to: now) ?? now
+        let around = rows.indices.filter { rows[$0].date >= recent }
+        // Also the first one, and the ones of a charge that already waits: each may be paid twice.
+        let copies = around.compactMap { index -> (row: DoubledCharge.Row, of: String)? in
+            guard rows[index].isFixed, !rows[index].cameFromWallet, let of = rows[index].fixedOf ?? rows[index].fixedID else { return nil }
+            return (row(index), of)
+        }
+        let wallet = around.filter { !joined.contains($0) && !rows[$0].isFixed && rows[$0].cameFromWallet }.map(row)
+        let doubled = copies.isEmpty ? [] : DoubledCharge.find(copies: copies, payments: wallet, dismissed: dismissed).map {
+            DoubledItem(found: $0, name: rows[$0.copy.index].shownName, copy: rows[$0.copy.index].persistentModelID,
+                        payment: rows[$0.payment.index].persistentModelID)
+        }
+        return MonthCharges(items: items, repeated: repeated, doubled: doubled, hasSubscriptions: !subscriptions.isEmpty)
     }
 
     static func item(_ charge: SubscriptionCharge, of subscription: Subscription) -> ChargeItem {
@@ -208,7 +254,7 @@ struct MonthCharges: Equatable {
         }
         var items = rows.filter { $0.isFixed && $0.amount > 0 && $0.date >= window.start && $0.date < window.end }.map { row in
             make("fijo-\(row.persistentModelID)", row.shownName, row.category, row.date, row.amount, row.currencyMarker,
-                 String(localized: "Fijo"), paid: true)
+                 String(localized: "Se anota solo"), paid: true)
         }
         guard window.end > now else { return items }
         let through = window.end.addingTimeInterval(-1)

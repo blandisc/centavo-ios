@@ -157,14 +157,14 @@
         }
       }
     },
-    "%@ en fijos" : {
+    "%@ en cobros" : {
       "comment" : "Pulido visual, 2026-12-22",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ in fixed expenses"
+            "value" : "%@ in charges"
           }
         }
       }
@@ -229,14 +229,14 @@
         }
       }
     },
-    "%@ menos **%@** de fijos, entre %lld días." : {
+    "%@ menos **%@** de cobros, entre %lld días." : {
       "comment" : "Bienvenida: dudas de las personas (O15 a O17, 2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%1$@ minus **%2$@** in fixed expenses, over %3$lld days."
+            "value" : "%1$@ minus **%2$@** in charges, over %3$lld days."
           }
         }
       }
@@ -589,14 +589,14 @@
         }
       }
     },
-    "%lld fijos" : {
+    "%lld cobros" : {
       "comment" : "Hoy · boleto (one bar per day): day card, joined with « · »",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld fixed expenses"
+            "value" : "%lld charges"
           }
         }
       }
@@ -745,14 +745,14 @@
         }
       }
     },
-    "(%@ − fijos) ÷ %lld días =" : {
+    "(%@ − cobros) ÷ %lld días =" : {
       "comment" : "Bienvenida (OnboardingView): cuenta del monto diario con gastos fijos; %1$@ presupuesto, %2$lld días del mes.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "(%1$@ − fixed expenses) ÷ %2$lld days ="
+            "value" : "(%1$@ − charges) ÷ %2$lld days ="
           }
         }
       }
@@ -829,14 +829,14 @@
         }
       }
     },
-    "1 fijo" : {
+    "1 cobro" : {
       "comment" : "Hoy · boleto (one bar per day): day card, joined with « · »",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1 fixed expense"
+            "value" : "1 charge"
           }
         }
       }
@@ -1177,14 +1177,14 @@
         }
       }
     },
-    "= Tus fijos pasan por" : {
+    "= Tus cobros pasan por" : {
       "comment" : "Hoy · month line and breakdown under the boleto: breakdown line",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "= Fixed expenses go over by"
+            "value" : "= Charges go over by"
           }
         }
       }
@@ -1621,26 +1621,14 @@
         }
       }
     },
-    "Agregar gasto fijo" : {
+    "Agregar cobro" : {
       "comment" : "Fixed expenses: button",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add fixed expense"
-          }
-        }
-      }
-    },
-    "Agregar suscripción" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add subscription"
+            "value" : "Add charge"
           }
         }
       }
@@ -1849,38 +1837,38 @@
         }
       }
     },
-    "Al día no pudo guardar tus gastos fijos todavía. Revísalos en «··· › Gastos fijos»." : {
+    "Al día no pudo guardar tus cobros todavía. Revísalos en «··· › Cobros»." : {
       "comment" : "Bienvenida (OnboardingView): aviso si falló el guardado.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al día couldn’t save your fixed expenses yet. Check them in “··· › Fixed expenses”."
+            "value" : "Al día couldn’t save your charges yet. Check them in “··· › Charges”."
           }
         }
       }
     },
-    "Al día recuerda cómo llamas y dónde pones cada comercio. Se anotan solas cuando corriges un gasto o le eliges categoría, también en los que escribes a mano y en los fijos. Toca una para cambiarla; desliza para olvidarla." : {
+    "Al día recuerda cómo llamas y dónde pones cada comercio. Se anotan solas cuando corriges un gasto o le eliges categoría, también en los que escribes a mano y en los cobros. Toca una para cambiarla; desliza para olvidarla." : {
       "comment" : "What I remember: footer",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al día remembers what you call each merchant and where you file it. These are saved on their own when you correct an expense or pick its category, including ones you add by hand and fixed ones. Tap one to change it; swipe to forget it."
+            "value" : "Al día remembers what you call each merchant and where you file it. These are saved on their own when you correct an expense or pick its category, including ones you add by hand and charges. Tap one to change it; swipe to forget it."
           }
         }
       }
     },
-    "Al día recuerda cómo llamas y dónde pones cada comercio. Se anotan solas cuando corriges un gasto o le eliges categoría, también en los que escribes a mano y en los fijos. Toca una para cambiarla; para olvidarla, usa las acciones de VoiceOver." : {
+    "Al día recuerda cómo llamas y dónde pones cada comercio. Se anotan solas cuando corriges un gasto o le eliges categoría, también en los que escribes a mano y en los cobros. Toca una para cambiarla; para olvidarla, usa las acciones de VoiceOver." : {
       "comment" : "What I remember: footer, with VoiceOver on (the swipe is in VoiceOver’s actions rotor)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al día remembers what you call each merchant and where you file it. These are saved on their own when you correct an expense or pick its category, including ones you add by hand and fixed ones. Tap one to change it; to forget it, use VoiceOver’s actions."
+            "value" : "Al día remembers what you call each merchant and where you file it. These are saved on their own when you correct an expense or pick its category, including ones you add by hand and charges. Tap one to change it; to forget it, use VoiceOver’s actions."
           }
         }
       }
@@ -3817,26 +3805,26 @@
         }
       }
     },
-    "Con eso, tus fijos pasan el presupuesto por %@." : {
+    "Con eso, tus cobros pasan el presupuesto por %@." : {
       "comment" : "Budget sheet preview (BudgetStore.dailyPreview): %@ is money.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With that, your fixed expenses go over the budget by %@."
+            "value" : "With that, your charges go over the budget by %@."
           }
         }
       }
     },
-    "Con eso, tus fijos se llevan todo el presupuesto." : {
+    "Con eso, tus cobros se llevan todo el presupuesto." : {
       "comment" : "Budget sheet preview (BudgetStore.dailyPreview): while typing a budget.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With that, your fixed expenses take the whole budget."
+            "value" : "With that, your charges take the whole budget."
           }
         }
       }
@@ -3913,26 +3901,26 @@
         }
       }
     },
-    "Con un presupuesto, Al día aparta lo que falta de tus fijos." : {
+    "Con un presupuesto, Al día aparta lo que falta de tus cobros." : {
       "comment" : "Fixed expenses: note under the month’s bar, without a budget",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With a budget, Al día sets aside what’s left of your fixed expenses."
+            "value" : "With a budget, Al día sets aside what’s left of your charges."
           }
         }
       }
     },
-    "Con un presupuesto, Al día lo reparte entre los días del mes, menos tus fijos, y arriba te dice cuánto puedes gastar hoy. Sin él, arriba ves lo que llevas en el mes." : {
+    "Con un presupuesto, Al día lo reparte entre los días del mes, menos tus cobros, y arriba te dice cuánto puedes gastar hoy. Sin él, arriba ves lo que llevas en el mes." : {
       "comment" : "Cómo funciona (TutorialView): texto de la historia 1 sin presupuesto.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With a budget, Al día spreads it across the days of the month, minus your fixed expenses, and tells you at the top how much you can spend today. Without one, the top shows what you’ve spent this month."
+            "value" : "With a budget, Al día spreads it across the days of the month, minus your charges, and tells you at the top how much you can spend today. Without one, the top shows what you’ve spent this month."
           }
         }
       }
@@ -4787,14 +4775,14 @@
         }
       }
     },
-    "Día %lld, con un fijo" : {
+    "Día %lld, con un cobro" : {
       "comment" : "Bienvenida (OnboardingPieces): VoiceOver, día del calendario con un gasto fijo; %lld día del mes.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Day %lld, has a fixed expense"
+            "value" : "Day %lld, has a charge"
           }
         }
       }
@@ -5948,14 +5936,14 @@
         }
       }
     },
-    "Es tu presupuesto menos tus fijos, entre los días del mes. Baja con cada pago." : {
+    "Es tu presupuesto menos tus cobros, entre los días del mes. Baja con cada pago." : {
       "comment" : "Historias de «Cómo funciona» (2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It’s your budget minus your fixed expenses, split across the days of the month. It goes down with each payment."
+            "value" : "It’s your budget minus your charges, split across the days of the month. It goes down with each payment."
           }
         }
       }
@@ -6452,14 +6440,14 @@
         }
       }
     },
-    "Este respaldo es anterior a las suscripciones; se quedan las que tienes." : {
+    "Este respaldo es anterior a los cobros que esperan tu pago; se quedan los que tienes." : {
       "comment" : "Suscripciones (SU2, 2026-12-24): «¿Restaurar este respaldo?» message, when the backup is from before them",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This backup is from before subscriptions; the ones you have stay."
+            "value" : "This backup is from before charges that wait for your payment; the ones you have stay."
           }
         }
       }
@@ -6788,14 +6776,14 @@
         }
       }
     },
-    "Fue un gasto fijo; ya no se repite." : {
+    "Fue un cobro; ya no se repite." : {
       "comment" : "Expense sheet: footer of a stopped fixed expense",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It was a fixed expense; it no longer repeats."
+            "value" : "It was a charge; it no longer repeats."
           }
         }
       }
@@ -6908,50 +6896,50 @@
         }
       }
     },
-    "Gasto fijo" : {
+    "Cobro" : {
       "comment" : "Fixed expense sheet: title, one still to start",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed expense"
+            "value" : "Charge"
           }
         }
       }
     },
-    "Gasto fijo agregado: %@, %@, el día %lld." : {
+    "Cobro agregado: %@, %@, el día %lld." : {
       "comment" : "Bienvenida (OnboardingView): anuncio de VoiceOver; %1$@ nombre, %2$@ monto, %3$lld día del mes.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed expense added: %1$@, %2$@, day %3$lld."
+            "value" : "Charge added: %1$@, %2$@, day %3$lld."
           }
         }
       }
     },
-    "Gasto fijo agregado: %@, %@, el último día del mes." : {
+    "Cobro agregado: %@, %@, el último día del mes." : {
       "comment" : "Bienvenida (OnboardingView): anuncio de VoiceOver de un fijo el día 31 (el último de cada mes); %1$@ nombre, %2$@ monto.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed expense added: %1$@, %2$@, last day of the month."
+            "value" : "Charge added: %1$@, %2$@, last day of the month."
           }
         }
       }
     },
-    "Gasto fijo quitado: %@." : {
+    "Cobro quitado: %@." : {
       "comment" : "Bienvenida (OnboardingView): anuncio de VoiceOver; %@ es el nombre.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed expense removed: %@."
+            "value" : "Charge removed: %@."
           }
         }
       }
@@ -6968,14 +6956,14 @@
         }
       }
     },
-    "Gastos fijos" : {
+    "Cobros" : {
       "comment" : "Bienvenida (OnboardingView): nombre del paso 3 en la barra de pasos.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed expenses"
+            "value" : "Charges"
           }
         }
       }
@@ -9270,14 +9258,14 @@
         }
       }
     },
-    "No es de esta suscripción" : {
+    "No es de este cobro" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not from this subscription"
+            "value" : "Not from this charge"
           }
         }
       }
@@ -9306,14 +9294,14 @@
         }
       }
     },
-    "No es una suscripción" : {
+    "No es un cobro que se repite" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Not a subscription"
+            "value" : "Not a repeating charge"
           }
         }
       }
@@ -9558,14 +9546,14 @@
         }
       }
     },
-    "No se guardó el gasto fijo" : {
+    "No se guardó el cobro" : {
       "comment" : "Fixed expense sheet: alert title",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The fixed expense wasn’t saved"
+            "value" : "The charge wasn’t saved"
           }
         }
       }
@@ -9978,14 +9966,14 @@
         }
       }
     },
-    "Nueva suscripción" : {
+    "Nuevo cobro" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "New subscription"
+            "value" : "New charge"
           }
         }
       }
@@ -10010,18 +9998,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New expense"
-          }
-        }
-      }
-    },
-    "Nuevo gasto fijo" : {
-      "comment" : "Fixed expense sheet: title, new one",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New fixed expense"
           }
         }
       }
@@ -10192,14 +10168,14 @@
         }
       }
     },
-    "Otro gasto fijo" : {
+    "Otro cobro" : {
       "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Another fixed expense"
+            "value" : "Another charge"
           }
         }
       }
@@ -10780,14 +10756,14 @@
         }
       }
     },
-    "Presupuesto %@ · fijos %@" : {
+    "Presupuesto %@ · cobros %@" : {
       "comment" : "Bienvenida (OnboardingView): detalle bajo el monto diario; %1$@ presupuesto, %2$@ total de fijos.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Budget %1$@ · fixed %2$@"
+            "value" : "Budget %1$@ · charges %2$@"
           }
         }
       }
@@ -11680,26 +11656,26 @@
         }
       }
     },
-    "Se anotó solo, de un gasto fijo." : {
+    "Se anotó solo, de un cobro." : {
       "comment" : "Expense sheet: footer of a copy of a fixed expense",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Logged on its own, from a fixed expense."
+            "value" : "Logged on its own, from a charge."
           }
         }
       }
     },
-    "Se apartan %@ de gastos fijos por venir." : {
+    "Se apartan %@ de cobros por venir." : {
       "comment" : "Hoy · budget ticket: VoiceOver",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is set aside for fixed expenses still to come."
+            "value" : "%@ is set aside for charges still to come."
           }
         }
       }
@@ -11764,26 +11740,26 @@
         }
       }
     },
-    "Se exportan todos los meses. Importar acepta el mismo archivo y no duplica gastos: si alguno parece repetido (mismo día y monto, con otro nombre o tarjeta), pregunta antes de agregarlo. El CSV es para tu hoja de cálculo: no guarda todo (ni tus ajustes, ni tus gastos fijos), así que no sustituye al respaldo diario." : {
+    "Se exportan todos los meses. Importar acepta el mismo archivo y no duplica gastos: si alguno parece repetido (mismo día y monto, con otro nombre o tarjeta), pregunta antes de agregarlo. El CSV es para tu hoja de cálculo: no guarda todo (ni tus ajustes, ni tus cobros), así que no sustituye al respaldo diario." : {
       "comment" : "Ajustes (SettingsView): data footer.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every month is exported. Import accepts the same file and doesn’t duplicate expenses: if one looks repeated (same day and amount, with a different name or card), it asks before adding it. The CSV is for your spreadsheet: it doesn’t keep everything (not your settings or your fixed expenses), so it doesn’t replace the daily backup."
+            "value" : "Every month is exported. Import accepts the same file and doesn’t duplicate expenses: if one looks repeated (same day and amount, with a different name or card), it asks before adding it. The CSV is for your spreadsheet: it doesn’t keep everything (not your settings or your charges), so it doesn’t replace the daily backup."
           }
         }
       }
     },
-    "Se exportan todos los meses. Importar acepta el mismo archivo y no duplica gastos: si alguno parece repetido (mismo día y monto, con otro nombre o tarjeta), pregunta antes de agregarlo. El CSV es para tu hoja de cálculo: no guarda todo (ni «Mi dinero», ni tus ajustes, ni tus gastos fijos), así que no sustituye al respaldo diario." : {
+    "Se exportan todos los meses. Importar acepta el mismo archivo y no duplica gastos: si alguno parece repetido (mismo día y monto, con otro nombre o tarjeta), pregunta antes de agregarlo. El CSV es para tu hoja de cálculo: no guarda todo (ni «Mi dinero», ni tus ajustes, ni tus cobros), así que no sustituye al respaldo diario." : {
       "comment" : "Ajustes (SettingsView): data footer with «Mi dinero» on (hidden for launch).",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Every month is exported. Import accepts the same file and doesn’t duplicate expenses: if one looks repeated (same day and amount, with a different name or card), it asks before adding it. The CSV is for your spreadsheet: it doesn’t keep everything (not “My Money”, your settings, or your fixed expenses), so it doesn’t replace the daily backup."
+            "value" : "Every month is exported. Import accepts the same file and doesn’t duplicate expenses: if one looks repeated (same day and amount, with a different name or card), it asks before adding it. The CSV is for your spreadsheet: it doesn’t keep everything (not “My Money”, your settings, or your charges), so it doesn’t replace the daily backup."
           }
         }
       }
@@ -12351,26 +12327,26 @@
         }
       }
     },
-    "Sigue siendo el mismo número, ahora en %@. Tu gasto fijo sigue en %@ y ya no se aparta de lo que puedes gastar." : {
+    "Sigue siendo el mismo número, ahora en %@. Tu cobro sigue en %@ y ya no se aparta de lo que puedes gastar." : {
       "comment" : "Hoy (main screen): alert after changing currency",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It’s still the same number, now in %1$@. Your fixed expense is still in %2$@ and is no longer set aside from what you can spend."
+            "value" : "It’s still the same number, now in %1$@. Your charge is still in %2$@ and is no longer set aside from what you can spend."
           }
         }
       }
     },
-    "Sigue siendo el mismo número, ahora en %@. Tus %lld gastos fijos siguen en %@ y ya no se apartan de lo que puedes gastar." : {
+    "Sigue siendo el mismo número, ahora en %@. Tus %lld cobros siguen en %@ y ya no se apartan de lo que puedes gastar." : {
       "comment" : "Hoy (main screen): alert after changing currency",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It’s still the same number, now in %1$@. Your %2$lld fixed expenses are still in %3$@ and are no longer set aside from what you can spend."
+            "value" : "It’s still the same number, now in %1$@. Your %2$lld charges are still in %3$@ and are no longer set aside from what you can spend."
           }
         }
       }
@@ -12759,18 +12735,6 @@
         }
       }
     },
-    "Suscripción" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Subscription"
-          }
-        }
-      }
-    },
     "Sí" : {
       "comment" : "Siri: spoken alternative to confirm deleting the last expense",
       "extractionState" : "manual",
@@ -12987,182 +12951,122 @@
         }
       }
     },
-    "Te quedan %@ y faltan %@ de suscripciones." : {
+    "Te quedan %@ y faltan %@ de cobros." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You have %1$@ left, with %2$@ in subscriptions still to come."
+            "value" : "You have %1$@ left, with %2$@ in charges still to come."
           }
         }
       }
     },
-    "Te quedan %@ y faltan %@ de fijos y suscripciones." : {
+    "Te quedan %@ libres (más %@ apartados para cobros)." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You have %1$@ left, with %2$@ in fixed expenses and subscriptions still to come."
+            "value" : "You have %1$@ free (plus %2$@ set aside for charges)."
           }
         }
       }
     },
-    "Te quedan %@ libres (más %@ apartados para suscripciones)." : {
+    "Ya se apartaron %@ para cobros." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You have %1$@ free (plus %2$@ set aside for subscriptions)."
+            "value" : "%@ is already set aside for charges."
           }
         }
       }
     },
-    "Te quedan %@ libres (más %@ apartados para fijos y suscripciones)." : {
+    "Tus cobros se llevan todo el presupuesto." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You have %1$@ free (plus %2$@ set aside for fixed expenses and subscriptions)."
+            "value" : "Your charges take the whole budget."
           }
         }
       }
     },
-    "Ya se apartaron %@ para suscripciones." : {
+    "Tus cobros se llevan todo el presupuesto" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is already set aside for subscriptions."
+            "value" : "Charges take the whole budget"
           }
         }
       }
     },
-    "Ya se apartaron %@ para fijos y suscripciones." : {
+    "Tus cobros pasan el presupuesto por %@." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ is already set aside for fixed expenses and subscriptions."
+            "value" : "Your charges go over the budget by %@."
           }
         }
       }
     },
-    "Tus fijos y suscripciones se llevan todo el presupuesto." : {
+    "Tus cobros pasan el presupuesto por %@" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your fixed expenses and subscriptions take the whole budget."
+            "value" : "Charges exceed the budget by %@"
           }
         }
       }
     },
-    "Tus fijos y suscripciones se llevan todo el presupuesto" : {
+    "Tus cobros pasan el presupuesto por" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed expenses and subscriptions take the whole budget"
+            "value" : "Charges exceed the budget by"
           }
         }
       }
     },
-    "Tus fijos y suscripciones pasan el presupuesto por %@." : {
+    "− Cobros del mes" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your fixed expenses and subscriptions go over the budget by %@."
+            "value" : "− Charges this month"
           }
         }
       }
     },
-    "Tus fijos y suscripciones pasan el presupuesto por %@" : {
+    "− Cobros por venir" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fixed expenses and subscriptions exceed the budget by %@"
-          }
-        }
-      }
-    },
-    "Tus fijos y suscripciones pasan el presupuesto por" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixed expenses and subscriptions exceed the budget by"
-          }
-        }
-      }
-    },
-    "Con eso, tus fijos y suscripciones se llevan todo el presupuesto." : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With that, your fixed expenses and subscriptions take the whole budget."
-          }
-        }
-      }
-    },
-    "Con eso, tus fijos y suscripciones pasan el presupuesto por %@." : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "With that, your fixed expenses and subscriptions go over the budget by %@."
-          }
-        }
-      }
-    },
-    "− Suscripciones del mes" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "− Subscriptions this month"
-          }
-        }
-      }
-    },
-    "− Suscripciones por venir" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "− Subscriptions still to come"
+            "value" : "− Charges still to come"
           }
         }
       }
@@ -13179,18 +13083,6 @@
         }
       }
     },
-    "Te quedan %@ libres (más %@ apartados para fijos)." : {
-      "comment" : "Siri and the Shortcuts notice after a payment (MonthStatus): money.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You have %1$@ free (plus %2$@ set aside for fixed expenses)."
-          }
-        }
-      }
-    },
     "Te quedan %@ para lo demás." : {
       "comment" : "Pulido visual, 2026-12-22",
       "extractionState" : "manual",
@@ -13199,18 +13091,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You have %@ left for the rest."
-          }
-        }
-      }
-    },
-    "Te quedan %@ y faltan %@ de fijos." : {
-      "comment" : "Siri and the Shortcuts notice after a payment (MonthStatus): money left, then fixed expenses still to come.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You have %1$@ left, with %2$@ in fixed expenses still to come."
           }
         }
       }
@@ -13431,14 +13311,14 @@
         }
       }
     },
-    "Toca uno si no es de esta suscripción. El gasto no se borra." : {
+    "Toca uno si no es de este cobro. El gasto no se borra." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap one if it isn't from this subscription. The expense isn't deleted."
+            "value" : "Tap one if it isn't from this charge. The expense isn't deleted."
           }
         }
       }
@@ -13755,14 +13635,14 @@
         }
       }
     },
-    "Tu configuración llegó de iCloud: se quedan el presupuesto y los gastos fijos de tu otro iPhone." : {
+    "Tu configuración llegó de iCloud: se quedan el presupuesto y los cobros de tu otro iPhone." : {
       "comment" : "Welcome «Listo» when iCloud brought another iPhone's setup and what was typed was not saved",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your setup came from iCloud: your other iPhone’s budget and fixed expenses stay."
+            "value" : "Your setup came from iCloud: your other iPhone’s budget and charges stay."
           }
         }
       }
@@ -13863,14 +13743,14 @@
         }
       }
     },
-    "Tu presupuesto, menos tus fijos, entre los días del mes. A eso se suma o resta lo que te sobró o te pasaste antes: esa es la cifra de arriba, y baja con cada pago." : {
+    "Tu presupuesto, menos tus cobros, entre los días del mes. A eso se suma o resta lo que te sobró o te pasaste antes: esa es la cifra de arriba, y baja con cada pago." : {
       "comment" : "Cómo funciona (TutorialView): texto de la historia 1 con presupuesto.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your budget, minus your fixed expenses, divided by the days in the month. Add what you had left over, or subtract what you went over, before: that’s the number at the top, and it goes down with each payment."
+            "value" : "Your budget, minus your charges, divided by the days in the month. Add what you had left over, or subtract what you went over, before: that’s the number at the top, and it goes down with each payment."
           }
         }
       }
@@ -13959,86 +13839,26 @@
         }
       }
     },
-    "Tus fijos al mes" : {
+    "Tus cobros al mes" : {
       "comment" : "Bienvenida (onboarding), un boleto que acompaña (2026-12-23)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your fixed expenses per month"
+            "value" : "Your charges per month"
           }
         }
       }
     },
-    "Tus fijos pasan el presupuesto por" : {
-      "comment" : "Hoy (main screen): caption over the figure",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixed expenses exceed the budget by"
-          }
-        }
-      }
-    },
-    "Tus fijos pasan el presupuesto por %@" : {
-      "comment" : "Hoy (main screen): VoiceOver for the figure",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixed expenses exceed the budget by %@"
-          }
-        }
-      }
-    },
-    "Tus fijos pasan el presupuesto por %@." : {
-      "comment" : "Siri and the Shortcuts notice after a payment (MonthStatus): money. Also the welcome (OnboardingView), page 3.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your fixed expenses go over the budget by %@."
-          }
-        }
-      }
-    },
-    "Tus fijos pasan el presupuesto por %@. Ajústalo en «··· › Presupuesto»." : {
+    "Tus cobros pasan el presupuesto por %@. Ajústalo en «··· › Presupuesto»." : {
       "comment" : "Bienvenida (OnboardingView): página final; %@ es el monto.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your fixed expenses go over your budget by %@. Adjust it in “··· › Budget”."
-          }
-        }
-      }
-    },
-    "Tus fijos se llevan todo el presupuesto" : {
-      "comment" : "Hoy (main screen): under the figure and VoiceOver",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fixed expenses take the whole budget"
-          }
-        }
-      }
-    },
-    "Tus fijos se llevan todo el presupuesto." : {
-      "comment" : "Siri and the Shortcuts notice after a payment (MonthStatus): no amount.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your fixed expenses take the whole budget."
+            "value" : "Your charges go over your budget by %@. Adjust it in “··· › Budget”."
           }
         }
       }
@@ -14067,14 +13887,14 @@
         }
       }
     },
-    "Tus gastos fijos" : {
+    "Tus cobros" : {
       "comment" : "Fixed expenses: section header",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your fixed expenses"
+            "value" : "Your charges"
           }
         }
       }
@@ -14391,14 +14211,14 @@
         }
       }
     },
-    "Ver gastos fijos" : {
+    "Ver cobros" : {
       "comment" : "Hoy (main screen): alert button",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "See fixed expenses"
+            "value" : "See charges"
           }
         }
       }
@@ -14715,26 +14535,26 @@
         }
       }
     },
-    "Ya empezó mientras lo cambiabas. Ciérralo y ábrelo otra vez en «Gastos fijos» para cambiarlo." : {
+    "Ya empezó mientras lo cambiabas. Ciérralo y ábrelo otra vez en «Cobros» para cambiarlo." : {
       "comment" : "Fixed expense sheet: alert detail",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It started while you were changing it. Close it and open it again in “Fixed expenses” to change it."
+            "value" : "It started while you were changing it. Close it and open it again in “Charges” to change it."
           }
         }
       }
     },
-    "Ya está en «Gastos fijos»: se apartaría dos veces." : {
+    "Ya está en «Cobros»: se apartaría dos veces." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Already in “Fixed expenses”: it would be set aside twice."
+            "value" : "Already in “Charges”: it would be set aside twice."
           }
         }
       }
@@ -15099,14 +14919,14 @@
         }
       }
     },
-    "el día %lld, con un fijo" : {
+    "el día %lld, con un cobro" : {
       "comment" : "Bienvenida (OnboardingPieces): VoiceOver, valor del calendario; %lld día elegido.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "day %lld, has a fixed expense"
+            "value" : "day %lld, has a charge"
           }
         }
       }
@@ -15147,14 +14967,14 @@
         }
       }
     },
-    "el último día del mes, con un fijo" : {
+    "el último día del mes, con un cobro" : {
       "comment" : "Bienvenida (OnboardingPieces): VoiceOver, valor del calendario cuando el día elegido es el 31 (el último de cada mes) y ya tiene un fijo",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "last day of the month, has a fixed expense"
+            "value" : "last day of the month, has a charge"
           }
         }
       }
@@ -15171,14 +14991,14 @@
         }
       }
     },
-    "en fijos" : {
+    "en cobros" : {
       "comment" : "Fixed expenses: after the month’s total («$4,500.00 en fijos»)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "in fixed expenses"
+            "value" : "in charges"
           }
         }
       }
@@ -15602,26 +15422,14 @@
         }
       }
     },
-    "¿Borrar esta suscripción?" : {
+    "¿Borrar este cobro?" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete this subscription?"
-          }
-        }
-      }
-    },
-    "¿Borrar este gasto fijo?" : {
-      "comment" : "Question title before deleting a fixed expense",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete this fixed expense?"
+            "value" : "Delete this charge?"
           }
         }
       }
@@ -15686,14 +15494,14 @@
         }
       }
     },
-    "¿Dejar de repetir este gasto fijo?" : {
+    "¿Dejar de repetir este cobro?" : {
       "comment" : "Question title before stopping a fixed expense",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Stop repeating this fixed expense?"
+            "value" : "Stop repeating this charge?"
           }
         }
       }
@@ -16166,30 +15974,6 @@
         }
       }
     },
-    "− Fijos del mes" : {
-      "comment" : "Hoy · month line and breakdown under the boleto: breakdown line",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "− Fixed this month"
-          }
-        }
-      }
-    },
-    "− Fijos por venir" : {
-      "comment" : "Hoy · month line and breakdown under the boleto: breakdown line",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "− Fixed still to come"
-          }
-        }
-      }
-    },
     "− Gastado hoy" : {
       "comment" : "Hoy · month line and breakdown under the boleto: breakdown line",
       "extractionState" : "manual",
@@ -16310,26 +16094,14 @@
         }
       }
     },
-    "Todavía no hay pagos de esta suscripción." : {
+    "Todavía no hay pagos de este cobro." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No payments for this subscription yet."
-          }
-        }
-      }
-    },
-    "Ver suscripciones" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See subscriptions"
+            "value" : "No payments for this charge yet."
           }
         }
       }
@@ -16402,6 +16174,380 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It hasn't come yet"
+          }
+        }
+      }
+    },
+    "Se repiten" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeating"
+          }
+        }
+      }
+    },
+    "Espera tu pago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Waits for your payment"
+          }
+        }
+      }
+    },
+    "La renta, la luz, el gimnasio. Al día los anota solos o los reconoce cuando llega tu pago, y aparta desde hoy lo que falta del mes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent, electricity, the gym. Al día logs them on its own or recognizes them when your payment arrives, and sets aside what’s left of the month starting today."
+          }
+        }
+      }
+    },
+    "La renta, la luz, el gimnasio. Al día los anota solos o los reconoce cuando llega tu pago." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent, electricity, the gym. Al día logs them on its own or recognizes them when your payment arrives."
+          }
+        }
+      }
+    },
+    "Ya tienes un cobro que se llama «%@»: se apartaría dos veces." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have a charge called “%@”: it would be set aside twice."
+          }
+        }
+      }
+    },
+    "Ya tienes un cobro que se llama «%@». Si es el mismo, apaga «Se repite» aquí para no apartarlo dos veces." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You already have a charge called “%@”. If it’s the same one, turn off “Repeats” here so it isn’t set aside twice."
+          }
+        }
+      }
+    },
+    "Cuando llegue mi pago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When my payment arrives"
+          }
+        }
+      }
+    },
+    "Lo pago con tarjeta en Wallet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I pay with a card in Wallet"
+          }
+        }
+      }
+    },
+    "Renta, efectivo, transferencia" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent, cash, bank transfer"
+          }
+        }
+      }
+    },
+    "Desde el %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Since %@"
+          }
+        }
+      }
+    },
+    "¿Cómo se anota?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "How is it logged?"
+          }
+        }
+      }
+    },
+    "Al día lo reconoce cuando llega. Si no llega, te pregunta. Lo que falta del mes se aparta de «Hoy puedes gastar»." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día recognizes it when it arrives. If it doesn’t, it asks you. What’s left this month is set aside from “You can spend today”."
+          }
+        }
+      }
+    },
+    "Juntar también el pago anterior" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include the previous payment too"
+          }
+        }
+      }
+    },
+    "Juntar también los %lld pagos anteriores" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Include the %lld previous payments too"
+          }
+        }
+      }
+    },
+    "Próximos cobros: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next charges: %@"
+          }
+        }
+      }
+    },
+    "Ya estaba anotado" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already logged"
+          }
+        }
+      }
+    },
+    "Llegó de Wallet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Came from Wallet"
+          }
+        }
+      }
+    },
+    "Si es el mismo, se queda el de Wallet y desde ahora Al día espera tu pago en vez de anotarlo solo." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If it’s the same, the one from Wallet stays, and from now on Al día waits for your payment instead of logging it on its own."
+          }
+        }
+      }
+    },
+    "¿El mismo pago?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Same payment?"
+          }
+        }
+      }
+    },
+    "Es el mismo pago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It’s the same payment"
+          }
+        }
+      }
+    },
+    "Son dos pagos distintos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They’re two payments"
+          }
+        }
+      }
+    },
+    "No se juntaron los pagos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The payments weren’t merged"
+          }
+        }
+      }
+    },
+    "Ya hay otro cobro con ese nombre: se apartaría dos veces." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There’s already a charge with that name: it would be set aside twice."
+          }
+        }
+      }
+    },
+    "Oculta si es gasto o devolución" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hides whether it’s an expense or a refund"
+          }
+        }
+      }
+    },
+    "Muestra si es gasto o devolución" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows whether it’s an expense or a refund"
+          }
+        }
+      }
+    },
+    "Se anotó solo, de un cobro que se repite. Si dejas de repetirlo, lo ya anotado se queda y el siguiente ya no llega." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logged on its own, from a repeating charge. If you stop repeating it, what’s logged stays and the next one won’t come."
+          }
+        }
+      }
+    },
+    "¿Dejar de repetir este gasto?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop repeating this expense?"
+          }
+        }
+      }
+    },
+    "Lo ya anotado se queda; el siguiente ya no se espera." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s logged stays; the next one is no longer expected."
+          }
+        }
+      }
+    },
+    "Fue un cobro que se repetía; ya no se repite." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was a repeating charge; it no longer repeats."
+          }
+        }
+      }
+    },
+    "Se anotó solo, de un cobro que se repetía." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Logged on its own, from a charge that used to repeat."
+          }
+        }
+      }
+    },
+    "¿%@ es el mismo pago?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: same payment?"
+          }
+        }
+      }
+    },
+    "Ya estaba anotado y también llegó de Wallet" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It was already logged and also came from Wallet"
+          }
+        }
+      }
+    },
+    "Solo, cada día %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On its own, every month on day %lld"
+          }
+        }
+      }
+    },
+    "Solo, %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On its own, %@"
           }
         }
       }

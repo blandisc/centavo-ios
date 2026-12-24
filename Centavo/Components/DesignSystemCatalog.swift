@@ -189,7 +189,7 @@ struct RecipeSheet: View {
             }
             .ticketForm()
             .navigationBarTitleDisplayMode(.inline)
-            .ticketBarTitle("Nuevo fijo")
+            .ticketBarTitle("Nuevo cobro")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { dismiss() }.font(.ticket(.footnote))

@@ -30,12 +30,14 @@ public struct ExpenseDraft: Codable, Equatable, Sendable {
     public var showsDetails: Bool
     /// The category was taken off by hand. Optional: drafts kept before it still read.
     public var categoryCleared: Bool?
+    /// `HowNoted`'s raw value, once «Se repite» is on. Optional for the same reason.
+    public var howNoted: String?
 
     public init(amountText: String = "", currency: String, merchant: String = "", card: String = "",
                 category: String = "", categoryAutofilled: Bool = false, date: Date? = nil,
                 dateProposed: Bool = false, isRefund: Bool = false, counts: Bool = true,
                 reason: String = UncountedReason.reimbursed.rawValue, repeats: Bool = false,
-                rule: String? = nil, showsDetails: Bool = false, categoryCleared: Bool? = nil) {
+                rule: String? = nil, showsDetails: Bool = false, categoryCleared: Bool? = nil, howNoted: String? = nil) {
         self.amountText = amountText
         self.currency = currency
         self.merchant = merchant
@@ -51,6 +53,7 @@ public struct ExpenseDraft: Codable, Equatable, Sendable {
         self.rule = rule
         self.showsDetails = showsDetails
         self.categoryCleared = categoryCleared
+        self.howNoted = howNoted
     }
 
     /// Why the expense doesn't count; anything unreadable is the default.

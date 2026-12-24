@@ -899,7 +899,7 @@ struct BackupSettingsView: View {
         }
         let question = "\(what)\n\n\(replaces) \(copy)"
         guard keepsSubscriptions else { return question }
-        let stay = String(localized: "Este respaldo es anterior a las suscripciones; se quedan las que tienes.")
+        let stay = String(localized: "Este respaldo es anterior a los cobros que esperan tu pago; se quedan los que tienes.")
         return "\(question)\n\n\(stay)"
     }
 
