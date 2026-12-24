@@ -235,7 +235,7 @@ extension View {
     /// A row of a form with no card behind it: its text starts where the section titles do. At the
     /// very edge, the section's round corner cut the first letter (2026-12-23).
     func plainRowInsets() -> some View {
-        listRowInsets(EdgeInsets(top: Theme.Space.s, leading: Theme.Space.l, bottom: Theme.Space.s, trailing: Theme.Space.l))
+        listRowInsets(.vertical, Theme.Space.s)
     }
 }
 

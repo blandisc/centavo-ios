@@ -13,6 +13,9 @@ private struct SaveBar: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// The closed iPhone Duo keeps a column at the side for its camera: there the cards reach it
+    /// with no margin of their own, and start a little further in.
+    @State private var hasSideColumn = false
 
     var body: some View {
         // With accessibility type, side by side left the summary three letters wide: «Falt…»,
@@ -25,25 +28,15 @@ private struct SaveBar: View {
             summaryLine(stacked: stacked)
             saveButton(stacked: stacked)
         }
-        // 16 on each side, as the bar at the top.
-        .padding(.horizontal, Theme.Space.l)
+        // The cards' own edges.
+        .padding(.leading, hasSideColumn ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l)
+        .padding(.trailing, hasSideColumn ? Theme.Space.none : Theme.Space.l)
+        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
         .padding(.vertical, Theme.Space.sm)
         // The system's fade alone let the form show through the words, first with accessibility
         // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
         // them, and the fade only above.
-        .background { backing }
-    }
-
-    private var backing: some View {
-        VStack(spacing: Theme.Space.none) {
-            LinearGradient(colors: [Theme.background.opacity(Theme.Opacity.hidden), Theme.background],
-                           startPoint: .top, endPoint: .bottom)
-                .frame(height: Theme.Space.l)
-            Theme.background
-        }
-        .padding(.top, -Theme.Space.l)
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
+        .background { BottomBarBacking() }
     }
 
     @ViewBuilder private func summaryLine(stacked: Bool) -> some View {
@@ -95,6 +88,23 @@ private struct SaveBar: View {
         .ticketProminent()
         .disabled(!enabled)
         .accessibilityIdentifier(identifier)
+    }
+}
+
+/// Under a bar at the bottom: solid behind its words, and what scrolls beneath fades out above it.
+struct BottomBarBacking: View {
+    var fades = true
+
+    var body: some View {
+        VStack(spacing: Theme.Space.none) {
+            LinearGradient(colors: [Theme.background.opacity(Theme.Opacity.hidden), Theme.background],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: fades ? Theme.Space.l : Theme.Space.none)
+            Theme.background
+        }
+        .padding(.top, fades ? -Theme.Space.l : Theme.Space.none)
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
     }
 }
 

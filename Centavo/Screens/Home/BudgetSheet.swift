@@ -45,12 +45,15 @@ struct BudgetSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    AmountInputField("Presupuesto", text: $text, prompt: "0", identifier: "presupuesto-monto",
-                                     symbol: CurrencySymbol.of(currency))
-                        .focused($focused)
-                        .plainRowInsets()
-                    effect
-                        .plainRowInsets()
+                    // One row: as two, each brought its own air and the explanation below ended
+                    // under «Guardar» on the iPhone Duo (2026-12-23).
+                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                        AmountInputField("Presupuesto", text: $text, prompt: "0", identifier: "presupuesto-monto",
+                                         symbol: CurrencySymbol.of(currency))
+                            .focused($focused)
+                        effect
+                    }
+                    .listRowInsets(.vertical, Theme.Space.none)
                 } header: {
                     Text("Cada mes · \(currency)").ticketCaption()
                 }
@@ -82,6 +85,7 @@ struct BudgetSheet: View {
                 }
             }
             .ticketForm()
+            .listSectionSpacing(Theme.Space.m)
             // Like the other sheets: moving the form puts the keyboard away, so «Quitar
             // presupuesto» is never left under the save bar.
             .scrollDismissesKeyboard(.immediately)

@@ -59,8 +59,6 @@ struct OnboardingView: View {
     /// A page is coming in: a second tap on the same button waits for it (2026-11-18: a quick
     /// double tap on «Empezar» skipped «Tu mes», because the button stays put between pages).
     @State private var moving = false
-    /// The page goes on under the bottom bar: the bar then shows its top edge.
-    @State private var moreBelow = false
     @State private var scroll = ScrollPosition(edge: .top)
     /// Where the title and the boleto end in the page, and how much of the page is in sight.
     @State private var headingEnd: CGFloat = 0
@@ -197,7 +195,8 @@ struct OnboardingView: View {
             if figureLeads { leadWithFigure(true) }
         }
         .scrollDismissesKeyboard(.interactively)
-        .tellsMoreBelow(flagging: $moreBelow)
+        .scrollIndicatorsFlash(onAppear: true)
+        .keepsNavigationBar(page > 1)
         .safeAreaInset(edge: .bottom) {
             bottomBar.opacity(becoming ? Theme.Opacity.hidden : Theme.Opacity.visible)
         }
@@ -235,7 +234,7 @@ struct OnboardingView: View {
                 .scrollPosition($scroll)
                 .scrollDismissesKeyboard(.interactively)
                 .scrollBounceBehavior(.basedOnSize)
-                .tellsMoreBelow(flagging: $moreBelow)
+                .scrollIndicatorsFlash(onAppear: true)
                 bottomBar
             }
             .opacity(asideOpacity)
@@ -256,8 +255,15 @@ struct OnboardingView: View {
 
     private func leadWithFigure(_ leads: Bool) {
         withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-            scroll.scrollTo(y: leads ? headingEnd - Theme.Space.xxs : Theme.Space.none)
+            scroll.scrollTo(y: leads ? headingEnd - airOverFigure : Theme.Space.none)
         }
+    }
+
+    /// Between the steps and the figure, what the amounts to tap leave: 16 on an iPhone SE, 4 on the
+    /// closed iPhone Duo.
+    private var airOverFigure: CGFloat {
+        let left = inSight - (stageEnd - headingEnd) - Theme.Space.s - Theme.Size.tapTarget - Theme.Space.s
+        return min(max(left, Theme.Space.xxs), Theme.Space.l)
     }
 
     /// What the page has left for the drawing of a payment and its line; `nil`, as tall as it is.
@@ -320,7 +326,7 @@ struct OnboardingView: View {
     /// backup. Wallet's page: «Ahora no», down here like every page so it never falls under the
     /// fold with large text. The end: «Cómo funciona».
     private var bottomBar: some View {
-        VStack(spacing: Theme.Space.m) {
+        VStack(spacing: Theme.Space.xxs) {
             Button {
                 guard !moving, adding == nil else { return }
                 budgetFocused = false
@@ -334,12 +340,10 @@ struct OnboardingView: View {
         }
         .padding(.horizontal, Theme.Space.screen)
         .padding(.vertical, Theme.Space.s)
-        .background(Theme.background)
-        // While the page goes on under the bar, its edge shows: on an iPhone SE what was cut by
-        // the bar had nothing saying there was more (2026-11-18).
-        .overlay(alignment: .top) {
-            if moreBelow { Divider().overlay(Theme.hairline) }
-        }
+        // What goes on under the bar fades into it, as over «Guardar»: a straight cut had nothing
+        // saying there was more (2026-11-18, 2026-12-23).
+        // Not over the keyboard: the line right above it is all there is to read.
+        .background { BottomBarBacking(fades: !budgetFocused) }
     }
 
     @ViewBuilder private var secondary: some View {
@@ -732,7 +736,7 @@ struct OnboardingView: View {
             default: doneNotes
             }
         }
-        .padding(.top, Theme.Space.l)
+        .padding(.top, figureLeads ? Theme.Space.s : Theme.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .opacity(becoming ? Theme.Opacity.hidden : Theme.Opacity.visible)
         .id(page)
@@ -741,7 +745,7 @@ struct OnboardingView: View {
 
     /// The one line under the boleto.
     private func line(_ text: AttributedString) -> some View {
-        Text(text)
+        Text(text.keepingNameWhole())
             .font(.ticket(.callout))
             .foregroundStyle(Theme.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -751,7 +755,10 @@ struct OnboardingView: View {
 
     private var exampleRows: some View {
         VStack(spacing: Theme.Space.none) {
-            SampleDay(payments: landedPayments, currency: currency)
+            // On a short page the day gives its room to the payment under it, or neither was read.
+            if fold != nil || inSight >= Theme.Size.shortWelcome {
+                SampleDay(payments: landedPayments, currency: currency)
+            }
             ForEach(landedPayments) { payment in
                 SampleRow(payment: payment, currency: currency, perforated: payment != landedPayments.first)
                     .movesAsOne()
@@ -1185,24 +1192,20 @@ struct OnboardingView: View {
 }
 
 private extension View {
-    /// A page longer than the screen says so: the scroll bar flashes as it opens, and the
-    /// bottom bar shows its top edge while some of it is still under it.
-    func tellsMoreBelow(flagging moreBelow: Binding<Bool>) -> some View {
-        scrollIndicatorsFlash(onAppear: true)
-            .onScrollGeometryChange(for: Bool.self, of: goesOnBelow) { _, more in
-                if moreBelow.wrappedValue != more { moreBelow.wrappedValue = more }
-            }
+    /// The closed iPhone Duo hides the bar as a page goes down, and it didn't come back on the
+    /// next one: «Ahora no» was gone from «Tu mes» on (2026-12-23). It gives way only there, where
+    /// the page goes up to the figure over the keyboard and needs its room.
+    @ViewBuilder func keepsNavigationBar(_ keeps: Bool) -> some View {
+        if #available(iOS 27, *) {
+            toolbarMinimizationBehavior(keeps ? .never : .automatic, for: .navigationBar)
+        } else {
+            self
+        }
     }
 }
 
 /// How much of the page shows between the step bar and the bottom bar, or the keypad: the
 /// container comes with the insets already taken out (measured on the iPhone Duo, 2026-12-23).
 private func roomInSight(_ geometry: ScrollGeometry) -> CGFloat { geometry.containerSize.height }
-
-/// Whether some of the page is still under the bottom bar.
-private func goesOnBelow(_ geometry: ScrollGeometry) -> Bool {
-    let seen = geometry.contentOffset.y + geometry.contentInsets.top + roomInSight(geometry)
-    return seen.rounded() < geometry.contentSize.height.rounded()
-}
 
 #Preview { OnboardingView { _ in }.ticketPreview() }

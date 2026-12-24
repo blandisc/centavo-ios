@@ -77,8 +77,16 @@ struct HeroPhrase: View {
         if let rhythm { sentence(rhythm) }
     }
 
+    /// Too long for one line, it breaks at the dot: «9» and «días» ended apart with large type.
     private func sentence(_ line: Line) -> some View {
-        Text(line.text.strongParts(line.tint))
+        ViewThatFits(in: .horizontal) {
+            said(line, line.text).lineLimit(1)
+            said(line, line.text.brokenAtDot())
+        }
+    }
+
+    private func said(_ line: Line, _ text: AttributedString) -> some View {
+        Text(text.strongParts(line.tint))
             .font(.ticket(.callout))
             .fixedSize(horizontal: false, vertical: true)
             .contentTransition(.identity)
@@ -89,6 +97,24 @@ struct HeroPhrase: View {
 }
 
 extension AttributedString {
+    /// «a · b» in two lines, without the dot.
+    func brokenAtDot() -> AttributedString {
+        var result = self
+        while let dot = result.range(of: " · ") {
+            result.replaceSubrange(dot, with: AttributedString("\n"))
+        }
+        return result
+    }
+
+    /// The app's name never breaks between two lines.
+    func keepingNameWhole() -> AttributedString {
+        var result = self
+        while let name = result.range(of: "Al día") {
+            result.replaceSubrange(name, with: AttributedString("Al\u{00A0}día"))
+        }
+        return result
+    }
+
     /// A sentence in grey, and its «**» parts in `tint` and a step stronger.
     func strongParts(_ tint: Color = Theme.ink) -> AttributedString {
         var result = AttributedString()

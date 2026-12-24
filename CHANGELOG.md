@@ -15,6 +15,9 @@
 - En la bienvenida, el botón ya no corta las cantidades sugeridas del presupuesto, y su texto cambia de una vez y centrado.
 - «Ver cuenta» se abre con aire entre las pestañas y «El ritmo».
 - En «Nuevo gasto», los nombres de las categorías ya no quedan cortados sobre el teclado.
+- En el iPhone Duo cerrado, «Ahora no» sigue a la vista en toda la bienvenida, y el pago de ejemplo se lee completo.
+- Una devolución abierta dice «Devolución» bajo el monto. «Tu presupuesto» aprovecha mejor el espacio y su explicación se lee completa.
+- En la lista, la categoría y la tarjeta van en un renglón siempre que caben. Con letra grande, «9 días» ya no se parte.
 - En «Nuevo gasto», «Ver más» baja el teclado, que tapaba las categorías que abre.
 - Al empezar a buscar ya no aparece por un instante la pantalla de Hoy antes de los resultados.
 - Al cambiar de mes, las categorías ya no se enciman unas con otras, y al abrir «Nuevo gasto» ya no cambian de lugar mientras sube la hoja.

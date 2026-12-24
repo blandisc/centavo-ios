@@ -334,10 +334,12 @@ struct ExpenseEditorView: View {
         NavigationStack {
             ScrollViewReader { form in
             Form {
+                // Only these two close up, over the keyboard; what follows keeps its air.
                 whatSection
                     .listSectionMargins(.vertical, isShort ? Theme.Space.none : nil)
+                    .listSectionSpacing(isShort ? Theme.Space.none : Theme.Space.m)
                 categorySection
-                    .listSectionMargins(.vertical, isShort ? Theme.Space.none : nil)
+                    .listSectionMargins(.top, isShort ? Theme.Space.none : nil)
                 othersSection
                 howSection
                 detailsSection
@@ -406,7 +408,7 @@ struct ExpenseEditorView: View {
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: rowsShown)
             .contentMargins(.top, isShort ? Theme.Space.none : nil, for: .scrollContent)
             // The amount, the merchant and the categories in one view, over the keyboard (G1).
-            .listSectionSpacing(isShort ? Theme.Space.none : Theme.Space.m)
+            .listSectionSpacing(Theme.Space.m)
             // On a smaller iPhone, with the keyboard up, the merchant's suggestions ended under
             // «Guardar» and a tap on one landed on the bar (found on iOS 26, 2026-11-12): the
             // form brings the merchant to the top, so they are always in view.
@@ -569,6 +571,11 @@ struct ExpenseEditorView: View {
                 .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: effect.text)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("te-quedan-despues")
+        } else if isRefund {
+            // «$230.00» under «Editar gasto» read as money spent: «Tipo» is out of sight, further down.
+            Text("Devolución")
+                .font(.ticket(.footnote))
+                .foregroundStyle(Theme.good)
         }
     }
 

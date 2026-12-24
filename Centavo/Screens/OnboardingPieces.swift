@@ -3,7 +3,8 @@ import SwiftUI
 
 /// The payments of the welcome's example (2026-12-23), and the days gone before them.
 enum WelcomeSample {
-    static let figure: Decimal = 355
+    /// What is left of it is never close to the day's total beside it: they read as one figure.
+    static let figure: Decimal = 420
     static let first = SamplePayment(merchant: String(localized: "Tienda"), amount: 47.5, category: "Despensa")
     static let coming = [
         SamplePayment(merchant: String(localized: "Cafetería"), amount: 65, category: "Café"),

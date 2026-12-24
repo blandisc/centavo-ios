@@ -15,6 +15,8 @@ extension Theme.Size {
     /// A sheet shorter than this (the iPhone Duo's, closed or lying open, and the iPhone SE's) has
     /// little room over its keyboard.
     static let shortSheetHeight: CGFloat = 700
+    /// A page of the welcome with less than this in sight is the closed iPhone Duo's.
+    static let shortWelcome: CGFloat = 430
     /// Scrolled this far, the ticket's head is gone and the bar says which month it is (M1).
     static let headGone: CGFloat = 44
     /// How many categories «En qué se va» shows before «2 más ⌄» (H2, 2026-12-22).

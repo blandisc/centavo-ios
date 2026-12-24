@@ -75,7 +75,9 @@ struct ExpenseRowLayout<Meta: View, Amount: View>: View {
                     nameText(lines: 1)
                     meta
                 }
-                Spacer(minLength: Theme.Space.s)
+                // All the room up to the amount: with a spacer between them «Suscripciones · Banco
+                // azul» broke in two with room to spare (2026-12-23).
+                .frame(maxWidth: .infinity, alignment: .leading)
                 amount
             }
         }

@@ -1030,6 +1030,8 @@ final class FlowTests: XCTestCase {
         // «Continuar» rides above the number pad: nothing covers it.
         XCTAssertTrue(next.isHittable, "El teclado tapa «Continuar»")
         next.tap()
+        // The way out comes back with the page: on the closed iPhone Duo it was gone (2026-12-23).
+        require(app.buttons["bienvenida-omitir"], "«Ahora no» no volvió al cerrar el teclado")
         // One at a time (O2): «Renta» opens its sheet with only the amount and the day.
         require(app.buttons["Renta"], "No ofrece la renta").tap()
         let amount = require(app.textFields["bienvenida-fijo-monto"], "No pide cuánto es la renta")
