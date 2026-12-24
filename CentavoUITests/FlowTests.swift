@@ -1476,6 +1476,11 @@ final class FlowTests: XCTestCase {
             let app = launch(demo: true, budget: true, extra: extra)
             fillExpense(app, amount: "350", merchant: "Gimnasio")
             snap("grafico-\(name)-arriba")
+            if name == "normal" {
+                let food = app.buttons["categoria-Comida"]
+                for _ in 0..<6 where !isClear(food, app) { scrollForm(app) }
+                food.tap()
+            }
             let toggle = app.switches["se-repite"]
             for _ in 0..<14 where !isClear(toggle, app) { scrollForm(app) }
             snap("grafico-\(name)-apagado")
