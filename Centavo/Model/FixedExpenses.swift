@@ -24,6 +24,8 @@ struct FixedPlan: Codable, Hashable, Identifiable {
     var day: Int? = nil
     /// `false`: its charges are noted but «No cuenta» (paid by work). Optional: plans from before.
     var counts: Bool? = nil
+    /// When it was put on the list: it tells one set up again from the one taken away before it.
+    var made: Date? = nil
 
     var value: Decimal { Decimal(string: amount, locale: Locale(identifier: "en_US_POSIX")) ?? 0 }
     var repeatRule: RepeatRule { RepeatRule(stored: rule) }
@@ -42,28 +44,75 @@ struct FixedPlan: Codable, Hashable, Identifiable {
 
     static var saved: [FixedPlan] { decode(PairedSave.read(key, from: .standard)) }
 
-    /// The ids of the ones that started or were deleted, synced: with the list alone, one another
+    /// The ones that started or were deleted, and when, synced: with the list alone, one another
     /// phone hadn't heard of looked the same as one it had taken away.
     static let removedKey = "fijosQuitados"
 
-    static func removed(_ stored: String) -> Set<String> { Set(LenientList.decode(String.self, from: stored).items) }
+    private struct Removal: Codable {
+        let id: String
+        let at: Date
+    }
 
-    /// iCloud's list, and the ones only this phone has that nobody took away: two phones that each
-    /// changed theirs without a network left only one's list, and the other's charge was lost.
-    static func join(mine: String, remote: String, removed: Set<String>) -> String {
-        let theirs = decode(remote), known = Set(theirs.map(\.id))
-        let onlyMine = decode(mine).filter { !known.contains($0.id) && !removed.contains($0.id.uuidString) }
-        return onlyMine.isEmpty ? remote : encode(theirs + onlyMine, keepingUnreadFrom: remote)
+    static func removed(_ stored: String) -> [String: Date] {
+        LenientList.decode(Removal.self, from: stored).items.reduce(into: [:]) { all, one in
+            all[one.id] = max(one.at, all[one.id] ?? .distantPast)
+        }
+    }
+
+    static func encode(removed: [String: Date]) -> String {
+        LenientList.encode(removed.map { Removal(id: $0.key, at: $0.value) }.sorted { $0.id < $1.id })
+    }
+
+    static func joinRemoved(_ mine: String, _ theirs: String) -> String {
+        encode(removed: removed(mine).merging(removed(theirs)) { max($0, $1) })
+    }
+
+    /// Taken away, and not set up again since.
+    private func isGone(_ removed: [String: Date]) -> Bool {
+        removed[id.uuidString].map { $0 >= made ?? .distantPast } ?? false
+    }
+
+    /// iCloud's list and this phone's as one, without what either took away: two phones that each
+    /// changed theirs without a network left only one's list, or brought back one already gone.
+    static func join(mine: String, remote: String, removed: [String: Date]) -> String {
+        let theirs = decode(remote)
+        let here = decode(mine).filter { !$0.isGone(removed) }
+        var joined = theirs.filter { !$0.isGone(removed) }
+        for plan in here {
+            guard let same = joined.firstIndex(where: { $0.id == plan.id }) else { joined.append(plan); continue }
+            if plan.made ?? .distantPast > joined[same].made ?? .distantPast { joined[same] = plan }
+        }
+        return joined == theirs ? remote : encode(joined, keepingUnreadFrom: remote)
+    }
+
+    /// `list` in place of `before`: what is no longer in it is noted as taken away, and what is
+    /// new to it (all of it, from a backup) as set up now, later than any time it was taken.
+    static func replacing(_ before: [FixedPlan], with list: [FixedPlan], removed: [String: Date], anew: Bool = false,
+                          now: Date = .now) -> (list: [FixedPlan], removed: [String: Date]) {
+        let old = Dictionary(before.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let kept = list.map { plan in
+            var plan = plan
+            if let same = old[plan.id], !anew {
+                plan.made = same.made
+            } else {
+                plan.made = max(now, removed[plan.id.uuidString]?.addingTimeInterval(1) ?? now)
+            }
+            return plan
+        }
+        let staying = Set(list.map(\.id))
+        let gone = before.filter { !staying.contains($0.id) }.map { ($0.id.uuidString, max(now, $0.made ?? now)) }
+        return (kept, removed.merging(gone) { max($0, $1) })
     }
 
     static func save(_ list: [FixedPlan]) {
-        let kept = Set(list.map(\.id.uuidString)), before = PairedSave.read(removedKey, from: .standard)
-        let gone = removed(before).union(saved.map(\.id.uuidString)).subtracting(kept)
-        if gone != removed(before) {
+        let stored = PairedSave.read(key, from: .standard)
+        let before = removed(PairedSave.read(removedKey, from: .standard))
+        let new = replacing(decode(stored), with: list, removed: before)
+        if new.removed != before {
             // First: whoever gets the list already knows what was taken from it.
-            PairedSave.write(LenientList.encode(gone.sorted()), to: removedKey, in: .standard)
+            PairedSave.write(encode(removed: new.removed), to: removedKey, in: .standard)
         }
-        PairedSave.write(encode(list, keepingUnreadFrom: PairedSave.read(key, from: .standard)), to: key, in: .standard)
+        PairedSave.write(encode(new.list, keepingUnreadFrom: stored), to: key, in: .standard)
     }
 }
 

@@ -983,6 +983,7 @@ enum DailyBackup {
             let keepsSubscriptions = isBeforeSubscriptions(settings)
             let staying = keepsSubscriptions ? subscriptionKeys : []
             let subscriptions = SubscriptionBook.stored
+            let plans = FixedPlan.saved, removed = defaults.string(forKey: FixedPlan.removedKey) ?? ""
             if let id = Bundle.main.bundleIdentifier, let domain = defaults.persistentDomain(forName: id) {
                 for key in domain.keys where isOurs(key) && settings[key] == nil && !staying.contains(key) {
                     defaults.removeObject(forKey: key)
@@ -1004,6 +1005,13 @@ enum DailyBackup {
                     defaults.set(SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions), forKey: Subscription.key)
                 }
             }
+            // The same with the ones about to start: one the backup doesn't have came back from the
+            // other phone, next to the charge that waited for its payment.
+            let list = defaults.string(forKey: FixedPlan.key) ?? ""
+            let known = FixedPlan.removed(FixedPlan.joinRemoved(removed, defaults.string(forKey: FixedPlan.removedKey) ?? ""))
+            let new = FixedPlan.replacing(plans, with: FixedPlan.decode(list), removed: known, anew: true)
+            if !new.list.isEmpty { defaults.set(FixedPlan.encode(new.list, keepingUnreadFrom: list), forKey: FixedPlan.key) }
+            if !new.removed.isEmpty { defaults.set(FixedPlan.encode(removed: new.removed), forKey: FixedPlan.removedKey) }
             // With iCloud, the budget and catalog would otherwise come back from there at launch.
             for key in BudgetSync.keys { BudgetSync.push(defaults.string(forKey: key) ?? "", for: key) }
         }

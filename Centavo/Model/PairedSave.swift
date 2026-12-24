@@ -23,36 +23,48 @@ enum PairedSave {
     /// What tells an expense in the store: enough to know whether its change was saved.
     struct Row: Codable, Equatable {
         let date: Date
-        let amount: String
-        let merchant: String
-        let repeatsMonthly: Bool?
-        let isRepeat: Bool?
-        let fixedID: String?
-        let fixedOf: String?
+        let texts: [String?]
+        let flags: [Bool?]
+        let through: Date?
 
         init(_ expense: Expense) {
             date = expense.date
-            amount = "\(expense.amount)"
-            merchant = expense.merchant
-            repeatsMonthly = expense.repeatsMonthly
-            isRepeat = expense.isRepeat
-            fixedID = expense.fixedID
-            fixedOf = expense.fixedOf
+            texts = [Self.text(expense.amount), expense.countedAmount.map(Self.text), expense.uncountedReason, expense.currencyMarker,
+                     expense.merchant, expense.displayName, expense.category, expense.card, expense.fixedID, expense.fixedOf,
+                     expense.repeatRule, expense.repeatDay.map(String.init)]
+            flags = [expense.repeatsMonthly, expense.isRepeat]
+            through = expense.repeatsThrough
         }
 
-        func isSaved(in context: ModelContext) throws -> Bool {
+        /// Without what the store may add to the cents when it reads them back.
+        private static func text(_ amount: Decimal) -> String {
+            var amount = amount, rounded = Decimal()
+            NSDecimalRound(&rounded, &amount, 4, .plain)
+            return "\(rounded)"
+        }
+
+        /// How many read like this one: two alike are not the same expense.
+        func count(in context: ModelContext) throws -> Int {
             let from = date.addingTimeInterval(-1), to = date.addingTimeInterval(1)
             let near = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.date >= from && $0.date <= to }))
-            return near.contains { Row($0) == self }
+            return near.filter { Row($0) == self }.count
         }
     }
 
+    /// A row, and how many like it there will be once saved.
+    struct Expected: Codable {
+        let row: Row
+        let count: Int
+    }
+
     struct Journal: Codable {
+        /// The settings as they were, and as they will be.
+        let base: [String: String]
         let values: [String: String]
         /// How an expense reads once saved.
-        let after: Row?
+        let after: Expected?
         /// One that is no longer there once saved.
-        let gone: Row?
+        let gone: Expected?
     }
 
     static let journalKey = "cambioPendiente"
@@ -62,49 +74,81 @@ enum PairedSave {
     @MainActor
     static func save(_ context: ModelContext, after expense: Expense? = nil, gone: Row? = nil,
                      settle: @MainActor () -> Void) throws {
-        let draft = Draft()
-        $draft.withValue(draft) { settle() }
-        if !draft.values.isEmpty { note(Journal(values: draft.values, after: expense.map(Row.init), gone: gone)) }
+        // One still pending, from when the store couldn't be read, goes first: this one would
+        // take its place. In a context of its own, without what is being changed here.
+        if isPending { recover(in: ModelContext(context.container)) }
+        let (journal, logsDue) = try prepare(context, after: expense, gone: gone, settle: settle)
         do {
             try context.save()
         } catch {
-            forget()
+            if journal != nil { forget() }
             throw error
         }
-        apply(draft.values)
-        forget()
-        if let now = draft.logsDue { _ = try? RecurringExpenses.logDue(in: context, now: now) }
+        if let journal {
+            apply(journal, late: false)
+            forget()
+        }
+        if let logsDue { _ = try? RecurringExpenses.logDue(in: context, now: logsDue) }
     }
+
+    /// Works out what the settings will say and notes it down, before anything is saved.
+    @MainActor
+    static func prepare(_ context: ModelContext, after expense: Expense? = nil, gone: Row? = nil,
+                        settle: @MainActor () -> Void) throws -> (journal: Journal?, logsDue: Date?) {
+        let draft = Draft()
+        $draft.withValue(draft) { settle() }
+        guard !draft.values.isEmpty else { return (nil, draft.logsDue) }
+        func expected(_ row: Row) throws -> Expected { Expected(row: row, count: try row.count(in: context)) }
+        let base = Dictionary(uniqueKeysWithValues: draft.values.keys.map { ($0, stored($0)) })
+        let journal = Journal(base: base, values: draft.values, after: try expense.map { try expected(Row($0)) },
+                              gone: try gone.map(expected))
+        SubscriptionBook.defaults.set(try JSONEncoder().encode(journal), forKey: journalKey)
+        return (journal, draft.logsDue)
+    }
+
+    static var isPending: Bool { SubscriptionBook.defaults.data(forKey: journalKey) != nil }
 
     /// What a closed app left halfway, as the store opens and before anything reads it.
     static func recover(in context: ModelContext) {
         guard let data = SubscriptionBook.defaults.data(forKey: journalKey) else { return }
         guard let journal = try? JSONDecoder().decode(Journal.self, from: data) else { return forget() }
         do {
-            let saved = try (journal.after?.isSaved(in: context) ?? true) && !(journal.gone?.isSaved(in: context) ?? false)
-            if saved { apply(journal.values) }
+            let isThere = try journal.after.map { try $0.row.count(in: context) >= $0.count } ?? true
+            let isGone = try journal.gone.map { try $0.row.count(in: context) <= $0.count } ?? true
+            if isThere && isGone { apply(journal, late: true) }
             forget()
         } catch {
             // The store couldn't be read: the note stays for the next time it opens.
         }
     }
 
-    static func note(_ journal: Journal) {
-        guard let data = try? JSONEncoder().encode(journal) else { return }
-        SubscriptionBook.defaults.set(data, forKey: journalKey)
-    }
-
     private static func forget() { SubscriptionBook.defaults.removeObject(forKey: journalKey) }
 
-    private static func apply(_ values: [String: String]) {
+    private static func defaults(for key: String) -> UserDefaults {
+        key == Subscription.key || key == Subscription.dismissedKey ? SubscriptionBook.defaults : .standard
+    }
+
+    private static func stored(_ key: String) -> String { defaults(for: key).string(forKey: key) ?? "" }
+
+    private static func apply(_ journal: Journal, late: Bool) {
         // What was taken from a list goes before the list, as `FixedPlan.save` does.
-        for key in values.keys.sorted(by: { a, _ in a == FixedPlan.removedKey }) {
-            guard let text = values[key] else { continue }
-            // iCloud may have brought another list meanwhile.
-            let isList = key == Subscription.key
-            let new = isList ? SubscriptionBook.join(mine: SubscriptionBook.stored, remote: text).local ?? SubscriptionBook.stored : text
-            (key == Subscription.key || key == Subscription.dismissedKey ? SubscriptionBook.defaults : .standard).set(new, forKey: key)
-            if Store.syncsBudget { BudgetSync.push(new, for: key) }
+        for key in journal.values.keys.sorted(by: { a, b in a == FixedPlan.removedKey && b != a }) {
+            guard let text = journal.values[key] else { continue }
+            // As it was worked out, unless iCloud brought another list meanwhile: then, both.
+            let current = stored(key), new = current == journal.base[key] ? text : joined(key, current, with: text)
+            defaults(for: key).set(new, forKey: key)
+            if Store.syncsBudget, !late { BudgetSync.push(new, for: key) }
+        }
+        // iCloud may have moved on since: joined with what it has, never written over it.
+        if Store.syncsBudget, late { BudgetSync.rejoin(journal.values.keys) }
+    }
+
+    private static func joined(_ key: String, _ current: String, with text: String) -> String {
+        switch key {
+        case Subscription.key, Subscription.dismissedKey: SubscriptionBook.join(mine: current, remote: text).local ?? current
+        case FixedPlan.removedKey: FixedPlan.joinRemoved(current, text)
+        case FixedPlan.key: FixedPlan.join(mine: current, remote: text, removed: FixedPlan.removed(stored(FixedPlan.removedKey)))
+        default: text
         }
     }
 

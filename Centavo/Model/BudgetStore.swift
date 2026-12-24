@@ -133,6 +133,12 @@ enum BudgetSync {
         cloud.set(value, forKey: key)
     }
 
+    /// What this phone finished late, joined with what iCloud has by now.
+    static func rejoin(_ changed: some Sequence<String>) {
+        let changed = Set(changed)
+        keys.filter(changed.contains).forEach(adoptCloud)
+    }
+
     private static func adoptCloud(_ key: String) {
         guard let remote = cloud.string(forKey: key),
               remote != local.string(forKey: key) else { return }
@@ -156,10 +162,17 @@ enum BudgetSync {
             return
         }
         if key == FixedPlan.removedKey {
-            let mine = FixedPlan.removed(local.string(forKey: key) ?? ""), theirs = FixedPlan.removed(remote)
-            let both = LenientList.encode(mine.union(theirs).sorted())
+            let mine = local.string(forKey: key) ?? "", both = FixedPlan.joinRemoved(mine, remote)
             local.set(both, forKey: key)
-            if !mine.isSubset(of: theirs) { push(both, for: key) }
+            if FixedPlan.removed(both) != FixedPlan.removed(remote) { push(both, for: key) }
+            // What the other phone took away goes from here too, even if the list came the same.
+            let list = local.string(forKey: FixedPlan.key) ?? ""
+            let left = FixedPlan.join(mine: "", remote: list, removed: FixedPlan.removed(both))
+            if left != list {
+                local.set(left, forKey: FixedPlan.key)
+                push(FixedPlan.join(mine: left, remote: cloud.string(forKey: FixedPlan.key) ?? "", removed: FixedPlan.removed(both)),
+                     for: FixedPlan.key)
+            }
             return
         }
         if key == FixedPlan.key {

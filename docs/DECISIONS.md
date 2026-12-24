@@ -1165,7 +1165,7 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Al pasar a «Solo», el cobro de este mes que ya venció sin pago se anota:** ya estaba apartado, así que «Hoy puedes gastar» no se mueve.
 - **El gasto y su cobro se guardan los dos o ninguno:** viven en lugares distintos, así que el cambio completo se anota antes (`PairedSave`) y, si la app se cierra a la mitad, al abrir se termina o se descarta.
 - **Con otra frecuencia, se cuenta desde el último cobro pagado:** lo que venció con la anterior deja de ser un cobro, igual si espera el pago que si se anota solo.
-- **Los cobros por empezar de dos iPhone se juntan:** la lista que llega de iCloud ya no borra uno que solo este iPhone conocía; lo quitado se recuerda aparte (`fijosQuitados`).
+- **Los cobros por empezar de dos iPhone se juntan:** la lista que llega de iCloud ya no borra uno que solo este iPhone conocía; lo quitado se recuerda aparte y con su fecha (`fijosQuitados`), así no regresa del otro iPhone ni al restaurar un respaldo, y uno vuelto a poner después sí se queda.
 - **Borrar el único pago de un cobro que espera se lleva el cobro,** y «Deshacer» regresa los dos.
 - **Apagar «Se repite» no borra nada:** lo ya anotado se queda y el siguiente ya no se espera.
 - **Los pagos anteriores del mismo lugar se juntan solo si se enciende «Juntar también».**

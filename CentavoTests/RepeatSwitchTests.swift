@@ -583,25 +583,57 @@ final class RepeatSwitchTests: XCTestCase {
     func testAPlanOnlyThisPhoneHasOutlivesTheOneFromICloud() {
         func plan(_ name: String) -> FixedPlan { FixedPlan(merchant: name, amount: "299", currency: "MXN", firstDate: at(1, 5, year: 2027)) }
         let mine = plan("Netflix"), theirs = plan("Renta"), gone = plan("Luz")
-        let joined = FixedPlan.join(mine: FixedPlan.encode([mine, gone]), remote: FixedPlan.encode([theirs]),
-                                    removed: [gone.id.uuidString])
-        XCTAssertEqual(FixedPlan.decode(joined).map(\.merchant), ["Renta", "Netflix"])
-        FixedPlan.save([mine, gone])
-        FixedPlan.save([mine])
-        XCTAssertEqual(FixedPlan.removed(UserDefaults.standard.string(forKey: FixedPlan.removedKey) ?? ""), [gone.id.uuidString])
-        FixedPlan.save([mine, gone])
-        XCTAssertTrue(FixedPlan.removed(UserDefaults.standard.string(forKey: FixedPlan.removedKey) ?? "").isEmpty)
+        let then = at(12, 20), removed = [gone.id.uuidString: then]
+        let joined = FixedPlan.join(mine: FixedPlan.encode([mine, gone]), remote: FixedPlan.encode([theirs, gone]), removed: removed)
+        XCTAssertEqual(FixedPlan.decode(joined).map(\.merchant), ["Renta", "Netflix"], "Lo quitado no regresa de ningún lado")
+        // Vuelto a poner después, con el mismo id, sí se queda.
+        let again = FixedPlan.replacing([], with: [gone], removed: removed, now: at(12, 21))
+        XCTAssertEqual(FixedPlan.decode(FixedPlan.join(mine: FixedPlan.encode(again.list), remote: FixedPlan.encode([gone]),
+                                                       removed: again.removed)).map(\.made), [at(12, 21)])
+    }
+
+    func testTakingOneAwayAndPuttingItBack() {
+        let plan = FixedPlan(merchant: "Luz", amount: "299", currency: "MXN", firstDate: at(1, 5, year: 2027))
+        func removed() -> [String: Date] { FixedPlan.removed(UserDefaults.standard.string(forKey: FixedPlan.removedKey) ?? "") }
+        func alive() -> [String] {
+            FixedPlan.decode(FixedPlan.join(mine: "", remote: FixedPlan.encode(FixedPlan.saved), removed: removed())).map(\.merchant)
+        }
+        FixedPlan.save([plan])
+        XCTAssertTrue(removed().isEmpty)
+        XCTAssertEqual(alive(), ["Luz"])
+        FixedPlan.save([])
+        XCTAssertEqual(Set(removed().keys), [plan.id.uuidString])
+        // Quitado y vuelto a poner en el mismo instante, y otra vez.
+        for _ in 0..<3 {
+            FixedPlan.save([plan])
+            XCTAssertEqual(alive(), ["Luz"])
+            FixedPlan.save([])
+            XCTAssertEqual(FixedPlan.join(mine: "", remote: FixedPlan.encode([plan]), removed: removed()), "[]")
+        }
+    }
+
+    /// El respaldo es de cuando esperaba el pago: el plan de después no regresa del otro iPhone.
+    func testABackupTakesAwayThePlansItDoesNotHave() {
+        let after = FixedPlan(merchant: "Netflix", amount: "299", currency: "MXN", firstDate: at(1, 5, year: 2027))
+        let inBackup = FixedPlan(merchant: "Renta", amount: "8000", currency: "MXN", firstDate: at(1, 1, year: 2027))
+        FixedPlan.save([inBackup])
+        let backup = DailyBackup.Settings.current()
+        FixedPlan.save([after])
+        let otherPhone = FixedPlan.encode(FixedPlan.saved)
+        DailyBackup.Settings.restore(backup)
+        XCTAssertEqual(FixedPlan.saved.map(\.merchant), ["Renta"])
+        let joined = FixedPlan.join(mine: otherPhone, remote: UserDefaults.standard.string(forKey: FixedPlan.key) ?? "",
+                                    removed: FixedPlan.removed(UserDefaults.standard.string(forKey: FixedPlan.removedKey) ?? ""))
+        XCTAssertEqual(FixedPlan.decode(joined).map(\.merchant), ["Renta"], "Ni regresa Netflix ni se pierde Renta")
     }
 
     // MARK: La app se cierra a la mitad
 
     /// Corta justo en medio: el almacén ya se guardó (o no) y los ajustes todavía no.
     private func cut(_ how: HowNoted?, _ expense: Expense, _ now: Date, saved: Bool) throws {
-        let draft = PairedSave.Draft()
         let settle = RepeatSwitch.apply(.init(how: how), to: expense, from: state(expense, now), dateUnchanged: true,
                                         in: context, primary: "MXN", now: now)
-        PairedSave.$draft.withValue(draft) { settle() }
-        PairedSave.note(.init(values: draft.values, after: .init(expense), gone: nil))
+        _ = try PairedSave.prepare(context, after: expense) { settle() }
         if saved { try context.save() } else { context.rollback() }
     }
 
@@ -634,18 +666,44 @@ final class RepeatSwitchTests: XCTestCase {
             let gym = spend(650, "GIMNASIO", at(12, 12), wallet: true)
             try context.save()
             try choose(.payment, gym, at(12, 24))
-            let id = SubscriptionBook.saved[0].id, draft = PairedSave.Draft()
-            PairedSave.$draft.withValue(draft) { SubscriptionBook.remove(id) }
+            // Otro idéntico, como de un CSV: no es el que se borra.
+            spend(650, "GIMNASIO", at(12, 12), wallet: true)
+            try context.save()
+            let id = SubscriptionBook.saved[0].id, gone = PairedSave.Row(gym)
+            context.delete(gym)
+            _ = try PairedSave.prepare(context, gone: gone) { SubscriptionBook.remove(id) }
             XCTAssertEqual(SubscriptionBook.saved.count, 1, "Todavía no se escribe")
-            PairedSave.note(.init(values: draft.values, after: nil, gone: .init(gym)))
-            if saved {
-                context.delete(gym)
-                try context.save()
-            }
+            if saved { try context.save() } else { context.rollback() }
             PairedSave.recover(in: context)
             XCTAssertEqual(SubscriptionBook.saved.count, saved ? 0 : 1)
-            XCTAssertEqual(try rows().count, saved ? 0 : 1)
+            XCTAssertEqual(try rows().count, saved ? 1 : 2)
         }
+    }
+
+    /// Solo cambió que ya no cuenta, y no alcanzó a guardarse: sus cobros siguen apartándose.
+    func testOnlyNotCountingClosedHalfwayIsNotTakenAsSaved() throws {
+        let gym = spend(649.95, "GIMNASIO", at(12, 12), wallet: true)
+        try context.save()
+        try choose(.payment, gym, at(12, 24))
+        let before = SubscriptionBook.stored
+        for saved in [false, true] {
+            gym.countedAmount = 0
+            _ = try PairedSave.prepare(context, after: gym) { SubscriptionBook.remove(SubscriptionBook.saved[0].id) }
+            if saved { try context.save() } else { context.rollback() }
+            PairedSave.recover(in: ModelContext(context.container))
+            XCTAssertEqual(SubscriptionBook.stored == before, !saved, "guardado: \(saved)")
+        }
+    }
+
+    /// Mientras la app estaba cerrada llegó otro plan de iCloud: al terminar, quedan los dos.
+    func testFinishingLateKeepsWhatCameMeanwhile() throws {
+        func plan(_ name: String) -> FixedPlan { FixedPlan(merchant: name, amount: "299", currency: "MXN", firstDate: at(1, 5, year: 2027)) }
+        let old = plan("Luz"), new = plan("Agua"), other = plan("Gimnasio")
+        FixedPlan.save([old])
+        _ = try PairedSave.prepare(context) { FixedPlan.save([new]) }
+        FixedPlan.save([old, other])
+        PairedSave.recover(in: context)
+        XCTAssertEqual(Set(FixedPlan.saved.map(\.merchant)), ["Agua", "Gimnasio"])
     }
 
     // MARK: Dos con el mismo nombre
