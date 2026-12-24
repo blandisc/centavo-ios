@@ -1370,6 +1370,30 @@ final class FlowTests: XCTestCase {
     }
 
     /// The answer kept: saved as «Cuando llegue mi pago», the sheet says so when it opens again.
+    /// «Se repite» en inglés y con la letra más grande: nada cortado y todo a la mano.
+    func testCapturasDeSeRepite() {
+        for (name, extra) in [("ingles", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]),
+                              ("grande", ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX",
+                                          "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])] {
+            let app = XCUIApplication()
+            app.launchArguments = extra + ["-centavo-sin-animaciones", "-centavo-demo", "-centavo-cobros", "-monthlyBudget", "8000",
+                                           "-centavo-abrir", "anotar"]
+            app.launch()
+            let toggle = app.switches["se-repite"]
+            for _ in 0..<14 where !isClear(toggle, app) { scrollForm(app) }
+            require(toggle, "No ofrece «Se repite» (\(name))")
+            turnOn(toggle, "Se repite")
+            for how in ["payment", "alone"] {
+                let option = app.buttons["como-se-anota-\(how)"]
+                for _ in 0..<14 where !isClear(option, app) { scrollForm(app) }
+                require(option, "No ofrece «\(how)» (\(name))").tap()
+                XCTAssertLessThanOrEqual(option.frame.maxX, app.windows.firstMatch.frame.maxX + 0.5, "Se sale de la pantalla (\(name))")
+                snap("repite-\(name)-\(how)")
+            }
+            app.terminate()
+        }
+    }
+
     func testUnGastoQueEsperaElPago() {
         let app = launch()
         fillExpense(app, amount: "199", merchant: "Ondas")
