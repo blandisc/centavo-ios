@@ -14,6 +14,7 @@
 - La primera vez que se abre, la bienvenida aparece en su lugar; ya no sube por encima de «Hoy».
 - Al anotar el primer gasto del mes ya no se lee «Sin gastos este mes» encima de él.
 - En la bienvenida, cada letrero cambia junto con su cifra.
+- En la bienvenida, al agregar un pago fijo la frase y las opciones cambian sin encimarse.
 - Al cerrar la búsqueda, la lista ya no cruza por encima de la cifra.
 - En la bienvenida, el botón ya no corta las cantidades sugeridas del presupuesto, y su texto cambia de una vez y centrado.
 - «Ver cuenta» se abre con aire entre las pestañas y «El ritmo».

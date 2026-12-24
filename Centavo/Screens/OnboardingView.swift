@@ -39,6 +39,9 @@ struct OnboardingView: View {
     @State private var pickedCurrency = false
     @State private var budgetText = Self.sampleBudget
     @State private var fixed: [FixedDraft] = Self.sampleFixed
+    /// The ones whose chip already landed on its day: what the line and the chips under the boleto
+    /// go by, so both change at once with the figure (2026-12-24).
+    @State private var landedFixed: [FixedDraft] = Self.sampleFixed
     /// The fixed expense being added, in its sheet.
     @State private var adding: FixedStart?
     @State private var added = 0
@@ -344,7 +347,10 @@ struct OnboardingView: View {
             }
             .ticketProminent()
             .accessibilityIdentifier(page == 3 ? "bienvenida-configurar" : "bienvenida-siguiente")
+            // One goes before the other comes: «Ahora no» was read over «Cómo funciona» (2026-12-24).
             secondary
+                .id(page)
+                .transition(still ? .identity : .storyChange)
         }
         .padding(.horizontal, Theme.Space.screen)
         .padding(.vertical, Theme.Space.s)
@@ -851,7 +857,7 @@ struct OnboardingView: View {
 
     /// Common fixed expenses not added yet, six at a time.
     private var fixedSuggestions: [String] {
-        let taken = Set(fixed.map { $0.name.lowercased() })
+        let taken = Set(landedFixed.map { $0.name.lowercased() })
         return Array(Self.commonFixed.filter { !taken.contains($0.lowercased()) }.prefix(6))
     }
 
@@ -864,14 +870,23 @@ struct OnboardingView: View {
     private var fixedChoices: some View {
         VStack(alignment: .leading, spacing: isShort ? Theme.Space.s : Theme.Space.l) {
             line(fixedLine)
+                .id(fixedLine)
+                .transition(still ? .identity : .storyChange)
             WrapLayout {
                 ForEach(fixedSuggestions, id: \.self) { name in
-                    TicketChip(name, systemImage: "plus") { adding = FixedStart(name: name) }
+                    TicketChip(name, systemImage: "plus") {
+                        // Its chip stays until it lands: a second tap must not write it twice.
+                        guard !fixed.contains(where: { $0.name.lowercased() == name.lowercased() }) else { return }
+                        adding = FixedStart(name: name)
+                    }
                 }
                 TicketChip("Otro", systemImage: "plus", identifier: "bienvenida-fijo-otro") {
                     adding = FixedStart(name: "")
                 }
             }
+            // They go and come back in their new place: moving there, they crossed each other.
+            .id(fixedSuggestions)
+            .transition(still ? .identity : .storyChange)
             VStack(spacing: Theme.Space.none) {
                 ForEach(fixed) { item in
                     fixedRow(item)
@@ -883,9 +898,10 @@ struct OnboardingView: View {
 
     /// Where the figure comes from (O16): seeing it drop with each fixed expense raised «why?».
     private var fixedLine: AttributedString {
-        guard !fixed.isEmpty else { return AttributedString(localized: "Tócalos uno por uno. Se anotan solos cada mes.") }
-        guard let budget, excess == nil else { return AttributedString(localized: "Se anotan solos cada mes.") }
-        let total = whole(budget), taken = whole(fixedTotal), days = Self.daysInMonth
+        guard !landedFixed.isEmpty else { return AttributedString(localized: "Tócalos uno por uno. Se anotan solos cada mes.") }
+        let sum = landedFixed.reduce(Decimal(0)) { $0 + $1.amount }
+        guard let budget, sum <= budget else { return AttributedString(localized: "Se anotan solos cada mes.") }
+        let total = whole(budget), taken = whole(sum), days = Self.daysInMonth
         return AttributedString(localized: "\(total) menos **\(taken)** de fijos, entre \(days) días.").strongParts()
     }
 
@@ -1027,6 +1043,7 @@ struct OnboardingView: View {
                 ticketWait = 0
                 withAnimation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion)) {
                     fixed.removeAll { $0.id == item.id }
+                    landedFixed = fixed
                 }
                 let name = item.name
                 say(String(localized: "Gasto fijo quitado: \(name)."))
@@ -1052,12 +1069,17 @@ struct OnboardingView: View {
     private func addFixed(_ item: FixedDraft) {
         if still {
             fixed.append(item)
+            landedFixed = fixed
         } else {
             // Its row, its dot and the figure wait for it to land.
             let flight = Theme.Motion.Onboarding.afterSheet + Theme.Motion.Onboarding.flight
             ticketWait = flight
             withAnimation(Theme.Motion.settle.delay(flight)) { fixed.append(item) }
             fly(item)
+            Task { @MainActor in
+                _ = await pause(flight)
+                withAnimation(Theme.Motion.settle) { landedFixed = fixed }
+            }
         }
         added += 1
         // The new row lands under the chips, out of VoiceOver's way: said (2026-11-18).
