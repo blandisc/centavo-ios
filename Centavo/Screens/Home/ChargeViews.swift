@@ -363,6 +363,8 @@ struct ComingHero: View {
             Text("Se cobra en \(name)").ticketCaption(strong: true)
             Text(SubscriptionWords.price(main?.amount ?? 0, currency: currency, main: currency, isEstimated: main?.isEstimated ?? false))
                 .heroFigure()
+                // An amount is never cut: with the largest type a six-figure one lost its end.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .foregroundStyle(Theme.ink)
                 .accessibilityIdentifier("total-por-venir")
             Text(others.isEmpty ? String(localized: "Todavía no empieza")

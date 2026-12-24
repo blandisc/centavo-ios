@@ -850,7 +850,11 @@ final class FlowTests: XCTestCase {
             sleep(1)
             for _ in 0..<12 where !day(app, 28).isHittable { app.swipeUp(velocity: .slow) }
             // With large type the cell can be half under the bar: a little more, and it is clear of it.
-            if size != nil { app.swipeUp(velocity: .slow) }
+            let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            for _ in 0..<6 where day(app, 28).frame.maxY > app.buttons["Anotar gasto"].frame.minY {
+                middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -80)), withVelocity: .slow,
+                             thenHoldForDuration: 0.2)
+            }
             require(day(app, 28), "No está el día 28 (\(name))").tap()
             sleep(1)
             snap("extremos-\(name)-dia-28")
@@ -871,6 +875,12 @@ final class FlowTests: XCTestCase {
             snap("extremos-\(name)-por-verificar")
             app.terminate()
         }
+        let next = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos",
+                          "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        next.buttons["Mes siguiente"].tap()
+        require(next.staticTexts["total-por-venir"], "No enseña el mes que viene con letra grande")
+        snap("extremos-grande-mes-siguiente")
+        next.terminate()
         let past = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
         past.buttons["Mes anterior"].tap()
         sleep(1)
