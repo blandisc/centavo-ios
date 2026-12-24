@@ -31,9 +31,12 @@ struct DeleteLastExpenseIntent: AppIntent {
         guard expense.modelContext != nil, !expense.isDeleted else {
             return .result(dialog: "No hay gastos que borrar.")
         }
+        // The only payment of a charge that waits takes it along, as in the app.
+        let charge = RepeatSwitch.onlyPaid(by: expense, in: context)
         context.delete(expense)
         // The context is the screens' too: a delete left pending would go out with the next save.
         do { try context.save() } catch { context.rollback(); throw error }
+        if let charge { SubscriptionBook.remove(charge.id) }
         return .result(dialog: "Listo, borré \(described).")
     }
 

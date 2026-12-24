@@ -947,7 +947,7 @@ struct ExpenseEditorView: View {
             facts.color = colors.category(name)
         }
         // Paid a day off, what comes next still counts from the day it was due.
-        if let paidCharge, date == expense?.date, rule == loadedRule { facts.due = paidCharge.due }
+        if let paidCharge, date == expense?.date { facts.due = paidCharge.due }
         facts.isRefund = isRefund
         facts.earlier = earlierDays
         facts.takenName = takenName
@@ -1737,7 +1737,7 @@ struct ExpenseEditorView: View {
     /// The day of the month a fixed expense already repeating was asked for («31» charged on
     /// the 30th), while its date and rule stay: what `setRepeats` keeps, and what is said.
     private var askedDay: Int? {
-        if let paidCharge, date == expense?.date, rule == loadedRule { return paidCharge.day }
+        if let paidCharge, date == expense?.date { return rule.kind == .months ? paidCharge.day : nil }
         guard let expense, expense.repeatsMonthly == true, expense.date == date, expense.rule == rule
         else { return nil }
         return expense.repeatDay

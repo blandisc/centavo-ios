@@ -83,7 +83,7 @@ enum BudgetSync {
     /// The budget's history goes first: it is adopted while this phone's own budget is still
     /// the one saved (`adoptCloud`).
     static let keys = [BudgetHistory.key, BudgetStore.key, CurrencyPreference.key, UserCatalog.categoriesKey,
-                       UserCatalog.sourcesKey, UserCatalog.defaultSourceKey, FixedPlan.key,
+                       UserCatalog.sourcesKey, UserCatalog.defaultSourceKey, FixedPlan.removedKey, FixedPlan.key,
                        UserCatalog.hiddenCategoriesKey, UserCatalog.categoryRulesKey,
                        UserCatalog.deletedCategoriesKey, AllowanceMode.key,
                        UserCatalog.merchantRenamesKey, UserCatalog.categoryColorsKey,
@@ -153,6 +153,20 @@ enum BudgetSync {
             for text in [mine, remote] where !LenientList.isList(text) { local.set(text, forKey: SubscriptionBook.unreadableKey) }
             if let text = joined.local { local.set(text, forKey: key) }
             if let text = joined.cloud { push(text, for: key) }
+            return
+        }
+        if key == FixedPlan.removedKey {
+            let mine = FixedPlan.removed(local.string(forKey: key) ?? ""), theirs = FixedPlan.removed(remote)
+            let both = LenientList.encode(mine.union(theirs).sorted())
+            local.set(both, forKey: key)
+            if !mine.isSubset(of: theirs) { push(both, for: key) }
+            return
+        }
+        if key == FixedPlan.key {
+            let joined = FixedPlan.join(mine: local.string(forKey: key) ?? "", remote: remote,
+                                        removed: FixedPlan.removed(local.string(forKey: FixedPlan.removedKey) ?? ""))
+            local.set(joined, forKey: key)
+            if joined != remote { push(joined, for: key) }
             return
         }
         local.set(remote, forKey: key)

@@ -42,7 +42,29 @@ struct FixedPlan: Codable, Hashable, Identifiable {
 
     static var saved: [FixedPlan] { decode(UserDefaults.standard.string(forKey: key) ?? "") }
 
+    /// The ids of the ones that started or were deleted, synced: with the list alone, one another
+    /// phone hadn't heard of looked the same as one it had taken away.
+    static let removedKey = "fijosQuitados"
+
+    static func removed(_ stored: String) -> Set<String> { Set(LenientList.decode(String.self, from: stored).items) }
+
+    /// iCloud's list, and the ones only this phone has that nobody took away: two phones that each
+    /// changed theirs without a network left only one's list, and the other's charge was lost.
+    static func join(mine: String, remote: String, removed: Set<String>) -> String {
+        let theirs = decode(remote), known = Set(theirs.map(\.id))
+        let onlyMine = decode(mine).filter { !known.contains($0.id) && !removed.contains($0.id.uuidString) }
+        return onlyMine.isEmpty ? remote : encode(theirs + onlyMine, keepingUnreadFrom: remote)
+    }
+
     static func save(_ list: [FixedPlan]) {
+        let kept = Set(list.map(\.id.uuidString)), before = UserDefaults.standard.string(forKey: removedKey) ?? ""
+        let gone = removed(before).union(saved.map(\.id.uuidString)).subtracting(kept)
+        if gone != removed(before) {
+            let text = LenientList.encode(gone.sorted())
+            UserDefaults.standard.set(text, forKey: removedKey)
+            // First: whoever gets the list already knows what was taken from it.
+            if Store.syncsBudget { BudgetSync.push(text, for: removedKey) }
+        }
         let text = encode(list, keepingUnreadFrom: UserDefaults.standard.string(forKey: key) ?? "")
         UserDefaults.standard.set(text, forKey: key)
         if Store.syncsBudget { BudgetSync.push(text, for: key) }

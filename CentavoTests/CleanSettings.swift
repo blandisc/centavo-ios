@@ -7,7 +7,7 @@ import XCTest
 /// (2026-12-24). What was there comes back at the end. The bundle's `NSPrincipalClass`.
 @objc(CleanSettings)
 final class CleanSettings: NSObject, XCTestObservation {
-    private static let keys = [Subscription.key, Subscription.dismissedKey, FixedPlan.key, AllowanceMode.key]
+    private static let keys = [Subscription.key, Subscription.dismissedKey, FixedPlan.key, FixedPlan.removedKey, AllowanceMode.key]
     private var before: [String: Any] = [:]
 
     override init() {

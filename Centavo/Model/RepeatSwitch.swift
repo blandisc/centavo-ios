@@ -145,8 +145,8 @@ enum RepeatSwitch {
         case (.waiting(let id, let due), .payment):
             return { follow(expense, in: id, due: due, rule: choice.rule, sent: sent, dateUnchanged: dateUnchanged,
                             countsChanged: countsChanged, in: context, primary: primary, now: now) }
-        case (.waiting(let id, _), .alone), (.ended(let id, _), .alone):
-            return writeAlone(id, touched: expense, rule: choice.rule, in: context, primary: primary, now: now)
+        case (.waiting(let id, let due), .alone), (.ended(let id, let due), .alone):
+            return writeAlone(id, touched: expense, due: due, rule: choice.rule, in: context, primary: primary, now: now)
         case (.waiting(let id, let due), nil):
             return {
                 keepJoined(expense, in: id, due: due, sent: sent, dateUnchanged: dateUnchanged, primary: primary)
@@ -272,8 +272,13 @@ enum RepeatSwitch {
     ///
     /// With no payment yet, or one that can't stand for the rest (it cost something else than it does
     /// now, or it was paid in another month than its own), it is a plan for its next day. This
-    /// month's charge that came and has no payment is written down: it was set apart. The store is left for the caller to save; what is returned comes after.
-    static func writeAlone(_ id: UUID, touched: Expense? = nil, rule: RepeatRule? = nil, in context: ModelContext,
+    /// month's charge that came and has no payment is written down: it was set apart. With another
+    /// rule it is a plan too, counted from the last charge paid: what came by the old one is no
+    /// longer a charge, as when it goes on waiting (`follow`).
+    ///
+    /// The store is left for the caller to save; what is returned comes after. `due`: the charge
+    /// `touched` paid.
+    static func writeAlone(_ id: UUID, touched: Expense? = nil, due: Date? = nil, rule: RepeatRule? = nil, in context: ModelContext,
                            primary: String = CurrencyPreference.current, now: Date = AppClock.now) -> Settling {
         guard let one = SubscriptionBook.saved.first(where: { $0.id == id }) else { return {} }
         let terms = one.current
@@ -281,12 +286,18 @@ enum RepeatSwitch {
         let found = charges(of: id, in: context, primary: primary, now: now)
         var paid = found.charges.compactMap { charge in charge.payment.map { (due: charge.due, row: found.rows[$0.index]) } }
         // The one on screen, changed and not saved yet, may no longer be told apart by itself.
-        if let touched, !paid.contains(where: { $0.row === touched }) { paid.append((touched.date, touched)) }
+        if let touched, !paid.contains(where: { $0.row === touched }) {
+            // Its day corrected, it is still the payment of the same charge.
+            let near = due.map { abs($0.timeIntervalSince(touched.date)) <= Double(SubscriptionCharges.span(of: terms.repeatRule) + 1) * 86_400 }
+            paid.append((near == true ? due ?? touched.date : touched.date, touched))
+        }
         paid.sort { $0.row.date < $1.row.date }
-        let missing = one.isCancelled(now: now) ? nil : unpaid(found.charges, of: one, after: paid.last?.due, now: now)
-        let plan = UUID(), newID = plan.uuidString
+        let isSameRule = rule == terms.repeatRule
+        let missing = one.isCancelled(now: now) || !isSameRule ? nil : unpaid(found.charges, of: one, after: paid.last?.due, now: now)
+        // Its own id, not a new one: changed on two devices without a network, they are one.
+        let newID = id.uuidString
         let isSamePrice = terms.estimated || paid.last?.row === touched || paid.last?.row.amount == terms.value
-        guard let last = paid.last, isSamePrice, rule != terms.repeatRule || stands(last.row.date, for: last.due, rule: rule) else {
+        guard let last = paid.last, isSamePrice, isSameRule, stands(last.row.date, for: last.due, rule: rule) else {
             // What was paid keeps counting as the charges they were, of something that no longer goes on.
             for (_, row) in paid {
                 row.isRepeat = true
@@ -296,7 +307,7 @@ enum RepeatSwitch {
             }
             let amount = isSamePrice ? paid.last?.row.amount : nil
             return {
-                startPlan(plan, from: one, rule: rule, amount: amount ?? terms.value, paid: paid.map(\.due), missing: missing, now: now)
+                startPlan(from: one, rule: rule, amount: amount ?? terms.value, paid: paid.map(\.due), missing: missing, now: now)
                 if missing != nil { _ = try? RecurringExpenses.logDue(in: context, now: now) }
             }
         }
@@ -319,15 +330,17 @@ enum RepeatSwitch {
         original.fixedID = newID
         original.repeatsMonthly = true
         original.repeatRule = rule.stored
-        let day = rule.kind == .months ? (rule == terms.repeatRule ? terms.day : nil)
-            ?? Calendar.current.component(.day, from: last.due) : nil
+        let day = rule.kind == .months ? terms.day ?? Calendar.current.component(.day, from: last.due) : nil
         original.repeatDay = day
         // A charge paid ahead of its day is not written down again when it comes.
         let lived = RecurringSchedule.lastCharge(rule: rule, anchor: original.date, day: day, through: now)
+        // The whole day of the last one paid: paid ahead in the evening, its own came hours after noon.
+        let calendar = Calendar.current
+        let lastDay = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: last.due))?.addingTimeInterval(-1) ?? last.due
         // By months, a month reached is a month done whatever the day (`RecurringSchedule.dates`).
         original.repeatsThrough = missing
-            .map { (rule.kind == .months ? MonthNavigator.bounds(of: $0).start : Calendar.current.startOfDay(for: $0)).addingTimeInterval(-1) }
-            ?? max(lived, last.due, original.date)
+            .map { RecurringSchedule.before(rule.kind == .months ? MonthNavigator.bounds(of: $0).start : calendar.startOfDay(for: $0)) }
+            ?? max(lived, lastDay, original.date)
         return {
             SubscriptionBook.remove(id)
             if missing != nil { _ = try? RecurringExpenses.logDue(in: context, now: now) }
@@ -359,20 +372,20 @@ enum RepeatSwitch {
         }
     }
 
-    /// Its next day not paid yet, as a fixed expense still to start. `id` is the one its history
-    /// already follows.
-    private static func startPlan(_ id: UUID, from one: Subscription, rule: RepeatRule, amount: Decimal, paid: [Date],
+    /// Its next day not paid yet, as a fixed expense still to start. It takes its id, which its
+    /// history already follows.
+    private static func startPlan(from one: Subscription, rule: RepeatRule, amount: Decimal, paid: [Date],
                                   missing: Date?, now: Date) {
         let terms = one.current
         let isSameRule = rule == terms.repeatRule
         let anchor = isSameRule ? terms.first : paid.last ?? terms.first
-        let day = rule.kind == .months ? (isSameRule ? terms.day : nil) ?? Calendar.current.component(.day, from: anchor) : nil
+        let day = rule.kind == .months ? terms.day ?? Calendar.current.component(.day, from: anchor) : nil
         let done = Set(paid.map { Subscription.dueKey($0) })
         let next = RecurringSchedule.upcoming(paid.count + 1, rule: rule, anchor: anchor, day: day, now: now)
         let starts = [missing].compactMap { $0 } + [anchor].filter { $0 > now } + next
         if let first = starts.first(where: { !done.contains(Subscription.dueKey($0)) }) {
             let nine = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: first) ?? first
-            FixedPlan.save(FixedPlan.saved + [FixedPlan(id: id, merchant: one.name, amount: "\(amount)", currency: terms.currency,
+            FixedPlan.save(FixedPlan.saved + [FixedPlan(id: one.id, merchant: one.name, amount: "\(amount)", currency: terms.currency,
                                                        category: SubscriptionBook.category, rule: rule.stored, firstDate: nine,
                                                        day: day, counts: one.counts)])
         }

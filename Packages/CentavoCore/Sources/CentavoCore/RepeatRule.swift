@@ -148,6 +148,10 @@ extension RecurringSchedule {
 
     static let sameChargeWindow: TimeInterval = 3 * 60 * 60
 
+    /// What to say was logged so that everything from `day` on still comes, also a charge of the
+    /// first hours of that day, which `sameChargeWindow` would take for one already logged.
+    public static func before(_ day: Date) -> Date { day.addingTimeInterval(-sameChargeWindow - 1) }
+
     /// A cap so a clock set decades ahead cannot flood the store.
     static let maxDates = 120
 

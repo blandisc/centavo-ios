@@ -11,7 +11,7 @@ final class RepeatSwitchTests: XCTestCase {
     private var context: ModelContext { container.mainContext }
     private var kept: [String: String?] = [:]
     private let calendar = Calendar.current
-    private let keys = [Subscription.key, Subscription.dismissedKey, FixedPlan.key]
+    private let keys = [Subscription.key, Subscription.dismissedKey, FixedPlan.key, FixedPlan.removedKey]
 
     override func setUp() async throws {
         for key in keys {
@@ -115,6 +115,7 @@ final class RepeatSwitchTests: XCTestCase {
         let work = spend(300, "NUBE TRABAJO", at(11, 28), wallet: true)
         work.markUncounted(.reimbursed)
         try choose(.payment, work, at(12, 10))
+        XCTAssertEqual(SubscriptionBook.saved.map(\.counts), [false], "Sí quedó el cobro, sin contar")
         XCTAssertEqual(try budget(at(12, 10)).reserved, 0)
     }
 
@@ -471,6 +472,7 @@ final class RepeatSwitchTests: XCTestCase {
         // Y al pasar a «Solo» con otro precio, el plan tampoco cuenta.
         SubscriptionBook.change(SubscriptionBook.saved[0].id) { $0.terms[0].amount = "350" }
         RepeatSwitch.writeAlone(SubscriptionBook.saved[0].id, in: context, primary: "MXN", now: at(12, 20))()
+        XCTAssertEqual(FixedPlan.saved.map(\.counts), [false], "Sí quedó el plan, sin contar")
         XCTAssertEqual(try budget(at(1, 5, year: 2027)).reserved, 0)
     }
 
@@ -483,6 +485,112 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertTrue(SubscriptionBook.saved.isEmpty)
         SubscriptionBook.restore(gone)
         XCTAssertEqual(state(gym, at(12, 24)).how, .payment, "Deshacer lo regresa")
+    }
+
+    // MARK: Segunda revisión independiente (24 dic)
+
+    /// Una suscripción con un pago ya junto a su cobro.
+    private func waiting(_ amount: Decimal, rule: RepeatRule, first: Date, day: Int? = nil, paid: Date, due: Date) throws -> Expense {
+        SubscriptionBook.add(Subscription(name: "Seguro", icon: "shield", color: 0,
+                                          terms: .init(from: first, amount: amount, currency: "MXN", rule: rule, first: first, day: day)))
+        let payment = spend(amount, "Seguro", paid, wallet: true)
+        try context.save()
+        SubscriptionBook.change(SubscriptionBook.saved[0].id) { $0.join(SubscriptionBook.payment(payment, primary: "MXN"), to: due) }
+        return payment
+    }
+
+    /// Pagado antes de su día y por la tarde: no se aparta ni se anota otra vez.
+    func testPaidAheadInTheEveningIsNotWrittenAgain() throws {
+        let cases: [(RepeatRule, Date, Date, Date)] = [
+            (.months(12), at(12, 28), at(12, 24, hour: 18), at(12, 24, hour: 20)),
+            (.months(2), at(12, 28), at(12, 24, hour: 18), at(12, 24, hour: 20)),
+            (.semimonthly, at(12, 31), at(12, 28, hour: 18), at(12, 28, hour: 20))
+        ]
+        for (rule, due, paid, now) in cases {
+            for key in keys { UserDefaults.standard.set("", forKey: key) }
+            for row in try rows() { context.delete(row) }
+            let payment = try waiting(900, rule: rule, first: due, day: rule.kind == .months ? 28 : nil, paid: paid, due: due)
+            try choose(.alone, payment, rule: rule, now)
+            XCTAssertEqual(state(payment, now), .alone, "\(rule)")
+            XCTAssertEqual(try budget(now).reserved, 0, "\(rule)")
+            XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(1, 10, year: 2027)), 0, "\(rule)")
+        }
+    }
+
+    /// Otra frecuencia y «Solo» en el mismo guardado: cuenta desde el cobro pagado, no desde el pago.
+    func testAnotherRuleAndAloneAtOnceCountsFromTheChargePaid() throws {
+        let now = at(1, 5, year: 2027), paid = at(1, 2, year: 2027)
+        let yearly = try waiting(900, rule: .monthly, first: at(12, 31), day: 31, paid: paid, due: at(12, 31))
+        try choose(.alone, yearly, rule: .months(12), now)
+        XCTAssertEqual(try budget(now).reserved, 0)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(12, 30, year: 2027)), 0)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(12, 31, hour: 10, year: 2027)), 1)
+
+        for key in keys { UserDefaults.standard.set("", forKey: key) }
+        for row in try rows() { context.delete(row) }
+        let monthly = try waiting(500, rule: .weeks(1), first: at(12, 28), paid: paid, due: at(12, 28))
+        try choose(.alone, monthly, rule: .monthly, now)
+        XCTAssertEqual(try budget(now).reserved, 500)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(1, 29, year: 2027)), 1, "Enero no se pierde")
+    }
+
+    /// Era de cada mes y pasa a cada dos: el de diciembre ya no es un cobro.
+    func testWithAnotherRuleTheUnpaidOneIsNoLongerACharge() throws {
+        let rent = spend(8_000, "Renta", at(11, 20))
+        try choose(.payment, rent, at(11, 21))
+        try choose(.alone, rent, rule: .months(2), at(12, 24))
+        XCTAssertEqual(try budget(at(12, 24)).reserved, 0)
+        XCTAssertEqual(try rows().count, 1)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(1, 21, year: 2027)), 1)
+    }
+
+    /// El pago del 12 corregido al 10 en la misma edición sigue siendo el del 12.
+    func testCorrectingItsDayWhileTurningItAloneWritesNothingElse() throws {
+        let gym = spend(650, "GIMNASIO", at(12, 12), wallet: true)
+        try choose(.payment, gym, at(12, 13))
+        let was = state(gym, at(12, 24))
+        gym.date = at(12, 10)
+        let settle = RepeatSwitch.apply(.init(how: .alone), to: gym, from: was, dateUnchanged: false, in: context,
+                                        primary: "MXN", now: at(12, 24))
+        try context.save()
+        settle()
+        XCTAssertEqual(try rows().count, 1)
+        XCTAssertEqual(try budget(at(12, 24)).reserved, 0)
+    }
+
+    /// Uno de madrugada también se anota.
+    func testAnUnpaidOneOfTheSmallHoursIsWrittenDown() throws {
+        let rent = spend(8_000, "Renta", at(11, 1, hour: 1))
+        try choose(.payment, rent, rule: .semimonthly, at(11, 2))
+        let class1 = try rows().count
+        let before = try budget(at(11, 20)).reserved
+        try choose(.alone, rent, rule: .semimonthly, at(11, 20))
+        let after = try budget(at(11, 20))
+        XCTAssertEqual(try rows().count, class1 + 1)
+        XCTAssertEqual(after.reserved + 8_000, before)
+    }
+
+    /// Dos iPhone sin red lo pasan a «Solo»: los dos hacen el mismo, no dos.
+    func testTurnedAloneOnTwoPhonesItIsOne() throws {
+        let gym = spend(650, "GIMNASIO", at(12, 12), wallet: true)
+        try choose(.payment, gym, at(12, 13))
+        let id = SubscriptionBook.saved[0].id.uuidString
+        try choose(.alone, gym, at(12, 24))
+        XCTAssertEqual(gym.fixedID, id)
+    }
+
+    /// La lista que llega de iCloud no borra lo que solo este iPhone sabe, ni regresa lo quitado.
+    func testAPlanOnlyThisPhoneHasOutlivesTheOneFromICloud() {
+        func plan(_ name: String) -> FixedPlan { FixedPlan(merchant: name, amount: "299", currency: "MXN", firstDate: at(1, 5, year: 2027)) }
+        let mine = plan("Netflix"), theirs = plan("Renta"), gone = plan("Luz")
+        let joined = FixedPlan.join(mine: FixedPlan.encode([mine, gone]), remote: FixedPlan.encode([theirs]),
+                                    removed: [gone.id.uuidString])
+        XCTAssertEqual(FixedPlan.decode(joined).map(\.merchant), ["Renta", "Netflix"])
+        FixedPlan.save([mine, gone])
+        FixedPlan.save([mine])
+        XCTAssertEqual(FixedPlan.removed(UserDefaults.standard.string(forKey: FixedPlan.removedKey) ?? ""), [gone.id.uuidString])
+        FixedPlan.save([mine, gone])
+        XCTAssertTrue(FixedPlan.removed(UserDefaults.standard.string(forKey: FixedPlan.removedKey) ?? "").isEmpty)
     }
 
     // MARK: Dos con el mismo nombre
