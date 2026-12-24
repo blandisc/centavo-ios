@@ -123,6 +123,16 @@ extension View {
             .presentationBackground(Theme.background)
     }
 
+    /// The closed iPhone Duo hides the bar as a page goes down, and it doesn't always come back:
+    /// what is in it was gone, or what goes under it showed cut (2026-12-23).
+    @ViewBuilder func keepsNavigationBar(_ keeps: Bool) -> some View {
+        if #available(iOS 27, *) {
+            toolbarMinimizationBehavior(keeps ? .never : .automatic, for: .navigationBar)
+        } else {
+            self
+        }
+    }
+
     /// The small spaced title in a sheet's navigation bar: "NUEVO GASTO". A literal is looked
     /// up in the catalog.
     func ticketBarTitle(_ title: LocalizedStringResource) -> some View {

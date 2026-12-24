@@ -202,6 +202,8 @@ struct OnboardingView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .scrollIndicatorsFlash(onAppear: true)
+        // «Ahora no» was gone from «Tu mes» on (2026-12-23). The bar gives way only before, where
+        // the page goes up to the figure over the keyboard and needs its room.
         .keepsNavigationBar(page > 1)
         .safeAreaInset(edge: .bottom) {
             bottomBar.opacity(becoming ? Theme.Opacity.hidden : Theme.Opacity.visible)
@@ -1201,19 +1203,6 @@ struct OnboardingView: View {
         parts.day = min(max(day, 1), length)
         parts.hour = 9
         return calendar.date(from: parts) ?? now
-    }
-}
-
-private extension View {
-    /// The closed iPhone Duo hides the bar as a page goes down, and it didn't come back on the
-    /// next one: «Ahora no» was gone from «Tu mes» on (2026-12-23). It gives way only there, where
-    /// the page goes up to the figure over the keyboard and needs its room.
-    @ViewBuilder func keepsNavigationBar(_ keeps: Bool) -> some View {
-        if #available(iOS 27, *) {
-            toolbarMinimizationBehavior(keeps ? .never : .automatic, for: .navigationBar)
-        } else {
-            self
-        }
     }
 }
 

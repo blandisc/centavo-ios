@@ -437,6 +437,8 @@ struct ExpenseEditorView: View {
             // printed over it: the bar is the sheet's own paper.
             .toolbarBackground(Theme.background, for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            // The closed iPhone Duo hid it there, and the amount was left cut in half.
+            .keepsNavigationBar(true)
             .toolbar {
                 CloseItem {
                     if hasChanges { askingDiscard = true } else { finishDraft(); dismiss() }

@@ -388,8 +388,17 @@ final class FlowTests: XCTestCase {
         XCTAssertLessThan(tile.minY + tile.height * 0.85, app.buttons["hoja-guardar"].frame.minY - 24,
                           "El teclado corta los nombres de las categorías")
 
-        app.textFields["comercio"].tap()
-        require(app.buttons["Abarrotes"], "No sugirió un comercio ya visitado").tap()
+        let merchant = app.textFields["comercio"]
+        let before = merchant.frame.minY
+        merchant.tap()
+        let suggested = require(app.buttons["Abarrotes"], "No sugirió un comercio ya visitado")
+        // The closed iPhone Duo hid the title and left half an amount in its place (2026-12-23).
+        // The form goes up once the keyboard is in; a tall iPhone may not need to.
+        let wentUp = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in merchant.frame.minY < before - 20 }, object: nil)
+        _ = XCTWaiter().wait(for: [wentUp], timeout: 4)
+        XCTAssertTrue(app.buttons["moneda"].isHittable, "La barra se fue al escribir el comercio")
+        snap("comercio-escribiendo")
+        suggested.tap()
         // A slow simulator can read the field before the pick lands.
         let picked = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Abarrotes"),
                                                object: app.textFields["comercio"])
