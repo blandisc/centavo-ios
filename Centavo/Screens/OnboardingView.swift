@@ -461,35 +461,42 @@ struct OnboardingView: View {
     private func play() async {
         // The last page can be the first one drawn (screenshots): saved all the same.
         if page == pages - 1 { save() }
-        guard await pause(Theme.Motion.Onboarding.start) else { return }
+        let step = page
+        guard await pause(Theme.Motion.Onboarding.start, on: step) else { return }
         // The keyboard from the start (O5); with VoiceOver the title is read first.
         if page == 1, !voiceOver { budgetFocused = true }
         guard !still else { return }
         switch page {
         case 0:
             withAnimation(Theme.Motion.countUp) { scene.opened = true }
-            guard await pause(Theme.Motion.Onboarding.filling) else { return }
+            guard await pause(Theme.Motion.Onboarding.filling, on: step) else { return }
             for payment in WelcomeSample.coming {
-                guard await land(payment), await pause(Theme.Motion.Onboarding.afterLanding) else { return }
+                guard await land(payment, on: step), await pause(Theme.Motion.Onboarding.afterLanding, on: step) else { return }
             }
         case 3:
-            guard await pause(Theme.Motion.Onboarding.paid) else { return }
-            _ = await land(WelcomeSample.coming[0])
+            guard await pause(Theme.Motion.Onboarding.paid, on: step) else { return }
+            _ = await land(WelcomeSample.coming[0], on: step)
         default: break
         }
     }
 
     /// Wallet's notice drops in, flies into today, the figure goes down.
-    private func land(_ payment: SamplePayment) async -> Bool {
+    private func land(_ payment: SamplePayment, on step: Int) async -> Bool {
         guard !still else { return false }
         withAnimation(Theme.Motion.Onboarding.noticeIn) { scene.notice = payment }
-        guard await pause(Theme.Motion.Onboarding.noticeShown) else { return false }
+        guard await pause(Theme.Motion.Onboarding.noticeShown, on: step) else { return false }
         withAnimation(Theme.Motion.Onboarding.fly) { scene.flies = true }
-        guard await pause(Theme.Motion.Onboarding.flight) else { return false }
+        guard await pause(Theme.Motion.Onboarding.flight, on: step) else { return false }
         Theme.Motion.instantly { scene.notice = nil; scene.flies = false }
         withAnimation(Theme.Motion.Onboarding.land) { scene.landed += 1 }
         landings += 1
         return true
+    }
+
+    /// False once the welcome is on another step. The cancellation comes a moment after the page
+    /// changes: a notice that came in between stayed over the next title (2026-12-23).
+    private func pause(_ seconds: Double, on step: Int) async -> Bool {
+        await pause(seconds) && page == step
     }
 
     private func pause(_ seconds: Double) async -> Bool {
