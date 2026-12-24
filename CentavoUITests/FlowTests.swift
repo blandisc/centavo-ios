@@ -779,8 +779,12 @@ final class FlowTests: XCTestCase {
         let name = app.textFields["suscripcion-nombre"]
         name.tap()
         name.typeText("Dibujo")
+        let save = app.buttons["Guardar"].firstMatch
+        // Con el teclado todavía subiendo, el toque caía en la barra espaciadora.
+        var last = CGRect.null
+        for _ in 0..<20 where save.frame != last { last = save.frame; usleep(300_000) }
         snap("cobros-nueva")
-        app.buttons["Guardar"].firstMatch.tap()
+        save.tap()
         let row = require(app.buttons["cobro-Dibujo"].firstMatch, "No aparece entre los cobros que vienen")
         row.tap()
         require(app.buttons["cancelar-suscripcion"], "No abrió su detalle").tap()
@@ -819,6 +823,30 @@ final class FlowTests: XCTestCase {
             snap("cobros-\(name)-detalle")
             app.terminate()
         }
+    }
+
+    func testCapturasDeCobrosEnIngles() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-centavo-sin-animaciones", "-centavo-demo",
+                               "-centavo-cobros", "-monthlyBudget", "8000"]
+        app.launch()
+        require(app.buttons["Calendar"], "No está el calendario en inglés", timeout: 20).tap()
+        sleep(1)
+        snap("cobros-en-calendario")
+        for _ in 0..<6 where !app.buttons["ver-suscripciones"].isHittable { app.swipeUp(velocity: .slow) }
+        snap("cobros-en-seccion")
+        require(app.buttons["revisar-Internet"], "No pregunta por el cobro").tap()
+        sleep(1)
+        snap("cobros-en-revisar")
+        app.buttons["Cancel"].firstMatch.tap()
+        require(app.buttons["juntar-pagos"], "No ofrece juntar").tap()
+        require(app.buttons["juntar"], "No abrió la hoja")
+        snap("cobros-en-juntar")
+        app.buttons["Cancel"].firstMatch.tap()
+        require(app.buttons["ver-suscripciones"], "No está «See all»").tap()
+        require(app.staticTexts["Ondas"].firstMatch, "No abrió la lista").tap()
+        require(app.buttons["editar-suscripcion"], "No abrió el detalle")
+        snap("cobros-en-detalle")
     }
 
     func testLosMesesQueVienenEnsenanSusCobros() {
