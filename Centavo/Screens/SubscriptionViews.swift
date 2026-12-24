@@ -920,7 +920,7 @@ struct SubscriptionEditorView: View {
                 one.change(to: terms, lastPaid: lastPaid, now: now)
             }
             if how == .alone {
-                do { try RepeatSwitch.turnAlone(editing.id, in: context, primary: primary, now: now, edit: edit) } catch {
+                do { try RepeatSwitch.turnAlone(editing.id, from: first, in: context, primary: primary, now: now, edit: edit) } catch {
                     savedOnce = false
                     problem = SaveProblem(title: "No se guardó el cobro", retry: save)
                     return

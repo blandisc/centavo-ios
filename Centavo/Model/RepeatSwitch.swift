@@ -278,9 +278,7 @@ enum RepeatSwitch {
     ///
     /// The store is left for the caller to save; what is returned comes after. `due`: the charge
     /// `touched` paid.
-    /// `asPlan`: from «Cobros», with its name, price and next day as they were just written there.
-    static func writeAlone(_ id: UUID, touched: Expense? = nil, due: Date? = nil, rule: RepeatRule? = nil, asPlan: Bool = false,
-                           in context: ModelContext,
+    static func writeAlone(_ id: UUID, touched: Expense? = nil, due: Date? = nil, rule: RepeatRule? = nil, in context: ModelContext,
                            primary: String = CurrencyPreference.current, now: Date = AppClock.now) -> Settling {
         guard let one = SubscriptionBook.saved.first(where: { $0.id == id }) else { return {} }
         let terms = one.current
@@ -299,14 +297,9 @@ enum RepeatSwitch {
         // Its own id, not a new one: changed on two devices without a network, they are one.
         let newID = id.uuidString
         let isSamePrice = terms.estimated || paid.last?.row === touched || paid.last?.row.amount == terms.value
-        guard !asPlan, let last = paid.last, isSamePrice, isSameRule, stands(last.row.date, for: last.due, rule: rule) else {
+        guard let last = paid.last, isSamePrice, isSameRule, stands(last.row.date, for: last.due, rule: rule) else {
             // What was paid keeps counting as the charges they were, of something that no longer goes on.
-            for (_, row) in paid {
-                row.isRepeat = true
-                row.repeatsMonthly = nil
-                row.fixedOf = newID
-                row.fixedID = row === paid.last?.row ? newID : UUID().uuidString
-            }
+            for (_, row) in paid { leave(row, asChargeOf: newID, isLast: row === paid.last?.row) }
             let amount = isSamePrice ? paid.last?.row.amount : nil
             return {
                 startPlan(from: one, rule: rule, amount: amount ?? terms.value, paid: paid.map(\.due), missing: missing, now: now)
@@ -349,25 +342,76 @@ enum RepeatSwitch {
         }
     }
 
-    /// «Solo» chosen in the charge's own sheet, along with what else was changed there. What was paid
-    /// stays as it is. Throws with nothing changed.
-    static func turnAlone(_ id: UUID, in context: ModelContext, primary: String = CurrencyPreference.current,
+    /// «Solo» chosen in the charge's own sheet, along with what else was changed there: the app writes
+    /// it down from `next`, the day the sheet says, with its new name and price. What was paid stays
+    /// as it is; what this month had already set apart and never came is written down as it was
+    /// expected, unless it now comes by another rule. Throws with nothing changed.
+    static func turnAlone(_ id: UUID, from next: Date, in context: ModelContext, primary: String = CurrencyPreference.current,
                           now: Date = AppClock.now, edit: (inout Subscription) -> Void) throws {
         guard let old = SubscriptionBook.saved.first(where: { $0.id == id }) else { return }
-        // Closed right after this, it is the same charge with its changes, still waiting.
-        SubscriptionBook.change(id, edit)
+        var new = old
+        edit(&new)
+        let calendar = Calendar.current
+        let terms = new.current, rule = terms.repeatRule
         let found = charges(of: id, in: context, primary: primary, now: now)
-        let lastPaid = found.charges.compactMap { $0.payment.map { found.rows[$0.index] } }.max { $0.date < $1.date }
-        let settle = writeAlone(id, asPlan: true, in: context, primary: primary, now: now)
+        let paid = found.charges.compactMap { charge in charge.payment.map { (due: charge.due, row: found.rows[$0.index]) } }
+            .sorted { $0.row.date < $1.row.date }
+        let newID = id.uuidString
+        var written = paid.map(\.row)
+        if !old.isCancelled(now: now), rule == old.current.repeatRule {
+            let month = MonthNavigator.bounds(of: now).start, last = paid.last?.due ?? .distantPast
+            let missing = found.charges.filter {
+                ($0.state == .ask([]) || $0.state == .next) && $0.due >= month && $0.due > last
+                    && calendar.startOfDay(for: $0.due) <= now && Subscription.dueKey($0.due) < Subscription.dueKey(next)
+            }
+            written += missing.map { charge in
+                let row = Expense(amount: charge.amount, currencyMarker: charge.currency,
+                                  merchant: String(old.name.prefix(ExpenseRecorder.maxMerchantLength)),
+                                  date: min(morning(of: charge.due), now), category: SubscriptionBook.category)
+                if old.counts == false { row.markUncounted(.reimbursed) }
+                context.insert(row)
+                return row
+            }
+        }
+        for row in written { leave(row, asChargeOf: newID, isLast: row === written.last) }
+        // The day on the sheet, unless that one was already paid or said not to come.
+        let settled = Set(paid.map { Subscription.dueKey($0.due) }).union(skipped(old))
+        let day = rule.kind == .months ? terms.day ?? calendar.component(.day, from: next) : nil
+        let horizon = calendar.date(byAdding: .year, value: 3, to: max(next, now)) ?? next
+        let start = ([next] + RecurringSchedule.dates(rule: rule, anchor: next, day: day, after: next, through: horizon))
+            .first { !settled.contains(Subscription.dueKey($0)) } ?? next
+        let plan = FixedPlan(id: id, merchant: String(new.name.prefix(ExpenseRecorder.maxMerchantLength)), amount: terms.amount,
+                             currency: terms.currency, category: SubscriptionBook.category, rule: rule.stored,
+                             firstDate: morning(of: start), day: day, counts: new.counts)
         do {
-            try PairedSave.save(context, after: lastPaid, settle: settle)
+            try PairedSave.save(context, after: written.last) {
+                FixedPlan.save(FixedPlan.saved + [plan])
+                SubscriptionBook.remove(id)
+            }
         } catch {
             context.rollback()
-            SubscriptionBook.change(id) { $0 = old }
             throw error
         }
-        // One that starts this very day is already due.
         _ = try? RecurringExpenses.logDue(in: context, now: now)
+    }
+
+    /// What was paid keeps counting as the charge it was, of something that is now written down some
+    /// other way. The last one carries its id (`FixedCopies.stoppedIDs`).
+    private static func leave(_ row: Expense, asChargeOf id: String, isLast: Bool) {
+        row.isRepeat = true
+        row.repeatsMonthly = nil
+        row.fixedOf = id
+        row.fixedID = isLast ? id : UUID().uuidString
+    }
+
+    /// «Esta vez no se cobró», by day.
+    private static func skipped(_ one: Subscription) -> Set<String> {
+        Set(one.marks.filter { $0.value.skipped == true }.keys)
+    }
+
+    /// When the app writes a charge down.
+    private static func morning(of day: Date) -> Date {
+        Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: day) ?? day
     }
 
     /// Once both are saved: writing it down saves the store.
@@ -408,13 +452,12 @@ enum RepeatSwitch {
         let isSameRule = rule == terms.repeatRule
         let anchor = isSameRule ? terms.first : paid.last ?? terms.first
         let day = rule.kind == .months ? terms.day ?? Calendar.current.component(.day, from: anchor) : nil
-        let done = Set(paid.map { Subscription.dueKey($0) })
-        let next = RecurringSchedule.upcoming(paid.count + 1, rule: rule, anchor: anchor, day: day, now: now)
+        let done = Set(paid.map { Subscription.dueKey($0) }).union(skipped(one))
+        let next = RecurringSchedule.upcoming(done.count + 1, rule: rule, anchor: anchor, day: day, now: now)
         let starts = [missing].compactMap { $0 } + [anchor].filter { $0 > now } + next
         if let first = starts.first(where: { !done.contains(Subscription.dueKey($0)) }) {
-            let nine = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: first) ?? first
             FixedPlan.save(FixedPlan.saved + [FixedPlan(id: one.id, merchant: one.name, amount: "\(amount)", currency: terms.currency,
-                                                       category: SubscriptionBook.category, rule: rule.stored, firstDate: nine,
+                                                       category: SubscriptionBook.category, rule: rule.stored, firstDate: morning(of: first),
                                                        day: day, counts: one.counts)])
         }
         SubscriptionBook.remove(one.id)

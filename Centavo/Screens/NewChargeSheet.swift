@@ -330,6 +330,8 @@ struct NewChargeSheet: View {
         )
         if let editing {
             plan.id = editing.id
+            // «No cuenta» was said elsewhere: changing its card doesn't take it back.
+            plan.counts = editing.counts
             // The day asked for («31») holds while the date is the same.
             if firstDay == editing.firstDate { plan.firstDate = editing.firstDate; plan.day = editing.day }
         }
@@ -367,7 +369,9 @@ struct NewChargeSheet: View {
         let terms = Subscription.Terms(from: Calendar.current.startOfDay(for: first), amount: amount, currency: currency,
                                        estimated: estimated, rule: rule, first: first,
                                        day: askedDay ?? Calendar.current.component(.day, from: first))
-        SubscriptionBook.add(Subscription(name: name, icon: look.icon, color: look.color, terms: terms))
+        var made = Subscription(name: name, icon: look.icon, color: look.color, terms: terms)
+        made.counts = editing?.counts
+        SubscriptionBook.add(made)
         if let editing { FixedPlan.save(FixedPlan.saved.filter { $0.id != editing.id }) }
         dismiss()
     }

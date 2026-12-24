@@ -1144,9 +1144,17 @@ enum DailyBackup {
             throw error
         }
         Settings.restore(payload.settings)
+        if Settings.isBeforeSubscriptions(payload.settings) { dropWaiting(for: expenses) }
         // «Aparte» compared the data that was just replaced (2026-11-11): the next backup says.
         UserDefaults.standard.removeObject(forKey: asideKey)
         WidgetBridge.refreshAfterIntent()
+    }
+
+    /// A backup from before the subscriptions brings back as fixed one that now waits for its payment
+    /// (it kept the id): the two would be set apart. As it was in the backup, it stays.
+    static func dropWaiting(for expenses: [Expense]) {
+        let back = Set(expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID) + FixedPlan.saved.map(\.id.uuidString))
+        for one in SubscriptionBook.saved where back.contains(one.id.uuidString) { SubscriptionBook.remove(one.id) }
     }
 
     /// Moves a store that doesn't open, with its `-wal` and `-shm`, to «dinero.store.danado-<fecha>»

@@ -256,7 +256,7 @@ final class RepeatSwitchTests: XCTestCase {
         try choose(.payment, gym, at(12, 24))
         let id = SubscriptionBook.saved[0].id
         let first = Subscription.noon(of: at(1, 15, year: 2027))
-        try RepeatSwitch.turnAlone(id, in: context, primary: "MXN", now: at(12, 24)) { one in
+        try RepeatSwitch.turnAlone(id, from: first, in: context, primary: "MXN", now: at(12, 24)) { one in
             one.rename(to: "Gimnasio Norte")
             one.change(to: .init(from: first, amount: 550, currency: "MXN", first: first, day: 15), lastPaid: at(12, 10), now: at(12, 24))
         }
@@ -278,13 +278,112 @@ final class RepeatSwitchTests: XCTestCase {
     func testTurnedAloneFromItsOwnSheetWithOneMissing() throws {
         let gym = spend(499, "Gimnasio", at(11, 10), wallet: true)
         try choose(.payment, gym, at(11, 24))
-        try RepeatSwitch.turnAlone(SubscriptionBook.saved[0].id, in: context, primary: "MXN", now: at(12, 24)) { _ in }
+        try RepeatSwitch.turnAlone(SubscriptionBook.saved[0].id, from: at(1, 10, year: 2027), in: context, primary: "MXN",
+                                   now: at(12, 24)) { _ in }
         XCTAssertEqual(try rows().map { calendar.component(.month, from: $0.date) }, [11, 12])
-        XCTAssertEqual(try context.fetch(HomeModel.originals).filter { $0.repeatsMonthly == true }.count, 1)
         XCTAssertTrue(SubscriptionBook.saved.isEmpty)
-        XCTAssertTrue(FixedPlan.saved.isEmpty, "Ya empezó")
+        XCTAssertEqual(planDays(), ["2027-01-10"])
         XCTAssertEqual(try budget(at(12, 24)).reserved, 0)
         XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(12, 26)), 0)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(1, 10, hour: 10, year: 2027)), 1)
+        XCTAssertEqual(try rows().count, 3)
+    }
+
+    private func planDays() -> [String] { FixedPlan.saved.map { Subscription.dueKey($0.firstDate) } }
+
+    /// Un cobro que espera, con lo que ya se pagó.
+    private func waits(_ amount: Decimal, rule: RepeatRule, first: Date, paid: [Date]) -> UUID {
+        for date in paid { spend(amount, "Gimnasio", date, wallet: true) }
+        let one = Subscription(name: "Gimnasio", icon: "dumbbell", color: 0,
+                               terms: .init(from: first, amount: amount, currency: "MXN", rule: rule, first: first,
+                                            day: rule.kind == .months ? calendar.component(.day, from: first) : nil))
+        SubscriptionBook.add(one)
+        return one.id
+    }
+
+    private func turnAlone(_ id: UUID, from next: Date, amount: Decimal = 499, rule: RepeatRule, lastPaid: Date?, now: Date) throws {
+        try RepeatSwitch.turnAlone(id, from: Subscription.noon(of: next), in: context, primary: "MXN", now: now) { one in
+            one.change(to: .init(from: next, amount: amount, currency: "MXN", rule: rule, first: Subscription.noon(of: next),
+                                 day: rule.kind == .months ? self.calendar.component(.day, from: next) : nil),
+                       lastPaid: lastPaid, now: now)
+        }
+    }
+
+    /// Con uno vencido, el día elegido manda: lo vencido se anota aparte, con lo que costaba.
+    func testTurnedAloneWithOneMissingTheDayPickedRules() throws {
+        let weekly = waits(499, rule: .weeks(1), first: at(12, 16), paid: [at(12, 16)])
+        try turnAlone(weekly, from: at(1, 1, year: 2027), amount: 550, rule: .weeks(1), lastPaid: at(12, 16), now: at(12, 24))
+        XCTAssertEqual(try rows().map { calendar.component(.day, from: $0.date) }, [16, 23])
+        XCTAssertEqual(try rows().map(\.amount), [499, 499], "El vencido se anota con su precio")
+        XCTAssertEqual(planDays(), ["2027-01-01"])
+        XCTAssertEqual(try budget(at(12, 24)).reserved, 0, "El miércoles 30 ya no viene")
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(1, 9, year: 2027)), 2)
+        XCTAssertEqual(try rows().suffix(2).map { calendar.component(.day, from: $0.date) }, [1, 8])
+    }
+
+    func testTurnedAloneEveryTwoMonthsDoesNotSkipTheDayPicked() throws {
+        let id = waits(499, rule: .months(2), first: at(10, 20), paid: [at(10, 20)])
+        try turnAlone(id, from: at(1, 15, year: 2027), rule: .months(2), lastPaid: at(10, 20), now: at(12, 24))
+        XCTAssertEqual(try rows().map { calendar.component(.month, from: $0.date) }, [10, 12])
+        XCTAssertEqual(planDays(), ["2027-01-15"])
+    }
+
+    /// Con otra frecuencia, lo vencido con la anterior ya no es un cobro.
+    func testTurnedAloneWithAnotherRuleTheMissingOneIsNotACharge() throws {
+        let id = waits(499, rule: .monthly, first: at(11, 20), paid: [at(11, 20)])
+        try turnAlone(id, from: at(1, 20, year: 2027), rule: .months(12), lastPaid: at(11, 20), now: at(12, 24))
+        XCTAssertEqual(try rows().count, 1)
+        XCTAssertEqual(planDays(), ["2027-01-20"])
+    }
+
+    /// «Esta vez no se cobró» vale también al pasar a «Solo», desde aquí o desde el gasto.
+    func testTurnedAloneTheOneSaidNotToComeStaysOut() throws {
+        for fromSheet in [true, false] {
+            let id = waits(499, rule: .monthly, first: at(12, 28), paid: [])
+            SubscriptionBook.change(id) { $0.skip(self.at(12, 28)) }
+            if fromSheet {
+                try RepeatSwitch.turnAlone(id, from: at(12, 28), in: context, primary: "MXN", now: at(12, 24)) { _ in }
+            } else {
+                RepeatSwitch.writeAlone(id, in: context, primary: "MXN", now: at(12, 24))()
+            }
+            XCTAssertEqual(planDays(), ["2027-01-28"])
+            XCTAssertEqual(try budget(at(12, 24)).reserved, 0)
+            FixedPlan.save([])
+        }
+    }
+
+    /// Una fecha pasada o de hoy se anota, como promete la hoja, a cualquier hora.
+    func testTurnedAloneFromADayThatCameItIsWrittenDown() throws {
+        for (day, hour) in [(20, 9), (24, 11), (24, 18)] {
+            try rows().forEach(context.delete)
+            let id = waits(499, rule: .monthly, first: at(12, 10), paid: [at(12, 10)])
+            try turnAlone(id, from: at(12, day), rule: .monthly, lastPaid: at(12, 10), now: at(12, 24, hour: hour))
+            XCTAssertEqual(try rows().map { calendar.component(.day, from: $0.date) }, [10, day], "El \(day) a las \(hour)")
+            XCTAssertTrue(FixedPlan.saved.isEmpty)
+            XCTAssertEqual(try budget(at(12, 24, hour: hour)).reserved, 0)
+        }
+    }
+
+    /// «No cuenta» se queda al pasar a «Solo», también en el vencido.
+    func testTurnedAloneKeepsNotCounting() throws {
+        let id = waits(650, rule: .monthly, first: at(11, 10), paid: [at(11, 10)])
+        SubscriptionBook.change(id) { $0.counts = false }
+        try RepeatSwitch.turnAlone(id, from: at(1, 10, year: 2027), in: context, primary: "MXN", now: at(12, 24)) { _ in }
+        XCTAssertEqual(FixedPlan.saved.map(\.counts), [false])
+        XCTAssertEqual(try rows().last?.isUncounted, true)
+        XCTAssertEqual(try budget(at(12, 24)).spent, 0)
+    }
+
+    /// Un respaldo de antes trae como fijo uno que hoy espera su pago: queda uno.
+    func testAnOldBackupWithTheFixedOneLeavesOnlyThatOne() throws {
+        let gym = spend(650, "Gimnasio", at(12, 10))
+        try choose(.alone, gym, at(12, 10))
+        let id = try XCTUnwrap(gym.fixedID)
+        SubscriptionBook.add(Subscription(id: try XCTUnwrap(UUID(uuidString: id)), name: "Gimnasio", icon: "dumbbell", color: 0,
+                                          terms: .init(from: at(12, 10), amount: 650, currency: "MXN", first: at(12, 10), day: 10)))
+        let other = waits(100, rule: .monthly, first: at(12, 28), paid: [])
+        DailyBackup.dropWaiting(for: try rows())
+        XCTAssertEqual(SubscriptionBook.saved.map(\.id), [other], "Las demás se quedan")
     }
 
     // MARK: Apagarlo y volverlo a encender
