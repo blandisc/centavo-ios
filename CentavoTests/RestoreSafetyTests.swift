@@ -321,7 +321,8 @@ final class RestoreSafetyTests: XCTestCase {
             """
         let url = folder.appending(path: "al-dia-2026-12-24.aldia")
         try XCTUnwrap(Data(base64Encoded: file, options: .ignoreUnknownCharacters)).write(to: url)
-        let old = try DailyBackup.read(url, password: "clave-de-prueba")
+        // Con apóstrofos: así escribió los guiones el teclado en español del simulador.
+        let old = try DailyBackup.read(url, password: "clave'de'prueba")
         XCTAssertTrue(DailyBackup.Settings.isBeforeSubscriptions(old.settings))
         let before = DailyBackup.Settings.current()
         defer { DailyBackup.Settings.restore(before) }
