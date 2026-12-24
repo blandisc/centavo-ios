@@ -65,7 +65,11 @@ struct SpokenBudget {
         }
         if pace.reserved > 0 {
             let reserved = said(pace.reserved)
-            parts.append(String(localized: "Se apartan \(reserved) de gastos fijos por venir."))
+            switch pace.setApartFor {
+            case .fixed: parts.append(String(localized: "Se apartan \(reserved) de gastos fijos por venir."))
+            case .subscriptions: parts.append(String(localized: "Ya se apartaron \(reserved) para suscripciones."))
+            case .both: parts.append(String(localized: "Ya se apartaron \(reserved) para fijos y suscripciones."))
+            }
         }
         if let start = pace.countsFrom {
             let day = start.formatted(.dateTime.day().month(.wide).locale(Locale.current))
@@ -82,9 +86,13 @@ struct SpokenBudget {
         if !isOver, let excess = pace.fixedOverBudgetShown {
             if excess > 0 {
                 let excessText = saidWhole(excess)
-                parts.append(String(localized: "Tus fijos pasan el presupuesto por \(excessText)."))
+                parts.append(pace.subscriptionsMonth > 0
+                    ? String(localized: "Tus fijos y suscripciones pasan el presupuesto por \(excessText).")
+                    : String(localized: "Tus fijos pasan el presupuesto por \(excessText)."))
             } else {
-                parts.append(String(localized: "Tus fijos se llevan todo el presupuesto."))
+                parts.append(pace.subscriptionsMonth > 0
+                    ? String(localized: "Tus fijos y suscripciones se llevan todo el presupuesto.")
+                    : String(localized: "Tus fijos se llevan todo el presupuesto."))
             }
         } else if !isOver {
             if pace.isOverToday {

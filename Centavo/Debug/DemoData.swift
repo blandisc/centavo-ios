@@ -17,8 +17,21 @@ enum DemoData {
         ProcessInfo.processInfo.arguments.contains("-centavo-broken-store")
     }
 
+    /// Where the demo keeps its subscriptions: a drawer of its own, so opening it never touches the
+    /// ones someone wrote down (2026-12-24).
+    // `UserDefaults` is safe from any thread; its type just doesn't say so.
+    nonisolated(unsafe) static let settings = UserDefaults(suiteName: "centavo.ejemplos") ?? .standard
+
+    /// Only in the simulator: on a real iPhone there are real expenses and settings.
     static var isRequested: Bool {
-        let arguments = ProcessInfo.processInfo.arguments
+        #if !targetEnvironment(simulator)
+        return false
+        #else
+        return isAsked(ProcessInfo.processInfo.arguments)
+        #endif
+    }
+
+    private static func isAsked(_ arguments: [String]) -> Bool {
         return arguments.contains("-centavo-demo") || arguments.contains("-centavo-empty")
             || arguments.contains("-centavo-demo-large")
     }
@@ -33,7 +46,7 @@ enum DemoData {
         UserDefaults.standard.set(rules.stored, forKey: UserCatalog.categoryRulesKey)
     }
 
-    static func makeContainer() throws -> ModelContainer {
+    static func makeContainer(arguments: [String] = ProcessInfo.processInfo.arguments) throws -> ModelContainer {
         // A demo starts as clean as its in-memory store: a budget saved by an earlier run
         // would leak into this one. `-monthlyBudget 8000` still applies (launch arguments
         // win over what is saved).
@@ -48,21 +61,21 @@ enum DemoData {
         for key in [UserCatalog.categoriesKey, UserCatalog.sourcesKey, UserCatalog.defaultSourceKey,
                     UserCatalog.hiddenCategoriesKey, UserCatalog.categoryRulesKey,
                     UserCatalog.deletedCategoriesKey, UserCatalog.merchantRenamesKey,
-                    UserCatalog.categoryColorsKey, UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey,
-                    Subscription.key, Subscription.dismissedKey] {
+                    UserCatalog.categoryColorsKey, UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
+        for key in [Subscription.key, Subscription.dismissedKey, SubscriptionBook.unreadableKey] { settings.removeObject(forKey: key) }
         // After the cleaning above, so it never carries over to a run without the argument.
-        if ProcessInfo.processInfo.arguments.contains("-centavo-recuerdos") { seedRemembered() }
+        if arguments.contains("-centavo-recuerdos") { seedRemembered() }
         let container = try ModelContainer(
             for: Expense.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
         )
-        if ProcessInfo.processInfo.arguments.contains("-centavo-demo-large") {
+        if arguments.contains("-centavo-demo-large") {
             try seedLarge(ModelContext(container))
             return container
         }
-        guard ProcessInfo.processInfo.arguments.contains("-centavo-demo") else { return container }
+        guard arguments.contains("-centavo-demo") else { return container }
 
         let context = ModelContext(container)
         let calendar = Calendar.current
@@ -120,14 +133,14 @@ enum DemoData {
             context.insert(Expense(amount: amount, currencyMarker: marker, merchant: merchant,
                                    card: card, date: date, category: category))
         }
-        if ProcessInfo.processInfo.arguments.contains("-centavo-cobros") { seedCharges(context) { at(day: $0, hour: $1, monthsAgo: $2) } }
+        if arguments.contains("-centavo-cobros") { seedCharges(context, extreme: arguments.contains("-centavo-cobros-extremos")) { at(day: $0, hour: $1, monthsAgo: $2) } }
         try context.save()
         return container
     }
 
     /// `-centavo-cobros`, with `-centavo-demo`: subscriptions of every kind (paid, to come, two the
     /// same day, dollars, estimated, one to check) and a payment that repeats without being one.
-    private static func seedCharges(_ context: ModelContext, at: (_ day: Int, _ hour: Int, _ monthsAgo: Int) -> Date?) {
+    private static func seedCharges(_ context: ModelContext, extreme: Bool, at: (_ day: Int, _ hour: Int, _ monthsAgo: Int) -> Date?) {
         // (name, icon, color, day, amount, currency, every N months, estimated)
         var all: [(String, String, Int, Int, Decimal, String, Int, Bool)] = [
             ("Gimnasio Roble", "dumbbell", 7, 1, 650, "MXN", 1, false),
@@ -140,7 +153,7 @@ enum DemoData {
             ("Luz", "bolt", 0, 28, 640, "MXN", 2, true),
         ]
         // `-centavo-cobros-extremos`: a long name with a long amount, and four charges the same day.
-        if ProcessInfo.processInfo.arguments.contains("-centavo-cobros-extremos") {
+        if extreme {
             all += [("Colegiatura Instituto del Valle", "graduationcap", 2, 28, 128_450.90, "MXN", 1, false),
                     ("Servidor en la nube", "cloud", 4, 28, 1_249.99, "USD", 1, true)]
         }
@@ -165,7 +178,7 @@ enum DemoData {
             context.insert(Expense(amount: 79, currencyMarker: "$", merchant: "Voces", card: "Banco azul", date: date,
                                    category: "Suscripciones"))
         }
-        SubscriptionBook.save(list)
+        settings.set(Subscription.encode(list), forKey: Subscription.key)
     }
 
     /// Five thousand payments over about two years: what a few years of real use look like.

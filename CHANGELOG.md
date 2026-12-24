@@ -6,7 +6,7 @@
 - Debajo, «Cobros que vienen» con el total de cada moneda. Las flechas del mes llegan hasta un año adelante.
 - Si un pago se repite, Al día ofrece juntarlo como suscripción. Nada se junta sin tu «Juntar», y tus gastos no cambian.
 - Si un cobro no está claro, Al día pregunta: fue este pago, falta anotarlo, todavía no llega o esta vez no se cobró.
-- Lo que falta por cobrarse en el mes se aparta de «Hoy puedes gastar», como los gastos fijos.
+- Lo que falta por cobrarse en el mes se aparta de «Hoy puedes gastar», como los gastos fijos. La sección de cobros y «ver cuenta» dicen cuánto, y Siri también.
 
 ### Removed
 - «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.

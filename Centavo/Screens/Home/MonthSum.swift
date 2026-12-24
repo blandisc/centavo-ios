@@ -54,7 +54,8 @@ struct MonthSum: View {
                 sumLine("Presupuesto", wholeMoney(sum.budget))
                 // Whole, so the lines subtract to the peso: the fixed ones are the budget plus
                 // the excess, rounded up like it (independent review).
-                sumLine("− Fijos del mes", wholeMoney(sum.budget + excess))
+                setApartLines(sum.budget + excess, subscriptions: pace.subscriptionsMonth,
+                              fixed: "− Fijos del mes", theirs: "− Suscripciones del mes")
                 sumLine(fixedExcessLabel(excess), wholeMoney(excess), strong: true)
             } else if days > 0, pace.mode == .spread {
                 // «Repartir»: what was left when the day began, shared over the days left.
@@ -62,7 +63,8 @@ struct MonthSum: View {
                 sumLine("Presupuesto", wholeMoney(sum.budget))
                 sumLine("− Llevas antes de hoy", wholeMoney(sum.spentBeforeToday))
                 if pace.reserved > 0 {
-                    sumLine("− Fijos por venir", wholeMoney(pace.reserved))
+                    setApartLines(pace.reserved, subscriptions: pace.subscriptionsToCome,
+                                  fixed: "− Fijos por venir", theirs: "− Suscripciones por venir")
                 }
                 sumLine("÷ Días que faltan", "\(pace.daysLeft)")
                 sumLine("= Para hoy", wholeMoney(sum.forToday))
@@ -75,7 +77,8 @@ struct MonthSum: View {
                 Perforation(tear: true)
                 if pace.fixedMonth > 0 {
                     sumLine("Presupuesto", wholeMoney(sum.budget))
-                    sumLine("− Fijos del mes", wholeMoney(pace.fixedMonth))
+                    setApartLines(pace.fixedMonth, subscriptions: pace.subscriptionsMonth,
+                                  fixed: "− Fijos del mes", theirs: "− Suscripciones del mes")
                 }
                 sumLine("÷ Días del mes", "\(pace.daysInMonth)")
                 sumLine("= Por día", wholeMoney(sum.perDay))
@@ -140,7 +143,7 @@ struct MonthSum: View {
     }
 
     private func fixedExcessLabel(_ excess: Decimal) -> LocalizedStringResource {
-        if excess > 0 { return "= Tus fijos pasan por" }
+        if excess > 0 { return pace.subscriptionsMonth > 0 ? "= Pasan por" : "= Tus fijos pasan por" }
         return "= Para los días"
     }
 
@@ -164,6 +167,20 @@ struct MonthSum: View {
     private var allowanceLabel: LocalizedStringResource {
         if pace.isOverToday { return "= Hoy te pasaste" }
         return "= Hoy puedes gastar"
+    }
+
+    /// What comes off the budget before it is cut into days, each thing by its name (2026-12-24):
+    /// with subscriptions, all of it read «Fijos», and who had none did not know what it was.
+    @ViewBuilder
+    private func setApartLines(_ total: Decimal, subscriptions: Decimal, fixed: LocalizedStringResource,
+                               theirs: LocalizedStringResource) -> some View {
+        if subscriptions > 0 {
+            let parts = BudgetPace.split(total, subscriptions: subscriptions)
+            if parts.fixed > 0 { sumLine(fixed, wholeMoney(parts.fixed)) }
+            sumLine(theirs, wholeMoney(parts.subscriptions))
+        } else {
+            sumLine(fixed, wholeMoney(total))
+        }
     }
 
     private func sumLine(_ label: LocalizedStringResource, _ value: String, strong: Bool = false,

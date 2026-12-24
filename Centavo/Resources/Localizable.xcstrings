@@ -12987,6 +12987,198 @@
         }
       }
     },
+    "Te quedan %@ y faltan %@ de suscripciones." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %1$@ left, with %2$@ in subscriptions still to come."
+          }
+        }
+      }
+    },
+    "Te quedan %@ y faltan %@ de fijos y suscripciones." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %1$@ left, with %2$@ in fixed expenses and subscriptions still to come."
+          }
+        }
+      }
+    },
+    "Te quedan %@ libres (más %@ apartados para suscripciones)." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %1$@ free (plus %2$@ set aside for subscriptions)."
+          }
+        }
+      }
+    },
+    "Te quedan %@ libres (más %@ apartados para fijos y suscripciones)." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You have %1$@ free (plus %2$@ set aside for fixed expenses and subscriptions)."
+          }
+        }
+      }
+    },
+    "Ya se apartaron %@ para suscripciones." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already set aside for subscriptions."
+          }
+        }
+      }
+    },
+    "Ya se apartaron %@ para fijos y suscripciones." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is already set aside for fixed expenses and subscriptions."
+          }
+        }
+      }
+    },
+    "Tus fijos y suscripciones se llevan todo el presupuesto." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your fixed expenses and subscriptions take the whole budget."
+          }
+        }
+      }
+    },
+    "Tus fijos y suscripciones se llevan todo el presupuesto" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed expenses and subscriptions take the whole budget"
+          }
+        }
+      }
+    },
+    "Tus fijos y suscripciones pasan el presupuesto por %@." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your fixed expenses and subscriptions go over the budget by %@."
+          }
+        }
+      }
+    },
+    "Tus fijos y suscripciones pasan el presupuesto por %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed expenses and subscriptions exceed the budget by %@"
+          }
+        }
+      }
+    },
+    "Tus fijos y suscripciones pasan el presupuesto por" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed expenses and subscriptions exceed the budget by"
+          }
+        }
+      }
+    },
+    "Con eso, tus fijos y suscripciones se llevan todo el presupuesto." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With that, your fixed expenses and subscriptions take the whole budget."
+          }
+        }
+      }
+    },
+    "Con eso, tus fijos y suscripciones pasan el presupuesto por %@." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With that, your fixed expenses and subscriptions go over the budget by %@."
+          }
+        }
+      }
+    },
+    "− Suscripciones del mes" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "− Subscriptions this month"
+          }
+        }
+      }
+    },
+    "− Suscripciones por venir" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "− Subscriptions still to come"
+          }
+        }
+      }
+    },
+    "= Pasan por" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "= Over by"
+          }
+        }
+      }
+    },
     "Te quedan %@ libres (más %@ apartados para fijos)." : {
       "comment" : "Siri and the Shortcuts notice after a payment (MonthStatus): money.",
       "extractionState" : "manual",

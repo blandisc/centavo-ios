@@ -160,7 +160,7 @@ struct SubscriptionDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @AppStorage(Subscription.key) private var stored = ""
+    @AppStorage(Subscription.key, store: SubscriptionBook.defaults) private var stored = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
     @State private var editing = false
     @State private var checking: CheckedDue?
@@ -342,7 +342,7 @@ struct SubscriptionDetailView: View {
 struct SubscriptionsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @AppStorage(Subscription.key) private var stored = ""
+    @AppStorage(Subscription.key, store: SubscriptionBook.defaults) private var stored = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
     @State private var adding = false
 
@@ -415,7 +415,7 @@ struct ChargeCheckView: View {
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
-    @AppStorage(Subscription.key) private var stored = ""
+    @AppStorage(Subscription.key, store: SubscriptionBook.defaults) private var stored = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
     @Environment(\.dynamicTypeSize) private var typeSize
     /// What was charged, when the amount changes each time.

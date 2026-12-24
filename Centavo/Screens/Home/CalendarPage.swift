@@ -9,6 +9,8 @@ import SwiftUI
 /// with a check, and what needs a look, with a «?».
 struct CalendarPage: View {
     let model: MonthCalendar
+    /// Its first day. Another month is another grid: what was open or lit on this one never shows on it.
+    let month: Date
     /// The days past the limit a day, red as in the boleto (G1, 2026-12-23).
     var overDays: Set<Int> = []
     /// The day whose expenses the list shows, if one was tapped.
@@ -34,6 +36,8 @@ struct CalendarPage: View {
     /// The day whose charges are open under its week: the picked one, a step behind it so the weeks
     /// below make room instead of jumping.
     @State private var openedDay: Int?
+    /// The month it was opened in (`MonthPick`).
+    @State private var pick = MonthPick()
     /// The grid's width, measured: a cell's side with accessibility type.
     @State private var gridWidth = Theme.Space.none
 
@@ -75,7 +79,7 @@ struct CalendarPage: View {
 
     /// Where in this week the opened day is.
     private func openedColumn(in row: [MonthCalendar.Cell]) -> Int? {
-        guard let openedDay else { return nil }
+        guard let openedDay = pick.holding(openedDay, on: month) else { return nil }
         return row.firstIndex { cell in
             if case .day(let day) = cell { return day.number == openedDay }
             return false
@@ -139,10 +143,15 @@ struct CalendarPage: View {
                     }
                 }
             }
+            // A new one, not this one changed: a cell faded out of white on the next month's day.
+            .id(month)
             .onChange(of: selectedDay, initial: true) { _, day in
                 let next = day.flatMap { charges[$0] == nil ? nil : $0 }
                 guard next != openedDay else { return }
-                withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) { openedDay = next }
+                withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+                    pick.month = month
+                    openedDay = next
+                }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         }
@@ -150,6 +159,15 @@ struct CalendarPage: View {
         // the carousel, sized to this page, cut it off.
         .padding(.bottom, Theme.Space.xxs)
     }
+}
+
+/// The month something was picked in. Another month's screen is drawn once before the pick is
+/// cleared, and the day 28 of December showed lit on January's (2026-12-24).
+struct MonthPick: Equatable {
+    var month: Date?
+
+    /// What was picked, if it was on this month.
+    func holding<Value>(_ value: Value?, on viewed: Date) -> Value? { month == viewed ? value : nil }
 }
 
 /// The picked day's charges, open under its week and tied to it by a point.

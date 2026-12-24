@@ -132,3 +132,5 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.blandisc.centavo.tests
         GENERATE_INFOPLIST_FILE: YES
+        # Clears what the simulator had saved before each test (CleanSettings.swift).
+        INFOPLIST_KEY_NSPrincipalClass: CleanSettings

@@ -826,6 +826,29 @@ final class FlowTests: XCTestCase {
         }
     }
 
+    /// Si la cifra baja por una suscripción, la pantalla lo dice por su nombre (2026-12-24).
+    func testLaPantallaDiceQueBajoLaCifra() {
+        for (size, name) in [(nil, "normal"), ("UICTContentSizeCategoryAccessibilityXXXL", "grande")] as [(String?, String)] {
+            let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"]
+                             + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
+            for _ in 0..<12 where !app.buttons["ver-cuenta"].isHittable { app.swipeUp(velocity: .slow) }
+            require(app.buttons["ver-cuenta"], "No ofrece ver la cuenta (\(name))").tap()
+            sleep(1)
+            let sum = require(app.descendants(matching: .any)["la-cuenta"].firstMatch, "No abrió la cuenta (\(name))")
+            XCTAssertTrue(sum.label.contains("Suscripciones"), "La cuenta no las nombra: \(sum.label)")
+            snap("cuenta-\(name)")
+            for _ in 0..<3 { app.swipeUp(velocity: .slow) }
+            snap("cuenta-\(name)-abajo")
+            for _ in 0..<12 where !app.buttons["Calendario"].isHittable { app.swipeDown(velocity: .slow) }
+            require(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
+            sleep(1)
+            for _ in 0..<12 where !app.buttons["ver-suscripciones"].isHittable { app.swipeUp(velocity: .slow) }
+            require(app.staticTexts["ya-apartado"], "La sección no dice lo apartado (\(name))")
+            snap("cuenta-\(name)-apartado")
+            app.terminate()
+        }
+    }
+
     /// Lo que cabe no mueve la pantalla: abrir el 12 dejaba la cifra cortada arriba (2026-12-24).
     func testAbrirUnDiaQueCabeNoMueveLaPantalla() {
         let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])

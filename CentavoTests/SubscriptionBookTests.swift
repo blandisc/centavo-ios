@@ -238,7 +238,65 @@ final class SubscriptionBookTests: XCTestCase {
         XCTAssertTrue(SubscriptionBook.saved.isEmpty)
     }
 
+    // MARK: Los ejemplos
+
+    /// Los datos de ejemplo usan su propio cajón: abrirlos no cambia las suscripciones de verdad.
+    func testOpeningTheExamplesLeavesTheSavedListAsItWas() throws {
+        SubscriptionBook.save([sub("Nube Clara", 300, day: 20)])
+        SubscriptionBook.dismiss("ondas")
+        let list = SubscriptionBook.stored, dismissed = UserDefaults.standard.string(forKey: Subscription.dismissedKey)
+        for arguments in [["-centavo-demo", "-centavo-cobros", "-centavo-cobros-extremos"], ["-centavo-demo"], ["-centavo-empty"]] {
+            _ = try DemoData.makeContainer(arguments: arguments)
+            XCTAssertEqual(SubscriptionBook.stored, list, "Los ejemplos cambiaron la lista guardada: \(arguments)")
+            XCTAssertEqual(UserDefaults.standard.string(forKey: Subscription.dismissedKey), dismissed)
+        }
+    }
+
+    // MARK: Por qué bajó la cifra
+
+    /// Lo apartado para una suscripción se llama por su nombre: decía «fijos» sin tener ninguno.
+    func testWhatIsSetApartForASubscriptionIsNotCalledFixed() throws {
+        SubscriptionBook.save([sub("Nube Clara", 300, day: 20)])
+        let now = at(12, 10)
+        let line = try XCTUnwrap(MonthStatus.budgetSentence(in: context, budget: 9_300, now: now, primary: "MXN"))
+        XCTAssertTrue(line.contains("apartados para suscripciones"), line)
+        XCTAssertFalse(line.contains("fijos"), line)
+        let siri = try MonthStatus.todaySentence(in: context, budget: 9_300, now: now, primary: "MXN", explains: true)
+        XCTAssertTrue(siri.contains("300"), siri)
+        XCTAssertTrue(siri.contains("para suscripciones"), siri)
+    }
+
+    /// Sin suscripciones, todo se dice como antes.
+    func testWithoutSubscriptionsNothingIsAdded() throws {
+        let now = at(12, 10)
+        let siri = try MonthStatus.todaySentence(in: context, budget: 9_300, now: now, primary: "MXN", explains: true)
+        XCTAssertFalse(siri.contains("suscripciones"), siri)
+        let plain = try snapshot([], now: now)
+        XCTAssertNil(plain.subscriptionsToCome)
+        XCTAssertNil(plain.subscriptionsSpent)
+    }
+
+    /// Lo pagado y lo que viene, cada parte aparte y sin cambiar la suma.
+    func testTheSumKnowsHowMuchIsSubscriptions() throws {
+        spend(120, "Ondas", at(12, 3))
+        let list = [sub("Ondas", 120, day: 3), sub("Nube Clara", 300, day: 20)]
+        let now = at(12, 10)
+        let pace = try XCTUnwrap(try snapshot(list, now: now).pace(at: now))
+        XCTAssertEqual(pace.subscriptionsToCome, 300)
+        XCTAssertEqual(pace.subscriptionsMonth, 420)
+        XCTAssertEqual(pace.fixedMonth, 420)
+    }
+
     // MARK: El calendario
+
+    /// Con el 28 de diciembre abierto, al pasar a enero se encendía un momento el 28 de enero.
+    func testADayPickedInOneMonthIsNotPickedInAnother() {
+        let december = MonthNavigator.bounds(of: at(12, 1)).start
+        let january = MonthNavigator.month(offsetBy: 1, from: december)
+        XCTAssertEqual(MonthPick(month: december).holding(28, on: december), 28)
+        XCTAssertNil(MonthPick(month: december).holding(28, on: january))
+        XCTAssertNil(MonthPick().holding(28, on: december))
+    }
 
     func testTheMonthShowsWhatWasPaidWhatComesAndWhatToCheck() throws {
         spend(129, "Ondas", at(12, 3))

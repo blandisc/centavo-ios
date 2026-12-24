@@ -34,7 +34,7 @@ enum TodayBudget {
         // The fixed expenses still to come come off the month's daily amount, like the charged ones.
         let reserved = isCurrent ? FixedOutlook.reserved(originals: originals, plans: plans,
                                                          primary: primary, now: now) + charges.reserved : 0
-        return WidgetSnapshot(
+        var snapshot = WidgetSnapshot(
             budget: terms.budget, isoCode: summary.primary.isoCode, label: summary.primary.label,
             takenAt: isCurrent ? now : MonthNavigator.closingMoment(of: month),
             spent: summary.primary.amount,
@@ -45,6 +45,12 @@ enum TodayBudget {
             mode: mode, days: dailyVariable(rows.filter { !isFixed($0) }, month: month, primary: primary,
                                            through: isCurrent ? now : MonthNavigator.closingMoment(of: month)),
             startDay: isCurrent && terms.startDay > 1 ? terms.startDay : nil)
+        // Only to say what it is («ver cuenta», Siri): the sums above already have it.
+        let paid = rows.filter { !$0.isFixed && charges.paid.contains($0.persistentModelID) }.map(\.asAmount)
+        let paidTotal = MonthSummarizer.summarize(paid, inMonthOf: month, primary: primary).primary.amount
+        if paidTotal != 0 { snapshot.subscriptionsSpent = paidTotal }
+        if isCurrent, charges.reserved > 0 { snapshot.subscriptionsToCome = charges.reserved }
+        return snapshot
     }
 
     /// What went each day of `month` in `rows` (the ones that are not fixed), from the 1st to `through`'s day:

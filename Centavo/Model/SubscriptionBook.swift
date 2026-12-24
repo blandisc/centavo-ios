@@ -5,14 +5,23 @@ import SwiftData
 /// The subscriptions, kept in the synced settings and never in the expenses' store (SU2,
 /// 2026-12-24): a version of the app that doesn't know them opens the same expenses, untouched.
 enum SubscriptionBook {
-    static var stored: String { UserDefaults.standard.string(forKey: Subscription.key) ?? "" }
+    /// Where they are saved: the settings, or the demo's own drawer while it is open.
+    // `UserDefaults` is safe from any thread; its type just doesn't say so.
+    nonisolated(unsafe) static let defaults: UserDefaults = {
+        #if DEBUG
+        if DemoData.isRequested { return DemoData.settings }
+        #endif
+        return .standard
+    }()
+
+    static var stored: String { defaults.string(forKey: Subscription.key) ?? "" }
     static var saved: [Subscription] { Subscription.decode(stored) }
 
     /// What was saved and didn't read as a list, kept before writing over it.
     static let unreadableKey = Subscription.key + ".ilegible"
 
     static func save(_ list: [Subscription]) {
-        if !LenientList.isList(stored) { UserDefaults.standard.set(stored, forKey: unreadableKey) }
+        if !LenientList.isList(stored) { defaults.set(stored, forKey: unreadableKey) }
         write(Subscription.encode(list, keepingUnreadFrom: stored), to: Subscription.key)
     }
 
@@ -51,13 +60,13 @@ enum SubscriptionBook {
     }
 
     static func dismiss(_ id: String) {
-        let old = UserDefaults.standard.string(forKey: Subscription.dismissedKey) ?? ""
+        let old = defaults.string(forKey: Subscription.dismissedKey) ?? ""
         let ids = dismissed(old).union([id])
         write(LenientList.encode(ids.sorted(), keepingUnreadFrom: old), to: Subscription.dismissedKey)
     }
 
     private static func write(_ text: String, to key: String) {
-        UserDefaults.standard.set(text, forKey: key)
+        defaults.set(text, forKey: key)
         if Store.syncsBudget { BudgetSync.push(text, for: key) }
     }
 

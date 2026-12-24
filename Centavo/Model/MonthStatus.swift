@@ -38,11 +38,19 @@ enum MonthStatus {
         if pace.isShortForFixed {
             let remaining = money(pace.remaining, summary.primary)
             let reserved = money(pace.reserved, summary.primary)
-            left = String(localized: "Te quedan \(remaining) y faltan \(reserved) de fijos.")
+            left = switch pace.setApartFor {
+            case .fixed: String(localized: "Te quedan \(remaining) y faltan \(reserved) de fijos.")
+            case .subscriptions: String(localized: "Te quedan \(remaining) y faltan \(reserved) de suscripciones.")
+            case .both: String(localized: "Te quedan \(remaining) y faltan \(reserved) de fijos y suscripciones.")
+            }
         } else if pace.reserved > 0 {
             let free = money(pace.free, summary.primary)
             let setAside = money(pace.setAside, summary.primary)
-            left = String(localized: "Te quedan \(free) libres (más \(setAside) apartados para fijos).")
+            left = switch pace.setApartFor {
+            case .fixed: String(localized: "Te quedan \(free) libres (más \(setAside) apartados para fijos).")
+            case .subscriptions: String(localized: "Te quedan \(free) libres (más \(setAside) apartados para suscripciones).")
+            case .both: String(localized: "Te quedan \(free) libres (más \(setAside) apartados para fijos y suscripciones).")
+            }
         } else {
             let remaining = money(pace.remaining, summary.primary)
             left = String(localized: "Te quedan \(remaining) del presupuesto.")
@@ -62,16 +70,24 @@ enum MonthStatus {
     /// so there is no figure for today and nothing to say «te pasaste» about (second audit).
     static func fixedSentence(_ pace: BudgetPace, primary: String, total: MoneyTotal) -> String? {
         guard let excess = pace.fixedOverBudgetShown else { return nil }
-        guard excess > 0 else { return String(localized: "Tus fijos se llevan todo el presupuesto.") }
+        let hasSubscriptions = pace.subscriptionsMonth > 0
+        guard excess > 0 else {
+            return hasSubscriptions ? String(localized: "Tus fijos y suscripciones se llevan todo el presupuesto.")
+                : String(localized: "Tus fijos se llevan todo el presupuesto.")
+        }
         let figure = spokenWholeMoney(excess, isoCode: total.isoCode ?? primary)
+        if hasSubscriptions { return String(localized: "Tus fijos y suscripciones pasan el presupuesto por \(figure).") }
         return String(localized: "Tus fijos pasan el presupuesto por \(figure).")
     }
 
     /// «¿Cuánto puedo gastar hoy?»: "Hoy puedes gastar $290." The screen's big figure, out loud,
     /// with nothing else; "Hoy ya te pasaste por $120." or "Te pasaste del presupuesto por
     /// $230.00." past it, and how to get there with no budget.
+    ///
+    /// `explains` adds what subscriptions took off it, for Siri: the figure went down with nothing
+    /// spent, and there is no screen to see why (2026-12-24).
     static func todaySentence(in context: ModelContext, budget: Decimal?, now: Date = AppClock.now,
-                              primary: String = primaryCurrency) throws -> String {
+                              primary: String = primaryCurrency, explains: Bool = false) throws -> String {
         let rows = try monthRows(in: context, now: now)
         let summary = MonthSummarizer.summarize(rows.map(\.asAmount), inMonthOf: now, primary: primary)
         let originals = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true }))
@@ -83,7 +99,13 @@ enum MonthStatus {
         if let excess = fixedSentence(pace, primary: primary, total: summary.primary) { return excess }
         // Said, not shown: «290 Mexican pesos» in English, the screen's «$290» in Spanish.
         let today = spokenWholeMoney(pace.dailyAllowance.magnitude, isoCode: summary.primary.isoCode ?? primary)
-        return todayLine(today, isOver: pace.isOverToday)
+        let line = todayLine(today, isOver: pace.isOverToday)
+        guard explains, pace.subscriptionsToCome > 0 else { return line }
+        let setApart = spokenWholeMoney(BudgetPace.split(pace.reserved, subscriptions: 0).fixed,
+                                        isoCode: summary.primary.isoCode ?? primary)
+        let why = pace.setApartFor == .both ? String(localized: "Ya se apartaron \(setApart) para fijos y suscripciones.")
+            : String(localized: "Ya se apartaron \(setApart) para suscripciones.")
+        return line + " " + why
     }
 
     /// «Hoy puedes gastar $290.» or «Hoy ya te pasaste por $120.», with `today` already written.

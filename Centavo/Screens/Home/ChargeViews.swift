@@ -177,6 +177,8 @@ struct UpcomingCharges: View {
     /// The month on screen: over, this one or to come.
     let isPast: Bool
     let isFuture: Bool
+    /// «Ya se apartaron $759 para suscripciones.», with a budget; `nil`, nothing.
+    var setApart: String?
     @Binding var showsAll: Bool
     let open: (SubscriptionRoute) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -246,6 +248,12 @@ struct UpcomingCharges: View {
                         : String(localized: "Ver \(rows.count - Theme.Size.chargesShown) más"), alignment: .leading)
                 }
                 .buttonStyle(.plain)
+            }
+            if let setApart {
+                // Why «Hoy puedes gastar» went down with nothing spent.
+                NoteText(setApart)
+                    .padding(.vertical, Theme.Space.s)
+                    .accessibilityIdentifier("ya-apartado")
             }
             repeatedNotice.padding(.top, charges.repeated.isEmpty ? Theme.Space.none : Theme.Space.s)
             AdaptiveStack(spacing: Theme.Space.xl, stackedSpacing: Theme.Space.s) {

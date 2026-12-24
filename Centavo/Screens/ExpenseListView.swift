@@ -92,6 +92,8 @@ struct ExpenseListView: View {
     @State private var selectedDay: Int?
     /// The category tapped in «En qué se va»: the list shows only its expenses.
     @State private var selectedCategory: CategoryShare?
+    /// The month they were tapped in: on another one they are nothing (`MonthPick`).
+    @State private var pick = MonthPick()
     /// The search, the row left open by a swipe and the screen's numbers, worked out once.
     @State private var model = HomeModel()
     /// The payments the capture couldn't write down (`UnreadNotice`), as kept. Read by hand and
@@ -119,8 +121,8 @@ struct ExpenseListView: View {
     @AppStorage(AllowanceMode.key) private var storedMode = ""
     @State private var showingFixed = false
     /// The subscriptions (`SubscriptionBook`), and the sheet of one of them that is up.
-    @AppStorage(Subscription.key) private var storedSubscriptions = ""
-    @AppStorage(Subscription.dismissedKey) private var storedDismissed = ""
+    @AppStorage(Subscription.key, store: SubscriptionBook.defaults) private var storedSubscriptions = ""
+    @AppStorage(Subscription.dismissedKey, store: SubscriptionBook.defaults) private var storedDismissed = ""
     @State private var subscriptionRoute: SubscriptionRoute?
     @State private var showingSettings = false
     /// Ajustes opens on «Respaldo», straight into restoring: the welcome's «Restaurar un respaldo».
@@ -252,7 +254,7 @@ struct ExpenseListView: View {
                                        sourceColors: storedSourceColors),
                 health: health,
                 pending: isCurrent ? UnreadNotice.pending(stored: pendingStored, now: now) : [],
-                selectedDay: selectedDay, selectedCategory: selectedCategory,
+                selectedDay: pick.holding(selectedDay, on: viewed), selectedCategory: pick.holding(selectedCategory, on: viewed),
                 entrance: entrance, listWidth: listWidth, fold: newestRows.isEmpty ? nil : fold, actions: actions
             )
             .equatable()
@@ -519,10 +521,10 @@ struct ExpenseListView: View {
             selectDay: { day in
                 // The list changes at once: easing it left the old rows fading over the new
                 // ones, under the calendar, for half a second.
-                Theme.Motion.instantly { selectedDay = day; selectedCategory = nil }
+                Theme.Motion.instantly { pick.month = viewedMonth(shownOffset); selectedDay = day; selectedCategory = nil }
             },
             selectCategory: { line in
-                Theme.Motion.instantly { selectedCategory = line; selectedDay = nil }
+                Theme.Motion.instantly { pick.month = viewedMonth(shownOffset); selectedCategory = line; selectedDay = nil }
             },
             clearDay: { Theme.Motion.instantly { selectedDay = nil } },
             clearCategory: { Theme.Motion.instantly { selectedCategory = nil } },
@@ -1081,6 +1083,7 @@ private struct HomeHeader: View {
             if showsMonth, !storeIsEmpty || pace != nil {
                 MonthCarousel(
                     calendarModel: month.calendar,
+                    viewed: viewed,
                     overDays: month.code.overDays,
                     selectedDay: pickedDay,
                     onSelectDay: actions.selectDay,
@@ -1169,9 +1172,17 @@ private struct HomeHeader: View {
         .gesture(pageSwipe)
     }
 
+    /// Only with subscriptions in it: a fixed expense was always set apart, and the sum says it.
+    private var setApart: String? {
+        guard isCurrent, let pace = month.pace, pace.subscriptionsToCome > 0 else { return nil }
+        let amount = wholeMoney(pace.reserved)
+        return pace.setApartFor == .both ? String(localized: "Ya se apartaron \(amount) para fijos y suscripciones.")
+            : String(localized: "Ya se apartaron \(amount) para suscripciones.")
+    }
+
     private var chargesList: some View {
         UpcomingCharges(charges: charges, currency: currency, month: viewed, isPast: !isCurrent && !isFuture,
-                        isFuture: isFuture, showsAll: Bindable(model).showsAllCharges, open: actions.openCharge)
+                        isFuture: isFuture, setApart: setApart, showsAll: Bindable(model).showsAllCharges, open: actions.openCharge)
     }
 
     /// «Cobros que vienen», only with the calendar: it comes and goes with its page.
@@ -1190,7 +1201,7 @@ private struct HomeHeader: View {
         ComingHero(charges: charges, month: viewed, now: now, currency: currency)
             .frame(maxWidth: .infinity, alignment: .leading)
             .ticketRow(bottom: Theme.Space.xl)
-        CalendarPage(model: month.calendar, selectedDay: pickedDay, onSelectDay: actions.selectDay,
+        CalendarPage(model: month.calendar, month: viewed, selectedDay: pickedDay, onSelectDay: actions.selectDay,
                      charges: charges.byDay, openCharge: actions.openCharge,
                      onOpened: { model.openedDay = OpenedPlace($0) }, currency: currency)
             .ticketRow(bottom: Theme.Space.xl)
@@ -2250,7 +2261,8 @@ private struct HeroTotal: View {
         // other than anything else on the page.
         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
             if let fixedExcess {
-                FixedOverBudgetHero(excess: fixedExcess, text: wholeMoney(fixedExcess))
+                FixedOverBudgetHero(excess: fixedExcess, hasSubscriptions: (pace?.subscriptionsMonth ?? 0) > 0,
+                                    text: wholeMoney(fixedExcess))
             } else {
                 Text(verbatim: title)
                     // Grey like every other caption, so the figure under it leads.
@@ -2284,16 +2296,31 @@ private struct HeroTotal: View {
 /// overspent; the budget or the fixed expenses need a look.
 private struct FixedOverBudgetHero: View {
     let excess: Decimal
+    /// Then it is not only the fixed expenses that take it.
+    let hasSubscriptions: Bool
     let text: String
+
+    private var caption: LocalizedStringResource {
+        hasSubscriptions ? "Tus fijos y suscripciones pasan el presupuesto por" : "Tus fijos pasan el presupuesto por"
+    }
+
+    private var takesAll: LocalizedStringResource {
+        hasSubscriptions ? "Tus fijos y suscripciones se llevan todo el presupuesto" : "Tus fijos se llevan todo el presupuesto"
+    }
+
+    private var spoken: String {
+        if hasSubscriptions { return String(localized: "Tus fijos y suscripciones pasan el presupuesto por \(text)") }
+        return String(localized: "Tus fijos pasan el presupuesto por \(text)")
+    }
 
     var body: some View {
         if excess > 0 {
-            Text("Tus fijos pasan el presupuesto por")
+            Text(caption)
                 .accessibilityHidden(true)
                 .ticketCaption(strong: true)
             Text(text)
                 .accessibilityIdentifier("fijos-pasan")
-                .accessibilityLabel(String(localized: "Tus fijos pasan el presupuesto por \(text)"))
+                .accessibilityLabel(spoken)
                 .heroFigure()
                 .foregroundStyle(Theme.brass)
         } else {
@@ -2302,10 +2329,10 @@ private struct FixedOverBudgetHero: View {
                 .ticketCaption(strong: true)
             Text(text)
                 .accessibilityIdentifier("fijos-pasan")
-                .accessibilityLabel("Tus fijos se llevan todo el presupuesto")
+                .accessibilityLabel(Text(takesAll))
                 .heroFigure()
                 .foregroundStyle(Theme.brass)
-            Text("Tus fijos se llevan todo el presupuesto")
+            Text(takesAll)
                 .font(.ticket(.detail))
                 .foregroundStyle(Theme.muted)
         }

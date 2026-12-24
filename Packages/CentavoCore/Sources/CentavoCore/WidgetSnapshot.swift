@@ -49,6 +49,10 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     /// (`BudgetHistory.terms`, 2026-11-11). Optional so a snapshot written before it existed
     /// still reads (as the whole month); what went before that day comes from `days`.
     public var startDay: Int?
+    /// The part of `fixedSpent` and of `reserved` that is subscriptions (2026-12-24). Optional so a
+    /// snapshot written before them still reads, and `nil` without any.
+    public var subscriptionsSpent: Decimal?
+    public var subscriptionsToCome: Decimal?
 
     public init(budget: Decimal?, isoCode: String?, label: String, takenAt: Date, spent: Decimal,
                 spentToday: Decimal = 0, fixedSpent: Decimal = 0, fixedToday: Decimal = 0,
@@ -78,6 +82,10 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         month.fixedToday = 0
         guard !calendar.isDate(date, equalTo: takenAt, toGranularity: .month) else { return month }
         month.reserved = fixedSpent + reserved
+        if subscriptionsSpent != nil || subscriptionsToCome != nil {
+            month.subscriptionsToCome = (subscriptionsSpent ?? 0) + (subscriptionsToCome ?? 0)
+            month.subscriptionsSpent = nil
+        }
         month.spent = 0
         month.fixedSpent = 0
         month.slices = []
@@ -93,10 +101,14 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         let start = max(month.startDay ?? 1, 1)
         // What the days before it spent outside the fixed expenses: the boleto's first cells.
         let before = (month.days ?? []).prefix(start - 1).reduce(Decimal(0), +)
-        return BudgetPace(budget: budget, spent: month.spent, spentToday: month.spentToday,
-                          fixedSpent: month.fixedSpent, fixedToday: month.fixedToday,
-                          reserved: month.reserved, mode: mode ?? .carry, startDay: start,
-                          variableBeforeStart: before, on: date, calendar: calendar)
+        var pace = BudgetPace(budget: budget, spent: month.spent, spentToday: month.spentToday,
+                              fixedSpent: month.fixedSpent, fixedToday: month.fixedToday,
+                              reserved: month.reserved, mode: mode ?? .carry, startDay: start,
+                              variableBeforeStart: before, on: date, calendar: calendar)
+        let toCome = month.subscriptionsToCome ?? 0
+        pace?.subscriptionsToCome = toCome
+        pace?.subscriptionsMonth = (month.subscriptionsSpent ?? 0) + toCome
+        return pace
     }
 
     /// How long a snapshot reads as fresh: after this the widgets say «Actualizado hace X».

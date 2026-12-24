@@ -7,6 +7,7 @@ import SwiftUI
 /// What goes below («En qué se va») is no longer on the boleto's page: it stays under either.
 struct MonthCarousel<Boleto: View>: View {
     let calendarModel: MonthCalendar
+    let viewed: Date
     /// The days past the limit a day (`MonthCode.overDays`).
     var overDays: Set<Int> = []
     var selectedDay: Int?
@@ -64,7 +65,7 @@ struct MonthCarousel<Boleto: View>: View {
     }
 
     private var calendarPage: some View {
-        CalendarPage(model: calendarModel, overDays: overDays, selectedDay: selectedDay,
+        CalendarPage(model: calendarModel, month: viewed, overDays: overDays, selectedDay: selectedDay,
                      onSelectDay: onSelectDay, charges: charges, openCharge: openCharge, onOpened: onOpened, currency: currency)
     }
 
