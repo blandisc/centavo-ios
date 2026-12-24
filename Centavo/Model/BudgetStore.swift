@@ -87,7 +87,8 @@ enum BudgetSync {
                        UserCatalog.hiddenCategoriesKey, UserCatalog.categoryRulesKey,
                        UserCatalog.deletedCategoriesKey, AllowanceMode.key,
                        UserCatalog.merchantRenamesKey, UserCatalog.categoryColorsKey,
-                       UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey]
+                       UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey,
+                       Subscription.key, Subscription.dismissedKey]
 
     /// At launch: take what iCloud has, or hand it what this phone already had.
     static func start() {

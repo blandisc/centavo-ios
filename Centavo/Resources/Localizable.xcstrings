@@ -373,6 +373,42 @@
         }
       }
     },
+    "%@, %@, pagado" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, paid"
+          }
+        }
+      }
+    },
+    "%@, %@, por venir" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, coming"
+          }
+        }
+      }
+    },
+    "%@, %@, por verificar" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$@, to check"
+          }
+        }
+      }
+    },
     "%@, llegó en tus pagos" : {
       "comment" : "Payments and categories: VoiceOver label of a card from Wallet",
       "extractionState" : "manual",
@@ -417,6 +453,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@, default"
+          }
+        }
+      }
+    },
+    "%@, unos %@, por venir" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, about %2$@, coming"
+          }
+        }
+      }
+    },
+    "%@. Cobros: %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@. Charges: %2$@"
           }
         }
       }
@@ -573,6 +633,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld payments"
+          }
+        }
+      }
+    },
+    "%lld pagos de %@ en tus gastos" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld payments of %2$@ in your expenses"
           }
         }
       }
@@ -1561,6 +1633,18 @@
         }
       }
     },
+    "Agregar suscripción" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add subscription"
+          }
+        }
+      }
+    },
     "Agregar todos" : {
       "comment" : "CSV import question button: add the ones that look repeated too.",
       "extractionState" : "manual",
@@ -1693,6 +1777,18 @@
         }
       }
     },
+    "Al día deja de esperar sus cobros. No la cancela con la empresa, y lo que ya pagaste se queda." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día stops expecting its charges. It doesn't cancel it with the company, and what you already paid stays."
+          }
+        }
+      }
+    },
     "Al día lo anota" : {
       "comment" : "Bienvenida (OnboardingPieces): tercer paso de la cadena de Wallet.",
       "extractionState" : "manual",
@@ -1701,6 +1797,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Al día logs it"
+          }
+        }
+      }
+    },
+    "Al día no anota el gasto por ti: lo reconoce cuando llega tu pago." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día doesn't add the expense for you: it recognizes it when your payment comes."
           }
         }
       }
@@ -1809,6 +1917,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adds the purchase in a Wallet notification: card, merchant, and amount, online or contactless."
+          }
+        }
+      }
+    },
+    "Anota lo que se cobra solo y aquí verás qué día viene y cuánto." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add what gets charged on its own and you'll see here which day it comes and how much."
           }
         }
       }
@@ -2013,6 +2133,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Add %@"
+          }
+        }
+      }
+    },
+    "Anotar el gasto" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add the expense"
           }
         }
       }
@@ -2905,6 +3037,18 @@
         }
       }
     },
+    "Cada año" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every year"
+          }
+        }
+      }
+    },
     "Cada celda es un día. Se llena con lo que gastas; si un día te pasas, se pinta de rojo. Los días por venir van punteados." : {
       "comment" : "Cómo funciona (TutorialView): texto de la historia 2.",
       "extractionState" : "manual",
@@ -3045,6 +3189,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Every month · %@"
+          }
+        }
+      }
+    },
+    "Cada mes, hacia el día %lld" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Every month, around day %lld"
           }
         }
       }
@@ -3225,6 +3381,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bed"
+          }
+        }
+      }
+    },
+    "Cambia cada vez" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changes each time"
           }
         }
       }
@@ -3429,6 +3597,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Closes the welcome and opens Backup in Settings"
+          }
+        }
+      }
+    },
+    "Cobros del mes" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This month's charges"
+          }
+        }
+      }
+    },
+    "Cobros pagados" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid charges"
+          }
+        }
+      }
+    },
+    "Cobros que vienen" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coming charges"
           }
         }
       }
@@ -4703,6 +4907,18 @@
         }
       }
     },
+    "Día %lld: se cobra %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Day %1$lld: due %2$@"
+          }
+        }
+      }
+    },
     "Día %lld: sin gastos" : {
       "comment" : "Hoy · calendar page: VoiceOver",
       "extractionState" : "manual",
@@ -5167,6 +5383,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The first charge already came: it’s logged with its date, along with any that came after."
+          }
+        }
+      }
+    },
+    "El que elijas queda junto a %@. No se anota otra vez." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The one you pick is grouped with %@. It isn't added again."
           }
         }
       }
@@ -5732,6 +5960,18 @@
         }
       }
     },
+    "Es un estimado: se muestra con ≈ hasta que llega el pago." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It's an estimate: shown with ≈ until the payment comes."
+          }
+        }
+      }
+    },
     "Esa carpeta está solo en este iPhone" : {
       "comment" : "Backup screen (BackupSettingsView): alert title.",
       "extractionState" : "manual",
@@ -5876,6 +6116,18 @@
         }
       }
     },
+    "Esperar" : {
+      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wait"
+          }
+        }
+      }
+    },
     "Esta guía te acompaña en una ventanita sobre Atajos." : {
       "comment" : "Setup guide, above “Open Shortcuts”: explains the Picture in Picture guide.",
       "extractionState" : "manual",
@@ -5884,6 +6136,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This guide comes with you in a small window over Shortcuts."
+          }
+        }
+      }
+    },
+    "Esta vez no se cobró" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not charged this time"
           }
         }
       }
@@ -6184,6 +6448,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This month, %@"
+          }
+        }
+      }
+    },
+    "Estimado" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estimated"
+          }
+        }
+      }
+    },
+    "Estos pagos se repiten. Si los juntas, Al día te dice cuándo viene el siguiente. Tus gastos no cambian." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "These payments repeat. If you group them, Al día tells you when the next one comes. Your expenses don't change."
           }
         }
       }
@@ -6700,6 +6988,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gym, water, tuition…"
+          }
+        }
+      }
+    },
+    "Globo terráqueo" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Globe"
           }
         }
       }
@@ -7228,6 +7528,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Go to name"
+          }
+        }
+      }
+    },
+    "Juntar" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group"
+          }
+        }
+      }
+    },
+    "Juntar pagos" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Group payments"
           }
         }
       }
@@ -8252,6 +8576,18 @@
         }
       }
     },
+    "Lápiz" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pencil"
+          }
+        }
+      }
+    },
     "Maleta" : {
       "comment" : "VoiceOver name of an icon to pick: suitcase",
       "extractionState" : "manual",
@@ -8444,6 +8780,18 @@
         }
       }
     },
+    "Micrófono" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Microphone"
+          }
+        }
+      }
+    },
     "Mira tu cifra cada mañana y deja que los pagos se anoten solos. Estas historias siguen en «··· › Cómo funciona»." : {
       "comment" : "Cómo funciona (TutorialView): texto de la última historia.",
       "extractionState" : "manual",
@@ -8534,6 +8882,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Shows the type and whether it repeats"
+          }
+        }
+      }
+    },
+    "Muestra los cobros de ese día" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows that day's charges"
           }
         }
       }
@@ -8706,6 +9066,18 @@
         }
       }
     },
+    "Música, nube, gimnasio…" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music, cloud, gym…"
+          }
+        }
+      }
+    },
     "N.º" : {
       "comment" : "Before a ticket's number, like «N.º 042» (TicketHead default folio)",
       "extractionState" : "manual",
@@ -8750,6 +9122,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nothing changed. Try again; if it keeps happening, close the app and open it again."
+          }
+        }
+      }
+    },
+    "Nada más por cobrarse en %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing else due in %@"
+          }
+        }
+      }
+    },
+    "Nada por cobrarse en %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nothing due in %@"
           }
         }
       }
@@ -8862,6 +9258,18 @@
         }
       }
     },
+    "No es de esta suscripción" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not from this subscription"
+          }
+        }
+      }
+    },
     "No es repetida" : {
       "comment" : "Hoy (main screen): expense row menu",
       "extractionState" : "manual",
@@ -8882,6 +9290,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Not a duplicate, there were two"
+          }
+        }
+      }
+    },
+    "No es una suscripción" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not a subscription"
           }
         }
       }
@@ -9486,6 +9906,18 @@
         }
       }
     },
+    "Nube" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cloud"
+          }
+        }
+      }
+    },
     "Nueva" : {
       "comment" : "Tile that adds a category or payment method",
       "extractionState" : "manual",
@@ -9530,6 +9962,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "New payment method"
+          }
+        }
+      }
+    },
+    "Nueva suscripción" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New subscription"
           }
         }
       }
@@ -9856,6 +10300,18 @@
         }
       }
     },
+    "Pagado" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid"
+          }
+        }
+      }
+    },
     "Pagas" : {
       "comment" : "Bienvenida (OnboardingPieces): primer paso de la cadena de Wallet.",
       "extractionState" : "manual",
@@ -9900,6 +10356,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Payment that couldn’t be saved: %1$@, %2$@."
+          }
+        }
+      }
+    },
+    "Pagos" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payments"
           }
         }
       }
@@ -10144,6 +10612,18 @@
         }
       }
     },
+    "Periódico" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Newspaper"
+          }
+        }
+      }
+    },
     "Personas" : {
       "comment" : "VoiceOver name of an icon to pick: person.2",
       "extractionState" : "manual",
@@ -10224,6 +10704,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Still to come"
+          }
+        }
+      }
+    },
+    "Por verificar" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To check"
           }
         }
       }
@@ -10392,6 +10884,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Try it"
+          }
+        }
+      }
+    },
+    "Próximo cobro" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next charge"
           }
         }
       }
@@ -10840,6 +11344,18 @@
         }
       }
     },
+    "Restaurar de todos modos" : {
+      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore anyway"
+          }
+        }
+      }
+    },
     "Restaurar el respaldo anterior" : {
       "comment" : "Backup screen (BackupSettingsView): choice when the last backup went apart.",
       "extractionState" : "manual",
@@ -10908,6 +11424,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check"
+          }
+        }
+      }
+    },
+    "Revisar cobro" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check charge"
           }
         }
       }
@@ -11160,6 +11688,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ is set aside for fixed expenses still to come."
+          }
+        }
+      }
+    },
+    "Se cobra en %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Due in %@"
+          }
+        }
+      }
+    },
+    "Se cobra otra vez" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charged again"
+          }
+        }
+      }
+    },
+    "Se cobran" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Active"
+          }
+        }
+      }
+    },
+    "Se cobró y no está anotado" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charged and not added yet"
+          }
+        }
+      }
+    },
+    "Se esperaba %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected %@"
           }
         }
       }
@@ -11595,6 +12183,18 @@
         }
       }
     },
+    "Si restauras ahora, algunos gastos pueden quedar repetidos. Con internet, espera un momento y vuelve a restaurar." : {
+      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you restore now, some expenses may show twice. With an internet connection, wait a moment and restore again."
+          }
+        }
+      }
+    },
     "Si se abre «Describir un atajo», no escribas nada: toca «Editar», arriba a la derecha." : {
       "comment" : "Setup guide, iOS 27 caption above a real Shortcuts screenshot: step 1; “Describe a Shortcut” is the iOS 27 Shortcuts screen (verify).",
       "extractionState" : "manual",
@@ -11795,6 +12395,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "No category"
+          }
+        }
+      }
+    },
+    "Sin cobros en %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No charges in %@"
           }
         }
       }
@@ -12131,6 +12743,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Subscriptions"
+          }
+        }
+      }
+    },
+    "Suscripción" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subscription"
           }
         }
       }
@@ -12603,6 +13227,18 @@
         }
       }
     },
+    "Toca uno si no es de esta suscripción. El gasto no se borra." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap one if it isn't from this subscription. The expense isn't deleted."
+          }
+        }
+      }
+    },
     "Toca «Agregar a Atajos» y, en la hoja que se abre, elige Atajos." : {
       "comment" : "Connect Wallet (iOS 27): add the ready-made shortcut. instruction 1.",
       "extractionState" : "manual",
@@ -12735,6 +13371,18 @@
         }
       }
     },
+    "Todavía no empieza" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not started yet"
+          }
+        }
+      }
+    },
     "Todavía no hay gastos que exportar." : {
       "comment" : "Ajustes (SettingsView): VoiceOver hint of the disabled Export CSV row.",
       "extractionState" : "manual",
@@ -12743,6 +13391,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "There are no expenses to export yet."
+          }
+        }
+      }
+    },
+    "Todavía no hay pagos juntos." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No payments grouped yet."
           }
         }
       }
@@ -13227,6 +13887,18 @@
         }
       }
     },
+    "Tus gastos no cambian: solo dejan de estar juntos aquí." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your expenses don't change: they just stop being grouped here."
+          }
+        }
+      }
+    },
     "Tus gastos pueden tardar unos minutos en llegar." : {
       "comment" : "Hoy: message of the alert «Tu configuración llegó de iCloud»; the expenses come through iCloud after the settings",
       "extractionState" : "manual",
@@ -13623,6 +14295,18 @@
         }
       }
     },
+    "Ver todas" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all"
+          }
+        }
+      }
+    },
     "Ver todo el mes" : {
       "comment" : "Hoy · boleto (one bar per day): VoiceOver action",
       "extractionState" : "manual",
@@ -13863,6 +14547,18 @@
         }
       }
     },
+    "Ya está en «Gastos fijos»: se apartaría dos veces." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Already in “Fixed expenses”: it would be set aside twice."
+          }
+        }
+      }
+    },
     "Ya funciona" : {
       "comment" : "Setup guide, last step: the check that says whether payments arrive. title once a payment arrives.",
       "extractionState" : "manual",
@@ -13871,6 +14567,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It’s working"
+          }
+        }
+      }
+    },
+    "Ya la cancelé" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I cancelled it"
+          }
+        }
+      }
+    },
+    "Ya no se cobra" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer charged"
+          }
+        }
+      }
+    },
+    "Ya no se cobran" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No longer charged"
           }
         }
       }
@@ -14330,6 +15062,18 @@
         }
       }
     },
+    "iCloud sigue bajando tus gastos" : {
+      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud is still downloading your expenses"
+          }
+        }
+      }
+    },
     "jueves" : {
       "comment" : "Día de la semana dentro de «cada jueves»",
       "extractionState" : "manual",
@@ -14522,6 +15266,18 @@
         }
       }
     },
+    "«%@» se repite" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@” repeats"
+          }
+        }
+      }
+    },
     "«Al realizar un pago sin contacto con mi tarjeta o pase de Wallet»" : {
       "comment" : "Drawing of the iOS Shortcuts app in the setup guide; must match the English Shortcuts UI: the Wallet trigger’s description (verify).",
       "extractionState" : "manual",
@@ -14662,6 +15418,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Delete this payment method?"
+          }
+        }
+      }
+    },
+    "¿Borrar esta suscripción?" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this subscription?"
           }
         }
       }
@@ -14822,6 +15590,18 @@
         }
       }
     },
+    "¿Fue uno de estos?" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was it one of these?"
+          }
+        }
+      }
+    },
     "¿No pagas con el iPhone? Toca «Ahora no» y anota cada gasto con «+». Puedes conectar Wallet cuando quieras en «··· › Conectar Wallet»." : {
       "comment" : "Bienvenida (OnboardingView): ayuda en la página 4.",
       "extractionState" : "manual",
@@ -14966,6 +15746,30 @@
         }
       }
     },
+    "¿Se cobró %@?" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was %@ charged?"
+          }
+        }
+      }
+    },
+    "¿Se cobró el %@?" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was it charged on %@?"
+          }
+        }
+      }
+    },
     "¿Te falta alguno?" : {
       "comment" : "Fixed expenses: header over the suggestions",
       "extractionState" : "manual",
@@ -14998,6 +15802,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "What about your budget?"
+          }
+        }
+      }
+    },
+    "¿Ya la cancelaste?" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Did you cancel it?"
           }
         }
       }
@@ -15262,54 +16078,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "− No longer left in the month"
-          }
-        }
-      }
-    },
-    "iCloud sigue bajando tus gastos" : {
-      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "iCloud is still downloading your expenses"
-          }
-        }
-      }
-    },
-    "Esperar" : {
-      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wait"
-          }
-        }
-      }
-    },
-    "Restaurar de todos modos" : {
-      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restore anyway"
-          }
-        }
-      }
-    },
-    "Si restauras ahora, algunos gastos pueden quedar repetidos. Con internet, espera un momento y vuelve a restaurar." : {
-      "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If you restore now, some expenses may show twice. With an internet connection, wait a moment and restore again."
           }
         }
       }

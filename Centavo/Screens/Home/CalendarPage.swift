@@ -1,7 +1,12 @@
 import CentavoCore
 import SwiftUI
 
-/// Second page of the carousel: the month as a calendar, each day tinted by how much was spent.
+/// Second page of the carousel: the month as a calendar, each day tinted by how much was spent and,
+/// with subscriptions or fixed expenses, with the icon of what is charged that day (SU2, 2026-12-24).
+///
+/// The two never compete: the fill is only what was spent, so only past days have it; an icon in
+/// its own color is only what is to come. What was already charged is drawn in the cell's own ink
+/// with a check, and what needs a look, with a «?».
 struct CalendarPage: View {
     let model: MonthCalendar
     /// The days past the limit a day, red as in the boleto (G1, 2026-12-23).
@@ -10,12 +15,21 @@ struct CalendarPage: View {
     var selectedDay: Int?
     var onSelectDay: (Int?) -> Void = { _ in }
 
+    /// What is charged each day.
+    var charges: [Int: [ChargeItem]] = [:]
+    var openCharge: (SubscriptionRoute) -> Void = { _ in }
+
     /// The month's currency, so VoiceOver says "$310.00" and not a bare number.
     var currency = CurrencyPreference.fallback
 
     /// 44 pt: Apple's minimum for something to tap.
     @ScaledMetric(relativeTo: .caption2) private var scaledCellHeight: CGFloat = Theme.Size.tapTarget
+    @ScaledMetric(relativeTo: .caption2) private var scaledChargeHeight: CGFloat = Theme.Size.chargeCell
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The day whose charges are open under its week: the picked one, a step behind it so the weeks
+    /// below make room instead of jumping.
+    @State private var openedDay: Int?
     /// The grid's width, measured: a cell's side with accessibility type.
     @State private var gridWidth = Theme.Space.none
 
@@ -23,16 +37,21 @@ struct CalendarPage: View {
     /// with the type it was three times as tall as wide, and its number, grown too, ran into
     /// the next («22232425262728»). The number stops growing where the cell does (`DayCell`).
     private var cellHeight: CGFloat {
-        guard typeSize.isAccessibilitySize else { return scaledCellHeight }
+        let plain = charges.isEmpty ? scaledCellHeight : scaledChargeHeight
+        guard typeSize.isAccessibilitySize else { return plain }
         let gaps = Theme.Space.xxs * CGFloat(Self.columns - 1)
-        return max((gridWidth - gaps) / CGFloat(Self.columns), Theme.Size.tapTarget)
+        let square = max((gridWidth - gaps) / CGFloat(Self.columns), Theme.Size.tapTarget)
+        // The icon has its own line under the number.
+        return charges.isEmpty ? square : square + Theme.Size.chargeSymbol
     }
 
     private static let columns = 7
 
     /// What a tap on a day does, for VoiceOver; a day that has not come says nothing.
-    private static func hint(for day: MonthCalendar.Day) -> String {
-        if day.state == .future { return "" }
+    private func hint(for day: MonthCalendar.Day) -> String {
+        if day.state == .future {
+            return charges[day.number] == nil ? "" : String(localized: "Muestra los cobros de ese día")
+        }
         return String(localized: "Muestra los gastos de ese día")
     }
 
@@ -40,6 +59,21 @@ struct CalendarPage: View {
         var cells = model.cells
         while cells.count % Self.columns != 0 { cells.append(.padding) }
         return stride(from: 0, to: cells.count, by: Self.columns).map { Array(cells[$0..<$0 + Self.columns]) }
+    }
+
+    /// Where in this week the opened day is.
+    private func openedColumn(in row: [MonthCalendar.Cell]) -> Int? {
+        guard let openedDay else { return nil }
+        return row.firstIndex { cell in
+            if case .day(let day) = cell { return day.number == openedDay }
+            return false
+        }
+    }
+
+    /// The middle of a column, from the grid's left edge.
+    private func pointer(_ column: Int) -> CGFloat {
+        let step = (gridWidth + Theme.Space.xxs) / CGFloat(Self.columns)
+        return step * CGFloat(column) + (step - Theme.Space.xxs) / 2
     }
 
     var body: some View {
@@ -56,6 +90,7 @@ struct CalendarPage: View {
                     }
                 }
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                    let opened = openedColumn(in: row)
                     GridRow {
                         ForEach(Array(row.enumerated()), id: \.offset) { _, cell in
                             switch cell {
@@ -66,19 +101,31 @@ struct CalendarPage: View {
                                     onSelectDay(selectedDay == day.number ? nil : day.number)
                                 } label: {
                                     DayCell(day: day, height: cellHeight, currency: currency,
-                                            isOver: overDays.contains(day.number), isSelected: selectedDay == day.number)
+                                            isOver: overDays.contains(day.number), isSelected: selectedDay == day.number,
+                                            charges: charges[day.number] ?? [], showsCharges: !charges.isEmpty)
                                 }
                                 .buttonStyle(.plain)
                                 // The ring is drawn outside the cell: over its neighbours, not under.
                                 .zIndex(day.isToday ? 1 : 0)
                                 // A day that has not come has nothing to show.
-                                .disabled(day.state == .future)
+                                .disabled(day.state == .future && charges[day.number] == nil)
                                 .accessibilityAddTraits(selectedDay == day.number ? .isSelected : [])
-                                .accessibilityHint(Self.hint(for: day))
+                                .accessibilityHint(hint(for: day))
                             }
                         }
                     }
+                    if let opened, let day = openedDay, let list = charges[day] {
+                        OpenedDay(charges: list, currency: currency, pointer: pointer(opened), open: openCharge)
+                            .id(day)
+                            .movesAsOne()
+                            .transition(.unfold)
+                    }
                 }
+            }
+            .onChange(of: selectedDay, initial: true) { _, day in
+                let next = day.flatMap { charges[$0] == nil ? nil : $0 }
+                guard next != openedDay else { return }
+                withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) { openedDay = next }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         }
@@ -88,12 +135,73 @@ struct CalendarPage: View {
     }
 }
 
+/// The picked day's charges, open under its week and tied to it by a point.
+private struct OpenedDay: View {
+    let charges: [ChargeItem]
+    let currency: String
+    let pointer: CGFloat
+    let open: (SubscriptionRoute) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.none) {
+            ForEach(charges) { item in
+                ChargeRow(item: item, currency: currency, perforated: item.id != charges.first?.id) {
+                    open(SubscriptionRoute(item))
+                }
+            }
+        }
+        .padding(.horizontal, Theme.Space.m)
+        .ticketPanel()
+        .background(alignment: .topLeading) {
+            Rectangle()
+                .fill(Theme.surface)
+                .frame(width: Theme.Size.openedPointer, height: Theme.Size.openedPointer)
+                .rotationEffect(.degrees(45))
+                .position(x: pointer, y: .zero)
+        }
+        .padding(.vertical, Theme.Space.xxs)
+    }
+}
+
+/// The icon of what is charged that day: two side by side, or one and how many more.
+private struct ChargeIcons: View {
+    let charges: [ChargeItem]
+    /// The cell's ink, for what was already charged or falls on a filled cell.
+    let ink: Color
+    let showsColor: Bool
+
+    var body: some View {
+        let shown = Array(charges.prefix(charges.count > 2 ? 1 : 2))
+        HStack(spacing: Theme.Space.chargePair) {
+            ForEach(shown) { item in
+                Image(systemName: item.icon)
+                    .resizable()
+                    .scaledToFit()
+                    .fontWeight(.semibold)
+                    .foregroundStyle(showsColor && item.status == .next ? item.tint ?? Theme.muted : ink)
+                    .frame(width: size, height: size)
+            }
+            if charges.count > 2 {
+                Text(verbatim: "+\(charges.count - 1)")
+                    .font(.ticket(.microStrong))
+                    .foregroundStyle(ink)
+                    .dynamicTypeSize(...DynamicTypeSize.large)
+            }
+        }
+    }
+
+    private var size: CGFloat { charges.count > 1 ? Theme.Size.chargeSymbolPair : Theme.Size.chargeSymbol }
+}
+
 private struct DayCell: View {
     let day: MonthCalendar.Day
     let height: CGFloat
     let currency: String
     var isOver = false
     var isSelected = false
+    var charges: [ChargeItem] = []
+    /// The month has charges: every number goes to the top of its cell, so they line up.
+    var showsCharges = false
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -121,6 +229,26 @@ private struct DayCell: View {
         }
     }
 
+    /// Its own color only where nothing was spent: on a filled cell it would be one more color.
+    private var showsChargeColor: Bool {
+        guard !isSelected else { return false }
+        return day.state == .future || day.state == .empty
+    }
+
+    /// «?» if some charge that day needs a look; a check when all of them were paid.
+    private var mark: String? {
+        if charges.contains(where: { $0.status == .ask }) { return "questionmark" }
+        return !charges.isEmpty && charges.allSatisfy { $0.status == .paid } ? "checkmark" : nil
+    }
+
+    /// The day's sentence and, after it, its charges.
+    private var spokenWithCharges: String {
+        guard !charges.isEmpty else { return spoken }
+        let list = charges.map { $0.spoken(main: currency) }.joined(separator: "; ")
+        if day.state == .future { return String(localized: "Día \(day.number): se cobra \(list)") }
+        return String(localized: "\(spoken). Cobros: \(list)")
+    }
+
     /// «Día 12, hoy: gastaste $310.00», one whole sentence for each case (the catalog).
     private var spoken: String {
         let number = day.number
@@ -145,7 +273,7 @@ private struct DayCell: View {
         }
     }
 
-    var body: some View {
+    private var number: some View {
         Text("\(day.number)")
             .font(.ticket(.hint))
             // Red isn't the only sign for whoever asked iOS not to tell things apart by color.
@@ -157,6 +285,35 @@ private struct DayCell: View {
             .lineLimit(1)
             .minimumScaleFactor(Theme.MinimumScale.figure)
             .foregroundStyle(textColor)
+    }
+
+    @ViewBuilder private var content: some View {
+        if showsCharges {
+            VStack(spacing: Theme.Space.none) {
+                number
+                Spacer(minLength: Theme.Space.none)
+                if !charges.isEmpty { ChargeIcons(charges: charges, ink: textColor, showsColor: showsChargeColor) }
+            }
+            .padding(.vertical, Theme.Space.chargeCell)
+            .overlay(alignment: .topTrailing) {
+                if let mark {
+                    Image(systemName: mark)
+                        .resizable()
+                        .scaledToFit()
+                        .fontWeight(.bold)
+                        .foregroundStyle(textColor)
+                        .frame(width: Theme.Size.chargeMark, height: Theme.Size.chargeMark)
+                        .padding(Theme.Space.chargeCell)
+                }
+            }
+            .frame(height: height)
+        } else {
+            number
+        }
+    }
+
+    var body: some View {
+        content
             .frame(maxWidth: .infinity, minHeight: height)
             .background(fill)
             .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.chip))
@@ -178,6 +335,6 @@ private struct DayCell: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(spoken)
+            .accessibilityLabel(spokenWithCharges)
     }
 }

@@ -1137,3 +1137,13 @@ El dueño aprobó lo sugerido en la crítica («De acuerdo con tus sugerencias»
 ## 2026-12-23 · Lo de abajo viaja junto, y el título del Duo cerrado
 - **Lo que está debajo de algo que se abre o cambia de alto se mueve en una sola pieza** (`movesAsOne`). El dueño lo vio en «Boleto / Calendario», en «ver cuenta» y al bajar a los gastos: los textos brincaban a su lugar final y las barras llegaban después, encimadas. Lo cuida la regla `moves-apart` del lint.
 - **Con el iPhone Duo cerrado, iOS esconde el título al bajar y lo regresa al subir.** Es del sistema (Ajustes de Apple hace lo mismo): se queda así. Abierto, el título no se va.
+
+## 2026-12-24 · Las suscripciones viven en el Calendario de «Hoy» (SU2, con IC1, CF1, DU1 y MO1)
+De tres propuestas en el lienzo se construyó SU2, en su propia rama hasta que el dueño la pruebe. «Gastos fijos» sigue igual.
+- **El color nunca compite:** el relleno de una celda es solo lo gastado (días pasados); un ícono en su color es solo lo que viene. Lo pagado va en la tinta de la celda con palomita; lo dudoso, con «?».
+- **Una suscripción no anota gastos.** Está pagada cuando su pago aparece entre los gastos. Si coincide en todo (comercio, monto y día) se reconoce sola; si algo no cuadra, se pregunta (CF1).
+- **Nada se junta sin «Juntar» (DU1),** y un pago es de un solo cobro.
+- **Cada moneda por su lado (MO1):** la app no pide tipos de cambio.
+- **Se guardan en los ajustes sincronizados, no en el almacén de gastos.** Una versión anterior abre los mismos gastos sin tocarlos, y no hay esquema de iCloud que publicar. Viajan en el respaldo.
+- **El presupuesto las trata como fijos:** lo que falta por cobrarse se aparta. Un cobro con un pago parecido ya no se aparta, porque ese dinero ya salió.
+- **Símbolos propios, no logotipos (IC1).**

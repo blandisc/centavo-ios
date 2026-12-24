@@ -103,41 +103,7 @@ struct LabeledIconSheet: View {
                     .listRowBackground(Theme.surface)
                 }
 
-                Section {
-                    ColorRow(selection: $color)
-                        .padding(.vertical, Theme.Space.xxs)
-                } header: {
-                    Text("Color").ticketCaption()
-                }
-                .listRowBackground(Theme.surface)
-
-                Section {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: Theme.Size.choiceTile), spacing: Theme.Space.s)],
-                              spacing: Theme.Space.s) {
-                        ForEach(icons, id: \.self) { symbol in
-                            let selected = symbol == icon
-                            Button {
-                                icon = symbol
-                            } label: {
-                                Image(systemName: symbol)
-                                    .font(Theme.Symbol.large)
-                                    .foregroundStyle(selected ? Theme.onBrass : Theme.categories[color])
-                                    .frame(maxWidth: .infinity, minHeight: Theme.Size.choiceTile)
-                                    .choiceTile(selected: selected)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            // VoiceOver reads a name, not «cart.fill»; tests find it by symbol.
-                            .accessibilityLabel(IconLabel.name(for: symbol))
-                            .accessibilityIdentifier(symbol)
-                            .accessibilityAddTraits(selected ? .isSelected : [])
-                        }
-                    }
-                    .listRowInsets(EdgeInsets())
-                } header: {
-                    Text("Ícono").ticketCaption()
-                }
-                .listRowBackground(Color.clear)
+                IconAndColorSections(icons: icons, icon: $icon, color: $color)
 
                 if initial != nil, onDelete != nil {
                     Section {
@@ -287,6 +253,11 @@ enum IconLabel {
         case "building.columns": return String(localized: "Banco")
         case "applelogo": return "Apple"
         case "giftcard": return String(localized: "Tarjeta de regalo")
+        case "cloud": return String(localized: "Nube")
+        case "newspaper": return String(localized: "Periódico")
+        case "globe": return String(localized: "Globo terráqueo")
+        case "mic": return String(localized: "Micrófono")
+        case "pencil.and.outline": return String(localized: "Lápiz")
         case "person.2": return String(localized: "Personas")
         case "star": return String(localized: "Estrella")
         default: return String(localized: "Ícono")

@@ -118,6 +118,10 @@ struct ExpenseListView: View {
     /// How «Hoy puedes gastar» treats what a day leaves over (`AllowanceMode`).
     @AppStorage(AllowanceMode.key) private var storedMode = ""
     @State private var showingFixed = false
+    /// The subscriptions (`SubscriptionBook`), and the sheet of one of them that is up.
+    @AppStorage(Subscription.key) private var storedSubscriptions = ""
+    @AppStorage(Subscription.dismissedKey) private var storedDismissed = ""
+    @State private var subscriptionRoute: SubscriptionRoute?
     @State private var showingSettings = false
     /// Ajustes opens on «Respaldo», straight into restoring: the welcome's «Restaurar un respaldo».
     @State private var settingsOpensRestore = false
@@ -198,7 +202,13 @@ struct ExpenseListView: View {
     }
 
     /// The month on screen, as an offset from this one.
-    private var shownOffset: Int { min(0, max(monthOffset, earliestOffset)) }
+    private var shownOffset: Int { min(latestOffset, max(monthOffset, earliestOffset)) }
+
+    /// As far ahead as a yearly charge, with something to be charged; otherwise, this month (SU2).
+    private var latestOffset: Int {
+        let charges = Subscription.decode(storedSubscriptions).contains { !$0.isCancelled(now: now) }
+        return charges ? MonthNavigator.monthsAhead : 0
+    }
 
     /// The month on screen, by its first instant: the same date for as long as the month is the
     /// same. It was `now` moved by whole months, a new date each time the app came back, and the
@@ -233,6 +243,7 @@ struct ExpenseListView: View {
                 storeIsEmpty: newestRows.isEmpty,
                 stamp: StoreStamp(count: storeCount, newest: newestRows.first?.date),
                 settings: HomeSettings(budget: storedBudget, history: storedHistory, plans: storedPlans,
+                                       subscriptions: storedSubscriptions, dismissed: storedDismissed,
                                        currency: primaryCurrency,
                                        mode: storedMode, whereItGoesStyle: whereItGoesStyle,
                                        ignoresWallet: ignoresWallet, backupWarning: backupWarning),
@@ -336,7 +347,7 @@ struct ExpenseListView: View {
                     // A tap goes back one month; a long press lists them all to jump (2026-11-19).
                     MonthJumpMenu(offset: offset, earliest: earliest, now: now) { goToMonth($0) }
                     Button("Mes siguiente", systemImage: "chevron.right") { goToMonth(offset + 1) }
-                        .disabled(offset >= 0)
+                        .disabled(offset >= latestOffset)
                 }
             }
             .sheet(isPresented: $showingSetup) { SetupGuideView() }
@@ -346,6 +357,7 @@ struct ExpenseListView: View {
             .onChange(of: storedHistory) { WidgetBridge.refresh() }
             .onChange(of: storedPlans) { WidgetBridge.refresh() }
             .onChange(of: storedCurrency) { WidgetBridge.refresh() }
+            .onChange(of: storedSubscriptions) { WidgetBridge.refresh() }
             // The widgets get the new rule with the snapshot, and redraw.
             .onChange(of: storedMode) { WidgetBridge.refresh() }
             .onChange(of: adding) { _, isUp in if isUp { model.holdNumbers() } }
@@ -357,7 +369,8 @@ struct ExpenseListView: View {
                 // still sees the state as it was before «Anotar» set it, the first time it opens,
                 // and the sheet came up empty.
                 NewExpenseSheet(pending: $resolvingPending,
-                                initialDate: isCurrent ? nil : MonthNavigator.closingMoment(of: viewed),
+                                // A month to come has no expenses yet: what is written down on it is today's.
+                                initialDate: offset >= 0 ? nil : MonthNavigator.closingMoment(of: viewed),
                                 primaryCurrency: primaryCurrency, saved: removePending, landed: model.willLand)
             }
             // The intents and «Descartar» write the list straight to `UserDefaults`.
@@ -403,6 +416,7 @@ struct ExpenseListView: View {
             withSheets
             .modifier(CatalogsSheet(isPresented: $showingCatalogs))
             .sheet(isPresented: $showingFixed) { FixedExpensesView() }
+            .sheet(item: $subscriptionRoute) { SubscriptionSheet(route: $0) }
             .modifier(BackupWatch(warning: $backupWarning, now: now, settingsShown: showingSettings))
             .sheet(isPresented: $showingSettings, onDismiss: {
                 settingsOpensRestore = false
@@ -529,6 +543,7 @@ struct ExpenseListView: View {
             },
             setPrimary: { setPrimary($0) },
             edit: { editing = $0 },
+            openCharge: { route in if route == .fixed { showingFixed = true } else { subscriptionRoute = route } },
             askDelete: { pendingDelete = $0 },
             setCategory: { setCategory($0, of: $1) },
             change: { expense, edit in applyChange(edit, to: expense) },
@@ -587,6 +602,8 @@ private struct HomeSettings: Equatable {
     let budget: String
     let history: String
     let plans: String
+    let subscriptions: String
+    let dismissed: String
     let currency: String
     let mode: String
     let whereItGoesStyle: String
@@ -614,6 +631,8 @@ private struct HomeActions {
     let discardAllPending: () -> Void
     let setPrimary: (String) -> Void
     let edit: (Expense) -> Void
+    /// A charge, or what asks about one (SU2).
+    let openCharge: (SubscriptionRoute) -> Void
     let askDelete: (Expense) -> Void
     let setCategory: (String, Expense) -> Void
     /// A change from the row's menu («No es repetida», «Sí cuenta», «No cuenta»), saved right
@@ -697,11 +716,18 @@ private struct HomeContent: View, Equatable {
 
     var body: some View {
         let primary = settings.currency
-        let month = model.month(
-            MonthInputs(viewed: viewed, now: now, isCurrent: isCurrent, budget: settings.budget,
-                        history: settings.history, plans: settings.plans, currency: primary, mode: settings.mode,
-                        selectedDay: selectedDay, selectedCategory: selectedCategory),
-            rows: monthRows, originals: originals)
+        let isFuture = viewed > now
+        // A day to come opens its charges in the calendar; it has no expenses to narrow the list to.
+        let listDay = selectedDay.flatMap { day in
+            isFuture || (isCurrent && day > Calendar.current.component(.day, from: now)) ? nil : day
+        }
+        let inputs = MonthInputs(viewed: viewed, now: now, isCurrent: isCurrent, budget: settings.budget,
+                                 history: settings.history, plans: settings.plans, subscriptions: settings.subscriptions,
+                                 currency: primary, mode: settings.mode,
+                                 selectedDay: listDay, selectedCategory: selectedCategory)
+        let month = model.month(inputs, rows: monthRows, originals: originals)
+        let charges = model.charges(inputs, dismissed: settings.dismissed, rows: monthRows, originals: originals,
+                                    stamp: stamp, catalog: catalog, in: context)
         let searching = model.isSearching
         let search = searching ? model.search(now: now, stamp: stamp, currency: primary, in: context) : nil
         // The note is only on this month's carousel; past the budget, the plan above already says
@@ -719,14 +745,15 @@ private struct HomeContent: View, Equatable {
                 searchCount: search?.count, searchTotal: search?.total, storeIsEmpty: storeIsEmpty,
                 viewed: viewed, now: now, isCurrent: isCurrent, currency: primary, note: note,
                 style: WhereItGoesStyle(rawValue: settings.whereItGoesStyle) ?? .bar,
-                selectedDay: selectedDay, selectedCategory: selectedCategory,
+                selectedDay: listDay, pickedDay: selectedDay, selectedCategory: selectedCategory,
+                charges: charges, isFuture: isFuture,
                 showsCapture: isCurrent && !settings.ignoresWallet,
                 health: health, pending: pending,
                 backupWarning: isCurrent ? settings.backupWarning : nil,
                 entrance: entrance, model: model, actions: actions
             )
         }
-        let filtered = selectedDay != nil || selectedCategory != nil
+        let filtered = listDay != nil || selectedCategory != nil
         // A day or a category with few expenses, picked with the screen scrolled: the list got too
         // short for where it was and everything leapt down. It keeps a screen's room (2026-12-23).
         let ledger = HomeLedger(groups: search?.groups ?? month.groups, primaryCurrency: primary, now: now,
@@ -924,8 +951,13 @@ private struct HomeHeader: View {
     let currency: String
     let note: String?
     let style: WhereItGoesStyle
+    /// The day the list is narrowed to, and the one picked in the calendar: one to come only opens
+    /// its charges.
     let selectedDay: Int?
+    let pickedDay: Int?
     let selectedCategory: CategoryShare?
+    let charges: MonthCharges
+    let isFuture: Bool
     let showsCapture: Bool
     let health: CaptureHealth
     let pending: [PendingPayment]
@@ -941,7 +973,7 @@ private struct HomeHeader: View {
     /// buttons under it; up and down is still the screen's scroll.
     /// The pages follow the finger and glide on when it lets go (`CarouselMotion`).
     private var pageSwipe: SidewaysPan {
-        SidewaysPan(ratio: Theme.Size.pageSwipeRatio, alongside: true, holdsScroll: true, isEnabled: part != .list, changed: { dx in
+        SidewaysPan(ratio: Theme.Size.pageSwipeRatio, alongside: true, holdsScroll: true, isEnabled: part != .list && !isFuture, changed: { dx in
             // Holding the boleto and sliding reads its days: not a page turn.
             if model.scrubbing { model.swipeBlocked = true }
             guard !model.swipeBlocked else { return }
@@ -985,6 +1017,10 @@ private struct HomeHeader: View {
                 SearchHeaderRow(count: searchCount, total: searchTotal) { model.searchText = $0 }
                     .ticketRow(bottom: Theme.Space.s)
             }
+            if isFuture {
+                if showsMonth { comingMonth }
+                if part == .list, searchCount == nil { chargesList.ticketRow(bottom: Theme.Space.xl) }
+            } else {
             if showsMonth, !(storeIsEmpty && pace == nil) {
                 // With nothing spent and no budget, a giant «$0.00» says nothing: the empty
                 // ticket below asks for the first step instead.
@@ -1014,8 +1050,10 @@ private struct HomeHeader: View {
                 MonthCarousel(
                     calendarModel: month.calendar,
                     overDays: month.code.overDays,
-                    selectedDay: selectedDay,
+                    selectedDay: pickedDay,
                     onSelectDay: actions.selectDay,
+                    charges: charges.byDay,
+                    openCharge: actions.openCharge,
                     spent: summary.primary,
                     pace: pace,
                     isCurrentMonth: isCurrent,
@@ -1032,6 +1070,8 @@ private struct HomeHeader: View {
                 // Edge to edge: each page keeps its own margin, so a swipe shows a gap
                 // between them instead of two pages touching.
                 .ticketRow(horizontal: Theme.Space.none)
+                // On the open Duo they go over the list, on the other side of the fold.
+                if part == .whole { foldingCharges }
                 if showsPanel {
                     BudgetPage(spent: summary.primary, pace: pace, isCurrentMonth: isCurrent,
                                shares: month.shares, returned: month.returned, note: note, style: style,
@@ -1078,6 +1118,7 @@ private struct HomeHeader: View {
                         .ticketRow()
                 }
             }
+            if part == .list, searchCount == nil, !storeIsEmpty { foldingCharges }
             if showsListTop, !storeIsEmpty {
                 filters
                 if !month.hasExpenses {
@@ -1087,11 +1128,39 @@ private struct HomeHeader: View {
                     emptyLine("Sin gastos este día")
                 }
             }
+            }
         }
         // The whole top of the screen turns the carousel's page with a sideways swipe.
         .contentShape(Rectangle())
         // Not over the list's own column on the open Duo: it turned the page across the fold.
         .gesture(pageSwipe)
+    }
+
+    private var chargesList: some View {
+        UpcomingCharges(charges: charges, currency: currency, month: viewed, isPast: !isCurrent && !isFuture,
+                        isFuture: isFuture, showsAll: Bindable(model).showsAllCharges, open: actions.openCharge)
+    }
+
+    /// «Cobros que vienen», only with the calendar: it comes and goes with its page.
+    private var foldingCharges: some View {
+        chargesList
+            .padding(.top, part == .list ? Theme.Space.none : Theme.Space.xl)
+            .padding(.bottom, part == .list ? Theme.Space.xl : Theme.Space.none)
+            .modifier(FoldsWithCalendar(motion: model.carousel))
+            .ticketRow()
+    }
+
+    /// A month to come: what will be charged and its calendar, always in view.
+    @ViewBuilder private var comingMonth: some View {
+        ReceiptHead(date: viewed, isCurrent: false, payments: 0)
+            .ticketRow(bottom: Theme.Space.xxl)
+        ComingHero(charges: charges, month: viewed, now: now, currency: currency)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .ticketRow(bottom: Theme.Space.xl)
+        CalendarPage(model: month.calendar, selectedDay: pickedDay, onSelectDay: actions.selectDay,
+                     charges: charges.byDay, openCharge: actions.openCharge, currency: currency)
+            .ticketRow(bottom: Theme.Space.xl)
+        if part == .whole { chargesList.ticketRow(bottom: Theme.Space.xl) }
     }
 
     /// The day or the category picked, over the list.
@@ -1573,13 +1642,14 @@ enum FixedWake {
 
 /// Which offset keeps a past month on screen when «now» moves to another month.
 enum ViewedMonth {
-    /// This month (0) follows «now»; a past one stays the same month, never past this one.
+    /// This month (0) follows «now»; another one stays the same month: a past one never past this
+    /// one, one to come until it is this one.
     static func offset(_ offset: Int, from old: Date, to new: Date, calendar: Calendar = .current) -> Int {
-        guard offset < 0 else { return offset }
+        guard offset != 0 else { return offset }
         let from = MonthNavigator.bounds(of: old, calendar: calendar).start
         let to = MonthNavigator.bounds(of: new, calendar: calendar).start
         let months = calendar.dateComponents([.month], from: from, to: to).month ?? 0
-        return min(offset - months, 0)
+        return offset < 0 ? min(offset - months, 0) : max(offset - months, 0)
     }
 }
 

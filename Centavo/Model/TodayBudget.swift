@@ -15,18 +15,23 @@ enum TodayBudget {
     static func snapshot(budget: Decimal?, rows: [Expense], originals: [Expense], plans: [FixedPlan],
                          primary: String, month: Date, now: Date = AppClock.now,
                          mode: AllowanceMode = .saved,
-                         history: String = BudgetStore.savedHistory) -> WidgetSnapshot {
+                         history: String = BudgetStore.savedHistory,
+                         subscriptions: [Subscription] = SubscriptionBook.saved) -> WidgetSnapshot {
         let isCurrent = MonthNavigator.isSameMonth(month, as: now)
         let terms = BudgetHistory(stored: history).terms(for: month, current: budget, now: now)
         let colors = CatalogColors.current
         // What counts (`Expense.asAmount`): «no cuenta» stays out of today, the month and the widgets.
         let all = rows.map(\.asAmount)
-        let fixed = rows.filter(\.isFixed).map(\.asAmount)
+        // A subscription's payment is one more fixed expense, and what is left of them this month is
+        // set apart the same way (SU2, 2026-12-24).
+        let charges = SubscriptionBook.budgetPart(subscriptions, rows: rows, primary: primary, month: month, now: now)
+        func isFixed(_ row: Expense) -> Bool { row.isFixed || charges.paid.contains(row.persistentModelID) }
+        let fixed = rows.filter(isFixed).map(\.asAmount)
         let summary = MonthSummarizer.summarize(all, inMonthOf: month, primary: primary)
         let fixedSpent = MonthSummarizer.summarize(fixed, inMonthOf: month, primary: primary).primary.amount
         // The fixed expenses still to come come off the month's daily amount, like the charged ones.
         let reserved = isCurrent ? FixedOutlook.reserved(originals: originals, plans: plans,
-                                                         primary: primary, now: now) : 0
+                                                         primary: primary, now: now) + charges.reserved : 0
         return WidgetSnapshot(
             budget: terms.budget, isoCode: summary.primary.isoCode, label: summary.primary.label,
             takenAt: isCurrent ? now : MonthNavigator.closingMoment(of: month),
@@ -35,17 +40,17 @@ enum TodayBudget {
             fixedSpent: fixedSpent,
             fixedToday: isCurrent ? MonthSummarizer.dayTotal(fixed, onDayOf: now, primary: primary) : 0,
             reserved: reserved, slices: WidgetSnapshot.slices(summary.categories, color: colors.categoryIndex),
-            mode: mode, days: dailyVariable(rows, month: month, primary: primary,
+            mode: mode, days: dailyVariable(rows.filter { !isFixed($0) }, month: month, primary: primary,
                                            through: isCurrent ? now : MonthNavigator.closingMoment(of: month)),
             startDay: isCurrent && terms.startDay > 1 ? terms.startDay : nil)
     }
 
-    /// What went each day of `month` outside the fixed expenses, from the 1st to `through`'s day:
+    /// What went each day of `month` in `rows` (the ones that are not fixed), from the 1st to `through`'s day:
     /// the boleto's cells on the widgets.
     private static func dailyVariable(_ rows: [Expense], month: Date, primary: String, through: Date) -> [Decimal] {
         let calendar = Calendar.current
         let last = calendar.component(.day, from: through)
-        let byDay = Dictionary(grouping: rows.filter { !$0.isFixed && MonthNavigator.isSameMonth($0.date, as: month) }) {
+        let byDay = Dictionary(grouping: rows.filter { MonthNavigator.isSameMonth($0.date, as: month) }) {
             calendar.component(.day, from: $0.date)
         }
         return (1...max(last, 1)).map { day in
@@ -57,11 +62,13 @@ enum TodayBudget {
     static func pace(budget: Decimal?, rows: [Expense], originals: [Expense], plans: [FixedPlan],
                      primary: String, month: Date, now: Date = AppClock.now,
                      mode: AllowanceMode = .saved,
-                     history: String = BudgetStore.savedHistory) -> BudgetPace? {
+                     history: String = BudgetStore.savedHistory,
+                     subscriptions: [Subscription] = SubscriptionBook.saved) -> BudgetPace? {
         // No guard on `budget`: a month that is over keeps the budget it closed with even after
         // today's was taken off (`BudgetHistory.terms`); with none, the snapshot gives no pace.
         let snapshot = snapshot(budget: budget, rows: rows, originals: originals, plans: plans,
-                                primary: primary, month: month, now: now, mode: mode, history: history)
+                                primary: primary, month: month, now: now, mode: mode, history: history,
+                                subscriptions: subscriptions)
         return snapshot.pace(at: snapshot.takenAt)
     }
 }

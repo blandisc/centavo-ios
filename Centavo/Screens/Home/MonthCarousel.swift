@@ -11,6 +11,9 @@ struct MonthCarousel<Boleto: View>: View {
     var overDays: Set<Int> = []
     var selectedDay: Int?
     var onSelectDay: (Int?) -> Void = { _ in }
+    /// What is charged each day (`CalendarPage`).
+    var charges: [Int: [ChargeItem]] = [:]
+    var openCharge: (SubscriptionRoute) -> Void = { _ in }
     let spent: MoneyTotal
     let pace: BudgetPace?
     let isCurrentMonth: Bool
@@ -61,7 +64,7 @@ struct MonthCarousel<Boleto: View>: View {
 
     private var calendarPage: some View {
         CalendarPage(model: calendarModel, overDays: overDays, selectedDay: selectedDay,
-                     onSelectDay: onSelectDay, currency: currency)
+                     onSelectDay: onSelectDay, charges: charges, openCharge: openCharge, currency: currency)
     }
 
     /// The tabs and, open under them, the sum. VoiceOver hears the whole budget as their name.

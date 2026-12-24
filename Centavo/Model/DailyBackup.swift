@@ -664,7 +664,8 @@ enum DailyBackup {
                                UserCatalog.defaultSourceKey, UserCatalog.hiddenCategoriesKey,
                                UserCatalog.categoryRulesKey, UserCatalog.deletedCategoriesKey,
                                UserCatalog.merchantRenamesKey, UserCatalog.cardRenamesKey,
-                               UserCatalog.categoryColorsKey, UserCatalog.sourceColorsKey]
+                               UserCatalog.categoryColorsKey, UserCatalog.sourceColorsKey,
+                               Subscription.key]
 
     /// What a restore has to do first with what's on this phone (`BackupSafetyPlan`). A «Mi
     /// dinero» that's there and doesn't open has nothing that can be copied: restoring sets its

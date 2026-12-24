@@ -1,0 +1,154 @@
+import CentavoCore
+import SwiftData
+import XCTest
+@testable import Centavo
+
+/// The subscriptions next to the real expenses (SU2, 2026-12-24): nothing said of a subscription
+/// changes an expense, nothing is counted twice, and they travel in the backup.
+@MainActor
+final class SubscriptionBookTests: XCTestCase {
+    private var container: ModelContainer!
+    private var context: ModelContext { container.mainContext }
+    private var savedList = ""
+    private var savedDismissed = ""
+    private let calendar = Calendar.current
+
+    override func setUpWithError() throws {
+        savedList = SubscriptionBook.stored
+        savedDismissed = UserDefaults.standard.string(forKey: Subscription.dismissedKey) ?? ""
+        UserDefaults.standard.set("", forKey: Subscription.key)
+        UserDefaults.standard.set("", forKey: Subscription.dismissedKey)
+        container = try ModelContainer(for: Expense.self,
+                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }
+
+    override func tearDown() {
+        UserDefaults.standard.set(savedList, forKey: Subscription.key)
+        UserDefaults.standard.set(savedDismissed, forKey: Subscription.dismissedKey)
+        container = nil
+    }
+
+    private func at(_ month: Int, _ day: Int, hour: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+    }
+
+    @discardableResult
+    private func spend(_ amount: Decimal, _ merchant: String, _ date: Date, marker: String = "$") -> Expense {
+        let expense = Expense(amount: amount, currencyMarker: marker, merchant: merchant, date: date, category: "Suscripciones")
+        context.insert(expense)
+        return expense
+    }
+
+    private func sub(_ name: String, _ amount: Decimal, day: Int, currency: String = "MXN") -> Subscription {
+        Subscription(name: name, icon: "cloud", color: 1,
+                     terms: .init(from: at(10, day), amount: amount, currency: currency, first: at(10, day)))
+    }
+
+    private func rows() throws -> [Expense] {
+        try context.fetch(FetchDescriptor<Expense>(sortBy: [SortDescriptor(\.date)]))
+    }
+
+    private func snapshot(_ list: [Subscription], budget: Decimal = 8000, now: Date) throws -> WidgetSnapshot {
+        TodayBudget.snapshot(budget: budget, rows: try rows(), originals: [], plans: [], primary: "MXN", month: now, now: now,
+                             mode: .spread, history: "", subscriptions: list)
+    }
+
+    // MARK: Los gastos no cambian
+
+    func testNothingSaidOfASubscriptionChangesAnExpense() throws {
+        for month in 10...12 { spend(79, "VOCES", at(month, 8)) }
+        spend(499, "RED DEL VALLE", at(12, 17))
+        try context.save()
+        let before = try rows().map(\.backedUp)
+
+        let payments = SubscriptionBook.payments(try rows(), primary: "MXN")
+        let found = try XCTUnwrap(RepeatedPayment.find(in: payments, subscriptions: [], dismissed: [], now: at(12, 20)).first)
+        let joined = found.subscription(icon: "mic", color: 2)
+        SubscriptionBook.add(joined)
+        SubscriptionBook.change(joined.id) { $0.rename(to: "Podcasts") }
+        SubscriptionBook.change(joined.id) { $0.separate(payments[0], from: self.at(10, 8)) }
+        SubscriptionBook.change(joined.id) { $0.cancel(now: self.at(12, 20)) }
+        SubscriptionBook.change(joined.id) { $0.resume(now: self.at(12, 21)) }
+        SubscriptionBook.remove(joined.id)
+        SubscriptionBook.dismiss(found.id)
+
+        XCTAssertFalse(context.hasChanges, "Una suscripción no toca el almacén de gastos")
+        XCTAssertEqual(try rows().map(\.backedUp), before)
+        XCTAssertTrue(SubscriptionBook.saved.isEmpty)
+    }
+
+    // MARK: El presupuesto
+
+    func testAChargeToComeIsSetApartAndItsPaymentIsNotCountedTwice() throws {
+        let list = [sub("Internet", 500, day: 15)]
+        let waiting = try snapshot(list, now: at(12, 10))
+        XCTAssertEqual(waiting.reserved, 500)
+        XCTAssertEqual(waiting.fixedSpent, 0)
+
+        spend(500, "Internet", at(12, 15))
+        try context.save()
+        let paid = try snapshot(list, now: at(12, 16))
+        XCTAssertEqual(paid.reserved, 0)
+        XCTAssertEqual(paid.fixedSpent, 500)
+        XCTAssertEqual(paid.spent, 500, "El pago se cuenta una sola vez")
+    }
+
+    func testALikelyPaymentIsNotSetApartToo() throws {
+        spend(500, "RED DEL VALLE", at(12, 17))
+        try context.save()
+        let shot = try snapshot([sub("Internet", 500, day: 15)], now: at(12, 20))
+        XCTAssertEqual(shot.reserved, 0, "Ya salió: apartarlo lo contaría dos veces")
+        XCTAssertEqual(shot.fixedSpent, 0, "Nadie ha dicho que sea ese")
+    }
+
+    func testAnotherCurrencyIsNeverSetApart() throws {
+        XCTAssertEqual(try snapshot([sub("Nube", 3, day: 28, currency: "USD")], now: at(12, 10)).reserved, 0)
+    }
+
+    func testWithoutSubscriptionsTheBudgetIsTheSame() throws {
+        spend(120, "Taxi", at(12, 3))
+        try context.save()
+        let shot = try snapshot([], now: at(12, 10))
+        XCTAssertEqual(shot.reserved, 0)
+        XCTAssertEqual(shot.fixedSpent, 0)
+        XCTAssertEqual(shot.spent, 120)
+    }
+
+    // MARK: El respaldo
+
+    func testTheyTravelInTheBackupAndComeBack() throws {
+        let one = sub("Internet", 500, day: 15)
+        SubscriptionBook.add(one)
+        SubscriptionBook.dismiss("voces|MXN")
+        let settings = DailyBackup.Settings.current()
+        UserDefaults.standard.removeObject(forKey: Subscription.key)
+        UserDefaults.standard.removeObject(forKey: Subscription.dismissedKey)
+        DailyBackup.Settings.restore(settings)
+        XCTAssertEqual(SubscriptionBook.saved, [one])
+        XCTAssertEqual(SubscriptionBook.dismissed(UserDefaults.standard.string(forKey: Subscription.dismissedKey) ?? ""),
+                       ["voces|MXN"])
+        XCTAssertTrue(DailyBackup.personalKeys.contains(Subscription.key))
+        XCTAssertTrue(BudgetSync.keys.contains(Subscription.key) && BudgetSync.keys.contains(Subscription.dismissedKey))
+    }
+
+    // MARK: El calendario
+
+    func testTheMonthShowsWhatWasPaidWhatComesAndWhatToCheck() throws {
+        spend(129, "Ondas", at(12, 3))
+        spend(500, "RED DEL VALLE", at(12, 17))
+        try context.save()
+        let list = [sub("Ondas", 129, day: 3), sub("Internet", 500, day: 15), sub("Nube", 3, day: 28, currency: "USD")]
+        let month = MonthNavigator.bounds(of: at(12, 1))
+        let charges = MonthCharges.make(viewed: at(12, 20), now: at(12, 20), subscriptions: list, dismissed: [], rows: try rows(),
+                                        covering: month, originals: [], plans: [], primary: "MXN",
+                                        catalog: .empty)
+        XCTAssertEqual(charges.items.map(\.status), [.paid, .ask, .next])
+        XCTAssertEqual(charges.items.map(\.day), [3, 15, 28])
+        XCTAssertEqual(MonthCharges.totals(charges.items, main: "MXN").map(\.currency), ["MXN", "USD"])
+    }
+
+    func testAMonthAheadBecomesThisMonthAndNeverGoesPast() {
+        XCTAssertEqual(ViewedMonth.offset(2, from: at(11, 30), to: at(12, 1), calendar: calendar), 1)
+        XCTAssertEqual(ViewedMonth.offset(1, from: at(10, 30), to: at(12, 1), calendar: calendar), 0)
+    }
+}

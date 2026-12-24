@@ -32,6 +32,8 @@ final class HomeModel {
     var showsSum = false
     /// «En qué se va» shows every category. Here for the same reason, and after a search.
     var showsAllShares = false
+    /// «Cobros que vienen» shows every one.
+    var showsAllCharges = false
     /// The ticket's head scrolled away: on another month, the bar says which one.
     var headGone = false
     /// The list's rows on screen, the first one on top: where to go back to when the Duo folds.
@@ -105,6 +107,7 @@ final class HomeModel {
     @ObservationIgnored private var numbersMemo = Memo<MonthKey, MonthNumbers>()
     @ObservationIgnored private var noteMemo = Memo<NoteKey, String?>()
     @ObservationIgnored private var searchMemo = Memo<SearchKey, HomeSearch>()
+    @ObservationIgnored private var chargesMemo = Memo<ChargesKey, MonthCharges>()
     @ObservationIgnored private var catalogMemo = Memo<[String], CategoryCatalog>()
 
     var isSearching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -132,15 +135,19 @@ final class HomeModel {
         // What doesn't count is left out here, the same way Siri leaves it out (`MonthStatus`).
         let amounts = rows.map(\.asAmount)
         let summary = MonthSummarizer.summarize(amounts, inMonthOf: inputs.viewed, primary: primary)
+        let subscriptions = Subscription.decode(inputs.subscriptions)
+        let paid = SubscriptionBook.budgetPart(subscriptions, rows: rows, primary: primary, month: inputs.viewed,
+                                               now: inputs.now).paid
         let pace = TodayBudget.pace(budget: BudgetStore.amount(from: inputs.budget), rows: rows,
                                     originals: originals, plans: FixedPlan.decode(inputs.plans),
                                     primary: primary, month: inputs.viewed, now: inputs.now,
-                                    mode: AllowanceMode(stored: inputs.mode), history: inputs.history)
+                                    mode: AllowanceMode(stored: inputs.mode), history: inputs.history,
+                                    subscriptions: subscriptions)
         return MonthNumbers(
             summary: summary,
             pace: pace,
             calendar: MonthCalendar.make(amounts, inMonthOf: inputs.viewed, primary: primary, today: inputs.now),
-            code: monthCode(rows, inputs: inputs, pace: pace),
+            code: monthCode(rows, inputs: inputs, pace: pace, subscriptionsPaid: paid),
             shares: CategoryShare.top(summary.categories),
             returned: CategoryShare.returned(summary.categories),
             currencySwitch: inputs.isCurrent
@@ -174,10 +181,35 @@ final class HomeModel {
         )
     }
 
+    // MARK: The month's charges
+
+    /// The subscriptions' and the fixed expenses' charges of the month on screen (SU2, 2026-12-24).
+    /// Their payments may be of the month before or after, and what repeats needs a few more.
+    func charges(_ inputs: MonthInputs, dismissed: String, rows: [Expense], originals: [Expense], stamp: StoreStamp,
+                 catalog: CategoryCatalog, in context: ModelContext) -> MonthCharges {
+        let key = ChargesKey(inputs: inputs.unfiltered, dismissed: dismissed, rows: Self.lightPrint(rows),
+                             originals: Self.fixedPrint(originals), stamp: stamp, catalog: catalog, revision: revision)
+        return chargesMemo.value(for: key) {
+            let calendar = Calendar.current
+            let month = MonthNavigator.bounds(of: inputs.viewed)
+            let start = calendar.date(byAdding: .month, value: inputs.isCurrent ? -6 : -1, to: month.start) ?? month.start
+            let end = calendar.date(byAdding: .month, value: 1, to: month.end) ?? month.end
+            let near = FetchDescriptor<Expense>(predicate: #Predicate { $0.date >= start && $0.date < end },
+                                                sortBy: [SortDescriptor(\.date)])
+            return MonthCharges.make(
+                viewed: inputs.viewed, now: inputs.now, subscriptions: Subscription.decode(inputs.subscriptions),
+                dismissed: SubscriptionBook.dismissed(dismissed), rows: (try? context.fetch(near)) ?? [],
+                covering: DateInterval(start: start, end: end), originals: originals,
+                plans: FixedPlan.decode(inputs.plans), primary: inputs.currency, catalog: catalog)
+        }
+    }
+
     // MARK: The month's barcode
 
     /// Each day of the viewed month added up in its currency, for the barcode under the bar.
-    private static func monthCode(_ rows: [Expense], inputs: MonthInputs, pace: BudgetPace?) -> MonthCode {
+    private static func monthCode(_ rows: [Expense], inputs: MonthInputs, pace: BudgetPace?,
+                                  subscriptionsPaid: Set<PersistentIdentifier>) -> MonthCode {
+        func isFixed(_ row: Expense) -> Bool { row.isFixed || subscriptionsPaid.contains(row.persistentModelID) }
         let calendar = Calendar.current
         let days = calendar.range(of: .day, in: .month, for: inputs.viewed)?.count ?? 31
         let byDay = Dictionary(grouping: rows) { calendar.component(.day, from: $0.date) }
@@ -190,8 +222,8 @@ final class HomeModel {
             }
             let counted = dayRows.filter { !$0.isUncounted }
             let biggest = counted.max { $0.amount < $1.amount }
-            return MonthCode.DayInput(total: sum(dayRows), variable: sum(dayRows.filter { !$0.isFixed }),
-                                      payments: dayRows.count, fixedPayments: dayRows.filter(\.isFixed).count,
+            return MonthCode.DayInput(total: sum(dayRows), variable: sum(dayRows.filter { !isFixed($0) }),
+                                      payments: dayRows.count, fixedPayments: dayRows.filter(isFixed).count,
                                       biggest: biggest.map { ($0.shownName, $0.amount) })
         }
         let today = inputs.isCurrent ? calendar.component(.day, from: inputs.now) : nil
@@ -479,6 +511,7 @@ struct MonthInputs: Equatable {
     /// When the budget changed (`BudgetHistory`, as stored): which one judges `viewed`.
     var history: String = ""
     let plans: String
+    var subscriptions: String = ""
     let currency: String
     let mode: String
     let selectedDay: Int?
@@ -487,7 +520,7 @@ struct MonthInputs: Equatable {
     /// The same month with nothing tapped: what its numbers depend on.
     var unfiltered: MonthInputs {
         MonthInputs(viewed: viewed, now: now, isCurrent: isCurrent, budget: budget, history: history,
-                    plans: plans, currency: currency, mode: mode, selectedDay: nil, selectedCategory: nil)
+                    plans: plans, subscriptions: subscriptions, currency: currency, mode: mode, selectedDay: nil, selectedCategory: nil)
     }
 }
 
@@ -495,6 +528,16 @@ private struct MonthKey: Equatable {
     let inputs: MonthInputs
     let rows: Int
     let originals: Int
+    let revision: Int
+}
+
+private struct ChargesKey: Equatable {
+    let inputs: MonthInputs
+    let dismissed: String
+    let rows: Int
+    let originals: Int
+    let stamp: StoreStamp
+    let catalog: CategoryCatalog
     let revision: Int
 }
 

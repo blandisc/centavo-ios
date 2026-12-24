@@ -172,6 +172,8 @@ Más tokens de gráficas por zona en `Theme/Tokens+Home.swift`, `Tokens+Editor.s
 | `TicketChip` | Toda sugerencia de un toque (comercios, fijos, ejemplos de búsqueda); `selected` la llena de latón | `TicketChip("Renta", systemImage: "plus") { … }` |
 | `CategoryTile` | Categoría o forma de pago como mosaico (hoja de gasto y «Pagos y categorías») | `CategoryTile(name: "Comida", icon: "fork.knife", color: colors.category("Comida"))` |
 | `ExpenseRowLayout` + `CategoryIconTile` + `ExpenseMetaText` | **La** fila de un gasto, en cualquier lista | `ExpenseRowLayout(name: n, tile: CategoryIconTile(icon: i, color: c)) { ExpenseMetaText("Comida · BBVA") } amount: { … }` |
+| `ChargeRow` | **El** renglón de un cobro (suscripción o fijo), en el día abierto del calendario y en «Cobros que vienen» | `ChargeRow(item: item, currency: currency) { open(SubscriptionRoute(item)) }` |
+| `IconAndColorSections` | Color y símbolo de lo que lleva nombre propio (categoría, tarjeta, suscripción) | `IconAndColorSections(icons: icons, icon: $icon, color: $color)` |
 | `ColorRow`, `ColorMenu` | Elegir el color de una categoría o forma de pago (hoja o menú de un mosaico) | `ColorRow(selection: $color)` |
 | `AmountInputField` | Escribir un monto (teclado decimal, miles automáticos) | `AmountInputField("Monto", text: $t, prompt: "0.00", identifier: "monto")` |
 | `TicketTextField` | Escribir texto de una línea | `TicketTextField("Comercio", text: $n, prompt: "Oxxo, Uber…")` |

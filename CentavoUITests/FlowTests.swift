@@ -746,6 +746,58 @@ final class FlowTests: XCTestCase {
         require(row(app, containing: "Zapatería"), "No regresó a todo el mes")
     }
 
+    // MARK: Suscripciones (SU2, 2026-12-24)
+
+    private func day(_ app: XCUIApplication, _ number: Int) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Día \(number):' OR label BEGINSWITH 'Día \(number),'")).firstMatch
+    }
+
+    func testTocarUnDiaPorVenirAbreSusCobrosYNoFiltraLaLista() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
+        app.buttons["Calendario"].tap()
+        require(day(app, 28), "No se puede tocar el día 28").tap()
+        require(app.buttons["cobro-Lecturas"].firstMatch, "No abrió los cobros del día 28")
+        XCTAssertFalse(app.buttons["ver-todo-el-mes"].exists, "Un día por venir no debe filtrar los gastos")
+        snap("cobros-dia-abierto")
+    }
+
+    func testUnCobroDudosoSePreguntaYSeJunta() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
+        app.buttons["Calendario"].tap()
+        require(app.buttons["revisar-Internet"], "No pregunta por el cobro de internet").tap()
+        snap("cobros-revisar")
+        require(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'candidato-'")).firstMatch,
+                "No ofrece el pago parecido").tap()
+        XCTAssertTrue(app.buttons["revisar-Internet"].waitForNonExistence(timeout: 5), "Sigue preguntando después de juntarlo")
+    }
+
+    func testAgregarVerYCancelarUnaSuscripcion() {
+        let app = launch(demo: true, budget: true)
+        app.buttons["Calendario"].tap()
+        require(app.buttons["agregar-suscripcion"], "No ofrece agregar").tap()
+        require(app.textFields["suscripcion-monto"], "No abrió la hoja").typeText("149")
+        let name = app.textFields["suscripcion-nombre"]
+        name.tap()
+        name.typeText("Dibujo")
+        snap("cobros-nueva")
+        app.buttons["Guardar"].firstMatch.tap()
+        let row = require(app.buttons["cobro-Dibujo"].firstMatch, "No aparece entre los cobros que vienen")
+        row.tap()
+        require(app.buttons["cancelar-suscripcion"], "No abrió su detalle").tap()
+        require(app.buttons["Ya no se cobra"], "No preguntó antes de cancelar").tap()
+        require(app.staticTexts["Ya no se cobra"].firstMatch, "No dice que ya no se cobra")
+        snap("cobros-cancelada")
+    }
+
+    func testLosMesesQueVienenEnsenanSusCobros() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
+        require(app.buttons["Mes siguiente"], "No está la flecha").tap()
+        require(app.staticTexts["total-por-venir"], "No enseña lo que se cobra el mes que viene")
+        snap("cobros-mes-siguiente")
+        app.buttons["Mes anterior"].tap()
+        require(app.buttons["Boleto"], "No regresó a este mes")
+    }
+
     /// Arrastrar despacio, como un dedo (dueño, 2026-10-30: «se regresa» y «cambia de golpe»): unos
     /// puntos y soltar regresa a la misma página; 70 pt y soltar sin impulso cambia de página, en
     /// los dos sentidos, empezando sobre la cifra o sobre el calendario.

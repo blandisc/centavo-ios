@@ -1,0 +1,269 @@
+import CentavoCore
+import Foundation
+import SwiftData
+
+/// The subscriptions, kept in the synced settings and never in the expenses' store (SU2,
+/// 2026-12-24): a version of the app that doesn't know them opens the same expenses, untouched.
+enum SubscriptionBook {
+    static var stored: String { UserDefaults.standard.string(forKey: Subscription.key) ?? "" }
+    static var saved: [Subscription] { Subscription.decode(stored) }
+
+    static func save(_ list: [Subscription]) {
+        write(Subscription.encode(list, keepingUnreadFrom: stored), to: Subscription.key)
+    }
+
+    static func add(_ subscription: Subscription) { save(saved + [subscription]) }
+
+    static func remove(_ id: UUID) { save(saved.filter { $0.id != id }) }
+
+    static func change(_ id: UUID, _ edit: (inout Subscription) -> Void) {
+        save(saved.map { one in
+            guard one.id == id else { return one }
+            var changed = one
+            edit(&changed)
+            return changed
+        })
+    }
+
+    // MARK: The repeated payments that are not one
+
+    static func dismissed(_ stored: String) -> Set<String> {
+        Set(LenientList.decode(String.self, from: stored).items)
+    }
+
+    static func dismiss(_ id: String) {
+        let old = UserDefaults.standard.string(forKey: Subscription.dismissedKey) ?? ""
+        let ids = dismissed(old).union([id])
+        write(LenientList.encode(ids.sorted(), keepingUnreadFrom: old), to: Subscription.dismissedKey)
+    }
+
+    private static func write(_ text: String, to key: String) {
+        UserDefaults.standard.set(text, forKey: key)
+        if Store.syncsBudget { BudgetSync.push(text, for: key) }
+    }
+
+    // MARK: Its payments
+
+    /// The expenses as payments. A fixed expense's are left out: they are already its charges.
+    static func payments(_ rows: [Expense], primary: String) -> [SubscriptionPayment] {
+        rows.enumerated().compactMap { index, row in
+            guard !row.isFixed else { return nil }
+            return SubscriptionPayment(
+                index: index, date: row.date, amount: row.amount,
+                currency: CurrencyResolver.isoCode(for: row.currencyMarker, primary: primary) ?? primary,
+                merchant: row.merchant, isSubscription: UserCatalog.same(row.category ?? "", category))
+        }
+    }
+
+    /// The app's own category, as stored.
+    static let category = "Suscripciones"
+
+    /// For the budget: which of `rows` paid a subscription this `month`, and what is still to come
+    /// in `primary`. Both are treated like the fixed expenses, which they are in all but name.
+    static func budgetPart(_ subscriptions: [Subscription], rows: [Expense], primary: String, month: Date,
+                           now: Date) -> (paid: Set<PersistentIdentifier>, reserved: Decimal) {
+        guard !subscriptions.isEmpty else { return ([], 0) }
+        let bounds = MonthNavigator.bounds(of: month)
+        let window = DateInterval(start: bounds.start, end: bounds.end)
+        let charges = SubscriptionCharges.resolve(subscriptions, payments: payments(rows, primary: primary),
+                                                  covering: window, in: window, now: now)
+        let paid = Set(charges.compactMap { $0.payment.map { rows[$0.index].persistentModelID } })
+        let isCurrent = MonthNavigator.isSameMonth(month, as: now)
+        return (paid, isCurrent ? SubscriptionCharges.pending(charges, in: primary) : 0)
+    }
+}
+
+/// One charge as the calendar and its lists draw it: a subscription's or a fixed expense's.
+struct ChargeItem: Identifiable, Hashable {
+    enum Source: Hashable {
+        case subscription(UUID, due: Date)
+        /// It lives in «Gastos fijos».
+        case fixed
+    }
+    enum Status: Hashable { case paid, next, ask }
+
+    let id: String
+    let source: Source
+    let name: String
+    let icon: String
+    /// A place in the palette; `nil`, no category.
+    let color: Int?
+    let date: Date
+    let amount: Decimal
+    let currency: String
+    let isEstimated: Bool
+    let status: Status
+    /// Its money is still to leave (`SubscriptionCharge.isPending`).
+    let isPending: Bool
+    let ruleText: String
+
+    var day: Int { Calendar.current.component(.day, from: date) }
+}
+
+/// The charges of the month on screen.
+struct MonthCharges: Equatable {
+    var items: [ChargeItem] = []
+    /// What looks like a subscription among the expenses, the dearest first.
+    var repeated: [RepeatedPayment] = []
+    /// There is some subscription, running or not.
+    var hasSubscriptions = false
+
+    static let none = MonthCharges()
+
+    var byDay: [Int: [ChargeItem]] { Dictionary(grouping: items, by: \.day) }
+    var next: [ChargeItem] { items.filter { $0.status == .next } }
+    var asks: [ChargeItem] { items.filter { $0.status == .ask } }
+    var paid: [ChargeItem] { items.filter { $0.status == .paid } }
+
+    static func totals(_ items: [ChargeItem], main: String) -> [ChargeTotal] {
+        ChargeTotal.of(items.map { ($0.currency, $0.amount, $0.isEstimated) }, main: main)
+    }
+
+    /// `rows`: the expenses from a month before the one on screen (six, on this month) to a month
+    /// after it.
+    static func make(viewed: Date, now: Date, subscriptions: [Subscription], dismissed: Set<String>,
+                     rows: [Expense], covering: DateInterval, originals: [Expense], plans: [FixedPlan],
+                     primary: String, catalog: CategoryCatalog) -> MonthCharges {
+        let bounds = MonthNavigator.bounds(of: viewed)
+        let window = DateInterval(start: bounds.start, end: bounds.end)
+        let payments = SubscriptionBook.payments(rows, primary: primary)
+        // A month either side: a payment that already paid the neighbour's charge isn't this one's.
+        let calendar = Calendar.current
+        let wide = DateInterval(start: calendar.date(byAdding: .month, value: -1, to: window.start) ?? window.start,
+                                end: calendar.date(byAdding: .month, value: 1, to: window.end) ?? window.end)
+        let byID = Dictionary(subscriptions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        var items = SubscriptionCharges.resolve(subscriptions, payments: payments, covering: covering, in: wide, now: now)
+            .filter { $0.date >= window.start && $0.date < window.end }
+            .compactMap { charge -> ChargeItem? in byID[charge.subscription].map { item(charge, of: $0) } }
+        items += fixed(rows, window: window, now: now, originals: originals, plans: plans, primary: primary, catalog: catalog)
+        items.sort { ($0.date, $1.amount, $0.id) < ($1.date, $0.amount, $1.id) }
+        let repeated = MonthNavigator.isSameMonth(viewed, as: now)
+            ? RepeatedPayment.find(in: payments, subscriptions: subscriptions, dismissed: dismissed, now: now) : []
+        return MonthCharges(items: items, repeated: repeated, hasSubscriptions: !subscriptions.isEmpty)
+    }
+
+    static func item(_ charge: SubscriptionCharge, of subscription: Subscription) -> ChargeItem {
+        let terms = subscription.current
+        let status: ChargeItem.Status = charge.isPaid ? .paid : charge.isAsk ? .ask : .next
+        return ChargeItem(id: subscription.id.uuidString + Subscription.dueKey(charge.due),
+                          source: .subscription(subscription.id, due: charge.due), name: subscription.name,
+                          icon: subscription.icon, color: subscription.color, date: charge.date, amount: charge.amount,
+                          currency: charge.currency, isEstimated: charge.isEstimated, status: status,
+                          isPending: charge.isPending, ruleText: SubscriptionWords.rule(terms.repeatRule))
+    }
+
+    /// The fixed expenses of the month: the ones written down, and the ones to come.
+    private static func fixed(_ rows: [Expense], window: DateInterval, now: Date, originals: [Expense],
+                              plans: [FixedPlan], primary: String, catalog: CategoryCatalog) -> [ChargeItem] {
+        func make(_ id: String, _ name: String, _ category: String?, _ date: Date, _ amount: Decimal, _ marker: String?,
+                  _ rule: String, paid: Bool) -> ChargeItem {
+            let category = category ?? ""
+            return ChargeItem(id: id, source: .fixed, name: name, icon: category.isEmpty ? "repeat" : catalog.icon(for: category),
+                              color: category.isEmpty ? nil : catalog.colors.index(category, kind: .category), date: date,
+                              amount: amount, currency: CurrencyResolver.isoCode(for: marker, primary: primary) ?? primary,
+                              isEstimated: false, status: paid ? .paid : .next, isPending: !paid, ruleText: rule)
+        }
+        var items = rows.filter { $0.isFixed && $0.amount > 0 && $0.date >= window.start && $0.date < window.end }.map { row in
+            make("fijo-\(row.persistentModelID)", row.shownName, row.category, row.date, row.amount, row.currencyMarker,
+                 String(localized: "Fijo"), paid: true)
+        }
+        guard window.end > now else { return items }
+        let through = window.end.addingTimeInterval(-1)
+        for original in originals where original.repeatsMonthly == true {
+            let dates = RecurringSchedule.dates(rule: original.rule, anchor: original.date, day: original.repeatDay,
+                                                after: original.repeatsThrough ?? original.date, through: through)
+            for date in dates where date >= window.start && date > now {
+                items.append(make("fijo-\(original.persistentModelID)-\(Subscription.dueKey(date))", original.shownName,
+                                  original.category, date, original.amount, original.currencyMarker,
+                                  SubscriptionWords.rule(original.rule), paid: false))
+            }
+        }
+        for plan in plans {
+            let dates = [plan.firstDate] + RecurringSchedule.dates(rule: plan.repeatRule, anchor: plan.firstDate, day: plan.day,
+                                                                   after: plan.firstDate, through: through)
+            for date in dates where date >= window.start && date <= through && date > now {
+                items.append(make("fijo-\(plan.id)-\(Subscription.dueKey(date))",
+                                  MerchantName.readable(plan.merchant) ?? plan.merchant, plan.category, date, plan.value,
+                                  plan.currency, SubscriptionWords.rule(plan.repeatRule), paid: false))
+            }
+        }
+        return items
+    }
+}
+
+/// How the subscriptions are said, the same everywhere.
+enum SubscriptionWords {
+    /// «Cada mes», «Cada 2 meses», «Cada año».
+    static func rule(_ rule: RepeatRule) -> String {
+        switch rule {
+        case .weeks(1): String(localized: "Cada semana")
+        case .weeks(let count): String(localized: "Cada \(count) semanas")
+        case .semimonthly: String(localized: "Cada quincena")
+        case .months(1): String(localized: "Cada mes")
+        case .months(12): String(localized: "Cada año")
+        case .months(let count): String(localized: "Cada \(count) meses")
+        }
+    }
+
+    /// «Hoy», «Mañana», «vie 28 dic».
+    static func day(_ date: Date, now: Date = AppClock.now, calendar: Calendar = .current) -> String {
+        if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Hoy") }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
+            return String(localized: "Mañana")
+        }
+        let text = date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale.current))
+            .replacingOccurrences(of: ".", with: "").replacingOccurrences(of: " de ", with: " ")
+        return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    /// «$499», «$2,399.50», «≈$640», «USD 16.00»: cents only when there are any, as a price is said.
+    static func price(_ amount: Decimal, currency: String, main: String, isEstimated: Bool = false) -> String {
+        var whole = Decimal()
+        var value = amount
+        NSDecimalRound(&whole, &value, 0, .plain)
+        let style = currencyStyle(currency, main: main)
+        let text = whole == amount && currency == main ? amount.formatted(style.precision(.fractionLength(0)))
+            : amount.formatted(style)
+        return isEstimated ? "≈" + text : text
+    }
+
+    /// «$1,890 + USD 18.99»: each currency on its own (MO1).
+    static func totals(_ totals: [ChargeTotal], main: String) -> String {
+        totals.map { price($0.amount, currency: $0.currency, main: main, isEstimated: $0.isEstimated) }.joined(separator: " + ")
+    }
+
+    /// The symbol and the color a new one starts with, from what its name says; the person changes
+    /// both. A color no other one has.
+    static func look(for name: String, among others: [Subscription]) -> (icon: String, color: Int) {
+        let words = UserCatalog.fold(name)
+        let icon = hints.first { hint in hint.words.contains { words.contains($0) } }?.icon ?? "play.rectangle"
+        let used = others.map(\.color)
+        let free = Theme.categories.indices.min { left, right in
+            let uses = (used.filter { $0 == left }.count, used.filter { $0 == right }.count)
+            return uses.0 == uses.1 ? left < right : uses.0 < uses.1
+        }
+        return (icon, free ?? 0)
+    }
+
+    private static let hints: [(icon: String, words: [String])] = [
+        ("music.note", ["music", "spotify", "deezer", "tidal"]),
+        ("cloud", ["cloud", "nube", "drive", "dropbox", "google one"]),
+        ("wifi", ["internet", "wifi", "telmex", "izzi", "totalplay", "megacable"]),
+        ("iphone", ["celular", "telcel", "at&t", "movistar", "telefono"]),
+        ("bolt", ["luz", "cfe", "electric"]),
+        ("drop", ["agua"]),
+        ("dumbbell", ["gym", "gimnasio", "fitness", "smart fit"]),
+        ("gamecontroller", ["xbox", "playstation", "nintendo", "game", "juego"]),
+        ("book", ["kindle", "book", "libro", "audible", "lectura"]),
+        ("newspaper", ["news", "times", "periodico", "diario", "revista"]),
+        ("globe", ["dominio", "domain", "hosting", "web"]),
+        ("mic", ["podcast", "voz", "voces"]),
+        ("pencil.and.outline", ["adobe", "figma", "canva", "diseno", "notion"]),
+        ("house", ["renta", "mantenimiento"]),
+        ("cross.case", ["seguro", "insurance"]),
+    ]
+
+    static let icons = ["play.rectangle", "music.note", "cloud", "wifi", "iphone", "newspaper", "globe", "mic",
+                        "pencil.and.outline"]
+        + UserCatalog.categoryIcons.filter { !["play.rectangle", "music.note", "wifi", "iphone"].contains($0) }
+}

@@ -27,6 +27,9 @@ public enum MonthNavigator {
         Array(stride(from: 0, through: min(earliest, 0), by: -1))
     }
 
+    /// How far ahead the charges to come are looked at: a yearly one always shows once.
+    public static let monthsAhead = 12
+
     /// The last second of the month `date` falls in. A budget measured at that moment has
     /// the whole month behind it: the full budget "should" have been spent by then.
     public static func closingMoment(of date: Date, calendar: Calendar = .current) -> Date {

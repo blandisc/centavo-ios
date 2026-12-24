@@ -48,7 +48,8 @@ enum DemoData {
         for key in [UserCatalog.categoriesKey, UserCatalog.sourcesKey, UserCatalog.defaultSourceKey,
                     UserCatalog.hiddenCategoriesKey, UserCatalog.categoryRulesKey,
                     UserCatalog.deletedCategoriesKey, UserCatalog.merchantRenamesKey,
-                    UserCatalog.categoryColorsKey, UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey] {
+                    UserCatalog.categoryColorsKey, UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey,
+                    Subscription.key, Subscription.dismissedKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
         // After the cleaning above, so it never carries over to a run without the argument.
@@ -119,8 +120,47 @@ enum DemoData {
             context.insert(Expense(amount: amount, currencyMarker: marker, merchant: merchant,
                                    card: card, date: date, category: category))
         }
+        if ProcessInfo.processInfo.arguments.contains("-centavo-cobros") { seedCharges(context) { at(day: $0, hour: $1, monthsAgo: $2) } }
         try context.save()
         return container
+    }
+
+    /// `-centavo-cobros`, with `-centavo-demo`: subscriptions of every kind (paid, to come, two the
+    /// same day, dollars, estimated, one to check) and a payment that repeats without being one.
+    private static func seedCharges(_ context: ModelContext, at: (_ day: Int, _ hour: Int, _ monthsAgo: Int) -> Date?) {
+        // (name, icon, color, day, amount, currency, every N months, estimated)
+        let all: [(String, String, Int, Int, Decimal, String, Int, Bool)] = [
+            ("Gimnasio Roble", "dumbbell", 7, 1, 650, "MXN", 1, false),
+            ("Ondas", "music.note", 1, 3, 129, "MXN", 1, false),
+            ("Cine Norte", "play.rectangle", 6, 12, 249, "MXN", 1, false),
+            ("Nube Clara", "cloud", 2, 12, 2.99, "USD", 1, false),
+            ("Internet", "wifi", 5, 15, 499, "MXN", 1, false),
+            ("Trazo Pro", "pencil.and.outline", 4, 26, 16, "USD", 1, false),
+            ("Lecturas", "book", 3, 28, 119, "MXN", 1, false),
+            ("Luz", "bolt", 0, 28, 640, "MXN", 2, true),
+        ]
+        let list = all.compactMap { name, icon, color, day, amount, currency, every, estimated -> Subscription? in
+            guard let first = at(day, 12, 2) else { return nil }
+            for ago in 0...2 where (2 - ago) % every == 0 {
+                guard let date = at(day, 9, ago), date < AppClock.now, !(name == "Internet" && ago == 0) else { continue }
+                context.insert(Expense(amount: amount, currencyMarker: currency == "MXN" ? "$" : currency, merchant: name,
+                                       card: "Banco azul", date: date, category: "Suscripciones"))
+            }
+            return Subscription(name: name, icon: icon, color: color,
+                                terms: .init(from: first, amount: amount, currency: currency, estimated: estimated,
+                                             rule: .months(every), first: first, day: day))
+        }
+        // The internet came two days late and under another name.
+        if let late = at(17, 10, 0) {
+            context.insert(Expense(amount: 499, currencyMarker: "$", merchant: "Red del Valle", card: "Banco morado",
+                                   date: late, category: "Servicios"))
+        }
+        for ago in 0...2 {
+            guard let date = at(8, 11, ago) else { continue }
+            context.insert(Expense(amount: 79, currencyMarker: "$", merchant: "Voces", card: "Banco azul", date: date,
+                                   category: "Suscripciones"))
+        }
+        SubscriptionBook.save(list)
     }
 
     /// Five thousand payments over about two years: what a few years of real use look like.
