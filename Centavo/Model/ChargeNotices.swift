@@ -75,7 +75,7 @@ enum ChargeNotices {
 
     enum Access { case unasked, allowed, denied }
 
-    static let linkKey = "enlace"
+    nonisolated static let linkKey = "enlace"
     static let chargeHost = "cobro", listHost = "cobros"
 
     private struct Charge {
