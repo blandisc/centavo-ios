@@ -77,10 +77,10 @@ struct HowNotedSection: View {
     var body: some View {
         Section {
             if !facts.isRefund {
-                option(.payment, icon: "wallet.pass", title: String(localized: "Cuando llegue mi pago"),
-                       detail: String(localized: "Lo pago con tarjeta en Wallet"))
+                option(.payment, icon: "wallet.pass", title: Self.waitsTitle,
+                       detail: Self.waitsDetail)
                 option(.alone, icon: "calendar.badge.clock", title: FixedWording.alone(rule, from: facts.anchor, day: facts.day),
-                       detail: String(localized: "Renta, efectivo, transferencia"))
+                       detail: Self.aloneDetail)
                 if how == .payment, let first = facts.earlier.first {
                     Toggle(isOn: $takesEarlier) {
                         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
@@ -108,6 +108,10 @@ struct HowNotedSection: View {
         .listRowBackground(Theme.surface)
     }
 
+    static var waitsTitle: String { String(localized: "Cuando llegue mi pago") }
+    static var waitsDetail: String { String(localized: "Lo pago con tarjeta en Wallet") }
+    static var aloneDetail: String { String(localized: "Renta, efectivo, transferencia") }
+
     private var hint: String {
         let hasBudget = BudgetStore.amount(from: storedBudget) != nil
         if how == .payment, !facts.isRefund { return FixedWording.waits(hasBudget: hasBudget) }
@@ -120,23 +124,50 @@ struct HowNotedSection: View {
         return String(localized: "Juntar también los \(count) pagos anteriores")
     }
 
+    private func optionTitle(_ title: String) -> some View {
+        Text(title).font(.ticket(.body)).foregroundStyle(Theme.ink)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func optionDetail(_ detail: String) -> some View {
+        Text(detail).font(.ticket(.detail)).foregroundStyle(Theme.muted)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func chosenMark(_ value: HowNoted) -> some View {
+        Image(systemName: "checkmark")
+            .font(Theme.Symbol.regular)
+            .foregroundStyle(Theme.brass)
+            .opacity(how == value ? Theme.Opacity.visible : Theme.Opacity.hidden)
+            .accessibilityHidden(true)
+    }
+
     /// It changes at once, with a light tap, like the category tiles.
     private func option(_ value: HowNoted, icon: String, title: String, detail: String) -> some View {
         Button { how = value } label: {
-            HStack(spacing: Theme.Space.m) {
-                // With the largest type its column broke the words in two.
-                if !typeSize.isAccessibilitySize { HowNotedIcon(icon: icon, chosen: how == value) }
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(title).font(.ticket(.body)).foregroundStyle(Theme.ink)
-                    Text(detail).font(.ticket(.detail)).foregroundStyle(Theme.muted)
+            Group {
+                if typeSize.isAccessibilitySize {
+                    // No icon, and the mark only beside the title: with their columns the words broke in
+                    // two (`LargeTypeWordsTests`).
+                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.m) {
+                            optionTitle(title)
+                            chosenMark(value)
+                        }
+                        optionDetail(detail)
+                    }
+                } else {
+                    HStack(spacing: Theme.Space.m) {
+                        HowNotedIcon(icon: icon, chosen: how == value)
+                        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                            optionTitle(title)
+                            optionDetail(detail)
+                        }
+                        chosenMark(value)
+                    }
                 }
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "checkmark")
-                    .font(Theme.Symbol.regular)
-                    .foregroundStyle(Theme.brass)
-                    .opacity(how == value ? Theme.Opacity.visible : Theme.Opacity.hidden)
-                    .accessibilityHidden(true)
             }
             .frame(minHeight: Theme.Size.tapTarget)
             .contentShape(Rectangle())
