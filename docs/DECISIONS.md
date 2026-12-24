@@ -1173,4 +1173,9 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **La misma acción, el mismo nombre:** «Dejar de repetir» en la lista y dentro del cobro. Quita «Ya lo cancelé».
 - **Un cobro sin categoría lleva el ícono que dice su nombre,** y si no dice nada, la etiqueta de siempre; nunca el de Suscripciones.
 - **Un respaldo anterior que trae como fijo algo que hoy espera su pago** deja solo el fijo (se reconocen por su id): los dos se apartarían. Las demás suscripciones se quedan.
-- **Un cobro que pasa a «Solo» se sigue viendo igual:** conserva el ícono y el color que tenía mientras esperaba, salvo que luego se cambie de categoría.
+- **Un cobro que pasa a «Solo» se sigue viendo igual:** conserva el ícono y el color que tenía mientras esperaba, salvo que luego se cambie de categoría. También al restaurar un respaldo en otro iPhone: lo que dejó de esperar viaja como borrado, con lo que elegiste.
+
+## 2026-12-24 · Nombre en la tienda, subidas y el día de instalar
+- **En la App Store: «Al día: hoy puedes gastar»** (en inglés, «Al día: Daily Spending»). Bajo el ícono sigue «Al día».
+- **Cada subida la ordena el dueño, una por una,** también a TestFlight interno. Un sí a una versión no vale para la siguiente.
+- **Instalar encima de una app con datos de verdad se comprueba gasto por gasto,** no por el total: dos errores que se compensan dan el mismo total. También «Mi dinero» y los ajustes. Pasos en `docs/DIA-DE-INSTALAR.md`; la herramienta, en `Tools/dia-de-instalar.py`, no enseña montos ni comercios.

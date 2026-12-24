@@ -15,6 +15,7 @@
 - «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.
 
 ### Fixed
+- Al restaurar un respaldo en un iPhone nuevo, un cobro que se anota solo conserva el ícono y el color que le pusiste.
 - Al elegir el comercio en «Nuevo gasto», el monto vuelve a verse completo: antes se quedaba a medias o borroso detrás del título.
 - En iPhone chicos, los nombres de las categorías se leen completos sobre el teclado.
 - En la bienvenida, el aviso de ejemplo ya no se queda encima del título al avanzar rápido.
