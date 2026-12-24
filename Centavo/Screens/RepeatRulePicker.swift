@@ -66,12 +66,27 @@ enum FixedWording {
         return String(localized: "Solo, \(rule.describe(anchor: date, day: day))")
     }
 
-    /// «Cada lunes: se anota solo ese día, y lo que falta del mes se aparta de «Hoy puedes gastar».»
+    /// «Al día lo anota cada lunes, sin que hagas nada.», and with a budget what that does to it.
     /// `day`: the day of the month asked for, when the date had to fall earlier («31» in a
     /// 30-day month): said as «el último día», as it repeats.
-    static func howItRepeats(_ rule: RepeatRule, from date: Date, day: Int? = nil) -> String {
+    static func writesItself(_ rule: RepeatRule, from date: Date, day: Int? = nil, hasBudget: Bool) -> String {
+        withSetApart(String(localized: "Al día lo anota \(rule.describe(anchor: date, day: day)), sin que hagas nada."), hasBudget)
+    }
+
+    /// The other answer.
+    static func waits(hasBudget: Bool) -> String {
+        withSetApart(String(localized: "Al día lo reconoce cuando llega. Si no llega, te pregunta."), hasBudget)
+    }
+
+    /// Without a budget there is no «Hoy puedes gastar» to set anything apart from.
+    private static func withSetApart(_ text: String, _ hasBudget: Bool) -> String {
+        guard hasBudget else { return text }
+        return text + " " + String(localized: "Lo que falta del mes se aparta de «Hoy puedes gastar».")
+    }
+
+    /// «Cada lunes», on its own.
+    static func when(_ rule: RepeatRule, from date: Date, day: Int? = nil) -> String {
         let when = rule.describe(anchor: date, day: day)
-        let shown: String = when.prefix(1).uppercased() + when.dropFirst()
-        return String(localized: "\(shown): se anota solo ese día, y lo que falta del mes se aparta de «Hoy puedes gastar».")
+        return when.prefix(1).uppercased() + when.dropFirst()
     }
 }

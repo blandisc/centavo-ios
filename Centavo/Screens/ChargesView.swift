@@ -10,6 +10,7 @@ struct ChargesView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// With VoiceOver the swipe is in its actions: the footer says so (2026-11-19).
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Expense> { $0.repeatsMonthly == true }) private var originals: [Expense]
     @AppStorage(FixedPlan.key) private var storedPlans = ""
@@ -96,7 +97,7 @@ struct ChargesView: View {
         return Row(id: item.id, kind: .alone(item), name: item.name, amount: item.amount,
                    currency: CurrencyResolver.isoCode(for: item.currency, primary: primary) ?? item.currency, day: item.next,
                    ruleText: SubscriptionWords.rule(rule),
-                   icon: category.map { CategoryStyle.icon(for: $0, custom: UserCatalog.decode(storedCategories)) } ?? "repeat",
+                   icon: category.map { CategoryStyle.icon(for: $0, custom: UserCatalog.decode(storedCategories)) } ?? SubscriptionWords.icon(for: item.name),
                    color: category.map(colors.category))
     }
 
@@ -147,6 +148,7 @@ struct ChargesView: View {
                     // rows' text on every iPhone (16 or 20 pt, depending on its width).
                     explainer
                         .listRowBackground(Color.clear)
+                        .listRowInsets(.vertical, Theme.Space.none)
                 }
 
                 if !lists.running.isEmpty {
@@ -162,12 +164,16 @@ struct ChargesView: View {
                     ForEach(lists.running) { row in
                         Button { open(row) } label: { label(row) }
                             .buttonStyle(.plain)
+                            .snugRow()
                             // No role: a destructive swipe would take the row out before the question.
                             .swipeActions(edge: .trailing) { swipe(row) }
                     }
                     Button { adding = NewCharge(name: "") } label: {
                         LinkActionLabel("Agregar cobro", systemImage: "plus", alignment: .leading)
+                            // In line with the names above.
+                            .padding(.leading, Theme.Space.s)
                     }
+                    .snugRow()
                     .accessibilityIdentifier("agregar-cobro")
                 } header: {
                     Text("Se repiten").ticketCaption()
@@ -183,7 +189,7 @@ struct ChargesView: View {
                 if !lists.stopped.isEmpty {
                     Section {
                         ForEach(lists.stopped) { row in
-                            Button { open(row) } label: { label(row) }.buttonStyle(.plain)
+                            Button { open(row) } label: { label(row) }.buttonStyle(.plain).snugRow()
                         }
                     } header: {
                         Text("Ya no se cobran").ticketCaption()
@@ -284,14 +290,18 @@ struct ChargesView: View {
                 Text("Lo que pagas siempre")
                     .font(.ticket(.headline))
                     .foregroundStyle(Theme.ink)
-                Text(explainerText)
-                    .font(.ticket(.footnote))
-                    .foregroundStyle(Theme.muted)
-                    .fixedSize(horizontal: false, vertical: true)
+                // With the largest type it filled the screen before the first charge.
+                if !typeSize.isAccessibilitySize {
+                    Text(explainerText)
+                        .font(.ticket(.footnote))
+                        .foregroundStyle(Theme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
-        .padding(.vertical, Theme.Space.s)
+        .padding(.top, Theme.Space.s)
         .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(String(localized: "Lo que pagas siempre")). \(explainerText)")
     }
 
     /// Without a budget there is no «Hoy puedes gastar» to set anything apart from (2026-11-18).
@@ -303,7 +313,7 @@ struct ChargesView: View {
     }
 
     private func money(_ amount: Decimal, _ currency: String) -> String {
-        formatMoney(amount, isoCode: currency, label: currency, main: primary)
+        SubscriptionWords.price(amount, currency: currency, main: primary)
     }
 
     /// The month's charges against the budget they come out of (C2, 2026-12-22): «$2,000 de

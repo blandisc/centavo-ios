@@ -173,7 +173,13 @@ private struct SaveBarPlacement: ViewModifier {
         // What scrolls under it fades with the bar's own backing. The system's effect, besides being
         // redundant, went ahead of the bar while the keyboard rose: a gray slab over the form
         // (2026-12-23).
+        //
+        // The bar at the top is the sheet's own paper, and it stays: blurred, what goes under it read as
+        // printed over it, and the closed iPhone Duo hid it, with the first field cut in half.
         content
+            .toolbarBackground(Theme.background, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .keepsNavigationBar(true)
             .scrollEdgeEffectHidden(for: .bottom)
             .safeAreaBar(edge: .bottom) { bar }
     }

@@ -30,7 +30,7 @@ struct RepeatTimeline: View {
 
     /// From the middle of the first stop to its tile's edge: the line starts there.
     private var firstInset: CGFloat { tile / 2 }
-    private var tint: Color { color ?? Theme.muted }
+    private var tint: Color { color ?? Theme.brassMid }
     private var waits: Bool { how == .payment }
 
     var body: some View {
@@ -68,7 +68,7 @@ struct RepeatTimeline: View {
         VStack(spacing: Theme.Space.xs) {
             Group {
                 if isFirst {
-                    CategoryIconTile(icon: icon, color: color, background: Theme.raised)
+                    CategoryIconTile(icon: icon, color: tint, background: Theme.raised)
                 } else {
                     mark
                 }

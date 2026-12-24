@@ -13,7 +13,36 @@ struct SubscriptionSheet: View {
         case .verify(let id, let due): ChargeCheckView(id: id, due: due)
         case .join(let found): JoinPaymentsView(found: found)
         case .doubled(let item): DoubledChargeView(item: item)
+        case .expense(let id): WrittenChargeView(id: id)
+        case .plan(let id):
+            if let plan = FixedPlan.saved.first(where: { $0.id == id }) { NewChargeSheet(editing: plan) } else { ChargesView() }
         case .all: ChargesView()
+        }
+    }
+}
+
+/// A charge the app wrote down, or the one it repeats, in its own sheet. Gone meanwhile, the list.
+private struct WrittenChargeView: View {
+    let id: PersistentIdentifier
+    @Environment(\.modelContext) private var context
+    @State private var expense: Expense?
+    @State private var isGone = false
+
+    var body: some View {
+        Group {
+            if let expense {
+                ExpenseEditorView(expense: expense)
+            } else if isGone {
+                ChargesView()
+            } else {
+                Theme.background
+            }
+        }
+        .onAppear {
+            guard expense == nil else { return }
+            let wanted = id
+            expense = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.persistentModelID == wanted })))?.first
+            isGone = expense == nil
         }
     }
 }
@@ -25,6 +54,8 @@ private struct SubscriptionHead: View {
     let color: Color
     let price: String
     let detail: String
+    /// «Espera tu pago», as the list says it.
+    var how: String?
     /// «Pagado el 3 dic», «Por verificar», «Próximo el 26 dic».
     var status: String?
     var needsLook = false
@@ -61,6 +92,7 @@ private struct SubscriptionHead: View {
                     .lineLimit(1)
                     .minimumScaleFactor(Theme.MinimumScale.figure)
                 ExpenseMetaText(detail)
+                if let how { ExpenseMetaText(how) }
                 if let status {
                     Text(status)
                         .font(.ticket(.hint))
@@ -198,7 +230,8 @@ struct SubscriptionDetailView: View {
                     .accessibilityIdentifier("editar-suscripcion")
             }
         }
-        .sheet(isPresented: $editing) {
+        // Changed there to be written down by the app, it is no longer one of these.
+        .sheet(isPresented: $editing, onDismiss: { if !SubscriptionBook.saved.contains(where: { $0.id == id }) { dismiss() } }) {
             if let one = SubscriptionBook.saved.first(where: { $0.id == id }) { SubscriptionEditorView(editing: one) }
         }
         .sheet(item: $checking) { ChargeCheckView(id: id, due: $0.due) }
@@ -218,9 +251,9 @@ struct SubscriptionDetailView: View {
         let name = SubscriptionBook.saved.first { $0.id == id }?.name
         switch removal {
         case .cancel:
-            return TicketQuestion(title: String(localized: "¿Ya lo cancelaste?"), name: name,
+            return TicketQuestion(title: String(localized: "¿Dejar de repetir este cobro?"), name: name,
                                   note: String(localized: "Al día deja de esperar sus cobros. No lo cancela con la empresa, y lo que ya pagaste se queda."),
-                                  verb: String(localized: "Ya no se cobra"), keep: String(localized: "Conservar"))
+                                  verb: String(localized: "Dejar de repetir"), keep: String(localized: "Conservar"))
         case .delete:
             return TicketQuestion(title: String(localized: "¿Borrar este cobro?"), name: name,
                                   note: String(localized: "Tus gastos no cambian: solo dejan de estar juntos aquí."),
@@ -244,6 +277,7 @@ struct SubscriptionDetailView: View {
                 SubscriptionHead(name: one.name, icon: one.icon, color: Theme.categories[min(max(one.color, 0), Theme.categories.count - 1)],
                                  price: price(terms.value, terms.currency, estimated: terms.estimated),
                                  detail: when.prefix(1).uppercased() + when.dropFirst(),
+                                 how: isCancelled ? nil : String(localized: "Espera tu pago"),
                                  status: isCancelled ? nil : status(asks: asks, lastPaid: paid.first, next: next?.date),
                                  needsLook: !asks.isEmpty, isOver: isCancelled)
             }
@@ -269,7 +303,7 @@ struct SubscriptionDetailView: View {
                             value: price(next.terms.value, next.terms.currency, estimated: next.terms.estimated))
                 }
             } header: {
-                if isCancelled { Text("Cancelada").ticketCaption() } else { Text("Próximo cobro").ticketCaption() }
+                if isCancelled { Text("Cancelado").ticketCaption() } else { Text("Próximo cobro").ticketCaption() }
             }
             .listRowBackground(Theme.surface)
             history(Array(paid), ledger)
@@ -280,11 +314,11 @@ struct SubscriptionDetailView: View {
                     }
                     .buttonStyle(.borderless)
                 } else {
-                    Button { removal = .cancel } label: { LinkActionLabel("Ya lo cancelé") }
+                    Button { removal = .cancel } label: { LinkActionLabel("Dejar de repetir") }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("cancelar-suscripcion")
                 }
-                DestructiveRowButton("Borrar", identifier: "borrar-suscripcion") { removal = .delete }
+                DestructiveRowButton("Borrar cobro", identifier: "borrar-suscripcion") { removal = .delete }
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
@@ -532,7 +566,7 @@ struct JoinPaymentsView: View {
         NavigationStack {
             Form {
                 Section {
-                    SubscriptionHead(name: found.name, icon: icon.isEmpty ? "play.rectangle" : icon, color: Theme.categories[color],
+                    SubscriptionHead(name: found.name, icon: icon.isEmpty ? "tag" : icon, color: Theme.categories[color],
                                      price: price, detail: String(localized: "Cada mes, hacia el día \(found.usualDay())"))
                 } footer: {
                     NoteText("Estos pagos se repiten. Si los juntas, Al día te dice cuándo viene el siguiente. Tus gastos no cambian.")
@@ -593,28 +627,47 @@ struct DoubledChargeView: View {
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
     @State private var problem: SaveProblem?
     @State private var answered = false
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var primary: String { CurrencyPreference.resolve(storedCurrency) }
 
     var body: some View {
+        let copy = item.found.copy
         NavigationStack {
             Form {
                 Section {
+                    SubscriptionHead(name: item.name, icon: SubscriptionWords.icon(for: item.name), color: Theme.brass,
+                                     price: SubscriptionWords.price(copy.amount, currency: copy.currency, main: primary),
+                                     detail: String(localized: "Anotado dos veces"))
+                }
+                Section {
                     fact(String(localized: "Ya estaba anotado"), item.found.copy)
                     fact(String(localized: "Llegó de Wallet"), item.found.payment)
-                } header: {
-                    Text(item.name).ticketCaption()
                 } footer: {
                     HintText("Si es el mismo, se queda el de Wallet y desde ahora Al día espera tu pago en vez de anotarlo solo.")
                 }
                 .listRowBackground(Theme.surface)
+                // With the largest type, a bar of two answers covered what they are about.
+                if typeSize.isAccessibilitySize {
+                    answers
+                        .listRowBackground(Color.clear)
+                        .plainRowInsets()
+                }
             }
             .ticketForm()
+            .startsWithItsHead()
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("¿El mismo pago?")
             .toolbar { CloseItem { dismiss() } }
             .problemAlert(problem: $problem)
-            .safeAreaBar(edge: .bottom) { answers }
+            .safeAreaBar(edge: .bottom) {
+                if !typeSize.isAccessibilitySize {
+                    answers
+                        .cardMargins()
+                        .padding(.vertical, Theme.Space.s)
+                        .background { BottomBarBacking() }
+                }
+            }
         }
     }
 
@@ -634,9 +687,6 @@ struct DoubledChargeView: View {
             }
             .multilineTextAlignment(.center)
         }
-        .cardMargins()
-        .padding(.vertical, Theme.Space.s)
-        .background { BottomBarBacking() }
     }
 
     private func keepOne() {
@@ -666,6 +716,7 @@ struct DoubledChargeView: View {
 struct SubscriptionEditorView: View {
     let editing: Subscription?
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
@@ -681,6 +732,9 @@ struct SubscriptionEditorView: View {
     @State private var color: Int
     /// Picked by hand: the name no longer changes the symbol.
     @State private var pickedLook: Bool
+    /// «Solo» makes it one the app writes down (`RepeatSwitch.turnAlone`).
+    @State private var how = HowNoted.payment
+    @State private var problem: SaveProblem?
     @State private var opened: [AnyHashable] = []
     @State private var askingDiscard = false
     @State private var savedOnce = false
@@ -707,7 +761,7 @@ struct SubscriptionEditorView: View {
         _pickedLook = State(initialValue: editing != nil)
     }
 
-    private var snapshot: [AnyHashable] { [amountText, currency, name, estimated, rule.stored ?? "", next, icon, color] }
+    private var snapshot: [AnyHashable] { [amountText, currency, name, estimated, rule.stored ?? "", next, icon, color, how] }
     private var hasChanges: Bool { !opened.isEmpty && opened != snapshot }
 
     private var amount: Decimal? {
@@ -738,7 +792,7 @@ struct SubscriptionEditorView: View {
         if trimmed.isEmpty { return String(localized: "Falta el nombre") }
         let when = rule.describe(anchor: next, day: askedDay)
         let price = SubscriptionWords.price(amount ?? 0, currency: currency, main: CurrencyPreference.resolve(storedCurrency),
-                                            isEstimated: estimated)
+                                            isEstimated: estimated && how == .payment)
         return "\(trimmed) · \(price) · \(when.prefix(1).uppercased() + when.dropFirst())"
     }
 
@@ -758,8 +812,15 @@ struct SubscriptionEditorView: View {
                 amountSection
                 nameSection
                 whenSection
-                IconAndColorSections(icons: SubscriptionWords.icons,
-                                     icon: Binding(get: { icon }, set: { icon = $0; pickedLook = true }), color: $color)
+                // Of one no longer charged there is nothing to write down.
+                if editing?.isCancelled(now: AppClock.now) != true {
+                    HowNotedSection(how: $how, takesEarlier: .constant(false), rule: rule, facts: .init(date: next, day: askedDay))
+                }
+                // The app writes it down with its category's.
+                if how == .payment {
+                    IconAndColorSections(icons: SubscriptionWords.icons,
+                                         icon: Binding(get: { icon }, set: { icon = $0; pickedLook = true }), color: $color)
+                }
             }
             .ticketForm()
             .scrollDismissesKeyboard(.immediately)
@@ -767,6 +828,8 @@ struct SubscriptionEditorView: View {
             .ticketBarTitle(barTitle)
             .toolbar { CloseItem { if hasChanges { askingDiscard = true } else { dismiss() } } }
             .saveBar(saveSummary, enabled: amount != nil && !trimmed.isEmpty && !savedOnce, next: nextField, action: save)
+            .problemAlert(problem: $problem)
+            .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: how)
             .onAppear {
                 guard opened.isEmpty else { return }
                 opened = snapshot
@@ -788,14 +851,16 @@ struct SubscriptionEditorView: View {
             TicketMenuPicker("Moneda", selection: $currency, value: CurrencyPreference.flagged(currency)) {
                 CurrencyOptions(codes: offeredCurrencies)
             }
-            Toggle(isOn: $estimated) { SectionLabel("Cambia cada vez") }
-                .tint(Theme.brass)
-                .frame(minHeight: Theme.Size.tapTarget)
-                .accessibilityIdentifier("suscripcion-estimada")
+            if how == .payment {
+                Toggle(isOn: $estimated) { SectionLabel("Cambia cada vez") }
+                    .tint(Theme.brass)
+                    .frame(minHeight: Theme.Size.tapTarget)
+                    .accessibilityIdentifier("suscripcion-estimada")
+            }
         } header: {
             Text("Monto").ticketCaption()
         } footer: {
-            if estimated { HintText("Es un estimado: se muestra con ≈ hasta que llega el pago.") }
+            if estimated, how == .payment { HintText("Es un estimado: se muestra con ≈ hasta que llega el pago.") }
         }
         .listRowBackground(Theme.surface)
     }
@@ -828,8 +893,6 @@ struct SubscriptionEditorView: View {
                 .accessibilityIdentifier("suscripcion-proximo")
         } header: {
             Text("Cada cuándo").ticketCaption()
-        } footer: {
-            HintText("Al día no anota el gasto por ti: lo reconoce cuando llega tu pago.")
         }
         .listRowBackground(Theme.surface)
     }
@@ -849,11 +912,21 @@ struct SubscriptionEditorView: View {
             var terms = Subscription.Terms(from: first, amount: amount, currency: currency, estimated: estimated, rule: rule,
                                            first: sameDays ? old.first : first, day: sameDays ? old.day : day)
             terms.fromDay = old.fromDay
-            SubscriptionBook.change(editing.id) { one in
+            terms.estimated = estimated && how == .payment
+            let edit = { (one: inout Subscription) in
                 one.rename(to: trimmed)
                 one.icon = icon
                 one.color = color
                 one.change(to: terms, lastPaid: lastPaid, now: now)
+            }
+            if how == .alone {
+                do { try RepeatSwitch.turnAlone(editing.id, in: context, primary: primary, now: now, edit: edit) } catch {
+                    savedOnce = false
+                    problem = SaveProblem(title: "No se guardó el cobro", retry: save)
+                    return
+                }
+            } else {
+                SubscriptionBook.change(editing.id, edit)
             }
         } else {
             let terms = Subscription.Terms(from: Calendar.current.startOfDay(for: first), amount: amount, currency: currency,

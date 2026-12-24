@@ -278,7 +278,9 @@ enum RepeatSwitch {
     ///
     /// The store is left for the caller to save; what is returned comes after. `due`: the charge
     /// `touched` paid.
-    static func writeAlone(_ id: UUID, touched: Expense? = nil, due: Date? = nil, rule: RepeatRule? = nil, in context: ModelContext,
+    /// `asPlan`: from «Cobros», with its name, price and next day as they were just written there.
+    static func writeAlone(_ id: UUID, touched: Expense? = nil, due: Date? = nil, rule: RepeatRule? = nil, asPlan: Bool = false,
+                           in context: ModelContext,
                            primary: String = CurrencyPreference.current, now: Date = AppClock.now) -> Settling {
         guard let one = SubscriptionBook.saved.first(where: { $0.id == id }) else { return {} }
         let terms = one.current
@@ -297,7 +299,7 @@ enum RepeatSwitch {
         // Its own id, not a new one: changed on two devices without a network, they are one.
         let newID = id.uuidString
         let isSamePrice = terms.estimated || paid.last?.row === touched || paid.last?.row.amount == terms.value
-        guard let last = paid.last, isSamePrice, isSameRule, stands(last.row.date, for: last.due, rule: rule) else {
+        guard !asPlan, let last = paid.last, isSamePrice, isSameRule, stands(last.row.date, for: last.due, rule: rule) else {
             // What was paid keeps counting as the charges they were, of something that no longer goes on.
             for (_, row) in paid {
                 row.isRepeat = true
@@ -345,6 +347,27 @@ enum RepeatSwitch {
             SubscriptionBook.remove(id)
             if missing != nil { logDue(in: context, now: now) }
         }
+    }
+
+    /// «Solo» chosen in the charge's own sheet, along with what else was changed there. What was paid
+    /// stays as it is. Throws with nothing changed.
+    static func turnAlone(_ id: UUID, in context: ModelContext, primary: String = CurrencyPreference.current,
+                          now: Date = AppClock.now, edit: (inout Subscription) -> Void) throws {
+        guard let old = SubscriptionBook.saved.first(where: { $0.id == id }) else { return }
+        // Closed right after this, it is the same charge with its changes, still waiting.
+        SubscriptionBook.change(id, edit)
+        let found = charges(of: id, in: context, primary: primary, now: now)
+        let lastPaid = found.charges.compactMap { $0.payment.map { found.rows[$0.index] } }.max { $0.date < $1.date }
+        let settle = writeAlone(id, asPlan: true, in: context, primary: primary, now: now)
+        do {
+            try PairedSave.save(context, after: lastPaid, settle: settle)
+        } catch {
+            context.rollback()
+            SubscriptionBook.change(id) { $0 = old }
+            throw error
+        }
+        // One that starts this very day is already due.
+        _ = try? RecurringExpenses.logDue(in: context, now: now)
     }
 
     /// Once both are saved: writing it down saves the store.

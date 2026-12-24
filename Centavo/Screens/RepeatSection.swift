@@ -71,13 +71,14 @@ struct HowNotedSection: View {
     @Binding var takesEarlier: Bool
     let rule: RepeatRule
     let facts: RepeatSection.Facts
+    @AppStorage(BudgetStore.key) private var storedBudget = ""
 
     var body: some View {
         Section {
             if !facts.isRefund {
                 option(.payment, icon: "wallet.pass", title: String(localized: "Cuando llegue mi pago"),
                        detail: String(localized: "Lo pago con tarjeta en Wallet"))
-                option(.alone, icon: "repeat", title: FixedWording.alone(rule, from: facts.anchor, day: facts.day),
+                option(.alone, icon: "calendar.badge.clock", title: FixedWording.alone(rule, from: facts.anchor, day: facts.day),
                        detail: String(localized: "Renta, efectivo, transferencia"))
                 if how == .payment, let first = facts.earlier.first {
                     Toggle(isOn: $takesEarlier) {
@@ -107,10 +108,9 @@ struct HowNotedSection: View {
     }
 
     private var hint: String {
-        if how == .payment, !facts.isRefund {
-            return String(localized: "Al día lo reconoce cuando llega. Si no llega, te pregunta. Lo que falta del mes se aparta de «Hoy puedes gastar».")
-        }
-        return FixedWording.howItRepeats(rule, from: facts.anchor, day: facts.day)
+        let hasBudget = BudgetStore.amount(from: storedBudget) != nil
+        if how == .payment, !facts.isRefund { return FixedWording.waits(hasBudget: hasBudget) }
+        return FixedWording.writesItself(rule, from: facts.anchor, day: facts.day, hasBudget: hasBudget)
     }
 
     private var earlierTitle: String {

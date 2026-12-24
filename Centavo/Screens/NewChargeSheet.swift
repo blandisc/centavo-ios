@@ -103,9 +103,7 @@ struct NewChargeSheet: View {
     private var saveSummary: String {
         if amount == nil { return String(localized: "Falta el monto") }
         if name.isEmpty { return String(localized: "Falta qué es") }
-        let repeats = FixedWording.howItRepeats(rule, from: firstDate, day: askedDay)
-            .components(separatedBy: ":").first ?? ""
-        return "\(name) · \(repeats)"
+        return "\(name) · \(FixedWording.when(rule, from: firstDate, day: askedDay))"
     }
 
     /// The amount is there and the name is what's missing: the bar takes the cursor to it.
@@ -136,6 +134,7 @@ struct NewChargeSheet: View {
             }
             return String(localized: "Hasta su primer cobro no se anota nada.")
         }
+        if Calendar.current.isDate(firstDate, inSameDayAs: AppClock.now) { return String(localized: "El primero se anota hoy.") }
         if quincena {
             return String(localized: "El primer cobro ya llegó: se anota con su fecha, aunque no sea día 15 ni último, y los que hayan llegado después.")
         }

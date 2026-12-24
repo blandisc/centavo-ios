@@ -129,8 +129,10 @@ enum SubscriptionBook {
 struct ChargeItem: Identifiable, Hashable {
     enum Source: Hashable {
         case subscription(UUID, due: Date)
-        /// It lives in «Gastos fijos».
-        case fixed
+        /// Written down by the app: the expense it is, or the one it repeats.
+        case expense(PersistentIdentifier)
+        /// One still to start.
+        case plan(UUID)
     }
     enum Status: Hashable { case paid, next, ask }
 
@@ -243,16 +245,17 @@ struct MonthCharges: Equatable {
     /// The fixed expenses of the month: the ones written down, and the ones to come.
     private static func fixed(_ rows: [Expense], window: DateInterval, now: Date, originals: [Expense],
                               plans: [FixedPlan], primary: String, catalog: CategoryCatalog) -> [ChargeItem] {
-        func make(_ id: String, _ name: String, _ category: String?, _ date: Date, _ amount: Decimal, _ marker: String?,
+        func make(_ id: String, _ source: ChargeItem.Source, _ name: String, _ category: String?, _ date: Date, _ amount: Decimal, _ marker: String?,
                   _ rule: String, paid: Bool) -> ChargeItem {
             let category = category ?? ""
-            return ChargeItem(id: id, source: .fixed, name: name, icon: category.isEmpty ? "repeat" : catalog.icon(for: category),
+            return ChargeItem(id: id, source: source, name: name,
+                              icon: category.isEmpty ? SubscriptionWords.icon(for: name) : catalog.icon(for: category),
                               color: category.isEmpty ? nil : catalog.colors.index(category, kind: .category), date: date,
                               amount: amount, currency: CurrencyResolver.isoCode(for: marker, primary: primary) ?? primary,
                               isEstimated: false, status: paid ? .paid : .next, isPending: !paid, ruleText: rule)
         }
         var items = rows.filter { $0.isFixed && $0.amount > 0 && $0.date >= window.start && $0.date < window.end }.map { row in
-            make("fijo-\(row.persistentModelID)", row.shownName, row.category, row.date, row.amount, row.currencyMarker,
+            make("fijo-\(row.persistentModelID)", .expense(row.persistentModelID), row.shownName, row.category, row.date, row.amount, row.currencyMarker,
                  String(localized: "Se anota solo"), paid: true)
         }
         guard window.end > now else { return items }
@@ -261,8 +264,8 @@ struct MonthCharges: Equatable {
             let dates = RecurringSchedule.dates(rule: original.rule, anchor: original.date, day: original.repeatDay,
                                                 after: original.repeatsThrough ?? original.date, through: through)
             for date in dates where date >= window.start && date > now {
-                items.append(make("fijo-\(original.persistentModelID)-\(Subscription.dueKey(date))", original.shownName,
-                                  original.category, date, original.amount, original.currencyMarker,
+                items.append(make("fijo-\(original.persistentModelID)-\(Subscription.dueKey(date))",
+                                  .expense(original.persistentModelID), original.shownName, original.category, date, original.amount, original.currencyMarker,
                                   SubscriptionWords.rule(original.rule), paid: false))
             }
         }
@@ -270,7 +273,7 @@ struct MonthCharges: Equatable {
             let dates = [plan.firstDate] + RecurringSchedule.dates(rule: plan.repeatRule, anchor: plan.firstDate, day: plan.day,
                                                                    after: plan.firstDate, through: through)
             for date in dates where date >= window.start && date <= through && date > now {
-                items.append(make("fijo-\(plan.id)-\(Subscription.dueKey(date))",
+                items.append(make("fijo-\(plan.id)-\(Subscription.dueKey(date))", .plan(plan.id),
                                   MerchantName.readable(plan.merchant) ?? plan.merchant, plan.category, date, plan.value,
                                   plan.currency, SubscriptionWords.rule(plan.repeatRule), paid: false))
             }
@@ -336,8 +339,7 @@ enum SubscriptionWords {
     /// The symbol and the color a new one starts with, from what its name says; the person changes
     /// both. A color no other one has.
     static func look(for name: String, among others: [Subscription]) -> (icon: String, color: Int) {
-        let words = UserCatalog.fold(name)
-        let icon = hints.first { hint in hint.words.contains { words.contains($0) } }?.icon ?? "play.rectangle"
+        let icon = icon(for: name)
         let used = others.map(\.color)
         let free = Theme.categories.indices.min { left, right in
             let uses = (used.filter { $0 == left }.count, used.filter { $0 == right }.count)
@@ -346,8 +348,15 @@ enum SubscriptionWords {
         return (icon, free ?? 0)
     }
 
+    /// What its name says it is; an unknown one gets the plain tag, as an expense with no category does.
+    static func icon(for name: String) -> String {
+        let words = UserCatalog.fold(name)
+        return hints.first { hint in hint.words.contains { words.contains($0) } }?.icon ?? "tag"
+    }
+
     private static let hints: [(icon: String, words: [String])] = [
         ("music.note", ["music", "spotify", "deezer", "tidal"]),
+        ("play.rectangle", ["netflix", "disney", "hbo", "streaming", "video", "cine", "youtube"]),
         ("cloud", ["cloud", "nube", "drive", "dropbox", "google one"]),
         ("wifi", ["internet", "wifi", "telmex", "izzi", "totalplay", "megacable"]),
         ("iphone", ["celular", "telcel", "at&t", "movistar", "telefono"]),
@@ -364,7 +373,7 @@ enum SubscriptionWords {
         ("cross.case", ["seguro", "insurance"]),
     ]
 
-    static let icons = ["play.rectangle", "music.note", "cloud", "wifi", "iphone", "newspaper", "globe", "mic",
+    static let icons = ["tag", "play.rectangle", "music.note", "cloud", "wifi", "iphone", "newspaper", "globe", "mic",
                         "pencil.and.outline"]
-        + UserCatalog.categoryIcons.filter { !["play.rectangle", "music.note", "wifi", "iphone"].contains($0) }
+        + UserCatalog.categoryIcons.filter { !["tag", "play.rectangle", "music.note", "wifi", "iphone"].contains($0) }
 }

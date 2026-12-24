@@ -1169,3 +1169,6 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Borrar el único pago de un cobro que espera se lleva el cobro,** y «Deshacer» regresa los dos.
 - **Apagar «Se repite» no borra nada:** lo ya anotado se queda y el siguiente ya no se espera.
 - **Los pagos anteriores del mismo lugar se juntan solo si se enciende «Juntar también».**
+- **«¿Cómo se anota?» también al editar un cobro que espera** (revisión de pulido): antes había que encontrar uno de sus gastos. Pasarlo a «Solo» (`RepeatSwitch.turnAlone`) lo deja empezando en el próximo cobro que dice la hoja; lo pagado no cambia y nada se aparta dos veces. El camino contrario ya estaba, en la hoja de cada uno.
+- **La misma acción, el mismo nombre:** «Dejar de repetir» en la lista y dentro del cobro. Quita «Ya lo cancelé».
+- **Un cobro sin categoría lleva el ícono que dice su nombre,** y si no dice nada, la etiqueta de siempre; nunca el de Suscripciones.

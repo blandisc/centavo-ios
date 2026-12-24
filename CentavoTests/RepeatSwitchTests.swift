@@ -250,6 +250,43 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertEqual(try budget(at(12, 24)).reserved, 300)
     }
 
+    /// Desde «Cobros», uno que espera pasa a anotarse solo: lo pagado se queda y nada se aparta dos veces.
+    func testTurnedAloneFromItsOwnSheetItStartsOnTheDayPicked() throws {
+        let gym = spend(499, "Gimnasio", at(12, 10), wallet: true)
+        try choose(.payment, gym, at(12, 24))
+        let id = SubscriptionBook.saved[0].id
+        let first = Subscription.noon(of: at(1, 15, year: 2027))
+        try RepeatSwitch.turnAlone(id, in: context, primary: "MXN", now: at(12, 24)) { one in
+            one.rename(to: "Gimnasio Norte")
+            one.change(to: .init(from: first, amount: 550, currency: "MXN", first: first, day: 15), lastPaid: at(12, 10), now: at(12, 24))
+        }
+        XCTAssertTrue(SubscriptionBook.saved.isEmpty, "Ya no espera")
+        XCTAssertNil(UserDefaults.standard.data(forKey: PairedSave.journalKey), "No queda nada pendiente")
+        let plan = try XCTUnwrap(FixedPlan.saved.first)
+        XCTAssertEqual(FixedPlan.saved.count, 1)
+        XCTAssertEqual([plan.merchant, plan.amount], ["Gimnasio Norte", "550"])
+        XCTAssertEqual([calendar.component(.month, from: plan.firstDate), calendar.component(.day, from: plan.firstDate)], [1, 15])
+        XCTAssertEqual(try rows().map(\.amount), [499], "El pago de diciembre no cambia")
+        XCTAssertEqual(try budget(at(12, 24)).reserved, 0)
+        XCTAssertEqual(try budget(at(1, 2, year: 2027)).reserved, 550, "En enero se aparta una sola vez")
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(1, 16, year: 2027)), 1)
+        XCTAssertEqual(try rows().map(\.amount), [499, 550])
+        XCTAssertEqual(try budget(at(1, 16, year: 2027)).reserved, 0)
+    }
+
+    /// Sin tocar nada más, el de este mes que falta se anota una vez.
+    func testTurnedAloneFromItsOwnSheetWithOneMissing() throws {
+        let gym = spend(499, "Gimnasio", at(11, 10), wallet: true)
+        try choose(.payment, gym, at(11, 24))
+        try RepeatSwitch.turnAlone(SubscriptionBook.saved[0].id, in: context, primary: "MXN", now: at(12, 24)) { _ in }
+        XCTAssertEqual(try rows().map { calendar.component(.month, from: $0.date) }, [11, 12])
+        XCTAssertEqual(try context.fetch(HomeModel.originals).filter { $0.repeatsMonthly == true }.count, 1)
+        XCTAssertTrue(SubscriptionBook.saved.isEmpty)
+        XCTAssertTrue(FixedPlan.saved.isEmpty, "Ya empezó")
+        XCTAssertEqual(try budget(at(12, 24)).reserved, 0)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(12, 26)), 0)
+    }
+
     // MARK: Apagarlo y volverlo a encender
 
     func testTurnedOffWhatWasPaidStaysAndNothingElseComes() throws {

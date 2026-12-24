@@ -788,7 +788,9 @@ final class FlowTests: XCTestCase {
         let row = require(app.buttons["cobro-Dibujo"].firstMatch, "No aparece entre los cobros que vienen")
         row.tap()
         require(app.buttons["cancelar-suscripcion"], "No abrió su detalle").tap()
-        require(app.buttons["Ya no se cobra"], "No preguntó antes de cancelar").tap()
+        require(app.staticTexts["¿Dejar de repetir este cobro?"], "No preguntó antes de cancelar")
+        // The same words name the button behind it: the question's is the last.
+        app.buttons.matching(NSPredicate(format: "label == 'Dejar de repetir'")).allElementsBoundByIndex.last?.tap()
         require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Ya no se cobra desde'")).firstMatch,
                 "No dice desde cuándo ya no se cobra")
         snap("cobros-cancelada")
@@ -1437,6 +1439,54 @@ final class FlowTests: XCTestCase {
     }
 
     /// Owner's request: «todos los lunes me cobran 500»: set up once in «··· › Cobros».
+    func testDesdeCobrosUnoQueEsperaPasaAAnotarseSolo() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
+        app.buttons["Más"].tap()
+        require(app.buttons["Cobros"], "No está «Cobros» en «···»").tap()
+        snap("cobros-arriba")
+        let row = app.buttons["renglon-Ondas"].firstMatch
+        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        require(row, "No está «Ondas»").tap()
+        require(app.buttons["editar-suscripcion"], "No abrió el cobro")
+        snap("cobro-detalle-espera")
+        app.buttons["editar-suscripcion"].tap()
+        require(app.textFields["suscripcion-nombre"], "No abrió «Editar»")
+        choose(app, "alone")
+        snap("cobro-editar-solo")
+        app.buttons["hoja-guardar"].tap()
+        XCTAssertTrue(app.buttons["editar-suscripcion"].waitForNonExistence(timeout: 8), "El detalle de lo que ya no espera se quedó abierto")
+        for _ in 0..<8 where !app.staticTexts["como-Ondas"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertEqual(require(app.staticTexts["como-Ondas"].firstMatch, "Se perdió el cobro").label, "Se anota solo")
+        XCTAssertEqual(app.staticTexts.matching(identifier: "como-Ondas").count, 1, "Quedó dos veces")
+        snap("cobros-ya-solo")
+    }
+
+    /// La hoja del gasto desde arriba, con categoría y con la letra más grande.
+    func testCapturasDelGrafico() {
+        for (name, extra) in [("normal", [String]()),
+                              ("grande", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])] {
+            let app = launch(demo: true, budget: true, extra: extra)
+            fillExpense(app, amount: "350", merchant: "Gimnasio")
+            snap("grafico-\(name)-arriba")
+            let toggle = app.switches["se-repite"]
+            for _ in 0..<14 where !isClear(toggle, app) { scrollForm(app) }
+            snap("grafico-\(name)-apagado")
+            turnOn(toggle, "Se repite")
+            let line = app.descendants(matching: .any)["proximos-cobros-payment"].firstMatch
+            for _ in 0..<14 where !isClear(line, app) { scrollForm(app) }
+            require(line, "No enseña los próximos cobros (\(name))")
+            snap("grafico-\(name)")
+            if name == "normal" {
+                for each in ["Semana", "Quincena", "Año"] {
+                    app.segmentedControls["frecuencia"].buttons[each].tap()
+                    usleep(700_000)
+                    snap("grafico-\(each)")
+                }
+            }
+            app.terminate()
+        }
+    }
+
     func testUnCobroSemanalDesdeCobros() {
         let app = launch()
         app.buttons["Más"].tap()

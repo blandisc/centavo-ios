@@ -3,7 +3,7 @@
 ## [Unreleased]
 ### Added
 - **«Se repite» en la hoja del gasto, a la vista.** Dices cada cuándo y cómo se anota: cuando llegue tu pago de Wallet, o solo. Una línea te enseña los próximos cobros.
-- **Una sola lista, «Cobros»,** en vez de «Gastos fijos» y suscripciones por separado. Cada uno dice «Se anota solo» o «Espera tu pago»; lo que ya tenías se queda como estaba.
+- **Una sola lista, «Cobros»,** en vez de «Gastos fijos» y suscripciones por separado. Cada uno dice «Se anota solo» o «Espera tu pago»; lo que ya tenías se queda como estaba. Al editar uno que espera, también puedes pedir que se anote solo.
 - Si un cobro se anotó solo y también llegó de Wallet, Al día pregunta si es el mismo pago.
 - **Cobros en el Calendario de «Hoy».** Cada cobro se ve en su día con su ícono: lo que viene, en color; lo ya pagado, con una palomita; y con «?» lo que hay que revisar. Toca el día para ver qué se cobra y cuánto.
 - Debajo, «Cobros que vienen» con el total de cada moneda. Las flechas del mes llegan hasta un año adelante.

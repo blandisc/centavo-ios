@@ -517,18 +517,6 @@
         }
       }
     },
-    "%@: se anota solo ese día, y lo que falta del mes se aparta de «Hoy puedes gastar»." : {
-      "comment" : "Repeat picker: how a fixed expense works; %@ is «Cada lunes». Keep the colon right after %@: the save bar cuts there",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@: it’s logged on its own that day, and what’s left for the month is set aside from “You can spend today.”"
-          }
-        }
-      }
-    },
     "%lld categorías" : {
       "comment" : "Hoy · «En qué se va»: mosaic preview of «Otras»",
       "extractionState" : "manual",
@@ -1597,18 +1585,6 @@
         }
       }
     },
-    "Agregar" : {
-      "comment" : "Bienvenida (OnboardingView): botón para agregar el gasto fijo.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Add"
-          }
-        }
-      }
-    },
     "Agregar a Atajos" : {
       "comment" : "Bienvenida (OnboardingView): botón principal en iOS 27 para agregar el atajo.",
       "extractionState" : "manual",
@@ -1772,7 +1748,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al día stops expecting its charges. It doesn't cancel it with the company, and what you already paid stays."
+            "value" : "Al día stops expecting its charges. It doesn’t cancel it with the company, and what you already paid stays."
           }
         }
       }
@@ -1789,14 +1765,24 @@
         }
       }
     },
-    "Al día no anota el gasto por ti: lo reconoce cuando llega tu pago." : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
+    "Al día lo anota %@, sin que hagas nada." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Al día doesn't add the expense for you: it recognizes it when your payment comes."
+            "value" : "Al día logs it %@, with nothing for you to do."
+          }
+        }
+      }
+    },
+    "Al día lo reconoce cuando llega. Si no llega, te pregunta." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día recognizes it when it arrives. If it doesn’t, it asks you."
           }
         }
       }
@@ -1916,7 +1902,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add what gets charged on its own and you'll see here which day it comes and how much."
+            "value" : "Add what gets charged on its own and you’ll see here which day it comes and how much."
           }
         }
       }
@@ -3596,7 +3582,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This month's charges"
+            "value" : "This month’s charges"
           }
         }
       }
@@ -5375,6 +5361,17 @@
         }
       }
     },
+    "El primero se anota hoy." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The first one is added today."
+          }
+        }
+      }
+    },
     "El que elijas queda junto a %@. No se anota otra vez." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
@@ -5382,7 +5379,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The one you pick is grouped with %@. It isn't added again."
+            "value" : "The one you pick is grouped with %@. It isn’t added again."
           }
         }
       }
@@ -5955,7 +5952,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It's an estimate: shown with ≈ until the payment comes."
+            "value" : "It’s an estimate: shown with ≈ until the payment comes."
           }
         }
       }
@@ -6482,7 +6479,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "These payments repeat. If you group them, Al día tells you when the next one comes. Your expenses don't change."
+            "value" : "These payments repeat. If you group them, Al día tells you when the next one comes. Your expenses don’t change."
           }
         }
       }
@@ -7454,7 +7451,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Importing doesn't duplicate expenses. The CSV doesn't replace the backup."
+            "value" : "Importing doesn’t duplicate expenses. The CSV doesn’t replace the backup."
           }
         }
       }
@@ -7670,7 +7667,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The password, the folder and the Shortcuts automation don't travel in the backup."
+            "value" : "The password, the folder and the Shortcuts automation don’t travel in the backup."
           }
         }
       }
@@ -8294,7 +8291,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What you've spent this month in each one. Tap one to change or hide it."
+            "value" : "What you’ve spent this month in each one. Tap one to change or hide it."
           }
         }
       }
@@ -8904,7 +8901,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Shows that day's charges"
+            "value" : "Shows that day’s charges"
           }
         }
       }
@@ -11792,7 +11789,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It's saved to your iCloud on its own, with nothing to set up: if you change or lose your iPhone, you get it back from here on the new one. The last 30 days and one per month are kept."
+            "value" : "It’s saved to your iCloud on its own, with nothing to set up: if you change or lose your iPhone, you get it back from here on the new one. The last 30 days and one per month are kept."
           }
         }
       }
@@ -12656,7 +12653,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "That's %@ a day"
+            "value" : "That’s %@ a day"
           }
         }
       }
@@ -12668,7 +12665,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "That's %@ a day · %@ spent"
+            "value" : "That’s %@ a day · %@ spent"
           }
         }
       }
@@ -13333,6 +13330,17 @@
         }
       }
     },
+    "Lo que falta del mes se aparta de «Hoy puedes gastar»." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s left for the month is set aside from “You can spend today.”"
+          }
+        }
+      }
+    },
     "Toca uno si no es de este cobro. El gasto no se borra." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
@@ -13340,7 +13348,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap one if it isn't from this charge. The expense isn't deleted."
+            "value" : "Tap one if it isn’t from this charge. The expense isn’t deleted."
           }
         }
       }
@@ -13928,7 +13936,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your expenses don't change: they just stop being grouped here."
+            "value" : "Your expenses don’t change: they just stop being grouped here."
           }
         }
       }
@@ -14589,18 +14597,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It’s working"
-          }
-        }
-      }
-    },
-    "Ya lo cancelé" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "I cancelled it"
           }
         }
       }
@@ -15816,18 +15812,6 @@
         }
       }
     },
-    "¿Ya lo cancelaste?" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Did you cancel it?"
-          }
-        }
-      }
-    },
     "¿Ya usabas Al día? Restaurar un respaldo" : {
       "comment" : "Bienvenida, primera página: enlace callado que cierra la bienvenida y abre Ajustes › Respaldo para restaurar; «Al día» es el nombre de la app",
       "extractionState" : "manual",
@@ -16080,14 +16064,35 @@
         }
       }
     },
-    "Cancelada" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
+    "Borrar cobro" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete charge"
+          }
+        }
+      }
+    },
+    "Cancelado" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Canceled"
+          }
+        }
+      }
+    },
+    "Anotado dos veces" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added twice"
           }
         }
       }
@@ -16171,7 +16176,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If it is, it goes with %@. It isn't added again."
+            "value" : "If it is, it goes with %@. It isn’t added again."
           }
         }
       }
@@ -16195,7 +16200,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "It hasn't come yet"
+            "value" : "It hasn’t come yet"
           }
         }
       }
@@ -16317,17 +16322,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "How is it logged?"
-          }
-        }
-      }
-    },
-    "Al día lo reconoce cuando llega. Si no llega, te pregunta. Lo que falta del mes se aparta de «Hoy puedes gastar»." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Al día recognizes it when it arrives. If it doesn’t, it asks you. What’s left this month is set aside from “You can spend today”."
           }
         }
       }
@@ -16530,13 +16524,13 @@
         }
       }
     },
-    "¿%@ es el mismo pago?" : {
+    "¿%@ se anotó dos veces?" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@: same payment?"
+            "value" : "Was %@ added twice?"
           }
         }
       }
@@ -16558,7 +16552,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On its own, every month on day %lld"
+            "value" : "On its own, on day %lld"
           }
         }
       }

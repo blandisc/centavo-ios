@@ -451,12 +451,6 @@ struct ExpenseEditorView: View {
             })
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle(barTitle)
-            // While the merchant is typed the amount is under the title, and blurred it read as
-            // printed over it: the bar is the sheet's own paper.
-            .toolbarBackground(Theme.background, for: .navigationBar)
-            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
-            // The closed iPhone Duo hid it there, and the amount was left cut in half.
-            .keepsNavigationBar(true)
             .toolbar {
                 CloseItem {
                     if hasChanges { askingDiscard = true } else { finishDraft(); dismiss() }
@@ -942,6 +936,8 @@ struct ExpenseEditorView: View {
     private var repeatFacts: RepeatSection.Facts {
         let name = trimmedCategory
         var facts = RepeatSection.Facts(date: shownDate, day: askedDay)
+        // The same symbol it will have in «Cobros».
+        facts.icon = SubscriptionWords.icon(for: savedName)
         if !name.isEmpty {
             facts.icon = CategoryStyle.icon(for: name, custom: customCategories)
             facts.color = colors.category(name)

@@ -19,7 +19,7 @@
 6. **Copy en es-MX**, sin suponer género. **Un botón dice qué hace, con su objeto** (X1-B, 2026-11-20): nunca «Aceptar», «OK», «Omitir», ni «Siguiente» o «Continuar» solos («Ver el siguiente paso», «Ir al comercio», «Siguiente cuenta», «Ahora no», «Entendido, cerrar»). **En una pregunta, los dos botones dicen qué hacen**: «Conservar…» o «Ahora no», no «Cancelar» (CT-4); solo una alerta que pide escribir algo (una contraseña, una frase) lleva «Cancelar». Identificadores de accesibilidad en español (`"hoja-guardar"`).
 7. **Minimalismo.** Antes de agregar una pantalla, pregunta si cabe en una que ya existe.
 8. **Mayúsculas solo en etiquetas chicas** (X2-A, 2026-11-20): encabezados, llaves, nombres de fila, el título de la barra. Nunca en un botón ni en una frase: el botón va como se escribe.
-9. **Un ícono, una idea** (CT-5): un símbolo nombra una sola acción en toda la app. «Exportar» ↑ (`square.and.arrow.up`), «Importar» (`tray.and.arrow.down`), «Guardar una copia» (`externaldrive`), «Agregar» +, «Hacer corte» (`checklist`). Antes de usar un símbolo, búscalo: si ya dice otra cosa, elige otro.
+9. **Un ícono, una idea** (CT-5): un símbolo nombra una sola acción en toda la app. «Exportar» ↑ (`square.and.arrow.up`), «Importar» (`tray.and.arrow.down`), «Guardar una copia» (`externaldrive`), «Agregar» +, «Hacer corte» (`checklist`). `repeat` es «Cobros», lo que se repite; «lo anota Al día en su día» es `calendar.badge.clock`. Antes de usar un símbolo, búscalo: si ya dice otra cosa, elige otro.
 
 ---
 
@@ -157,7 +157,7 @@ Más tokens de gráficas por zona en `Theme/Tokens+Home.swift`, `Tokens+Editor.s
 | `.ticketBarTitle(_:)` | Título chico en mayúsculas de una hoja | `.ticketBarTitle("Nuevo gasto")` con `.navigationBarTitleDisplayMode(.inline)` |
 | `Text(…).ticketCaption(strong:)` | Encabezado de `Section` y de cada bloque de la pantalla principal («En qué se va», «Cada día del mes»); `strong: true` solo sobre la cifra grande | `header: { Text("Formas de pago").ticketCaption() }` |
 | `Text(…).ticketKey(_:)` | Llave chica sobre una cifra dentro de un ticket («Llevas», «Nota») | `Text("Por venir").ticketKey()` |
-| `.saveBar(_:enabled:action:)` | «Guardar» de toda hoja que guarda (abajo, con resumen) | `.saveBar("$89 en Oxxo", enabled: ok, action: save)` |
+| `.saveBar(_:enabled:action:)` | «Guardar» de toda hoja que guarda (abajo, con resumen) | `.saveBar("$89 en Oxxo", enabled: ok, action: save)`. También deja fija la barra de arriba, del color de la hoja: nada pasa por debajo ni queda cortado |
 | `.ticketProminent(_:)` | **El único** estilo de botón prominente (Liquid Glass en iOS 26) | `Button { … } label: { PrimaryButtonLabel("Listo") }.ticketProminent()` |
 | `PrimaryButtonLabel` | Etiqueta de la acción principal a todo lo ancho | `PrimaryButtonLabel("Configurar ahora", systemImage: "wallet.pass")` |
 | `SecondaryButton` | La alternativa callada («Después») | `SecondaryButton("Después") { … }` |

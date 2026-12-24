@@ -1,4 +1,5 @@
 import CentavoCore
+import SwiftData
 import SwiftUI
 
 /// Where a tap on a charge or on a notice goes.
@@ -9,7 +10,10 @@ enum SubscriptionRoute: Identifiable, Hashable {
     case join(RepeatedPayment)
     /// Written down by the app and also paid with Wallet: is it the same?
     case doubled(DoubledItem)
-    /// «Cobros», where one the app writes down is changed too.
+    /// One the app writes down: the expense it is, or one still to start.
+    case expense(PersistentIdentifier)
+    case plan(UUID)
+    /// «Cobros».
     case all
 
     var id: Self { self }
@@ -17,7 +21,8 @@ enum SubscriptionRoute: Identifiable, Hashable {
     init(_ item: ChargeItem) {
         switch item.source {
         case .subscription(let id, let due): self = item.status == .ask ? .verify(id, due: due) : .detail(id)
-        case .fixed: self = .all
+        case .expense(let id): self = .expense(id)
+        case .plan(let id): self = .plan(id)
         }
     }
 }
@@ -210,7 +215,7 @@ struct UpcomingCharges: View {
                     .padding(.bottom, item.id == charges.asks.last?.id ? Theme.Space.xl : Theme.Space.s)
             }
             ForEach(charges.doubled) { item in
-                ChargeNotice(icon: "repeat", color: nil, title: String(localized: "¿\(item.name) es el mismo pago?"),
+                ChargeNotice(icon: "repeat", color: nil, title: String(localized: "¿\(item.name) se anotó dos veces?"),
                              detail: String(localized: "Ya estaba anotado y también llegó de Wallet"), verb: "Revisar",
                              identifier: "doble-\(item.name)") { open(.doubled(item)) }
                     .padding(.bottom, item.id == charges.doubled.last?.id ? Theme.Space.xl : Theme.Space.s)
@@ -303,9 +308,8 @@ struct UpcomingCharges: View {
     }
 
     private var addButton: some View {
-        Button { open(.add) } label: { LinkActionLabel("Agregar", systemImage: "plus", fillsWidth: false) }
+        Button { open(.add) } label: { LinkActionLabel("Agregar cobro", systemImage: "plus", fillsWidth: false) }
             .buttonStyle(.plain)
-            .accessibilityLabel("Agregar cobro")
             .accessibilityIdentifier("agregar-cobro")
     }
 
