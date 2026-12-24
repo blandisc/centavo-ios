@@ -30,10 +30,13 @@ public enum SubscriptionMerge {
 
     /// What a restored backup leaves: its subscriptions, and the ones there were as deleted, or the
     /// other phone would bring them back. The backup's come in as new ones, since deleted is for good.
+    /// Those it had as deleted stay so, under their own id: one that is now noted by itself keeps
+    /// there its symbol and color (`Subscription.looks`), and a new phone has them nowhere else.
     public static func restoring(_ backup: String, over previous: String) -> String {
+        let here = Set(elements(previous).compactMap { ($0 as? Item)?["id"] as? String })
         let back = elements(backup).compactMap { element -> Any? in
-            guard var item = element as? Item, item["id"] is String else { return element }
-            if item["deleted"] as? Bool == true { return nil }
+            guard var item = element as? Item, let id = item["id"] as? String else { return element }
+            if item["deleted"] as? Bool == true { return here.contains(id) ? nil : item }
             item["id"] = UUID().uuidString
             return item
         }

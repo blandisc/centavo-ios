@@ -99,4 +99,18 @@ import Testing
         #expect(Subscription.decode(SubscriptionMerge.merge(restored, Subscription.encode([now]))).count == 2)
         #expect(Subscription.decode(SubscriptionMerge.restoring("", over: Subscription.encode([now]))).isEmpty)
     }
+
+    /// Turned to «Solo», a charge is deleted from here and its symbol and color are read from what is left.
+    @Test func aRestoredBackupKeepsTheLooksOfWhatIsNotedByItself() {
+        var alone = sub("Ondas")
+        alone.delete()
+        let backup = Subscription.encode([alone])
+        let id = alone.id.uuidString
+        for there in ["", "[]", backup] {
+            let restored = SubscriptionMerge.restoring(backup, over: there)
+            #expect(Subscription.decode(restored).isEmpty)
+            #expect(Subscription.looks(restored).keys.sorted() == [id])
+            #expect(Subscription.looks(restored)[id]?.icon == alone.icon)
+        }
+    }
 }
