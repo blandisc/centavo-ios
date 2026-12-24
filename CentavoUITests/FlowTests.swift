@@ -489,9 +489,14 @@ final class FlowTests: XCTestCase {
                        "La predeterminada no vino elegida")
         let pets = app.buttons["categoria-Mascotas"]
         // Not used yet, so it may wait behind «Ver todos».
-        if !pets.exists, app.buttons["ver-todas-categorias"].exists { app.buttons["ver-todas-categorias"].tap() }
+        // On a closed iPhone Duo it is above the fold by now: in view and still before the tap.
+        let all = app.buttons["ver-todas-categorias"]
+        if !pets.exists, all.exists {
+            bringClear(all, app)
+            all.tap()
+        }
         for _ in 0..<4 where !pets.isSelected {
-            if !pets.isHittable { app.swipeDown() }
+            if !pets.isHittable { bringClear(pets, app) }
             require(pets, "No ofrece la categoría propia").tap()
             usleep(400_000)
         }
