@@ -61,7 +61,9 @@ enum DemoData {
         for key in [UserCatalog.categoriesKey, UserCatalog.sourcesKey, UserCatalog.defaultSourceKey,
                     UserCatalog.hiddenCategoriesKey, UserCatalog.categoryRulesKey,
                     UserCatalog.deletedCategoriesKey, UserCatalog.merchantRenamesKey,
-                    UserCatalog.categoryColorsKey, UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey] {
+                    UserCatalog.categoryColorsKey, UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey,
+                    // A charge the last run turned to «Solo» showed next to the new one that waits.
+                    FixedPlan.key, FixedPlan.removedKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
         for key in [Subscription.key, Subscription.dismissedKey, SubscriptionBook.unreadableKey] { settings.removeObject(forKey: key) }

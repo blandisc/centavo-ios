@@ -80,7 +80,9 @@ final class FlowTests: XCTestCase {
         amountField.tap()
         amountField.typeAmount(amount)
         let merchantField = require(app.textFields["comercio"], "No está el comercio")
-        merchantField.tap()
+        // With the largest type it starts under «Guardar»: the way there is the button over the keyboard.
+        let next = app.buttons["Ir al comercio"].firstMatch, save = app.buttons["hoja-guardar"]
+        if next.exists, save.exists, merchantField.frame.maxY > next.frame.minY { next.tap() } else { merchantField.tap() }
         merchantField.typeText(merchant)
         if refund {
             pickKind(app, "Devolución")
