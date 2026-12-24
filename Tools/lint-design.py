@@ -555,6 +555,31 @@ def lint_file(path: Path):
     return problems, allows
 
 
+NEW_IOS_RE = re.compile(r"#(?:un)?available\s*\(\s*iOS\s+(\d+)")
+CI_IOS = 26  # the newest iOS the CI's Xcode knows
+
+
+def lint_new_ios():
+    """What only exists in an iOS newer than the CI's Xcode, outside `#if compiler(…)`: it builds
+    here and breaks every CI job (2026-12-24)."""
+    problems = []
+    folders = ["Centavo", "CentavoWidgets", "CentavoTests", "CentavoUITests", "Packages/CentavoCore/Sources"]
+    for f in sorted(f for d in folders for f in (ROOT / d).rglob("*.swift")):
+        guards = []
+        for n, raw in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):
+            line = raw.strip()
+            if line.startswith("#if"):
+                guards.append("compiler(" in line)
+            elif line.startswith("#endif") and guards:
+                guards.pop()
+            elif not line.startswith("//"):
+                found = NEW_IOS_RE.search(line)
+                if found and int(found.group(1)) > CI_IOS and not any(guards):
+                    problems.append((f.relative_to(ROOT), n, "ios-nuevo-sin-guarda",
+                                     "la CI no conoce este iOS: va dentro de `#if compiler(>=…)`", line))
+    return problems
+
+
 def main(argv):
     quiet = "--quiet" in argv
     summary = "--summary" in argv
@@ -571,6 +596,7 @@ def main(argv):
         allows += a
     if not explicit:
         problems += lint_theme()
+        problems += lint_new_ios()
         # CentavoCore writes some of the buttons' words (`UnlockMethod.button`): the copy rules.
         for f in sorted(CORE_SOURCES.rglob("*.swift")):
             for n, raw in enumerate(f.read_text(encoding="utf-8").splitlines(), 1):

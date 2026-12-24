@@ -125,12 +125,17 @@ extension View {
 
     /// The closed iPhone Duo hides the bar as a page goes down, and it doesn't always come back:
     /// what is in it was gone, or what goes under it showed cut (2026-12-23).
+    /// Xcode 26, which the CI uses, doesn't know the call: there the bar stays as the system has it.
     @ViewBuilder func keepsNavigationBar(_ keeps: Bool) -> some View {
+        #if compiler(>=6.4)
         if #available(iOS 27, *) {
             toolbarMinimizationBehavior(keeps ? .never : .automatic, for: .navigationBar)
         } else {
             self
         }
+        #else
+        self
+        #endif
     }
 
     /// The small spaced title in a sheet's navigation bar: "NUEVO GASTO". A literal is looked
