@@ -41,12 +41,15 @@ def digest(folder):
 
 
 def pull(folder):
-    for name, (kind, owner) in PLACES.items():
-        run = subprocess.run(["xcrun", "devicectl", "device", "copy", "from", "--device", IPHONE, "--domain-type", kind,
-                              "--domain-identifier", owner, "--source", "Library", "--destination", str(folder / name)],
-                             capture_output=True, text=True)
+    """Las dos partes a la vez: lo que tarda es la conexión con el iPhone."""
+    runs = {name: subprocess.Popen(["xcrun", "devicectl", "device", "copy", "from", "--device", IPHONE, "--domain-type", kind,
+                                    "--domain-identifier", owner, "--source", "Library", "--destination", str(folder / name)],
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            for name, (kind, owner) in PLACES.items()}
+    said = {name: run.communicate()[0] for name, run in runs.items()}
+    for name, run in runs.items():
         if run.returncode:
-            raise Problem(f"no se pudo copiar «{name}»: {(run.stderr or run.stdout).strip()[-300:]}")
+            raise Problem(f"no se pudo copiar «{name}»: {said[name].strip()[-300:]}")
 
 
 def copy(name):
@@ -99,7 +102,9 @@ def only(folder, name):
 def read(folder):
     if not folder.is_dir():
         raise Problem(f"no existe {folder}")
-    expenses = only(folder, "default.store")
+    # En la parte de la app puede quedar un «default.store» de antes de que los gastos pasaran al grupo:
+    # viene en la copia, pero la app ya no lo lee (visto en el ensayo del 24 dic 2026).
+    expenses = only(folder / "grupo" if (folder / "grupo").is_dir() else folder, "default.store")
     if not expenses:
         raise Problem(f"{folder.name} no trae los gastos (default.store)")
     tables = rows(expenses)

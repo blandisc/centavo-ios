@@ -99,6 +99,11 @@ class Day(unittest.TestCase):
         self.sql("CREATE TABLE ZMONEYACCOUNT (Z_PK INTEGER PRIMARY KEY, ZNAME VARCHAR); INSERT INTO ZMONEYACCOUNT VALUES (1,'Otro')", self.money)
         self.assertFalse(dia.compare(dia.HOME / "antes", dia.copy("otra"))[1])
 
+    def test_an_old_store_left_in_the_app_is_not_taken_for_the_expenses(self):
+        old = self.app / "Application Support/default.store"
+        self.sql("CREATE TABLE ZEXPENSE (Z_PK INTEGER PRIMARY KEY, ZAMOUNT DECIMAL); INSERT INTO ZEXPENSE VALUES (1,5)", old)
+        self.assertEqual(len(dia.read(dia.copy("con-viejo"))["gastos"]), 3)
+
     def test_my_money_never_used_is_fine(self):
         self.money.unlink()
         self.assertTrue(self.after()[1])
