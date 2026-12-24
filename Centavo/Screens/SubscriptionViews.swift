@@ -354,6 +354,7 @@ struct SubscriptionsView: View {
                     .lineLimit(1)
             }
         }
+        .snugRow()
     }
 }
 

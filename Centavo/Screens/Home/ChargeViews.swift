@@ -172,7 +172,7 @@ struct UpcomingCharges: View {
                 ChargeNotice(icon: item.icon, color: item.tint, title: String(localized: "¿Se cobró \(item.name)?"),
                              detail: "\(SubscriptionWords.day(item.date)) · \(price(item))", verb: "Revisar",
                              identifier: "revisar-\(item.name)") { open(SubscriptionRoute(item)) }
-                    .padding(.bottom, Theme.Space.s)
+                    .padding(.bottom, item.id == charges.asks.last?.id ? Theme.Space.xl : Theme.Space.s)
             }
             if isEmpty { invitation } else { list }
         }
@@ -216,7 +216,7 @@ struct UpcomingCharges: View {
                 .buttonStyle(.plain)
             }
             repeatedNotice.padding(.top, charges.repeated.isEmpty ? Theme.Space.none : Theme.Space.s)
-            HStack(spacing: Theme.Space.xl) {
+            AdaptiveStack(spacing: Theme.Space.xl, stackedSpacing: Theme.Space.none) {
                 addButton
                 if charges.hasSubscriptions {
                     Button { open(.all) } label: { LinkActionLabel("Ver todas", fillsWidth: false) }

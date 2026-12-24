@@ -42,7 +42,7 @@ struct CalendarPage: View {
         let gaps = Theme.Space.xxs * CGFloat(Self.columns - 1)
         let square = max((gridWidth - gaps) / CGFloat(Self.columns), Theme.Size.tapTarget)
         // The icon has its own line under the number.
-        return charges.isEmpty ? square : square + Theme.Size.chargeSymbol
+        return charges.isEmpty ? square : square + Theme.Size.chargeSymbolLargest
     }
 
     private static let columns = 7
@@ -170,6 +170,8 @@ private struct ChargeIcons: View {
     /// The cell's ink, for what was already charged or falls on a filled cell.
     let ink: Color
     let showsColor: Bool
+    @ScaledMetric(relativeTo: .caption2) private var single: CGFloat = Theme.Size.chargeSymbol
+    @ScaledMetric(relativeTo: .caption2) private var pair: CGFloat = Theme.Size.chargeSymbolPair
 
     var body: some View {
         let shown = Array(charges.prefix(charges.count > 2 ? 1 : 2))
@@ -191,7 +193,9 @@ private struct ChargeIcons: View {
         }
     }
 
-    private var size: CGFloat { charges.count > 1 ? Theme.Size.chargeSymbolPair : Theme.Size.chargeSymbol }
+    private var size: CGFloat {
+        charges.count > 1 ? min(pair, Theme.Size.chargeSymbolPairLargest) : min(single, Theme.Size.chargeSymbolLargest)
+    }
 }
 
 private struct DayCell: View {

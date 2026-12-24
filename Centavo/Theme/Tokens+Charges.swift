@@ -8,6 +8,9 @@ extension Theme.Size {
     /// The icon of a charge in a cell, and the one of a day with two.
     static let chargeSymbol: CGFloat = 15
     static let chargeSymbolPair: CGFloat = 12
+    /// As large as they get with large type: two still fit in a cell of the smallest iPhone.
+    static let chargeSymbolLargest: CGFloat = 20
+    static let chargeSymbolPairLargest: CGFloat = 14
     /// The check or the «?» at the cell's corner.
     static let chargeMark: CGFloat = 8
     /// The subscription's own symbol, leading its sheet.
