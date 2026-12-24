@@ -29,21 +29,26 @@ private struct WrittenChargeView: View {
     @State private var isGone = false
 
     var body: some View {
-        Group {
-            if let expense {
-                ExpenseEditorView(expense: expense)
-            } else if isGone {
-                ChargesView()
-            } else {
-                Theme.background
-            }
+        shown.onAppear(perform: find)
+    }
+
+    @ViewBuilder private var shown: some View {
+        if let expense {
+            ExpenseEditorView(expense: expense)
+        } else if isGone {
+            ChargesView()
+        } else {
+            Theme.background
         }
-        .onAppear {
-            guard expense == nil else { return }
-            let wanted = id
-            expense = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.persistentModelID == wanted })))?.first
-            isGone = expense == nil
-        }
+    }
+
+    /// Apart from `body`: in one expression it took the compiler too long.
+    private func find() {
+        guard expense == nil else { return }
+        let wanted = id
+        let one = FetchDescriptor<Expense>(predicate: #Predicate { $0.persistentModelID == wanted })
+        expense = (try? context.fetch(one))?.first
+        isGone = expense == nil
     }
 }
 
