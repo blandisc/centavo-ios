@@ -12,8 +12,8 @@ extension Theme.Size {
     /// The least width that splits in two columns: the open iPhone Duo lying down (951), not the
     /// same one standing up (669).
     static let twoColumns: CGFloat = 700
-    /// A sheet shorter than this (the iPhone Duo's, closed or lying open, the iPhone SE's and the
-    /// 13 mini's) has little room over its keyboard.
+    /// A sheet shorter than this (the iPhone Duo's, closed or lying open, the iPhone SE's, the
+    /// 13 mini's and the Pro's) has little room over its keyboard.
     static let shortSheetHeight: CGFloat = 780
     /// A page of the welcome with less than this in sight is the closed iPhone Duo's.
     static let shortWelcome: CGFloat = 430

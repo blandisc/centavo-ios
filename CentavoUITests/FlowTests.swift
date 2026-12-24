@@ -397,6 +397,11 @@ final class FlowTests: XCTestCase {
                        "El comercio dice: \(app.textFields["comercio"].value as? String ?? "")")
         let despensa = require(app.buttons["categoria-Despensa"], "No hay categorías con un toque")
         XCTAssertTrue(despensa.isSelected, "No tomó la categoría de la última vez")
+        // The amount comes back whole under the title: it was cut in half on the Pro (2026-12-23).
+        let whole = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            amount.frame.minY >= app.navigationBars.firstMatch.frame.maxY - 8
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [whole], timeout: 10), .completed, "El título tapa el monto")
         snap("flujo-captura-rapida")
 
         // Picking a suggested merchant closes the keyboard, so the categories are in view.

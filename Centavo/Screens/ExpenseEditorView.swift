@@ -92,6 +92,8 @@ struct ExpenseEditorView: View {
     @State private var fadingCategories = false
     @FocusState private var amountFocused: Bool
     @FocusState private var merchantFocused: Bool
+    /// The keyboard went with a drag: the form stays where the finger leaves it.
+    @State private var draggedAway = false
     @AppStorage(UserCatalog.categoriesKey) private var storedCategories = ""
     @AppStorage(UserCatalog.hiddenCategoriesKey) private var storedHidden = ""
     @AppStorage(UserCatalog.categoryRulesKey) private var storedRules = ""
@@ -412,7 +414,11 @@ struct ExpenseEditorView: View {
             // On a smaller iPhone, with the keyboard up, the merchant's suggestions ended under
             // «Guardar» and a tap on one landed on the bar (found on iOS 26, 2026-11-12): the
             // form brings the merchant to the top, so they are always in view.
-            .onChange(of: merchantFocused) { _, focused in if focused { reveal(merchant: form) } }
+            // Once it closes, the amount comes back: it stayed cut in half under the title (2026-12-23).
+            .onChange(of: merchantFocused) { _, focused in
+                if focused { draggedAway = false }
+                reveal(focused ? Self.merchantRow : Self.amountRow, in: form)
+            }
             // The number pad has no key to close it and covers half the sheet: scrolling down to
             // the categories or the card closes it.
             .scrollDismissesKeyboard(.immediately)
@@ -421,12 +427,13 @@ struct ExpenseEditorView: View {
                 // Only up or down: sideways is the merchant's suggestions scrolling, and closing
                 // the keyboard took them away mid-swipe (2026-11-18).
                 guard abs(drag.translation.height) > abs(drag.translation.width) else { return }
+                draggedAway = true
                 if amountFocused { amountFocused = false }
                 if merchantFocused { merchantFocused = false }
             })
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle(barTitle)
-            // Going to the merchant leaves the amount right under the title, and blurred it read as
+            // While the merchant is typed the amount is under the title, and blurred it read as
             // printed over it: the bar is the sheet's own paper.
             .toolbarBackground(Theme.background, for: .navigationBar)
             .toolbarBackgroundVisibility(.visible, for: .navigationBar)
@@ -532,6 +539,7 @@ struct ExpenseEditorView: View {
                 effectLine
             }
             .plainRow()
+            .id(Self.amountRow)
             TicketTextField("Comercio", text: $merchant, prompt: String(localized: "Nombre del comercio"), identifier: "comercio")
                 .textInputAutocapitalization(.words)
                 // «Oxxo» and «Rappi» are not in the dictionary: corrected, they no longer match
@@ -1328,17 +1336,18 @@ struct ExpenseEditorView: View {
 
     /// The merchant's matches and remembered category, once per change of «Comercio».
     private static let merchantRow = "comercio-renglon"
+    private static let amountRow = "monto-renglon"
     /// The keyboard's rise: the form is moved once it is up, or the system's own scroll undoes it.
     private static let keyboardRise = Duration.milliseconds(350)
     /// The sheet's way down, and a beat for VoiceOver to land on the list.
     private static let announceAfter = Duration.milliseconds(700)
 
-    private func reveal(merchant form: ScrollViewProxy) {
+    private func reveal(_ row: String, in form: ScrollViewProxy) {
         Task { @MainActor in
             try? await Task.sleep(for: Self.keyboardRise)
-            guard merchantFocused else { return }
+            guard merchantFocused == (row == Self.merchantRow), !draggedAway, !savedOnce else { return }
             withAnimation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion)) {
-                form.scrollTo(Self.merchantRow, anchor: .top)
+                form.scrollTo(row, anchor: .top)
             }
         }
     }

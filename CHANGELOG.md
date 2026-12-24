@@ -5,6 +5,9 @@
 - «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.
 
 ### Fixed
+- Al elegir el comercio en «Nuevo gasto», el monto vuelve a verse completo: antes se quedaba a medias o borroso detrás del título.
+- En iPhone chicos, los nombres de las categorías se leen completos sobre el teclado.
+- En la bienvenida, el aviso de ejemplo ya no se queda encima del título al avanzar rápido.
 - Pasar de «Boleto» a «Calendario», y abrir o cerrar «ver cuenta», ya no encima los textos: todo lo de abajo sube y baja junto.
 - Al borrar un gasto o deshacerlo, los demás se acomodan con suavidad. Al elegir un día o una categoría con la pantalla recorrida, lo que ves ya no brinca.
 - Al cerrar «Nuevo gasto», Hoy se queda donde estaba: antes la pantalla bajaba sola hasta la lista y la cifra quedaba fuera de vista.
