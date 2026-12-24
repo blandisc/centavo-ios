@@ -23,7 +23,7 @@ import Testing
     }
 
     /// Whole words only: a brand hidden inside another word is not that brand.
-    @Test(arguments: ["Boxxon", "Superuberto", "Boru Oum", "Zapatos Max", ""])
+    @Test(arguments: ["Boxxon", "Superuberto", "Lumo Nara", "Zapatos Max", ""])
     func doesNotGuessFromPiecesOfWords(merchant: String) {
         #expect(MerchantCatalog.category(for: merchant) == nil, "«\(merchant)»")
     }

@@ -7,7 +7,7 @@ import Testing
 
     @Test func whatTheExporterWritesComesBackTheSame() throws {
         let original = [
-            ExpenseRecord(date: Date(timeIntervalSince1970: 1_792_000_000), merchant: "Boru Oum",
+            ExpenseRecord(date: Date(timeIntervalSince1970: 1_792_000_000), merchant: "Lumo Nara",
                           amount: 175, currency: "MXN", card: "American Express México", category: "Comida"),
             ExpenseRecord(date: Date(timeIntervalSince1970: 1_792_100_000), merchant: "Steam, \"Inc\"",
                           amount: Decimal(string: "24.99")!, currency: "USD"),
