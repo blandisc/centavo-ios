@@ -137,19 +137,9 @@ extension View {
     func cardMargins(startsWithText: Bool = false) -> some View { modifier(CardMargins(startsWithText: startsWithText)) }
 
     /// For a form that starts with the name of what it is about, and no caption over it: the system
-    /// leaves the room of one, and on a small iPhone it read as if something were missing. The
-    /// closed iPhone Duo has none to spare.
-    func startsWithItsHead() -> some View { modifier(HeadMargin()) }
-}
-
-private struct HeadMargin: ViewModifier {
-    @State private var hasSideColumn = false
-
-    func body(content: Content) -> some View {
-        content
-            .contentMargins(.top, hasSideColumn ? nil : Theme.Space.none, for: .scrollContent)
-            .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
-    }
+    /// leaves the room of one, and it read as if something were missing.
+    /// With `staysUnderItsBar()`, which on the closed iPhone Duo brings that room too (2026-12-24).
+    func startsWithItsHead() -> some View { contentMargins(.top, Theme.Space.none, for: .scrollContent) }
 }
 
 private struct CardMargins: ViewModifier {

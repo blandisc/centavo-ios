@@ -213,6 +213,7 @@ struct ChargesView: View {
             }
             .ticketForm()
             .staysUnderItsBar()
+            .startsWithItsHead()
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: lists.running.map(\.id))
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Cobros")
