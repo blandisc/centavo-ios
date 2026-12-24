@@ -248,7 +248,7 @@ struct UpcomingCharges: View {
                 .buttonStyle(.plain)
             }
             repeatedNotice.padding(.top, charges.repeated.isEmpty ? Theme.Space.none : Theme.Space.s)
-            AdaptiveStack(spacing: Theme.Space.xl, stackedSpacing: Theme.Space.none) {
+            AdaptiveStack(spacing: Theme.Space.xl, stackedSpacing: Theme.Space.s) {
                 addButton
                 if charges.hasSubscriptions {
                     Button { open(.all) } label: { LinkActionLabel("Ver suscripciones", fillsWidth: false) }

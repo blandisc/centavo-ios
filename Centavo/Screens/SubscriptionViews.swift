@@ -291,6 +291,7 @@ struct SubscriptionDetailView: View {
             .snugRow()
         }
         .ticketForm()
+        .startsWithItsHead()
     }
 
     /// The payments joined to it: a tap takes one apart.
@@ -401,6 +402,8 @@ struct SubscriptionsView: View {
                     .underStatus(next == nil ? nil : status, needsLook: asks)
             }
         }
+        // One step under the largest: beside the arrow, a long word broke in the middle.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility4)
         .snugRow()
     }
 }
@@ -498,6 +501,7 @@ struct ChargeCheckView: View {
             .listRowBackground(Theme.surface)
         }
         .ticketForm()
+        .startsWithItsHead()
         .scrollDismissesKeyboard(.immediately)
     }
 
@@ -615,6 +619,7 @@ struct JoinPaymentsView: View {
                 IconAndColorSections(icons: SubscriptionWords.icons, icon: $icon, color: $color)
             }
             .ticketForm()
+            .startsWithItsHead()
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Juntar pagos")
             .toolbar { CloseItem { dismiss() } }

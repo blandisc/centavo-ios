@@ -25,7 +25,7 @@ private struct SaveBar: View {
             summaryLine(stacked: stacked)
             saveButton(stacked: stacked)
         }
-        .cardMargins()
+        .cardMargins(startsWithText: true)
         .padding(.vertical, Theme.Space.sm)
         // The system's fade alone let the form show through the words, first with accessibility
         // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
@@ -132,18 +132,35 @@ extension View {
 }
 
 extension View {
-    /// The edges of a form's cards, for what sits under them in a bar.
-    func cardMargins() -> some View { modifier(CardMargins()) }
+    /// The edges of a form's cards, for what sits under them in a bar. A bar that starts with words
+    /// has them in line with the ones inside the cards.
+    func cardMargins(startsWithText: Bool = false) -> some View { modifier(CardMargins(startsWithText: startsWithText)) }
+
+    /// For a form that starts with the name of what it is about, and no caption over it: the system
+    /// leaves the room of one, and on a small iPhone it read as if something were missing. The
+    /// closed iPhone Duo has none to spare.
+    func startsWithItsHead() -> some View { modifier(HeadMargin()) }
 }
 
-private struct CardMargins: ViewModifier {
-    /// The closed iPhone Duo keeps a column at the side for its camera: there the cards reach it
-    /// with no margin of their own, and start a little further in.
+private struct HeadMargin: ViewModifier {
     @State private var hasSideColumn = false
 
     func body(content: Content) -> some View {
         content
-            .padding(.leading, hasSideColumn ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l)
+            .contentMargins(.top, hasSideColumn ? nil : Theme.Space.none, for: .scrollContent)
+            .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
+    }
+}
+
+private struct CardMargins: ViewModifier {
+    let startsWithText: Bool
+    /// The closed iPhone Duo keeps a column at the side for its camera: there the cards reach it
+    /// with no margin of their own, and the words inside them start a little further in.
+    @State private var hasSideColumn = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, hasSideColumn && startsWithText ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l)
             .padding(.trailing, hasSideColumn ? Theme.Space.none : Theme.Space.l)
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
     }
