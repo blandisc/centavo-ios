@@ -107,7 +107,7 @@ enum RepeatSwitch {
 
     // MARK: Changing it
 
-    /// What is left to do in the settings once the store is saved, and only then: a save that
+    /// What goes in the settings along with the store, and only through `PairedSave`: a save that
     /// failed must not leave a subscription for an expense that never was.
     typealias Settling = @MainActor () -> Void
 
@@ -308,7 +308,7 @@ enum RepeatSwitch {
             let amount = isSamePrice ? paid.last?.row.amount : nil
             return {
                 startPlan(from: one, rule: rule, amount: amount ?? terms.value, paid: paid.map(\.due), missing: missing, now: now)
-                if missing != nil { _ = try? RecurringExpenses.logDue(in: context, now: now) }
+                if missing != nil { logDue(in: context, now: now) }
             }
         }
         let original = last.row
@@ -343,8 +343,13 @@ enum RepeatSwitch {
             ?? max(lived, lastDay, original.date)
         return {
             SubscriptionBook.remove(id)
-            if missing != nil { _ = try? RecurringExpenses.logDue(in: context, now: now) }
+            if missing != nil { logDue(in: context, now: now) }
         }
+    }
+
+    /// Once both are saved: writing it down saves the store.
+    private static func logDue(in context: ModelContext, now: Date) {
+        if let draft = PairedSave.draft { draft.logsDue = now } else { _ = try? RecurringExpenses.logDue(in: context, now: now) }
     }
 
     /// The first charge of this month that already came, with no payment and nothing like one, once
@@ -419,8 +424,9 @@ enum RepeatSwitch {
                 payment.uncountedReason = copy.uncountedReason
             }
         }
-        func saveOrBack() throws {
-            do { try context.save() } catch {
+        let gone = PairedSave.Row(copy)
+        func saveOrBack(_ settle: @MainActor () -> Void = {}) throws {
+            do { try PairedSave.save(context, gone: gone, settle: settle) } catch {
                 context.rollback()
                 throw error
             }
@@ -430,8 +436,7 @@ enum RepeatSwitch {
         case .waiting(let id, let due), .ended(let id, let due):
             inherit()
             context.delete(copy)
-            try saveOrBack()
-            SubscriptionBook.change(id) { $0.join(paid, to: due) }
+            try saveOrBack { SubscriptionBook.change(id) { $0.join(paid, to: due) } }
             return
         case .off, .alone: break
         }
@@ -463,7 +468,6 @@ enum RepeatSwitch {
         } else {
             RecurringExpenses.stopRepeating(original)
         }
-        try saveOrBack()
-        SubscriptionBook.add(made)
+        try saveOrBack { SubscriptionBook.add(made) }
     }
 }

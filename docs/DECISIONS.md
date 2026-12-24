@@ -1163,6 +1163,7 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Una sola lista, «Cobros»,** en «···» y desde «Hoy». Cada renglón dice «Se anota solo» o «Espera tu pago». Lo que ya existía conserva cómo se anota. La categoría «Suscripciones» no cambia.
 - **Un mismo cobro se aparta una sola vez.** Al cambiar cómo se anota, lo anterior se detiene en el mismo paso, y otro con el mismo nombre se avisa (no se impide: hay quien paga dos rentas). Si uno se anotó solo y además llegó de Wallet, se pregunta si es el mismo; nada se borra sin contestar. Lo cuida `RepeatSwitchTests`.
 - **Al pasar a «Solo», el cobro de este mes que ya venció sin pago se anota:** ya estaba apartado, así que «Hoy puedes gastar» no se mueve.
+- **El gasto y su cobro se guardan los dos o ninguno:** viven en lugares distintos, así que el cambio completo se anota antes (`PairedSave`) y, si la app se cierra a la mitad, al abrir se termina o se descarta.
 - **Con otra frecuencia, se cuenta desde el último cobro pagado:** lo que venció con la anterior deja de ser un cobro, igual si espera el pago que si se anota solo.
 - **Los cobros por empezar de dos iPhone se juntan:** la lista que llega de iCloud ya no borra uno que solo este iPhone conocía; lo quitado se recuerda aparte (`fijosQuitados`).
 - **Borrar el único pago de un cobro que espera se lleva el cobro,** y «Deshacer» regresa los dos.

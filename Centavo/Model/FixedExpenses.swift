@@ -40,7 +40,7 @@ struct FixedPlan: Codable, Hashable, Identifiable {
         LenientList.encode(list, keepingUnreadFrom: stored)
     }
 
-    static var saved: [FixedPlan] { decode(UserDefaults.standard.string(forKey: key) ?? "") }
+    static var saved: [FixedPlan] { decode(PairedSave.read(key, from: .standard)) }
 
     /// The ids of the ones that started or were deleted, synced: with the list alone, one another
     /// phone hadn't heard of looked the same as one it had taken away.
@@ -57,17 +57,13 @@ struct FixedPlan: Codable, Hashable, Identifiable {
     }
 
     static func save(_ list: [FixedPlan]) {
-        let kept = Set(list.map(\.id.uuidString)), before = UserDefaults.standard.string(forKey: removedKey) ?? ""
+        let kept = Set(list.map(\.id.uuidString)), before = PairedSave.read(removedKey, from: .standard)
         let gone = removed(before).union(saved.map(\.id.uuidString)).subtracting(kept)
         if gone != removed(before) {
-            let text = LenientList.encode(gone.sorted())
-            UserDefaults.standard.set(text, forKey: removedKey)
             // First: whoever gets the list already knows what was taken from it.
-            if Store.syncsBudget { BudgetSync.push(text, for: removedKey) }
+            PairedSave.write(LenientList.encode(gone.sorted()), to: removedKey, in: .standard)
         }
-        let text = encode(list, keepingUnreadFrom: UserDefaults.standard.string(forKey: key) ?? "")
-        UserDefaults.standard.set(text, forKey: key)
-        if Store.syncsBudget { BudgetSync.push(text, for: key) }
+        PairedSave.write(encode(list, keepingUnreadFrom: PairedSave.read(key, from: .standard)), to: key, in: .standard)
     }
 }
 

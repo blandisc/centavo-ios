@@ -65,8 +65,8 @@ final class RepeatSwitchTests: XCTestCase {
                         earlier: Bool = false, _ now: Date) throws {
         let settle = RepeatSwitch.apply(.init(how: how, rule: rule, takesEarlier: earlier), to: expense, from: state(expense, now),
                                         dateUnchanged: dateUnchanged, in: context, primary: "MXN", now: now)
-        try context.save()
-        settle()
+        try PairedSave.save(context, after: expense, settle: settle)
+        XCTAssertNil(UserDefaults.standard.data(forKey: PairedSave.journalKey), "No queda nada pendiente")
     }
 
     // MARK: Encenderlo
@@ -591,6 +591,61 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertEqual(FixedPlan.removed(UserDefaults.standard.string(forKey: FixedPlan.removedKey) ?? ""), [gone.id.uuidString])
         FixedPlan.save([mine, gone])
         XCTAssertTrue(FixedPlan.removed(UserDefaults.standard.string(forKey: FixedPlan.removedKey) ?? "").isEmpty)
+    }
+
+    // MARK: La app se cierra a la mitad
+
+    /// Corta justo en medio: el almacén ya se guardó (o no) y los ajustes todavía no.
+    private func cut(_ how: HowNoted?, _ expense: Expense, _ now: Date, saved: Bool) throws {
+        let draft = PairedSave.Draft()
+        let settle = RepeatSwitch.apply(.init(how: how), to: expense, from: state(expense, now), dateUnchanged: true,
+                                        in: context, primary: "MXN", now: now)
+        PairedSave.$draft.withValue(draft) { settle() }
+        PairedSave.note(.init(values: draft.values, after: .init(expense), gone: nil))
+        if saved { try context.save() } else { context.rollback() }
+    }
+
+    func testClosedHalfwayItIsNeitherTwiceNorLost() throws {
+        let now = at(12, 24), next = at(1, 5, year: 2027)
+        for saved in [true, false] {
+            for (from, to) in [(HowNoted.payment, HowNoted?.some(.alone)), (.alone, .payment)] {
+                let name = "\(from) a \(String(describing: to)), guardado: \(saved)"
+                for key in keys { UserDefaults.standard.set("", forKey: key) }
+                for row in try rows() { context.delete(row) }
+                let gym = spend(650, "GIMNASIO", at(12, 12), wallet: true)
+                try context.save()
+                try choose(from, gym, now)
+                try cut(to, gym, now, saved: saved)
+                PairedSave.recover(in: context)
+                // Otra vez no cambia nada.
+                PairedSave.recover(in: context)
+                XCTAssertEqual(state(gym, now).how, saved ? to : from, name)
+                XCTAssertEqual(try budget(next).reserved, 650, name)
+                XCTAssertEqual(try rows().count, 1, name)
+                XCTAssertNil(UserDefaults.standard.data(forKey: PairedSave.journalKey), name)
+            }
+        }
+    }
+
+    func testADeleteClosedHalfwayTakesItsChargeOrKeepsBoth() throws {
+        for saved in [true, false] {
+            for key in keys { UserDefaults.standard.set("", forKey: key) }
+            for row in try rows() { context.delete(row) }
+            let gym = spend(650, "GIMNASIO", at(12, 12), wallet: true)
+            try context.save()
+            try choose(.payment, gym, at(12, 24))
+            let id = SubscriptionBook.saved[0].id, draft = PairedSave.Draft()
+            PairedSave.$draft.withValue(draft) { SubscriptionBook.remove(id) }
+            XCTAssertEqual(SubscriptionBook.saved.count, 1, "Todavía no se escribe")
+            PairedSave.note(.init(values: draft.values, after: nil, gone: .init(gym)))
+            if saved {
+                context.delete(gym)
+                try context.save()
+            }
+            PairedSave.recover(in: context)
+            XCTAssertEqual(SubscriptionBook.saved.count, saved ? 0 : 1)
+            XCTAssertEqual(try rows().count, saved ? 0 : 1)
+        }
     }
 
     // MARK: Dos con el mismo nombre

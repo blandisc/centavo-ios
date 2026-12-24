@@ -1357,9 +1357,10 @@ struct ExpenseEditorView: View {
             dismiss()
         } else {
             let alone = RepeatSwitch.onlyPaid(by: expense, in: context)
+            let gone = PairedSave.Row(expense)
             context.delete(expense)
-            guard persist(retry: { deleteExpense(expense) }) else { return }
-            if let alone { SubscriptionBook.remove(alone.id) }
+            guard persist(gone: gone, settle: { if let alone { SubscriptionBook.remove(alone.id) } },
+                          retry: { deleteExpense(expense) }) else { return }
             dismiss()
         }
     }
@@ -1400,9 +1401,10 @@ struct ExpenseEditorView: View {
     /// said and nothing half-done stays behind. `retry` does the whole change again (the rollback
     /// undid it), from the alert's «Intentar otra vez».
     @discardableResult
-    private func persist(retry: @escaping @MainActor () -> Void) -> Bool {
+    private func persist(after expense: Expense? = nil, gone: PairedSave.Row? = nil, settle: @MainActor () -> Void = {},
+                         retry: @escaping @MainActor () -> Void) -> Bool {
         do {
-            try context.save()
+            try PairedSave.save(context, after: expense, gone: gone, settle: settle)
             return true
         } catch {
             context.rollback()
@@ -1834,8 +1836,7 @@ struct ExpenseEditorView: View {
             }
             // The others asked for, in the same save: all of it is kept, or none of it.
             for other in others { MerchantBackfill.apply(other.change, to: other.expense) }
-            guard persist(retry: save) else { return }
-            settle()
+            guard persist(after: expense, settle: settle, retry: save) else { return }
             // Only once it is saved: what Wallet sends as the old name comes in with this one
             // from now on, under this category. The newest choice wins, even when this expense
             // is older than others from the same place (`MerchantRules.learn`).
@@ -1867,12 +1868,11 @@ struct ExpenseEditorView: View {
             savedOnce = true
             context.insert(new)
             let settle = RepeatSwitch.apply(repeatChoice, to: new, from: .off, dateUnchanged: false, in: context)
-            guard persist(retry: save) else {
+            guard persist(after: new, settle: settle, retry: save) else {
                 // Not saved: «Guardar» can be tried again with what was typed.
                 savedOnce = false
                 return
             }
-            settle()
             // Only once it is saved, as on a correction: a failed save taught «Oxxo → Antojos»
             // for an expense that never was (2026-11-18). Only a category picked is learned: one
             // filled in from the merchant is not a choice.

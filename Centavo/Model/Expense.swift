@@ -209,7 +209,9 @@ enum Store {
             if DemoData.isRequested { return try DemoData.makeContainer() }
             #endif
             CloudImport.watch()
-            return try ModelContainer(for: Expense.self)
+            let container = try ModelContainer(for: Expense.self)
+            PairedSave.recover(in: ModelContext(container))
+            return container
         }
     }
 

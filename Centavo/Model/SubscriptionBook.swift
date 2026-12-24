@@ -14,7 +14,7 @@ enum SubscriptionBook {
         return .standard
     }()
 
-    static var stored: String { defaults.string(forKey: Subscription.key) ?? "" }
+    static var stored: String { PairedSave.read(Subscription.key, from: defaults) }
     static var saved: [Subscription] { Subscription.decode(stored) }
 
     /// What was saved and didn't read as a list, kept before writing over it.
@@ -73,8 +73,7 @@ enum SubscriptionBook {
     }
 
     private static func write(_ text: String, to key: String) {
-        defaults.set(text, forKey: key)
-        if Store.syncsBudget { BudgetSync.push(text, for: key) }
+        PairedSave.write(text, to: key, in: defaults)
     }
 
     // MARK: Its payments

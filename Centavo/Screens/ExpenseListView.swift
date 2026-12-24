@@ -1700,9 +1700,10 @@ private extension ExpenseListView {
     /// Every change made here is saved right then, not left to autosave; if it fails, it's said.
     /// `retry` does the whole change again (the rollback undid it), from «Intentar otra vez».
     @discardableResult
-    func persist(retry: @escaping @MainActor () -> Void) -> Bool {
+    func persist(after expense: Expense? = nil, gone: PairedSave.Row? = nil, settle: @MainActor () -> Void = {},
+                 retry: @escaping @MainActor () -> Void) -> Bool {
         do {
-            try context.save()
+            try PairedSave.save(context, after: expense, gone: gone, settle: settle)
             return true
         } catch {
             context.rollback()
@@ -1944,11 +1945,12 @@ private extension ExpenseListView {
         if shownOffset < 0, MonthNavigator.isSameMonth(expense.date, as: viewed) { keptMonth = viewed }
         // The row goes and the ones under it close up; without it they jumped (2026-12-23).
         let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            let gone = PairedSave.Row(expense)
             context.delete(expense)
-            return persist(retry: { delete(expense) })
+            return persist(gone: gone, settle: { if let charge = snapshot.charge { SubscriptionBook.remove(charge.id) } },
+                           retry: { delete(expense) })
         }
         guard saved else { return }
-        if let charge = snapshot.charge { SubscriptionBook.remove(charge.id) }
         countStore()
         // A search on screen is asked again, without the deleted expense.
         model.storeSaved()
@@ -1962,10 +1964,10 @@ private extension ExpenseListView {
         guard let expense = deleted.make() else { return }
         let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
             context.insert(expense)
-            return persist(retry: { restore(deleted) })
+            return persist(after: expense, settle: { if let charge = deleted.charge { SubscriptionBook.restore(charge) } },
+                           retry: { restore(deleted) })
         }
         guard saved else { return }
-        if let charge = deleted.charge { SubscriptionBook.restore(charge) }
         model.storeSaved()
         countStore()
         withAnimation(Theme.Motion.undo) { lastDeleted = nil }
