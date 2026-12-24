@@ -205,6 +205,11 @@ enum SubscriptionWords {
         }
     }
 
+    /// «15 dic», inside a sentence.
+    static func shortDay(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+    }
+
     /// «Hoy», «Mañana», «vie 28 dic».
     static func day(_ date: Date, now: Date = AppClock.now, calendar: Calendar = .current) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Hoy") }

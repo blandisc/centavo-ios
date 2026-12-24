@@ -79,7 +79,14 @@ private struct FactRow: View {
         }
         .frame(minHeight: Theme.Size.tapTarget)
         .accessibilityElement(children: .combine)
+        .snugRow()
     }
+}
+
+private extension View {
+    /// A row whose content is already as tall as a finger: the form's own air on top of it made it
+    /// half again as tall as the fields next to it.
+    func snugRow() -> some View { listRowInsets(.vertical, Theme.Space.xxs) }
 }
 
 /// The expenses near a subscription's charges, resolved. Read again on every change.
@@ -236,6 +243,8 @@ struct SubscriptionDetailView: View {
                 DestructiveRowButton("Borrar", identifier: "borrar-suscripcion") { removal = .delete }
             }
             .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+            .snugRow()
         }
         .ticketForm()
     }
@@ -262,6 +271,7 @@ struct SubscriptionDetailView: View {
                     .contentShape(Rectangle())
                 }
                 .disabled(charge.payment == nil)
+                .snugRow()
             }
         } header: {
             Text("Pagos").ticketCaption()
@@ -283,9 +293,7 @@ struct SubscriptionDetailView: View {
         return nil
     }
 
-    private func shortDay(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)).replacingOccurrences(of: ".", with: "")
-    }
+    private func shortDay(_ date: Date) -> String { SubscriptionWords.shortDay(date) }
 
     private func longDay(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
@@ -393,7 +401,7 @@ struct ChargeCheckView: View {
         return Form {
             Section {
                 SubscriptionHead(name: one.name, icon: one.icon, color: Theme.categories[min(max(one.color, 0), Theme.categories.count - 1)],
-                                 price: price, detail: String(localized: "Se esperaba \(SubscriptionWords.day(due))"))
+                                 price: price, detail: String(localized: "Se esperaba el \(SubscriptionWords.shortDay(due))"))
             }
             if !likely.isEmpty {
                 Section {
@@ -401,6 +409,7 @@ struct ChargeCheckView: View {
                         Button { join(payment) } label: { candidate(ledger.rows[payment.index], payment) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("candidato-\(payment.index)")
+                            .snugRow()
                     }
                 } header: {
                     Text("¿Fue uno de estos?").ticketCaption()
@@ -420,6 +429,7 @@ struct ChargeCheckView: View {
                 }
                 .buttonStyle(.borderless)
                 .accessibilityIdentifier("anotar-cobro")
+                .snugRow()
             } header: {
                 Text("Se cobró y no está anotado").ticketCaption()
             }
@@ -431,6 +441,7 @@ struct ChargeCheckView: View {
                 } label: { LinkActionLabel("Esta vez no se cobró", alignment: .leading) }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("no-se-cobro")
+                    .snugRow()
             }
             .listRowBackground(Theme.surface)
         }

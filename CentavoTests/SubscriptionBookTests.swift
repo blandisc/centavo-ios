@@ -13,7 +13,7 @@ final class SubscriptionBookTests: XCTestCase {
     private var savedDismissed = ""
     private let calendar = Calendar.current
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         savedList = SubscriptionBook.stored
         savedDismissed = UserDefaults.standard.string(forKey: Subscription.dismissedKey) ?? ""
         UserDefaults.standard.set("", forKey: Subscription.key)
@@ -22,7 +22,7 @@ final class SubscriptionBookTests: XCTestCase {
                                        configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         UserDefaults.standard.set(savedList, forKey: Subscription.key)
         UserDefaults.standard.set(savedDismissed, forKey: Subscription.dismissedKey)
         container = nil

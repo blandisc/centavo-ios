@@ -145,7 +145,8 @@ private struct OpenedDay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.none) {
             ForEach(charges) { item in
-                ChargeRow(item: item, currency: currency, perforated: item.id != charges.first?.id) {
+                ChargeRow(item: item, currency: currency, perforated: item.id != charges.first?.id,
+                          saysDay: false) {
                     open(SubscriptionRoute(item))
                 }
             }
@@ -295,6 +296,8 @@ private struct DayCell: View {
                 if !charges.isEmpty { ChargeIcons(charges: charges, ink: textColor, showsColor: showsChargeColor) }
             }
             .padding(.vertical, Theme.Space.chargeCell)
+            // The whole cell, so the mark goes to its corner and not over the number.
+            .frame(maxWidth: .infinity)
             .overlay(alignment: .topTrailing) {
                 if let mark {
                     Image(systemName: mark)

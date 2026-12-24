@@ -789,6 +789,36 @@ final class FlowTests: XCTestCase {
         snap("cobros-cancelada")
     }
 
+    /// Todas las pantallas de los cobros, para verlas: el día con gasto y dos cobros, la sección, las
+    /// hojas y la letra más grande.
+    func testCapturasDeCobros() {
+        for (size, name) in [(nil, "normal"), ("UICTContentSizeCategoryAccessibilityXXXL", "grande")] as [(String?, String)] {
+            let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"]
+                             + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
+            func reach(_ element: XCUIElement, _ message: String) -> XCUIElement {
+                for _ in 0..<12 where !element.isHittable { app.swipeUp(velocity: .slow) }
+                return require(element, message)
+            }
+            reach(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
+            snap("cobros-\(name)-calendario")
+            reach(day(app, 12), "No está el día 12 (\(name))").tap()
+            snap("cobros-\(name)-dia-12")
+            _ = reach(app.buttons["ver-suscripciones"], "No está «Ver todas» (\(name))")
+            snap("cobros-\(name)-seccion")
+            reach(app.buttons["juntar-pagos"], "No ofrece juntar (\(name))").tap()
+            require(app.buttons["juntar"], "No abrió «Juntar pagos» (\(name))")
+            snap("cobros-\(name)-juntar")
+            app.buttons["Cancelar"].firstMatch.tap()
+            reach(app.buttons["ver-suscripciones"], "No está «Ver todas» (\(name))").tap()
+            require(app.staticTexts["Ondas"].firstMatch, "No abrió la lista (\(name))")
+            snap("cobros-\(name)-todas")
+            app.staticTexts["Ondas"].firstMatch.tap()
+            require(app.buttons["editar-suscripcion"], "No abrió el detalle (\(name))")
+            snap("cobros-\(name)-detalle")
+            app.terminate()
+        }
+    }
+
     func testLosMesesQueVienenEnsenanSusCobros() {
         let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
         require(app.buttons["Mes siguiente"], "No está la flecha").tap()

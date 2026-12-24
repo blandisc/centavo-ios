@@ -190,8 +190,10 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     /// Renamed, its payments are still recognized by the name it had.
     public mutating func rename(to new: String) {
         guard new != name else { return }
-        remember(name)
+        let old = name
         name = new
+        // After the change: with its old name still on, it would seem already known.
+        remember(old)
     }
 
     public mutating func remember(_ merchant: String) {

@@ -326,8 +326,9 @@ struct ComingHero: View {
         let totals = MonthCharges.totals(charges.items, main: currency)
         let main = totals.first { $0.currency == currency }
         let others = totals.filter { $0.currency != currency }
-        VStack(alignment: .leading, spacing: Theme.Space.none) {
-            Text("Se cobra en \(name)").ticketCaption()
+        // The same block as this month's figure, so going from one to the other nothing shifts.
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+            Text("Se cobra en \(name)").ticketCaption(strong: true)
             Text(SubscriptionWords.price(main?.amount ?? 0, currency: currency, main: currency, isEstimated: main?.isEstimated ?? false))
                 .heroFigure()
                 .foregroundStyle(Theme.ink)
