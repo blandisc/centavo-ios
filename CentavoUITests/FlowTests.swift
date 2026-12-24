@@ -704,6 +704,8 @@ final class FlowTests: XCTestCase {
         snap("flujo-lo-que-recuerdo")
 
         // Searching opens both groups and looks at the text, the name and the category.
+        // On a closed iPhone Duo it is the glass's own button, at the side.
+        if !app.searchFields.firstMatch.waitForExistence(timeout: 2) { app.buttons["Buscar"].firstMatch.tap() }
         let search = require(app.searchFields.firstMatch, "No hay buscador")
         search.tap()
         search.typeText("despen")
@@ -924,6 +926,8 @@ final class FlowTests: XCTestCase {
             }
             for _ in 0..<12 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
             snap("extremos-\(name)-seccion")
+            // Under the glass bar it is still «hittable», and the tap landed on the bar.
+            bringClear(app.buttons["ver-cobros"], app)
             require(app.buttons["ver-cobros"], "No está «Ver todos» (\(name))").tap()
             require(app.staticTexts["Internet"].firstMatch, "No abrió la lista (\(name))")
             snap("extremos-\(name)-todas")
@@ -933,8 +937,13 @@ final class FlowTests: XCTestCase {
             snap("extremos-\(name)-por-verificar")
             app.buttons["hoja-cancelar"].firstMatch.tap()
             sleep(1)
-            for _ in 0..<12 where !app.staticTexts["Trazo Pro"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
-            app.staticTexts["Trazo Pro"].firstMatch.tap()
+            // «Hoy», behind the list, names it too: the one that can be touched is the list's.
+            let names = app.staticTexts.matching(NSPredicate(format: "label == 'Trazo Pro'"))
+            func inList() -> XCUIElement? { names.allElementsBoundByIndex.first { $0.isHittable } }
+            for _ in 0..<6 where inList() == nil { app.swipeUp(velocity: .slow) }
+            guard let service = inList() else { return XCTFail("No está «Trazo Pro» en la lista (\(name))") }
+            bringClear(service, app)
+            service.tap()
             require(app.staticTexts["estado-suscripcion"], "El detalle no dice su estado (\(name))")
             snap("extremos-\(name)-detalle")
             app.terminate()
@@ -1333,7 +1342,7 @@ final class FlowTests: XCTestCase {
 
         require(app.staticTexts["hoy-puedes-gastar"], "No quedó el presupuesto", timeout: 10)
         require(row(app, containing: "Renta"), "No se anotó la renta")
-        XCTAssertTrue(row(app, containing: "Fijo").exists, "La renta no quedó como fija")
+        XCTAssertTrue(row(app, containing: "Se repite").exists, "La renta no dice que se repite")
         snap("bienvenida-listo")
     }
 
