@@ -25,21 +25,31 @@ private struct SubscriptionHead: View {
     let color: Color
     let price: String
     let detail: String
+    /// «Pagado el 3 dic», «Por verificar», «Próximo el 26 dic».
+    var status: String?
+    var needsLook = false
+    /// No longer charged: drawn in grey, as in the list.
+    var isOver = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title2) private var tile = Theme.Size.subscriptionTile
     @ScaledMetric(relativeTo: .title2) private var symbol = Theme.Size.subscriptionSymbol
 
     var body: some View {
-        AdaptiveStack(spacing: Theme.Space.m, stackedSpacing: Theme.Space.s) {
-            Image(systemName: icon)
-                .resizable()
-                .scaledToFit()
-                .fontWeight(.medium)
-                .foregroundStyle(color)
-                .frame(width: symbol, height: symbol)
-                .frame(width: tile, height: tile)
-                .background(color.opacity(Theme.Opacity.tagFill), in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-                .accessibilityHidden(true)
+        let ink = isOver ? Theme.muted : color
+        HStack(spacing: Theme.Space.m) {
+            // With accessibility type it took half the sheet and pushed the payments out of it.
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: icon)
+                    .resizable()
+                    .scaledToFit()
+                    .fontWeight(.medium)
+                    .foregroundStyle(ink)
+                    .frame(width: symbol, height: symbol)
+                    .frame(width: tile, height: tile)
+                    .background(ink.opacity(Theme.Opacity.tagFill), in: RoundedRectangle(cornerRadius: Theme.Radius.card))
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
                 Text(name)
                     .rowName()
@@ -47,10 +57,16 @@ private struct SubscriptionHead: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Text(price)
                     .font(.ticket(.heading))
-                    .foregroundStyle(Theme.ink)
+                    .foregroundStyle(isOver ? Theme.muted : Theme.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(Theme.MinimumScale.figure)
                 ExpenseMetaText(detail)
+                if let status {
+                    Text(status)
+                        .font(.ticket(.hint))
+                        .foregroundStyle(needsLook ? Theme.ink : Theme.muted)
+                        .accessibilityIdentifier("estado-suscripcion")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -95,9 +111,26 @@ private struct SubscriptionLedger {
     let charges: [SubscriptionCharge]
     let payments: [SubscriptionPayment]
 
+    /// Only one subscription's charges, with the rows they point at.
+    func only(_ id: UUID) -> SubscriptionLedger {
+        SubscriptionLedger(rows: rows, charges: charges.filter { $0.subscription == id }, payments: payments)
+    }
+
+    /// The first charge from today that isn't already paid. For a ledger of `only` that one.
+    func next(of one: Subscription, now: Date = AppClock.now) -> (date: Date, terms: Subscription.Terms)? {
+        let done = Set(charges.filter { !$0.isNext }.map { Subscription.dueKey($0.due) })
+        var from = now
+        while let next = one.nextDue(from: from) {
+            if !done.contains(Subscription.dueKey(next.date)) { return next }
+            guard let after = Calendar.current.date(byAdding: .day, value: 1, to: next.date) else { return nil }
+            from = after
+        }
+        return nil
+    }
+
     /// The charges of the last year and what is left of this month.
-    @MainActor static func read(_ subscription: Subscription, all: [Subscription], primary: String,
-                                in context: ModelContext, now: Date = AppClock.now) -> SubscriptionLedger {
+    @MainActor static func read(_ all: [Subscription], primary: String, in context: ModelContext,
+                                now: Date = AppClock.now) -> SubscriptionLedger {
         let calendar = Calendar.current
         let start = calendar.date(byAdding: .month, value: -13, to: now) ?? now
         let end = MonthNavigator.bounds(of: now).end
@@ -109,7 +142,7 @@ private struct SubscriptionLedger {
         let window = DateInterval(start: calendar.date(byAdding: .month, value: 1, to: start) ?? start, end: end)
         let charges = SubscriptionCharges.resolve(all, payments: payments, covering: DateInterval(start: start, end: edge),
                                                   in: window, now: now)
-        return SubscriptionLedger(rows: rows, charges: charges.filter { $0.subscription == subscription.id }, payments: payments)
+        return SubscriptionLedger(rows: rows, charges: charges, payments: payments)
     }
 }
 
@@ -143,7 +176,7 @@ struct SubscriptionDetailView: View {
         let all = Subscription.decode(stored)
         Group {
             if let one = all.first(where: { $0.id == id }) {
-                form(one, SubscriptionLedger.read(one, all: all, primary: primary, in: context))
+                form(one, SubscriptionLedger.read(all, primary: primary, in: context).only(id))
             } else {
                 Theme.background
             }
@@ -197,11 +230,14 @@ struct SubscriptionDetailView: View {
         let paid = ledger.charges.filter(\.isPaid).reversed()
         let asks = ledger.charges.filter(\.isAsk)
         let when = terms.repeatRule.describe(anchor: terms.first, day: terms.day)
+        let next = isCancelled ? nil : ledger.next(of: one)
         return Form {
             Section {
                 SubscriptionHead(name: one.name, icon: one.icon, color: Theme.categories[min(max(one.color, 0), Theme.categories.count - 1)],
                                  price: price(terms.value, terms.currency, estimated: terms.estimated),
-                                 detail: when.prefix(1).uppercased() + when.dropFirst())
+                                 detail: when.prefix(1).uppercased() + when.dropFirst(),
+                                 status: isCancelled ? nil : status(asks: asks, lastPaid: paid.first, next: next?.date),
+                                 needsLook: !asks.isEmpty, isOver: isCancelled)
             }
             if !asks.isEmpty {
                 Section {
@@ -219,13 +255,14 @@ struct SubscriptionDetailView: View {
             }
             Section {
                 if isCancelled {
-                    FactRow(title: String(localized: "Ya no se cobra"), value: one.until.map { shortDay($0) } ?? "")
-                } else if let next = nextCharge(one, ledger) {
+                    FactRow(title: one.until.map { String(localized: "Ya no se cobra desde el \(shortDay($0))") }
+                        ?? String(localized: "Ya no se cobra"), value: "")
+                } else if let next {
                     FactRow(title: SubscriptionWords.day(next.date),
                             value: price(next.terms.value, next.terms.currency, estimated: next.terms.estimated))
                 }
             } header: {
-                Text("Próximo cobro").ticketCaption()
+                if isCancelled { Text("Cancelada").ticketCaption() } else { Text("Próximo cobro").ticketCaption() }
             }
             .listRowBackground(Theme.surface)
             history(Array(paid), ledger)
@@ -252,7 +289,7 @@ struct SubscriptionDetailView: View {
     /// The payments joined to it: a tap takes one apart.
     @ViewBuilder private func history(_ paid: [SubscriptionCharge], _ ledger: SubscriptionLedger) -> some View {
         Section {
-            if paid.isEmpty { HintText("Todavía no hay pagos juntos.") }
+            if paid.isEmpty { HintText("Todavía no hay pagos de esta suscripción.") }
             ForEach(paid, id: \.due) { charge in
                 Menu {
                     if let payment = charge.payment {
@@ -261,14 +298,8 @@ struct SubscriptionDetailView: View {
                         }
                     }
                 } label: {
-                    HStack(spacing: Theme.Space.s) {
-                        FactRow(title: longDay(charge.date), value: price(charge.amount, charge.currency))
-                        Image(systemName: "ellipsis")
-                            .font(.ticket(.footnote))
-                            .foregroundStyle(Theme.faint)
-                            .accessibilityHidden(true)
-                    }
-                    .contentShape(Rectangle())
+                    FactRow(title: paidDay(charge.date), value: price(charge.amount, charge.currency))
+                        .contentShape(Rectangle())
                 }
                 .disabled(charge.payment == nil)
                 .snugRow()
@@ -281,28 +312,28 @@ struct SubscriptionDetailView: View {
         .listRowBackground(Theme.surface)
     }
 
-    /// The first day from today that isn't already paid.
-    private func nextCharge(_ one: Subscription, _ ledger: SubscriptionLedger) -> (date: Date, terms: Subscription.Terms)? {
-        let done = Set(ledger.charges.filter { !$0.isNext }.map { Subscription.dueKey($0.due) })
-        var from = AppClock.now
-        while let next = one.nextDue(from: from) {
-            if !done.contains(Subscription.dueKey(next.date)) { return next }
-            guard let after = Calendar.current.date(byAdding: .day, value: 1, to: next.date) else { return nil }
-            from = after
-        }
-        return nil
-    }
-
     private func shortDay(_ date: Date) -> String { SubscriptionWords.shortDay(date) }
 
-    private func longDay(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+    /// Where it stands: what needs a look, or this month's payment, or when it comes.
+    private func status(asks: [SubscriptionCharge], lastPaid: SubscriptionCharge?, next: Date?) -> String? {
+        if !asks.isEmpty { return String(localized: "Por verificar") }
+        if let lastPaid, MonthNavigator.isSameMonth(lastPaid.date, as: AppClock.now) {
+            return String(localized: "Pagado el \(shortDay(lastPaid.date))")
+        }
+        return next.map { String(localized: "Próximo el \(shortDay($0))") }
+    }
+
+    /// As in the rest of the sheets; the year only when it isn't this one.
+    private func paidDay(_ date: Date) -> String {
+        if Calendar.current.isDate(date, equalTo: AppClock.now, toGranularity: .year) { return SubscriptionWords.day(date) }
+        return date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
     }
 }
 
 /// Every subscription, the next to come first; the ones no longer charged, apart.
 struct SubscriptionsView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var context
     @AppStorage(Subscription.key) private var stored = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
     @State private var adding = false
@@ -310,13 +341,19 @@ struct SubscriptionsView: View {
     var body: some View {
         let now = AppClock.now
         let all = Subscription.decode(stored)
-        let running = all.filter { !$0.isCancelled(now: now) }
-            .sorted { ($0.nextDue(from: now)?.date ?? .distantFuture) < ($1.nextDue(from: now)?.date ?? .distantFuture) }
+        let ledger = SubscriptionLedger.read(all, primary: CurrencyPreference.resolve(storedCurrency), in: context)
+        // The first charge of each that needs a look: its day is the one to say, not the next one's.
+        let asking = Dictionary(ledger.charges.filter(\.isAsk).map { ($0.subscription, $0.due) }, uniquingKeysWith: min)
+        let nexts = Dictionary(all.map { ($0.id, ledger.only($0.id).next(of: $0)?.date) }, uniquingKeysWith: { first, _ in first })
+        let next = { (one: Subscription) in nexts[one.id] ?? nil }
+        // What needs an answer leads; then, the first to come.
+        let order = { (one: Subscription) in asking[one.id] != nil ? Date.distantPast : next(one) ?? .distantFuture }
+        let running = all.filter { !$0.isCancelled(now: now) }.sorted { order($0) < order($1) }
         let stopped = all.filter { $0.isCancelled(now: now) }.sorted { $0.name < $1.name }
         NavigationStack {
             Form {
                 Section {
-                    ForEach(running) { row($0, now: now) }
+                    ForEach(running) { row($0, next: asking[$0.id] ?? next($0), asks: asking[$0.id] != nil) }
                     Button { adding = true } label: { LinkActionLabel("Agregar", systemImage: "plus", alignment: .leading) }
                         .buttonStyle(.borderless)
                 } header: {
@@ -324,7 +361,7 @@ struct SubscriptionsView: View {
                 }
                 .listRowBackground(Theme.surface)
                 if !stopped.isEmpty {
-                    Section { ForEach(stopped) { row($0, now: now) } } header: { Text("Ya no se cobran").ticketCaption() }
+                    Section { ForEach(stopped) { row($0, next: nil, asks: false) } } header: { Text("Ya no se cobran").ticketCaption() }
                         .listRowBackground(Theme.surface)
                 }
             }
@@ -337,10 +374,11 @@ struct SubscriptionsView: View {
         .sheet(isPresented: $adding) { SubscriptionEditorView(editing: nil) }
     }
 
-    private func row(_ one: Subscription, now: Date) -> some View {
+    private func row(_ one: Subscription, next: Date?, asks: Bool) -> some View {
         let terms = one.current
-        let next = one.nextDue(from: now).map { SubscriptionWords.day($0.date) }
-        let facts = [next, SubscriptionWords.rule(terms.repeatRule)].compactMap { $0 }
+        // Without the weekday: next to a long amount the line broke in two.
+        let facts = [next.map { SubscriptionWords.shortDay($0) }, SubscriptionWords.rule(terms.repeatRule)].compactMap { $0 }
+        let status = asks ? String(localized: "Por verificar") : terms.estimated ? String(localized: "Estimado") : nil
         return NavigationLink(value: one.id) {
             ExpenseRowLayout(name: one.name, tile: CategoryIconTile(
                 icon: one.icon, color: next == nil ? nil : Theme.categories[min(max(one.color, 0), Theme.categories.count - 1)],
@@ -352,6 +390,7 @@ struct SubscriptionsView: View {
                     .font(.ticket(.rowAmount))
                     .foregroundStyle(next == nil ? Theme.muted : Theme.ink)
                     .lineLimit(1)
+                    .underStatus(next == nil ? nil : status, needsLook: asks)
             }
         }
         .snugRow()
@@ -367,6 +406,7 @@ struct ChargeCheckView: View {
     @Environment(\.modelContext) private var context
     @AppStorage(Subscription.key) private var stored = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// What was charged, when the amount changes each time.
     @State private var amountText = ""
     @State private var problem: SaveProblem?
@@ -380,7 +420,7 @@ struct ChargeCheckView: View {
         NavigationStack {
             Group {
                 if let one = all.first(where: { $0.id == id }) {
-                    form(one, SubscriptionLedger.read(one, all: all, primary: primary, in: context))
+                    form(one, SubscriptionLedger.read(all, primary: primary, in: context).only(id))
                 } else {
                     Theme.background
                 }
@@ -413,7 +453,7 @@ struct ChargeCheckView: View {
                             .snugRow()
                     }
                 } header: {
-                    Text("¿Fue uno de estos?").ticketCaption()
+                    if likely.count == 1 { Text("¿Fue este pago?").ticketCaption() } else { Text("¿Fue uno de estos?").ticketCaption() }
                 } footer: {
                     HintText("El que elijas queda junto a \(one.name). No se anota otra vez.")
                 }
@@ -459,10 +499,16 @@ struct ChargeCheckView: View {
             color: category.isEmpty ? nil : colors.category(category), background: Theme.raised)) {
             ExpenseMetaText(SubscriptionWords.day(row.date))
         } amount: {
-            Text(SubscriptionWords.price(payment.amount, currency: payment.currency, main: primary))
-                .font(.ticket(.rowAmount))
-                .foregroundStyle(Theme.ink)
-                .lineLimit(1)
+            // The answer in words, in brass like the other two: a plain row read as a fact (2026-12-24).
+            VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: Theme.Space.xxxs) {
+                Text(SubscriptionWords.price(payment.amount, currency: payment.currency, main: primary))
+                    .font(.ticket(.rowAmount))
+                    .foregroundStyle(Theme.ink)
+                Text("Es este")
+                    .font(.ticket(.footnoteStrong))
+                    .foregroundStyle(Theme.brass)
+            }
+            .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -555,8 +601,9 @@ struct JoinPaymentsView: View {
                 SubscriptionBook.dismiss(found.id)
                 dismiss()
             }
+            .multilineTextAlignment(.center)
         }
-        .padding(.horizontal, Theme.Space.screen)
+        .cardMargins()
         .padding(.vertical, Theme.Space.s)
         .background { BottomBarBacking() }
     }
@@ -634,7 +681,9 @@ struct SubscriptionEditorView: View {
         if amount == nil { return String(localized: "Falta el monto") }
         if trimmed.isEmpty { return String(localized: "Falta el nombre") }
         let when = rule.describe(anchor: next, day: askedDay)
-        return "\(trimmed) · \(when.prefix(1).uppercased() + when.dropFirst())"
+        let price = SubscriptionWords.price(amount ?? 0, currency: currency, main: CurrencyPreference.resolve(storedCurrency),
+                                            isEstimated: estimated)
+        return "\(trimmed) · \(price) · \(when.prefix(1).uppercased() + when.dropFirst())"
     }
 
     private var nextField: NextField? {
@@ -680,7 +729,7 @@ struct SubscriptionEditorView: View {
             AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "suscripcion-monto",
                              symbol: CurrencySymbol.of(currency))
                 .focused($amountFocused)
-            TicketMenuPicker("Moneda", selection: $currency, value: currency) {
+            TicketMenuPicker("Moneda", selection: $currency, value: CurrencyPreference.flagged(currency)) {
                 CurrencyOptions(codes: offeredCurrencies)
             }
             Toggle(isOn: $estimated) { SectionLabel("Cambia cada vez") }
@@ -718,7 +767,7 @@ struct SubscriptionEditorView: View {
 
     private var whenSection: some View {
         Section {
-            RepeatRulePicker(rule: $rule)
+            RepeatRulePicker(rule: $rule, offersYear: true)
             DatePicker(selection: $next, in: dates, displayedComponents: .date) { SectionLabel("Próximo cobro") }
                 .accessibilityIdentifier("suscripcion-proximo")
         } header: {
@@ -737,7 +786,7 @@ struct SubscriptionEditorView: View {
         let day = askedDay ?? Calendar.current.component(.day, from: next)
         if let editing {
             let primary = CurrencyPreference.resolve(storedCurrency)
-            let ledger = SubscriptionLedger.read(editing, all: SubscriptionBook.saved, primary: primary, in: context)
+            let ledger = SubscriptionLedger.read(SubscriptionBook.saved, primary: primary, in: context).only(editing.id)
             let lastPaid = ledger.charges.last(where: \.isPaid)?.due
             let old = editing.current
             let sameDays = rule == old.repeatRule && editing.nextDue(from: now)?.date == next

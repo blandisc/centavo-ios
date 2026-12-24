@@ -13395,18 +13395,6 @@
         }
       }
     },
-    "Todavía no hay pagos juntos." : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No payments grouped yet."
-          }
-        }
-      }
-    },
     "Todavía no hay respaldo." : {
       "comment" : "Backup screen (BackupSettingsView): Back up now footer.",
       "extractionState" : "manual",
@@ -14291,18 +14279,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See its expenses"
-          }
-        }
-      }
-    },
-    "Ver todas" : {
-      "comment" : "Suscripciones (SU2, 2026-12-24)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "See all"
           }
         }
       }
@@ -16078,6 +16054,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "− No longer left in the month"
+          }
+        }
+      }
+    },
+    "Año" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Year"
+          }
+        }
+      }
+    },
+    "Cancelada" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canceled"
+          }
+        }
+      }
+    },
+    "Es este" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This one"
+          }
+        }
+      }
+    },
+    "¿Fue este pago?" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was it this payment?"
+          }
+        }
+      }
+    },
+    "Todavía no hay pagos de esta suscripción." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No payments for this subscription yet."
+          }
+        }
+      }
+    },
+    "Ver suscripciones" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See subscriptions"
+          }
+        }
+      }
+    },
+    "Ya no se cobra desde el %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not charged since %@"
+          }
+        }
+      }
+    },
+    "Pagado el %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paid on %@"
+          }
+        }
+      }
+    },
+    "Próximo el %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next on %@"
           }
         }
       }

@@ -13,9 +13,6 @@ private struct SaveBar: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// The closed iPhone Duo keeps a column at the side for its camera: there the cards reach it
-    /// with no margin of their own, and start a little further in.
-    @State private var hasSideColumn = false
 
     var body: some View {
         // With accessibility type, side by side left the summary three letters wide: «Falt…»,
@@ -28,10 +25,7 @@ private struct SaveBar: View {
             summaryLine(stacked: stacked)
             saveButton(stacked: stacked)
         }
-        // The cards' own edges.
-        .padding(.leading, hasSideColumn ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l)
-        .padding(.trailing, hasSideColumn ? Theme.Space.none : Theme.Space.l)
-        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
+        .cardMargins()
         .padding(.vertical, Theme.Space.sm)
         // The system's fade alone let the form show through the words, first with accessibility
         // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
@@ -134,6 +128,24 @@ extension View {
                                     next: NextField? = nil, action: @escaping () -> Void) -> some View {
         modifier(SaveBarPlacement(bar: SaveBar(summary: String(summary), enabled: enabled,
                                                identifier: identifier, next: next, action: action)))
+    }
+}
+
+extension View {
+    /// The edges of a form's cards, for what sits under them in a bar.
+    func cardMargins() -> some View { modifier(CardMargins()) }
+}
+
+private struct CardMargins: ViewModifier {
+    /// The closed iPhone Duo keeps a column at the side for its camera: there the cards reach it
+    /// with no margin of their own, and start a little further in.
+    @State private var hasSideColumn = false
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.leading, hasSideColumn ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l)
+            .padding(.trailing, hasSideColumn ? Theme.Space.none : Theme.Space.l)
+            .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
     }
 }
 

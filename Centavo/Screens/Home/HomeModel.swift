@@ -3,6 +3,14 @@ import Foundation
 import SwiftData
 import SwiftUI
 
+/// A day opened in the calendar; a new one each time, also when it opens where another one did.
+struct OpenedPlace: Equatable {
+    let id = UUID()
+    let frame: CGRect
+
+    init(_ frame: CGRect) { self.frame = frame }
+}
+
 /// What the main screen works out from the expenses, kept until what it comes from changes.
 ///
 /// The screen redraws for many reasons that change none of its numbers (a row swiped open, a
@@ -36,6 +44,10 @@ final class HomeModel {
     var showsAllCharges = false
     /// The ticket's head scrolled away: on another month, the bar says which one.
     var headGone = false
+    /// Where the day just opened in the calendar left its charges, in the list's own space.
+    var openedDay: OpenedPlace?
+    /// What of the list is in sight, between its bars. Read only when a day opens.
+    @ObservationIgnored var inSight: ClosedRange<CGFloat> = 0...0
     /// The list's rows on screen, the first one on top: where to go back to when the Duo folds.
     @ObservationIgnored var visibleRows: [PersistentIdentifier] = []
 

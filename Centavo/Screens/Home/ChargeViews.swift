@@ -46,6 +46,42 @@ extension ChargeItem {
     }
 }
 
+extension View {
+    /// An amount and, under it, how it stands: «Pagado», «Por verificar», «Estimado».
+    func underStatus(_ status: String?, needsLook: Bool) -> some View { modifier(StatusUnder(status: status, needsLook: needsLook)) }
+
+    /// A day that hasn't come, in a whole month that hasn't: its grey is enough, and dimmed on top
+    /// of it, as the system does to what can't be tapped, the number could not be read.
+    @ViewBuilder func dayStyle(isComing: Bool) -> some View {
+        if isComing { buttonStyle(SteadyDayStyle()) } else { buttonStyle(.plain) }
+    }
+}
+
+private struct SteadyDayStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
+}
+
+private struct StatusUnder: ViewModifier {
+    let status: String?
+    let needsLook: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: Theme.Space.xxxs) {
+            // An amount is never cut: the name gives way, and with accessibility type it shrinks.
+            content
+                .lineLimit(1)
+                .minimumScaleFactor(Theme.MinimumScale.figure)
+                .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+            if let status {
+                Text(status)
+                    .font(.ticket(.hint))
+                    .foregroundStyle(needsLook ? Theme.ink : Theme.muted)
+            }
+        }
+    }
+}
+
 /// A charge as a row, the same in the opened day and in «Cobros que vienen».
 struct ChargeRow: View {
     let item: ChargeItem
@@ -62,18 +98,12 @@ struct ChargeRow: View {
     }
 
     private var amount: some View {
-        VStack(alignment: typeSize.isAccessibilitySize ? .leading : .trailing, spacing: Theme.Space.xxxs) {
-            Text(SubscriptionWords.price(item.amount, currency: item.currency, main: currency, isEstimated: item.isEstimated))
-                .font(.ticket(.rowAmount))
-                .foregroundStyle(Theme.ink)
-            if let status = item.statusText {
-                Text(status)
-                    .font(.ticket(.hint))
-                    .foregroundStyle(item.status == .ask ? Theme.ink : Theme.muted)
-            }
-        }
-        .lineLimit(1)
-        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
+        Text(SubscriptionWords.price(item.amount, currency: item.currency, main: currency, isEstimated: item.isEstimated))
+            .font(.ticket(.rowAmount))
+            .foregroundStyle(Theme.ink)
+            .underStatus(item.statusText, needsLook: item.status == .ask)
+            .lineLimit(1)
+            .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
     }
 
     var body: some View {
@@ -219,7 +249,7 @@ struct UpcomingCharges: View {
             AdaptiveStack(spacing: Theme.Space.xl, stackedSpacing: Theme.Space.none) {
                 addButton
                 if charges.hasSubscriptions {
-                    Button { open(.all) } label: { LinkActionLabel("Ver todas", fillsWidth: false) }
+                    Button { open(.all) } label: { LinkActionLabel("Ver suscripciones", fillsWidth: false) }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("ver-suscripciones")
                 }
@@ -231,13 +261,13 @@ struct UpcomingCharges: View {
     private func heading(_ title: String, total: String?) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                Text(title).ticketCaption(strong: true)
+                Text(title).ticketCaption()
                 Spacer(minLength: Theme.Space.s)
                 totalText(total)
             }
             .lineLimit(1)
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(title).ticketCaption(strong: true)
+                Text(title).ticketCaption()
                 totalText(total)
             }
         }
@@ -335,7 +365,8 @@ struct ComingHero: View {
                 .accessibilityIdentifier("total-por-venir")
             Text(others.isEmpty ? String(localized: "Todavía no empieza")
                 : String(localized: "Más \(SubscriptionWords.totals(others, main: currency)) en otra moneda"))
-                .font(.ticket(.detail))
+                // The type of «Quedan $4,028 de $8,000»: with a smaller one the calendar moved.
+                .font(.ticket(.callout))
                 .foregroundStyle(Theme.muted)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -129,7 +129,7 @@ enum DemoData {
     /// same day, dollars, estimated, one to check) and a payment that repeats without being one.
     private static func seedCharges(_ context: ModelContext, at: (_ day: Int, _ hour: Int, _ monthsAgo: Int) -> Date?) {
         // (name, icon, color, day, amount, currency, every N months, estimated)
-        let all: [(String, String, Int, Int, Decimal, String, Int, Bool)] = [
+        var all: [(String, String, Int, Int, Decimal, String, Int, Bool)] = [
             ("Gimnasio Roble", "dumbbell", 7, 1, 650, "MXN", 1, false),
             ("Ondas", "music.note", 1, 3, 129, "MXN", 1, false),
             ("Cine Norte", "play.rectangle", 6, 12, 249, "MXN", 1, false),
@@ -139,6 +139,11 @@ enum DemoData {
             ("Lecturas", "book", 3, 28, 119, "MXN", 1, false),
             ("Luz", "bolt", 0, 28, 640, "MXN", 2, true),
         ]
+        // `-centavo-cobros-extremos`: a long name with a long amount, and four charges the same day.
+        if ProcessInfo.processInfo.arguments.contains("-centavo-cobros-extremos") {
+            all += [("Colegiatura Instituto del Valle", "graduationcap", 2, 28, 128_450.90, "MXN", 1, false),
+                    ("Servidor en la nube", "cloud", 4, 28, 1_249.99, "USD", 1, true)]
+        }
         let list = all.compactMap { name, icon, color, day, amount, currency, every, estimated -> Subscription? in
             guard let first = at(day, 12, 2) else { return nil }
             for ago in 0...2 where (2 - ago) % every == 0 {

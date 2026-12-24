@@ -18,6 +18,10 @@ struct CalendarPage: View {
     /// What is charged each day.
     var charges: [Int: [ChargeItem]] = [:]
     var openCharge: (SubscriptionRoute) -> Void = { _ in }
+    /// Where the opened day's charges are in the list, for it to bring them into view.
+    var onOpened: (CGRect) -> Void = { _ in }
+    /// The list's own space, from its first line down.
+    nonisolated static let listSpace = "lista-de-hoy"
 
     /// The month's currency, so VoiceOver says "$310.00" and not a bare number.
     var currency = CurrencyPreference.fallback
@@ -46,6 +50,14 @@ struct CalendarPage: View {
     }
 
     private static let columns = 7
+
+    /// The whole month is still to come.
+    private var isComing: Bool {
+        model.cells.allSatisfy { cell in
+            if case .day(let day) = cell { return day.state == .future }
+            return true
+        }
+    }
 
     /// What a tap on a day does, for VoiceOver; a day that has not come says nothing.
     private func hint(for day: MonthCalendar.Day) -> String {
@@ -104,7 +116,7 @@ struct CalendarPage: View {
                                             isOver: overDays.contains(day.number), isSelected: selectedDay == day.number,
                                             charges: charges[day.number] ?? [], showsCharges: !charges.isEmpty)
                                 }
-                                .buttonStyle(.plain)
+                                .dayStyle(isComing: isComing)
                                 // The ring is drawn outside the cell: over its neighbours, not under.
                                 .zIndex(day.isToday ? 1 : 0)
                                 // A day that has not come has nothing to show.
@@ -116,6 +128,7 @@ struct CalendarPage: View {
                     }
                     if let opened, let day = openedDay, let list = charges[day] {
                         OpenedDay(charges: list, currency: currency, pointer: pointer(opened), open: openCharge)
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.listSpace)) } action: { onOpened($0) }
                             .id(day)
                             .movesAsOne()
                             .transition(.unfold)
@@ -177,7 +190,8 @@ private struct ChargeIcons: View {
         let shown = Array(charges.prefix(charges.count > 2 ? 1 : 2))
         HStack(spacing: Theme.Space.chargePair) {
             ForEach(shown) { item in
-                Image(systemName: item.icon)
+                // The bolt is a sliver in outline at this size.
+                Image(systemName: item.icon == "bolt" ? "bolt.fill" : item.icon)
                     .resizable()
                     .scaledToFit()
                     .fontWeight(.semibold)
@@ -208,6 +222,7 @@ private struct DayCell: View {
     /// The month has charges: every number goes to the top of its cell, so they line up.
     var showsCharges = false
     @Environment(\.accessibilityDifferentiateWithoutColor) private var withoutColor
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The picked day is filled in ink; today keeps its ring (H4, 2026-12-22: both were rings,
@@ -242,7 +257,7 @@ private struct DayCell: View {
 
     /// «?» if some charge that day needs a look; a check when all of them were paid.
     private var mark: String? {
-        if charges.contains(where: { $0.status == .ask }) { return "questionmark" }
+        if charges.contains(where: { $0.status == .ask }) { return Self.ask }
         return !charges.isEmpty && charges.allSatisfy { $0.status == .paid } ? "checkmark" : nil
     }
 
@@ -292,12 +307,22 @@ private struct DayCell: View {
             .foregroundStyle(textColor)
     }
 
+    /// With accessibility type two digits reach the corner: the number makes room for the mark.
+    private var makesRoom: Bool { mark != nil && typeSize.isAccessibilitySize }
+
+    /// The one thing on the calendar that asks something reads in ink, not in an empty day's grey.
+    private var chargeInk: Color { mark == Self.ask && showsChargeColor ? Theme.ink : textColor }
+
+    private static let ask = "questionmark"
+
     @ViewBuilder private var content: some View {
         if showsCharges {
             VStack(spacing: Theme.Space.none) {
                 number
+                    .frame(maxWidth: .infinity, alignment: makesRoom ? .leading : .center)
+                    .padding(.leading, makesRoom ? Theme.Space.chargePair : Theme.Space.none)
                 Spacer(minLength: Theme.Space.none)
-                if !charges.isEmpty { ChargeIcons(charges: charges, ink: textColor, showsColor: showsChargeColor) }
+                if !charges.isEmpty { ChargeIcons(charges: charges, ink: chargeInk, showsColor: showsChargeColor) }
             }
             .padding(.vertical, Theme.Space.chargeCell)
             // The whole cell, so the mark goes to its corner and not over the number.
@@ -308,9 +333,11 @@ private struct DayCell: View {
                         .resizable()
                         .scaledToFit()
                         .fontWeight(.bold)
-                        .foregroundStyle(textColor)
-                        .frame(width: Theme.Size.chargeMark, height: Theme.Size.chargeMark)
-                        .padding(Theme.Space.chargeCell)
+                        .foregroundStyle(chargeInk)
+                        .frame(width: mark == Self.ask ? Theme.Size.chargeAsk : Theme.Size.chargeMark,
+                               height: mark == Self.ask ? Theme.Size.chargeAsk : Theme.Size.chargeMark, alignment: .trailing)
+                        .padding(.vertical, Theme.Space.chargeCell)
+                        .padding(.trailing, Theme.Space.chargePair)
                 }
             }
             .frame(height: height)

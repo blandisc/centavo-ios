@@ -789,7 +789,8 @@ final class FlowTests: XCTestCase {
         row.tap()
         require(app.buttons["cancelar-suscripcion"], "No abrió su detalle").tap()
         require(app.buttons["Ya no se cobra"], "No preguntó antes de cancelar").tap()
-        require(app.staticTexts["Ya no se cobra"].firstMatch, "No dice que ya no se cobra")
+        require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Ya no se cobra desde'")).firstMatch,
+                "No dice desde cuándo ya no se cobra")
         snap("cobros-cancelada")
     }
 
@@ -823,6 +824,54 @@ final class FlowTests: XCTestCase {
             snap("cobros-\(name)-detalle")
             app.terminate()
         }
+    }
+
+    /// The last week's day opens whole, over the bottom bar, also with four charges and long amounts.
+    func testElUltimoDiaDelMesSeAbreALaVista() {
+        for (size, name) in [(nil, "normal"), ("UICTContentSizeCategoryAccessibilityXXXL", "grande")] as [(String?, String)] {
+            let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos"]
+                             + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
+            for _ in 0..<12 where !app.buttons["Calendario"].isHittable { app.swipeUp(velocity: .slow) }
+            require(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
+            sleep(1)
+            for _ in 0..<12 where !day(app, 28).isHittable { app.swipeUp(velocity: .slow) }
+            // With large type the cell can be half under the bar: a little more, and it is clear of it.
+            if size != nil { app.swipeUp(velocity: .slow) }
+            require(day(app, 28), "No está el día 28 (\(name))").tap()
+            sleep(1)
+            snap("extremos-\(name)-dia-28")
+            if size == nil {
+                XCTAssertTrue(app.buttons["cobro-Luz"].firstMatch.isHittable, "El detalle del día 28 quedó tapado")
+            }
+            for _ in 0..<12 where !app.buttons["ver-suscripciones"].isHittable { app.swipeUp(velocity: .slow) }
+            snap("extremos-\(name)-seccion")
+            require(app.buttons["ver-suscripciones"], "No está «Ver suscripciones» (\(name))").tap()
+            require(app.staticTexts["Internet"].firstMatch, "No abrió la lista (\(name))")
+            snap("extremos-\(name)-todas")
+            app.staticTexts["Internet"].firstMatch.tap()
+            require(app.staticTexts["estado-suscripcion"], "El detalle no dice su estado (\(name))")
+            snap("extremos-\(name)-por-verificar")
+            app.terminate()
+        }
+        let past = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
+        past.buttons["Mes anterior"].tap()
+        sleep(1)
+        past.buttons["Calendario"].tap()
+        sleep(1)
+        for _ in 0..<3 { past.swipeDown(velocity: .fast) }
+        sleep(1)
+        snap("extremos-mes-pasado")
+        past.terminate()
+        let empty = launch(demo: true, budget: true)
+        for _ in 0..<6 where !empty.buttons["Calendario"].isHittable { empty.swipeUp(velocity: .slow) }
+        empty.buttons["Calendario"].tap()
+        for _ in 0..<6 where !empty.buttons["agregar-suscripcion"].isHittable { empty.swipeUp(velocity: .slow) }
+        snap("extremos-sin-suscripciones")
+        empty.buttons["agregar-suscripcion"].tap()
+        require(empty.textFields["suscripcion-monto"], "No abrió la hoja").typeText("1299")
+        empty.segmentedControls["frecuencia"].buttons["Año"].tap()
+        sleep(1)
+        snap("extremos-cada-ano")
     }
 
     func testCapturasDeCobrosEnIngles() {

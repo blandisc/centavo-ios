@@ -5,10 +5,24 @@ import SwiftUI
 /// every N months. The day is the first charge's own.
 struct RepeatRulePicker: View {
     @Binding var rule: RepeatRule
+    /// «Año» as one more choice, for what is charged once a year: a subscription (2026-12-24). It is
+    /// saved as 12 months, the same as counting them one by one.
+    var offersYear = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var kind: Binding<RepeatRule.Kind> {
-        Binding(get: { rule.kind }, set: { rule = RepeatRule(kind: $0, count: 1) })
+    private enum Choice: Hashable {
+        case kind(RepeatRule.Kind), year
+    }
+
+    private var isYearly: Bool { offersYear && rule == .months(12) }
+
+    private var choice: Binding<Choice> {
+        Binding(get: { isYearly ? .year : .kind(rule.kind) }, set: { new in
+            switch new {
+            case .year: rule = .months(12)
+            case .kind(let kind): rule = RepeatRule(kind: kind, count: 1)
+            }
+        })
     }
 
     private var count: Binding<Int> {
@@ -26,15 +40,16 @@ struct RepeatRulePicker: View {
     }
 
     var body: some View {
-        Picker("Frecuencia", selection: kind.animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion))) {
-            Text("Semana").tag(RepeatRule.Kind.weeks)
-            Text("Quincena").tag(RepeatRule.Kind.semimonthly)
-            Text("Mes").tag(RepeatRule.Kind.months)
+        Picker("Frecuencia", selection: choice.animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion))) {
+            Text("Semana").tag(Choice.kind(.weeks))
+            Text("Quincena").tag(Choice.kind(.semimonthly))
+            Text("Mes").tag(Choice.kind(.months))
+            if offersYear { Text("Año").tag(Choice.year) }
         }
         .pickerStyle(.segmented)
         .accessibilityIdentifier("frecuencia")
-        if rule.kind != .semimonthly {
-            Stepper(value: count, in: 1...12) {
+        if rule.kind != .semimonthly, !isYearly {
+            Stepper(value: count, in: 1...(offersYear && rule.kind == .months ? 11 : 12)) {
                 SectionLabel(countText)
             }
             .accessibilityIdentifier("cada-cuanto")

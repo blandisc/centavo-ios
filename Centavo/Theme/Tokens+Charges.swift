@@ -13,6 +13,7 @@ extension Theme.Size {
     static let chargeSymbolPairLargest: CGFloat = 14
     /// The check or the «?» at the cell's corner.
     static let chargeMark: CGFloat = 8
+    static let chargeAsk: CGFloat = 11
     /// The subscription's own symbol, leading its sheet.
     static let subscriptionTile: CGFloat = 56
     static let subscriptionSymbol: CGFloat = 26

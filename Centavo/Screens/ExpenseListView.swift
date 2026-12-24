@@ -773,6 +773,7 @@ private struct HomeContent: View, Equatable {
                 HStack(spacing: Theme.Space.none) {
                     column(width: fold, position: $topScroll, searching: searching) { header(.month) }
                         .modifier(TellsHeadGone(model: model))
+                        .modifier(ShowsOpenedDay(model: model, position: $topScroll))
                     column(width: listWidth - fold, position: $scroll, searching: searching, top: -Theme.Space.s) {
                         header(.list)
                         ledger
@@ -788,6 +789,7 @@ private struct HomeContent: View, Equatable {
                     ledger
                 }
                 .modifier(TellsHeadGone(model: model))
+                .modifier(ShowsOpenedDay(model: model, position: $scroll))
                 .modifier(KeepsPlace(model: model))
             }
         }
@@ -833,6 +835,7 @@ private struct HomeContent: View, Equatable {
                 // On the right the first day has its own air: up, to sit on the line of the date.
                 .padding(.top, top)
                 .environment(\.listWidth, width)
+                .coordinateSpace(.named(CalendarPage.listSpace))
                 // A tap anywhere else lets the picked day or category go, its card with it (owner,
                 // 2026-10-30). Rows, bars and buttons take their own taps first.
                 .contentShape(Rectangle())
@@ -893,6 +896,34 @@ private struct BarSignature: View {
             }
         }
         .animation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion), value: namesMonth)
+    }
+}
+
+/// A day opened in the last week left its charges under the bottom bar, or past the screen: the list
+/// goes up just enough to show them, in the same movement, and never past the day itself (2026-12-24).
+private struct ShowsOpenedDay: ViewModifier {
+    let model: HomeModel
+    @Binding var position: ScrollPosition
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .onScrollGeometryChange(for: ClosedRange<CGFloat>.self) { scroll in
+                let top = scroll.contentOffset.y + scroll.contentInsets.top
+                let bottom = scroll.contentOffset.y + scroll.containerSize.height - scroll.contentInsets.bottom
+                return top...max(top, bottom)
+            } action: { _, sight in model.inSight = sight }
+            .onChange(of: model.openedDay) { _, opened in
+                guard let opened else { return }
+                let sight = model.inSight
+                let hidden = opened.frame.maxY + Theme.Space.s - sight.upperBound
+                let room = opened.frame.minY - Theme.Size.chargeCell - Theme.Space.s - sight.lowerBound
+                let distance = min(hidden, room)
+                guard distance > 0 else { return }
+                withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+                    position.scrollTo(y: sight.lowerBound + distance)
+                }
+            }
     }
 }
 
@@ -1054,6 +1085,7 @@ private struct HomeHeader: View {
                     onSelectDay: actions.selectDay,
                     charges: charges.byDay,
                     openCharge: actions.openCharge,
+                    onOpened: { model.openedDay = OpenedPlace($0) },
                     spent: summary.primary,
                     pace: pace,
                     isCurrentMonth: isCurrent,
@@ -1158,7 +1190,8 @@ private struct HomeHeader: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .ticketRow(bottom: Theme.Space.xl)
         CalendarPage(model: month.calendar, selectedDay: pickedDay, onSelectDay: actions.selectDay,
-                     charges: charges.byDay, openCharge: actions.openCharge, currency: currency)
+                     charges: charges.byDay, openCharge: actions.openCharge,
+                     onOpened: { model.openedDay = OpenedPlace($0) }, currency: currency)
             .ticketRow(bottom: Theme.Space.xl)
         if part == .whole { chargesList.ticketRow(bottom: Theme.Space.xl) }
     }
