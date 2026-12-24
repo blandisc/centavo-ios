@@ -157,7 +157,9 @@ enum DemoData {
         // `-centavo-cobros-extremos`: a long name with a long amount, and four charges the same day.
         if extreme {
             all += [("Colegiatura Instituto del Valle", "graduationcap", 2, 28, 128_450.90, "MXN", 1, false),
-                    ("Servidor en la nube", "cloud", 4, 28, 1_249.99, "USD", 1, true)]
+                    ("Servidor en la nube", "cloud", 4, 28, 1_249.99, "USD", 1, true),
+                    // Yearly, from before the notices: «Cobros» suggests them.
+                    ("Dominio web", "globe", 5, 20, 389, "MXN", 12, false)]
             // One the app writes down alone, and that Wallet brought too this month.
             if let first = at(10, 9, 1), let copied = at(10, 9, 0), let paid = at(11, 13, 0) {
                 let original = Expense(amount: 420, currencyMarker: "$", merchant: "Bodega", date: first, category: "Servicios")

@@ -1548,6 +1548,100 @@ final class FlowTests: XCTestCase {
         }
     }
 
+    /// El permiso del sistema, si sale: la primera vez en ese simulador.
+    private func allowNotices() {
+        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        guard alert.waitForExistence(timeout: 4) else { return }
+        snap("aviso-permiso")
+        alert.buttons.element(boundBy: alert.buttons.count - 1).tap()
+    }
+
+    private func openCharges(_ app: XCUIApplication) {
+        app.buttons["Más"].tap()
+        require(app.buttons["Cobros"], "No está «Cobros» en «···»").tap()
+    }
+
+    /// AV-A: se enciende en el cobro, dice qué día llega y se acuerda al volver.
+    func testElAvisoDeUnCobroSeEnciendeYSeRecuerda() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
+        openCharges(app)
+        let row = app.buttons["renglon-Ondas"].firstMatch
+        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        require(row, "No está «Ondas»").tap()
+        let toggle = app.switches["avisarme-antes"]
+        for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
+        XCTAssertEqual(require(toggle, "No ofrece avisar").value as? String, "0", "Uno de cada mes viene encendido")
+        snap("aviso-apagado")
+        turnOn(toggle, "Avisarme antes")
+        allowNotices()
+        let hint = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "El próximo aviso llega un día antes")).firstMatch
+        require(hint, "No dice qué día avisa")
+        snap("aviso-encendido")
+        app.terminate()
+    }
+
+    /// AV-A: uno nuevo de cada año ya viene encendido; al hacerlo mensual, no.
+    func testUnCobroAnualNuevoYaVieneConAviso() {
+        let app = launch()
+        openCharges(app)
+        require(app.buttons["agregar-cobro"], "No se puede agregar un cobro").tap()
+        let amount = require(app.textFields["fijo-monto"], "No abrió la hoja del cobro")
+        amount.tap()
+        amount.typeAmount("960")
+        app.textFields["fijo-nombre"].tap()
+        app.textFields["fijo-nombre"].typeText("Dominio")
+        let often = app.segmentedControls["frecuencia"]
+        for _ in 0..<8 where !isClear(often, app) { scrollForm(app) }
+        often.buttons["Año"].tap()
+        let toggle = app.switches["avisarme-antes"]
+        for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
+        XCTAssertEqual(require(toggle, "No ofrece avisar").value as? String, "1", "Uno de cada año no viene encendido")
+        snap("aviso-anual-nuevo")
+        app.buttons["hoja-guardar"].tap()
+        allowNotices()
+        require(app.staticTexts["como-Dominio"].firstMatch, "No se guardó")
+        XCTAssertFalse(app.buttons["avisos-anuales-si"].exists, "Sugiere el que ya avisa")
+        snap("aviso-anual-lista")
+    }
+
+    /// AV-A: los de cada año que ya estaban se sugieren una vez.
+    func testLosAnualesQueYaEstabanSeSugierenUnaVez() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos"])
+        openCharges(app)
+        let yes = app.buttons["avisos-anuales-si"]
+        for _ in 0..<8 where !yes.isHittable { app.swipeUp(velocity: .slow) }
+        require(yes, "No sugiere avisar de los de cada año")
+        snap("aviso-sugerencia")
+        yes.tap()
+        allowNotices()
+        XCTAssertTrue(yes.waitForNonExistence(timeout: 5), "La sugerencia se quedó")
+        app.buttons["hoja-listo"].tap()
+        openCharges(app)
+        require(app.buttons["agregar-cobro"], "No volvió a abrir «Cobros»")
+        XCTAssertFalse(yes.waitForExistence(timeout: 2), "Volvió a sugerirlo")
+    }
+
+    func testCapturasDelAvisoGrandeYEnIngles() {
+        for (name, extra) in [("ingles", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]),
+                              ("grande", ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX",
+                                          "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])] {
+            let app = XCUIApplication()
+            app.launchArguments = extra + ["-centavo-sin-animaciones", "-centavo-demo", "-centavo-cobros", "-centavo-cobros-extremos",
+                                           "-monthlyBudget", "8000", "-centavo-abrir", "anotar"]
+            app.launch()
+            let repeats = app.switches["se-repite"]
+            for _ in 0..<14 where !isClear(repeats, app) { scrollForm(app) }
+            turnOn(repeats, "Se repite")
+            let toggle = app.switches["avisarme-antes"]
+            for _ in 0..<20 where !isClear(toggle, app) { scrollForm(app) }
+            turnOn(toggle, "Avisarme antes")
+            allowNotices()
+            scrollForm(app)
+            snap("aviso-\(name)-hoja")
+            app.terminate()
+        }
+    }
+
     func testUnCobroSemanalDesdeCobros() {
         let app = launch()
         app.buttons["Más"].tap()
