@@ -1822,9 +1822,9 @@ enum PaymentChoices {
 }
 
 #Preview("Nuevo") {
-    ExpenseEditorView(expense: nil)
-        .modelContainer(for: Expense.self, inMemory: true)
-        .ticketPreview()
+    let sheet: ExpenseEditorView = ExpenseEditorView(expense: nil)
+    let stored = sheet.modelContainer(for: Expense.self, inMemory: true)
+    stored.ticketPreview()
 }
 
 /// What the expense sheet reads from the history once it is up, read off the main thread
