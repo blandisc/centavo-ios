@@ -1429,8 +1429,10 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(week.isSelected, "No quedó «Semana»")
         choose(app, "alone")
         snap("cobro-nuevo-semanal")
-        XCTAssertTrue(app.staticTexts["resumen-guardar"].label.localizedCaseInsensitiveContains("semana"),
-                      "El resumen no dice que es semanal: \(app.staticTexts["resumen-guardar"].label)")
+        // «Limpieza · Cada jueves»: por el día de la semana, no por el del mes.
+        let summary = app.staticTexts["resumen-guardar"].label
+        let days = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+        XCTAssertTrue(days.contains { summary.hasSuffix("Cada \($0)") }, "El resumen no dice que es semanal: \(summary)")
         app.buttons["hoja-guardar"].tap()
         XCTAssertEqual(require(app.staticTexts["como-Limpieza"].firstMatch, "No aparece en la lista").label, "Se anota solo")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "cada semana")).firstMatch.exists,
