@@ -994,6 +994,8 @@ struct ExpenseEditorView: View {
             }
         }
         .scrollIndicators(.hidden)
+        // In line with «Categoría»: at the edge, the form's round corner bit the first one's border.
+        .contentMargins(.horizontal, Theme.Space.l, for: .scrollContent)
         .accessibilityIdentifier("comercios-sugeridos")
     }
 
