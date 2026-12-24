@@ -270,7 +270,7 @@ struct ChargesView: View {
         }
         var note = String(localized: "Lo ya anotado se queda; los siguientes ya no llegan.")
         if case .waiting = row.kind {
-            note = String(localized: "Al día deja de esperar sus cobros. No la cancela con la empresa, y lo que ya pagaste se queda.")
+            note = String(localized: "Al día deja de esperar sus cobros. No lo cancela con la empresa, y lo que ya pagaste se queda.")
         }
         return TicketQuestion(title: String(localized: "¿Dejar de repetir este cobro?"), figure: figure, name: row.name,
                               detail: row.ruleText, note: note, verb: String(localized: "Dejar de repetir"))
@@ -347,7 +347,8 @@ struct ChargesView: View {
     private func summaryNote(_ total: Decimal, _ budget: Decimal?, arrived: Decimal, coming: Decimal) -> String {
         let charged = money(arrived, primary)
         let toCome = money(coming, primary)
-        var note = String(localized: "\(charged) ya se cobraron, \(toCome) por venir.")
+        var note = coming > 0 ? String(localized: "\(charged) ya se cobraron, \(toCome) por venir.")
+            : String(localized: "Este mes ya no falta ninguno.")
         guard let budget else { return note }
         if total > budget {
             note += " " + String(localized: "Pasan tu presupuesto por \(money(total - budget, primary)).")

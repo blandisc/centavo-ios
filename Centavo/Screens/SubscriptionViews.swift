@@ -218,8 +218,8 @@ struct SubscriptionDetailView: View {
         let name = SubscriptionBook.saved.first { $0.id == id }?.name
         switch removal {
         case .cancel:
-            return TicketQuestion(title: String(localized: "¿Ya la cancelaste?"), name: name,
-                                  note: String(localized: "Al día deja de esperar sus cobros. No la cancela con la empresa, y lo que ya pagaste se queda."),
+            return TicketQuestion(title: String(localized: "¿Ya lo cancelaste?"), name: name,
+                                  note: String(localized: "Al día deja de esperar sus cobros. No lo cancela con la empresa, y lo que ya pagaste se queda."),
                                   verb: String(localized: "Ya no se cobra"), keep: String(localized: "Conservar"))
         case .delete:
             return TicketQuestion(title: String(localized: "¿Borrar este cobro?"), name: name,
@@ -280,7 +280,7 @@ struct SubscriptionDetailView: View {
                     }
                     .buttonStyle(.borderless)
                 } else {
-                    Button { removal = .cancel } label: { LinkActionLabel("Ya la cancelé") }
+                    Button { removal = .cancel } label: { LinkActionLabel("Ya lo cancelé") }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("cancelar-suscripcion")
                 }
@@ -571,7 +571,7 @@ struct JoinPaymentsView: View {
             } label: { PrimaryButtonLabel("Juntar") }
                 .ticketProminent()
                 .accessibilityIdentifier("juntar")
-            SecondaryButton("No es una suscripción", identifier: "no-es-suscripcion") {
+            SecondaryButton("No se repite", identifier: "no-es-suscripcion") {
                 SubscriptionBook.dismiss(found.id)
                 dismiss()
             }

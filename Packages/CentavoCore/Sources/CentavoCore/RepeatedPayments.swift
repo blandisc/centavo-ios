@@ -3,7 +3,7 @@ import Foundation
 /// Payments already written down that look like a subscription: the same merchant, once a month.
 /// Only offered; nothing is joined until the person says so (DU1).
 public struct RepeatedPayment: Hashable, Identifiable, Sendable {
-    /// Merchant and amount: what «No es una suscripción» remembers.
+    /// Merchant and amount: what «No se repite» remembers.
     public let id: String
     public let name: String
     /// The last one's.

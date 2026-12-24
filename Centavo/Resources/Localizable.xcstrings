@@ -1765,7 +1765,7 @@
         }
       }
     },
-    "Al día deja de esperar sus cobros. No la cancela con la empresa, y lo que ya pagaste se queda." : {
+    "Al día deja de esperar sus cobros. No lo cancela con la empresa, y lo que ya pagaste se queda." : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
@@ -6428,6 +6428,17 @@
         }
       }
     },
+    "Este mes ya no falta ninguno." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None left this month."
+          }
+        }
+      }
+    },
     "Este mes, %@" : {
       "comment" : "Hoy (main screen): VoiceOver announcement; %@ = month and year",
       "extractionState" : "manual",
@@ -9806,6 +9817,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This can’t be undone."
+          }
+        }
+      }
+    },
+    "No se repite" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It doesn’t repeat"
           }
         }
       }
@@ -14571,7 +14593,7 @@
         }
       }
     },
-    "Ya la cancelé" : {
+    "Ya lo cancelé" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
@@ -15794,7 +15816,7 @@
         }
       }
     },
-    "¿Ya la cancelaste?" : {
+    "¿Ya lo cancelaste?" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",
       "localizations" : {
