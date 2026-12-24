@@ -64,6 +64,9 @@ struct OnboardingView: View {
     @State private var headingEnd: CGFloat = 0
     @State private var stageEnd: CGFloat = 0
     @State private var inSight: CGFloat = 0
+    /// The closed iPhone Duo: a little less air on every step, so nothing to tap ends under the
+    /// button. Read without the keyboard, or the page would jump as it comes and goes.
+    @State private var isShort = false
     /// Where the open iPhone Duo folds: the drawing on one side, the words and the button on the
     /// other (D3, 2026-12-23). `nil`, one column.
     @State private var fold: CGFloat?
@@ -182,12 +185,15 @@ struct OnboardingView: View {
             .walletNotice(still ? nil : scene.notice, currency: currency, flies: scene.flies)
             .fixedFlight(flying.map { "\($0.name) \(whole($0.amount))" }, flies: fixedFlies)
             .padding(.horizontal, Theme.Space.screen)
-            .padding(.top, becoming ? Theme.Space.s : Theme.Space.xl)
+            .padding(.top, becoming ? Theme.Space.s : isShort ? Theme.Space.l : Theme.Space.xl)
             .padding(.bottom, Theme.Space.xl)
             .coordinateSpace(.named(Self.space))
         }
         .scrollPosition($scroll)
-        .onScrollGeometryChange(for: CGFloat.self, of: roomInSight) { _, room in inSight = room }
+        .onScrollGeometryChange(for: CGFloat.self, of: roomInSight) { _, room in
+            inSight = room
+            if !budgetFocused, room > 0 { isShort = room < Theme.Size.shortWelcome }
+        }
         .onChange(of: figureLeads) { _, leads in leadWithFigure(leads) }
         // Going up hides the system bar, and what it gave back stayed empty over the figure while
         // the button cut the amounts in half (2026-12-23): up again by that much.
@@ -262,7 +268,7 @@ struct OnboardingView: View {
     /// Between the steps and the figure, what the amounts to tap leave: 16 on an iPhone SE, 4 on the
     /// closed iPhone Duo.
     private var airOverFigure: CGFloat {
-        let left = inSight - (stageEnd - headingEnd) - Theme.Space.s - Theme.Size.tapTarget - Theme.Space.s
+        let left = inSight - (stageEnd - headingEnd) - Theme.Space.s - Theme.Size.tapTarget - Theme.Space.xxs
         return min(max(left, Theme.Space.xxs), Theme.Space.l)
     }
 
@@ -522,7 +528,7 @@ struct OnboardingView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .padding(.bottom, Theme.Space.xxl)
+        .padding(.bottom, isShort ? Theme.Space.l : Theme.Space.xxl)
     }
 
     /// «Hoy»'s own head, in its place.
@@ -736,7 +742,7 @@ struct OnboardingView: View {
             default: doneNotes
             }
         }
-        .padding(.top, figureLeads ? Theme.Space.s : Theme.Space.l)
+        .padding(.top, figureLeads || isShort ? Theme.Space.s : Theme.Space.l)
         .frame(maxWidth: .infinity, alignment: .leading)
         .opacity(becoming ? Theme.Opacity.hidden : Theme.Opacity.visible)
         .id(page)
@@ -756,7 +762,7 @@ struct OnboardingView: View {
     private var exampleRows: some View {
         VStack(spacing: Theme.Space.none) {
             // On a short page the day gives its room to the payment under it, or neither was read.
-            if fold != nil || inSight >= Theme.Size.shortWelcome {
+            if fold != nil || !isShort {
                 SampleDay(payments: landedPayments, currency: currency)
             }
             ForEach(landedPayments) { payment in
@@ -847,7 +853,7 @@ struct OnboardingView: View {
     ]
 
     private var fixedChoices: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.l) {
+        VStack(alignment: .leading, spacing: isShort ? Theme.Space.s : Theme.Space.l) {
             line(fixedLine)
             WrapLayout {
                 ForEach(fixedSuggestions, id: \.self) { name in

@@ -384,7 +384,8 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [grouped], timeout: 5), .completed, "No puso la coma de los miles")
         // With the keypad up, the names of the first categories read whole over «Guardar».
         let tile = require(app.buttons["categoria-Despensa"], "No hay categorías a la vista").frame
-        XCTAssertLessThan(tile.minY + tile.height * 0.85, app.buttons["hoja-guardar"].frame.minY,
+        // 24: what fades over «Guardar» took them on the 13 mini (2026-12-23).
+        XCTAssertLessThan(tile.minY + tile.height * 0.85, app.buttons["hoja-guardar"].frame.minY - 24,
                           "El teclado corta los nombres de las categorías")
 
         app.textFields["comercio"].tap()

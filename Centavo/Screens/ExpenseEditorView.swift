@@ -426,6 +426,10 @@ struct ExpenseEditorView: View {
             })
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle(barTitle)
+            // Going to the merchant leaves the amount right under the title, and blurred it read as
+            // printed over it: the bar is the sheet's own paper.
+            .toolbarBackground(Theme.background, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
             .toolbar {
                 CloseItem {
                     if hasChanges { askingDiscard = true } else { finishDraft(); dismiss() }
