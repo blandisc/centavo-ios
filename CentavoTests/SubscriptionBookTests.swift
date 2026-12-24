@@ -53,6 +53,39 @@ final class SubscriptionBookTests: XCTestCase {
                              mode: .spread, history: "", subscriptions: list)
     }
 
+    // MARK: Mes con mes
+
+    private func reserved(_ list: [Subscription], now: Date) throws -> Decimal {
+        let month = MonthNavigator.bounds(of: now)
+        return SubscriptionBook.budgetPart(list, rows: try rows().filter { $0.date >= month.start && $0.date < month.end },
+                                           primary: "MXN", month: now, now: now, in: context).reserved
+    }
+
+    /// Pagado el 31 un cobro del 1: el 1 no se vuelve a apartar, ni con el mes todavía vacío.
+    func testPaidTheMonthBeforeIsNotSetApartAgain() throws {
+        spend(300, "NUBE", at(11, 30))
+        try context.save()
+        XCTAssertEqual(try reserved([sub("Nube", 300, day: 1)], now: at(12, 1)), 0)
+    }
+
+    /// Un cobro de noviembre pagado el 1 de diciembre no paga también el que sigue.
+    func testAPaymentOfLastMonthsChargeDoesNotHideTheNext() throws {
+        var one = sub("Nube", 300, day: 1)
+        one.terms = [.init(from: at(11, 25), amount: 300, currency: "MXN", rule: .weeks(2), first: at(11, 25))]
+        let late = spend(300, "NUBE", at(12, 1))
+        try context.save()
+        one.join(SubscriptionPayment(index: 0, date: late.date, amount: 300, currency: "MXN", merchant: "NUBE"), to: at(11, 25))
+        XCTAssertEqual(try reserved([one], now: at(12, 2)), 600, "Faltan el del 9 y el del 23")
+    }
+
+    func testAListThatDoesNotReadIsKeptBeforeWritingOverIt() {
+        UserDefaults.standard.set("[{\"id\":", forKey: Subscription.key)
+        defer { UserDefaults.standard.removeObject(forKey: SubscriptionBook.unreadableKey) }
+        SubscriptionBook.add(sub("Nube", 300, day: 1))
+        XCTAssertEqual(SubscriptionBook.saved.count, 1)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: SubscriptionBook.unreadableKey), "[{\"id\":")
+    }
+
     // MARK: Los gastos no cambian
 
     func testNothingSaidOfASubscriptionChangesAnExpense() throws {

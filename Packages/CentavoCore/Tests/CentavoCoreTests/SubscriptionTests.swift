@@ -44,6 +44,24 @@ import Testing
         #expect(charges([one], [], in: whole, now: at(2026, 12, 20)).map(\.due) == [at(2027, 1, 12)])
     }
 
+    @Test func cancelledTheDayItWasPaidItStaysPaid() {
+        var one = cinema()
+        let payment = pay(0, at(2026, 11, 12, hour: 9)), now = at(2026, 11, 12, hour: 18)
+        one.cancel(now: now, paid: charges([one], [payment], in: month(2026, 11), now: now), calendar: Self.calendar)
+        #expect(charges([one], [payment], in: month(2026, 11), now: now).map(\.payment) == [payment])
+        #expect(one.nextDue(from: now, calendar: Self.calendar) == nil)
+    }
+
+    @Test func farAwayItsDaysAndWhatWasSaidOfThemStay() {
+        var tokyo = Self.calendar
+        tokyo.timeZone = TimeZone(identifier: "Asia/Tokyo")!
+        var one = cinema(rule: .weeks(1))
+        one.skip(at(2026, 10, 19), calendar: Self.calendar)
+        let there = one.dues(in: MonthNavigator.bounds(of: at(2026, 10, 15), calendar: tokyo), calendar: tokyo)
+        #expect(there.map { Subscription.dueKey($0.date, calendar: tokyo) } == ["2026-10-12", "2026-10-19", "2026-10-26"])
+        #expect(one.marks["2026-10-19"]?.skipped == true)
+    }
+
     // MARK: Its days
 
     @Test func itComesOnItsDayEachMonth() {
@@ -76,7 +94,7 @@ import Testing
 
     @Test func cancelledItStopsButKeepsWhatWas() {
         var one = cinema()
-        one.until = at(2026, 11, 20)
+        one.untilDay = SavedDay(at(2026, 11, 20))
         #expect(one.dues(in: month(2026, 11), calendar: Self.calendar).count == 1)
         #expect(one.dues(in: month(2026, 12), calendar: Self.calendar).isEmpty)
         #expect(one.nextDue(from: at(2026, 11, 21), calendar: Self.calendar) == nil)
@@ -101,6 +119,45 @@ import Testing
         let one = charges([cinema()], [payment], in: month(2026, 11), now: at(2026, 11, 20))[0]
         #expect(one.state == .ask([payment]))
         #expect(!one.isPending, "It was already spent: set apart it would count twice")
+    }
+
+    @Test func theDayItComesAnotherNameWithItsAmountIsAskedAndNotSetApart() {
+        let one = cinema(499)
+        let payment = pay(0, at(2026, 11, 12, hour: 9), 499, "DLOCAL XYZ")
+        let charge = charges([one], [payment], in: month(2026, 11), now: at(2026, 11, 12, hour: 18))[0]
+        #expect(charge.state == .ask([payment]))
+        #expect(!charge.isPending)
+        // The day before, the same amount says nothing yet.
+        let early = pay(0, at(2026, 11, 11), 499, "DLOCAL XYZ")
+        #expect(charges([one], [early], in: month(2026, 11), now: at(2026, 11, 11, hour: 18))[0].state == .next)
+    }
+
+    @Test func saidThatItHasNotComeYetItWaitsAgain() {
+        var one = cinema()
+        let trip = pay(0, at(2026, 11, 8), 180)
+        #expect(charges([one], [trip], in: month(2026, 11), now: at(2026, 11, 9))[0].state == .ask([trip]))
+        one.separate(trip, from: at(2026, 11, 12), calendar: Self.calendar)
+        #expect(charges([one], [trip], in: month(2026, 11), now: at(2026, 11, 9))[0].state == .next)
+    }
+
+    @Test func aJoinedPaymentWhoseShopWasEditedIsStillIts() {
+        var one = cinema()
+        one.join(pay(0, at(2026, 11, 14), 279), to: at(2026, 11, 12), calendar: Self.calendar)
+        let edited = pay(0, at(2026, 11, 14), 279, "Cine del Norte")
+        #expect(charges([one], [edited], in: month(2026, 11), now: at(2026, 11, 20))[0].payment == edited)
+    }
+
+    @Test func whatANewerVersionWroteIsKeptAsItWas() throws {
+        let known = Subscription.encode([cinema()])
+        for change in [(#""terms":["#, #""terms":[],"viejos":["#), (#""currency":"MXN""#, #""currency":"MXN","rule":"lunas:3""#)] {
+            let newer = known.replacingOccurrences(of: change.0, with: change.1)
+            #expect(newer != known)
+            #expect(Subscription.decode(newer).isEmpty)
+            let saved = Subscription.encode([cinema(99)], keepingUnreadFrom: newer)
+            #expect(Subscription.decode(saved).count == 1)
+            #expect(saved.contains(change.1.contains("lunas") ? "lunas:3" : "viejos"))
+        }
+        #expect(LenientList.isList("[]") && LenientList.isList("") && !LenientList.isList("[{\"id\"") && !LenientList.isList("{}"))
     }
 
     @Test func aPaymentThatHasNothingToDoIsNotOffered() {

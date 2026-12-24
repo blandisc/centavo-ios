@@ -16177,6 +16177,30 @@
           }
         }
       }
+    },
+    "Se espera el %@" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expected on %@"
+          }
+        }
+      }
+    },
+    "Todavía no llega" : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "It hasn't come yet"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -387,7 +387,7 @@ struct ExpenseListView: View {
                                      originals: (try? context.fetch(HomeModel.originals)) ?? [],
                                      plans: FixedPlan.decode(storedPlans),
                                      primary: primaryCurrency, month: now, now: now, mode: mode,
-                                     history: storedHistory)
+                                     history: storedHistory, in: context)
                 }
             }
             .confirmsDelete(of: $pendingDelete, primaryCurrency: primaryCurrency, undoable: true) {
@@ -725,7 +725,7 @@ private struct HomeContent: View, Equatable {
                                  history: settings.history, plans: settings.plans, subscriptions: settings.subscriptions,
                                  currency: primary, mode: settings.mode,
                                  selectedDay: listDay, selectedCategory: selectedCategory)
-        let month = model.month(inputs, rows: monthRows, originals: originals)
+        let month = model.month(inputs, rows: monthRows, originals: originals, in: context)
         let charges = model.charges(inputs, dismissed: settings.dismissed, rows: monthRows, originals: originals,
                                     stamp: stamp, catalog: catalog, in: context)
         let searching = model.isSearching

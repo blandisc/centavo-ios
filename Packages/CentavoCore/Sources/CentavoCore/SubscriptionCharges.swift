@@ -103,8 +103,11 @@ public enum SubscriptionCharges {
                 let likely = likely(for: due.subscription, due.date, due.terms, calendar: calendar,
                                     among: charges.filter { !used.contains($0.index) && !rejected(due, $0) })
                 if due.date < today { return .ask(likely) }
-                // Not its day yet: only one that carries its name says it came early.
-                let early = likely.filter { due.subscription.recognizes($0.merchant) }
+                // Not past its day yet: only one that carries its name, or that very day its amount
+                // under another one. Not asked, it was spent and set apart at once until tomorrow.
+                let early = likely.filter {
+                    due.subscription.recognizes($0.merchant) || calendar.isDate($0.date, inSameDayAs: due.date)
+                }
                 return early.isEmpty ? .next : .ask(early)
             }()
             var amount = due.terms.value

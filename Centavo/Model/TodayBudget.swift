@@ -1,5 +1,6 @@
 import CentavoCore
 import Foundation
+import SwiftData
 
 /// The one place that turns the expenses into a `BudgetPace`, so the screen, the bar, the
 /// budget sheet, Siri and the widgets all say the same «Hoy puedes gastar».
@@ -16,7 +17,8 @@ enum TodayBudget {
                          primary: String, month: Date, now: Date = AppClock.now,
                          mode: AllowanceMode = .saved,
                          history: String = BudgetStore.savedHistory,
-                         subscriptions: [Subscription] = SubscriptionBook.saved) -> WidgetSnapshot {
+                         subscriptions: [Subscription] = SubscriptionBook.saved,
+                         in context: ModelContext? = nil) -> WidgetSnapshot {
         let isCurrent = MonthNavigator.isSameMonth(month, as: now)
         let terms = BudgetHistory(stored: history).terms(for: month, current: budget, now: now)
         let colors = CatalogColors.current
@@ -24,7 +26,7 @@ enum TodayBudget {
         let all = rows.map(\.asAmount)
         // A subscription's payment is one more fixed expense, and what is left of them this month is
         // set apart the same way (SU2, 2026-12-24).
-        let charges = SubscriptionBook.budgetPart(subscriptions, rows: rows, primary: primary, month: month, now: now)
+        let charges = SubscriptionBook.budgetPart(subscriptions, rows: rows, primary: primary, month: month, now: now, in: context)
         func isFixed(_ row: Expense) -> Bool { row.isFixed || charges.paid.contains(row.persistentModelID) }
         let fixed = rows.filter(isFixed).map(\.asAmount)
         let summary = MonthSummarizer.summarize(all, inMonthOf: month, primary: primary)
@@ -63,12 +65,13 @@ enum TodayBudget {
                      primary: String, month: Date, now: Date = AppClock.now,
                      mode: AllowanceMode = .saved,
                      history: String = BudgetStore.savedHistory,
-                     subscriptions: [Subscription] = SubscriptionBook.saved) -> BudgetPace? {
+                     subscriptions: [Subscription] = SubscriptionBook.saved,
+                     in context: ModelContext? = nil) -> BudgetPace? {
         // No guard on `budget`: a month that is over keeps the budget it closed with even after
         // today's was taken off (`BudgetHistory.terms`); with none, the snapshot gives no pace.
         let snapshot = snapshot(budget: budget, rows: rows, originals: originals, plans: plans,
                                 primary: primary, month: month, now: now, mode: mode, history: history,
-                                subscriptions: subscriptions)
+                                subscriptions: subscriptions, in: context)
         return snapshot.pace(at: snapshot.takenAt)
     }
 }

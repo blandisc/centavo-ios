@@ -146,6 +146,11 @@ enum BudgetSync {
             if merged != remote { push(merged, for: key) }
             return
         }
+        // Two phones that changed theirs with no network: the last list wins whole. The one it
+        // replaces stays here, so nothing said on this phone is gone for good.
+        if key == Subscription.key, let mine = local.string(forKey: key), !mine.isEmpty {
+            local.set(mine, forKey: SubscriptionBook.replacedKey)
+        }
         local.set(remote, forKey: key)
     }
 }

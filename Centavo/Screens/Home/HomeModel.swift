@@ -130,7 +130,7 @@ final class HomeModel {
 
     /// Everything about the month on screen. `rows` are that month's expenses, newest first;
     /// `originals` the fixed expenses' first charges.
-    func month(_ inputs: MonthInputs, rows: [Expense], originals: [Expense]) -> HomeMonth {
+    func month(_ inputs: MonthInputs, rows: [Expense], originals: [Expense], in context: ModelContext? = nil) -> HomeMonth {
         // The save counter and a light print of the rows (independent review, 2026-11-02): a
         // counter alone missed what iCloud or a restore merged after it moved.
         let key = MonthKey(inputs: inputs, rows: Self.lightPrint(rows), originals: Self.fixedPrint(originals),
@@ -138,23 +138,24 @@ final class HomeModel {
         // A tapped day or category only narrows the list: the month's numbers are the same, and
         // are kept apart so the tap doesn't work all of them out again.
         let whole = MonthKey(inputs: inputs.unfiltered, rows: key.rows, originals: key.originals, revision: revision)
-        let numbers = numbersMemo.value(for: whole) { Self.makeNumbers(inputs, rows: rows, originals: originals) }
+        let numbers = numbersMemo.value(for: whole) { Self.makeNumbers(inputs, rows: rows, originals: originals, in: context) }
         return monthMemo.value(for: key) { Self.makeMonth(numbers, inputs: inputs, rows: rows) }
     }
 
-    private static func makeNumbers(_ inputs: MonthInputs, rows: [Expense], originals: [Expense]) -> MonthNumbers {
+    private static func makeNumbers(_ inputs: MonthInputs, rows: [Expense], originals: [Expense],
+                                    in context: ModelContext?) -> MonthNumbers {
         let primary = inputs.currency
         // What doesn't count is left out here, the same way Siri leaves it out (`MonthStatus`).
         let amounts = rows.map(\.asAmount)
         let summary = MonthSummarizer.summarize(amounts, inMonthOf: inputs.viewed, primary: primary)
         let subscriptions = Subscription.decode(inputs.subscriptions)
         let paid = SubscriptionBook.budgetPart(subscriptions, rows: rows, primary: primary, month: inputs.viewed,
-                                               now: inputs.now).paid
+                                               now: inputs.now, in: context).paid
         let pace = TodayBudget.pace(budget: BudgetStore.amount(from: inputs.budget), rows: rows,
                                     originals: originals, plans: FixedPlan.decode(inputs.plans),
                                     primary: primary, month: inputs.viewed, now: inputs.now,
                                     mode: AllowanceMode(stored: inputs.mode), history: inputs.history,
-                                    subscriptions: subscriptions)
+                                    subscriptions: subscriptions, in: context)
         return MonthNumbers(
             summary: summary,
             pace: pace,

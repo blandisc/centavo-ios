@@ -8,7 +8,14 @@ enum SubscriptionBook {
     static var stored: String { UserDefaults.standard.string(forKey: Subscription.key) ?? "" }
     static var saved: [Subscription] { Subscription.decode(stored) }
 
+    /// What was saved and didn't read as a list, kept before writing over it.
+    static let unreadableKey = Subscription.key + ".ilegible"
+
+    /// This phone's list, when the one from iCloud took its place.
+    static let replacedKey = Subscription.key + ".anterior"
+
     static func save(_ list: [Subscription]) {
+        if !LenientList.isList(stored) { UserDefaults.standard.set(stored, forKey: unreadableKey) }
         write(Subscription.encode(list, keepingUnreadFrom: stored), to: Subscription.key)
     }
 
@@ -60,16 +67,31 @@ enum SubscriptionBook {
 
     /// For the budget: which of `rows` paid a subscription this `month`, and what is still to come
     /// in `primary`. Both are treated like the fixed expenses, which they are in all but name.
+    ///
+    /// With `context` it also looks a month to each side, as the calendar does: a charge of the 1st
+    /// paid on the 31st was set apart again, and one of the 25th paid on the 1st hid the next one.
     static func budgetPart(_ subscriptions: [Subscription], rows: [Expense], primary: String, month: Date,
-                           now: Date) -> (paid: Set<PersistentIdentifier>, reserved: Decimal) {
+                           now: Date, in context: ModelContext?) -> (paid: Set<PersistentIdentifier>, reserved: Decimal) {
         guard !subscriptions.isEmpty else { return ([], 0) }
         let bounds = MonthNavigator.bounds(of: month)
-        let window = DateInterval(start: bounds.start, end: bounds.end)
-        let charges = SubscriptionCharges.resolve(subscriptions, payments: payments(rows, primary: primary),
+        var window = DateInterval(start: bounds.start, end: bounds.end)
+        var near = rows
+        let calendar = Calendar.current
+        if let context, let start = calendar.date(byAdding: .month, value: -1, to: bounds.start),
+           let end = calendar.date(byAdding: .month, value: 1, to: bounds.end) {
+            let around = FetchDescriptor<Expense>(predicate: #Predicate { $0.date >= start && $0.date < end },
+                                                  sortBy: [SortDescriptor(\.date)])
+            if let found = try? context.fetch(around) {
+                near = found
+                window = DateInterval(start: start, end: end)
+            }
+        }
+        func isInMonth(_ date: Date) -> Bool { date >= bounds.start && date < bounds.end }
+        let charges = SubscriptionCharges.resolve(subscriptions, payments: payments(near, primary: primary),
                                                   covering: window, in: window, now: now)
-        let paid = Set(charges.compactMap { $0.payment.map { rows[$0.index].persistentModelID } })
+        let paid = Set(charges.compactMap(\.payment).filter { isInMonth($0.date) }.map { near[$0.index].persistentModelID })
         let isCurrent = MonthNavigator.isSameMonth(month, as: now)
-        return (paid, isCurrent ? SubscriptionCharges.pending(charges, in: primary) : 0)
+        return (paid, isCurrent ? SubscriptionCharges.pending(charges.filter { isInMonth($0.due) }, in: primary) : 0)
     }
 }
 

@@ -23,6 +23,12 @@ public enum LenientList {
         return (items, unread)
     }
 
+    /// Whether `stored` is a list at all. One that isn't reads as empty, and saving over it would
+    /// lose it whole: whoever saves keeps a copy first.
+    public static func isList(_ stored: String) -> Bool {
+        stored.isEmpty || (try? JSONSerialization.jsonObject(with: Data(stored.utf8), options: [.fragmentsAllowed])) is [Any]
+    }
+
     /// The items as JSON text, with the ones `stored` had and couldn't read kept at the end.
     public static func encode<T: Codable>(_ items: [T], keepingUnreadFrom stored: String = "") -> String {
         guard let data = try? JSONEncoder().encode(items) else { return stored }

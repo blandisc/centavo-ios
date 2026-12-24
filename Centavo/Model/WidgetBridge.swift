@@ -78,7 +78,7 @@ enum WidgetBridge {
               let originals = try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true }))
         else { return }
         let snapshot = TodayBudget.snapshot(budget: budget, rows: rows, originals: originals, plans: FixedPlan.saved,
-                                            primary: CurrencyPreference.current, month: now, now: now)
+                                            primary: CurrencyPreference.current, month: now, now: now, in: context)
         guard let data = snapshot.encoded() else { return }
         // Always written, so its moment is fresh for the widgets' own next reload; they are
         // only told when what they show changed (`needsReload`).

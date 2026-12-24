@@ -18,13 +18,13 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     /// already lived keep the price and the day they had.
     public var terms: [Terms]
     /// Cancelled: nothing comes from this day on. What was paid stays.
-    public var until: Date?
+    public var untilDay: SavedDay?
     /// What the person said of one charge, by its day (`dueKey`).
     public var marks: [String: Mark]
 
     public struct Terms: Codable, Hashable, Sendable {
         /// The day these terms begin to rule.
-        public var from: Date
+        public var fromDay: SavedDay
         /// As text, so the cents stay exact.
         public var amount: String
         /// ISO code.
@@ -33,28 +33,30 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         public var estimated: Bool
         public var rule: String?
         /// The first charge.
-        public var first: Date
+        public var firstDay: SavedDay
         /// The day of the month asked for, when `first` had to fall earlier («31» in a 30-day month).
         public var day: Int?
 
         public init(from: Date, amount: Decimal, currency: String, estimated: Bool = false,
                     rule: RepeatRule = .monthly, first: Date, day: Int? = nil) {
-            self.from = from
+            fromDay = SavedDay(from)
             self.amount = "\(amount)"
             self.currency = currency
             self.estimated = estimated
             self.rule = rule.stored
-            self.first = first
+            firstDay = SavedDay(first)
             self.day = day
         }
 
         public var value: Decimal { Decimal(string: amount, locale: Locale(identifier: "en_US_POSIX")) ?? 0 }
         public var repeatRule: RepeatRule { RepeatRule(stored: rule) }
+        /// The first charge, at noon.
+        public var first: Date { firstDay.noon() ?? .distantPast }
 
         /// Same price, same days: `from` aside.
         public func isSame(as other: Terms) -> Bool {
             var twin = other
-            twin.from = from
+            twin.fromDay = fromDay
             return self == twin
         }
     }
@@ -73,8 +75,10 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
 
         /// The very moment, or the same merchant and amount that day (its time was edited).
         func isSame(as payment: SubscriptionPayment, calendar: Calendar) -> Bool {
-            if abs(payment.date.timeIntervalSince(date)) < 1, payment.merchant == merchant { return true }
-            return payment.merchant == merchant && "\(payment.amount)" == amount
+            // One of the two may have been edited since: the shop or the amount, not both.
+            let sameShop = payment.merchant == merchant, sameAmount = "\(payment.amount)" == amount
+            if abs(payment.date.timeIntervalSince(date)) < 1, sameShop || sameAmount { return true }
+            return sameShop && sameAmount
                 && calendar.isDate(payment.date, inSameDayAs: date)
         }
     }
@@ -103,9 +107,28 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         self.icon = icon
         self.color = color
         self.terms = [terms]
-        until = nil
+        untilDay = nil
         marks = [:]
     }
+
+    /// One written by a newer version (a repetition this one doesn't know) or damaged (no price)
+    /// doesn't read: `LenientList` keeps it as it was, instead of saving it changed.
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        name = try values.decode(String.self, forKey: .name)
+        merchants = try values.decode([String].self, forKey: .merchants)
+        icon = try values.decode(String.self, forKey: .icon)
+        color = try values.decode(Int.self, forKey: .color)
+        terms = try values.decode([Terms].self, forKey: .terms)
+        untilDay = try values.decodeIfPresent(SavedDay.self, forKey: .untilDay)
+        marks = try values.decode([String: Mark].self, forKey: .marks)
+        guard !terms.isEmpty, terms.allSatisfy({ $0.repeatRule.stored == $0.rule }) else {
+            throw DecodingError.dataCorruptedError(forKey: .terms, in: values, debugDescription: "No terms this version knows")
+        }
+    }
+
+    public var until: Date? { untilDay?.start() }
 
     /// What rules now.
     public var current: Terms {
@@ -122,7 +145,7 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
 
     /// One at a time (`LenientList`): one that doesn't read never empties the rest.
     public static func decode(_ stored: String) -> [Subscription] {
-        LenientList.decode(Subscription.self, from: stored).items.filter { !$0.terms.isEmpty }
+        LenientList.decode(Subscription.self, from: stored).items
     }
 
     public static func encode(_ list: [Subscription], keepingUnreadFrom stored: String = "") -> String {
@@ -133,8 +156,7 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
 
     /// «2026-12-15»: how a charge is told apart, whatever its hour.
     public static func dueKey(_ date: Date, calendar: Calendar = .current) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+        SavedDay(date, calendar: calendar).text
     }
 
     /// Noon: a charge is a day, not an hour, and noon is the same day after a change of time.
@@ -142,18 +164,22 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         calendar.date(bySettingHour: 12, minute: 0, second: 0, of: date) ?? date
     }
 
-    /// The days it comes inside `window`, oldest first, each with the terms that ruled then.
+    /// The days it comes inside `window`, oldest first, each with the terms that ruled then. One
+    /// that was paid stays, even when it was cancelled that same day or before it.
     public func dues(in window: DateInterval, calendar: Calendar = .current) -> [(date: Date, terms: Terms)] {
         var list: [(date: Date, terms: Terms)] = []
         for (index, term) in terms.enumerated() {
-            let ends = [index + 1 < terms.count ? terms[index + 1].from : nil, until].compactMap { $0 }.min()
+            guard let first = term.firstDay.noon(in: calendar) else { continue }
+            let from = term.fromDay.start(in: calendar)
+            let ends = index + 1 < terms.count ? terms[index + 1].fromDay.start(in: calendar) : .distantFuture
+            let stop = untilDay?.start(in: calendar) ?? .distantFuture
             // A month early: the monthly rule starts on the month after the one it is given.
             let early = calendar.date(byAdding: .day, value: -32, to: window.start) ?? window.start
-            let later = RecurringSchedule.dates(rule: term.repeatRule, anchor: term.first, day: term.day,
-                                                after: max(term.first, early), through: window.end, calendar: calendar)
-            for date in [term.first] + later
-            where date >= window.start && date < window.end && date >= term.from && date < (ends ?? .distantFuture) {
-                list.append((date, term))
+            let later = RecurringSchedule.dates(rule: term.repeatRule, anchor: first, day: term.day,
+                                                after: max(first, early), through: window.end, calendar: calendar)
+            for date in [first] + later where date >= window.start && date < window.end && date >= from && date < ends {
+                let isPaid = marks[Self.dueKey(date, calendar: calendar)]?.payment != nil
+                if date < stop || isPaid { list.append((date, term)) }
             }
         }
         return list.sorted { $0.date < $1.date }
@@ -163,8 +189,9 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     public func nextDue(from now: Date, calendar: Calendar = .current) -> (date: Date, terms: Terms)? {
         let start = calendar.startOfDay(for: now)
         guard let end = calendar.date(byAdding: .month, value: 13, to: start) else { return nil }
+        let stop = untilDay?.start(in: calendar) ?? .distantFuture
         return dues(in: DateInterval(start: start, end: end), calendar: calendar)
-            .first { marks[Self.dueKey($0.date, calendar: calendar)]?.skipped != true }
+            .first { $0.date < stop && marks[Self.dueKey($0.date, calendar: calendar)]?.skipped != true }
     }
 
     // MARK: Changing it
@@ -173,17 +200,17 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     /// corrected; otherwise those keep ruling the charges up to `lastPaid`.
     public mutating func change(to new: Terms, lastPaid: Date?, now: Date, calendar: Calendar = .current) {
         guard !new.isSame(as: current) else { return }
-        guard let lastPaid, lastPaid >= current.from else {
+        guard let lastPaid, lastPaid >= current.fromDay.start(in: calendar) else {
             var corrected = new
             // The first ones rule from their own first charge.
-            corrected.from = terms.count > 1 ? current.from : min(new.first, new.from)
+            corrected.fromDay = terms.count > 1 ? current.fromDay : min(new.firstDay, new.fromDay)
             terms[terms.count - 1] = corrected
             return
         }
         let today = calendar.startOfDay(for: now)
         let after = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: lastPaid)) ?? today
         var next = new
-        next.from = max(today, after)
+        next.fromDay = SavedDay(max(today, after), calendar: calendar)
         terms.append(next)
     }
 
@@ -233,15 +260,20 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         edit(due, calendar: calendar) { $0.skipped = true; $0.payment = nil }
     }
 
-    /// Nothing comes from today on.
-    public mutating func cancel(now: Date, calendar: Calendar = .current) {
-        until = calendar.startOfDay(for: now)
+    /// Nothing comes from today on. `paid`: its charges with their payment, so the ones already paid
+    /// for today or later stay joined.
+    public mutating func cancel(now: Date, paid: [SubscriptionCharge] = [], calendar: Calendar = .current) {
+        let today = calendar.startOfDay(for: now)
+        for charge in paid where charge.due >= today {
+            if let payment = charge.payment { join(payment, to: charge.due, calendar: calendar) }
+        }
+        untilDay = SavedDay(now, calendar: calendar)
     }
 
     /// It comes again from today on; what fell while it was cancelled was never charged.
     public mutating func resume(now: Date, calendar: Calendar = .current) {
-        guard let stopped = until else { return }
-        until = nil
+        guard let stopped = untilDay?.start(in: calendar) else { return }
+        untilDay = nil
         let today = calendar.startOfDay(for: now)
         guard stopped < today else { return }
         for due in dues(in: DateInterval(start: stopped, end: today), calendar: calendar)
