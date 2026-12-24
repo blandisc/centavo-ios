@@ -271,6 +271,7 @@ Para una pantalla que no es formulario (p. ej. una página de bienvenida): `Scro
 
 | ✗ Nunca | ✓ En su lugar |
 |---|---|
+| Un interruptor encendido que necesita un permiso del iPhone y no lo tiene (negado, o nunca preguntado en este iPhone) | Un interruptor encendido siempre funciona; si le falta un permiso, lo pide o se ve apagado (`PaymentPlace.works`, `PaymentPlaceTests`) |
 | `.padding(16)`, `spacing: 12`, `.frame(minHeight: 44)` | `Theme.Space.l`, `Theme.Space.m`, `Theme.Size.tapTarget` |
 | Un campo de `Components/` sin `.anchorsRowSeparator()` (la línea del renglón empieza en el siguiente texto y se ve cortada) | Todo campo de componente lleva `.anchorsRowSeparator()` |
 | Un selector de moneda con sus propias opciones («MXN», «Pesos (MXN)», «pesos») | `CurrencyOptions(codes:)` en el menú y `CurrencyPreference.flagged(_:)` en su renglón: «🇲🇽  Peso mexicano» en toda la app |

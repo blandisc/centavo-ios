@@ -2,8 +2,10 @@ import SwiftUI
 
 /// A quiet line under the Wallet one when the daily backup failed or is days late (2026-11-02).
 /// Only once the backup is set up; it goes away by itself with the next backup that works.
+/// Also «Ya no se guarda dónde pagas» (`PaymentPlace.warning`).
 struct BackupWarningRow: View {
     let text: String
+    var identifier = "aviso-respaldo"
     let open: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = Theme.Size.glyph
@@ -27,7 +29,7 @@ struct BackupWarningRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("aviso-respaldo")
+        .accessibilityIdentifier(identifier)
         // «··· › Ajustes › …» said with the button's spoken name, «Más» (`MenuPath`, 2026-11-19).
         .spokenMenuPath(text)
         .accessibilityHint("Abre Ajustes")

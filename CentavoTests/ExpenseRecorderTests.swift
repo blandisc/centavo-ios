@@ -260,25 +260,29 @@ final class ExpenseRecorderTests: XCTestCase {
         XCTAssertEqual(try saved().first?.amount, Decimal(string: "1234.50"))
     }
 
-    func testThePaymentIsSavedBeforeThePlaceIsAdded() throws {
+    @MainActor
+    func testThePaymentIsSavedBeforeThePlaceIsAdded() async throws {
         var handed: Expense?
         _ = try ExpenseRecorder.record(amountText: "$89.00", merchant: "Oxxo", card: nil, in: context,
                                    rules: CategoryRules(), hidden: [], renames: MerchantRenames(), now: now) { handed = $0 }
         XCTAssertFalse(context.hasChanges, "Debe estar guardado antes de buscar la ubicación")
         let expense = try XCTUnwrap(handed)
-        ExpenseRecorder.addPlace(.init(latitude: 19.4, longitude: -99.1), to: expense, in: context)
+        await ExpenseRecorder.addPlace(to: expense, by: .wallet, in: context) { .place(.init(latitude: 19.4, longitude: -99.1)) }
         XCTAssertEqual(try saved().first?.latitude, 19.4)
     }
 
     /// The position takes seconds: an expense deleted while it came is left alone, not written on.
-    func testAPlaceThatArrivesAfterTheExpenseWasDeletedIsLetGo() throws {
+    @MainActor
+    func testAPlaceThatArrivesAfterTheExpenseWasDeletedIsLetGo() async throws {
         var expense: Expense?
         _ = try ExpenseRecorder.record(amountText: "$89.00", merchant: "Oxxo", card: nil, in: context,
                                        primary: "MXN", now: now) { expense = $0 }
         let gone = try XCTUnwrap(expense)
-        context.delete(gone)
-        try context.save()
-        ExpenseRecorder.addPlace(.init(latitude: 19.4, longitude: -99.1), to: gone, in: context)
+        await ExpenseRecorder.addPlace(to: gone, by: .wallet, in: context) {
+            context.delete(gone)
+            try? context.save()
+            return .place(.init(latitude: 19.4, longitude: -99.1))
+        }
         XCTAssertTrue(try saved().isEmpty)
     }
 

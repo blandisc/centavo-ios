@@ -1174,3 +1174,13 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Un cobro sin categoría lleva el ícono que dice su nombre,** y si no dice nada, la etiqueta de siempre; nunca el de Suscripciones.
 - **Un respaldo anterior que trae como fijo algo que hoy espera su pago** deja solo el fijo (se reconocen por su id): los dos se apartarían. Las demás suscripciones se quedan.
 - **Un cobro que pasa a «Solo» se sigue viendo igual:** conserva el ícono y el color que tenía mientras esperaba, salvo que luego se cambie de categoría.
+
+## 2026-12-24 · Un interruptor con permiso dice la verdad
+El dueño: «antes aparecía el lugar en donde se hizo el gasto… y ya no aparece… yo quiero que regrese eso». «Guardar dónde pagas» viaja con los ajustes a un iPhone nuevo; el permiso de ubicación no. La app solo distinguía «negado»: con «nunca preguntado» el interruptor se veía encendido, nadie pedía el permiso y no se guardaba nada.
+- **Encendido y sin preguntar en este iPhone:** se pide al abrir la app (nunca encima de la bienvenida).
+- **Si la respuesta es «no»,** el interruptor se apaga: se acaba de contestar y no se insiste.
+- **Encendido y negado desde Ajustes del iPhone:** «Hoy» lo dice en un renglón. En Ajustes, el interruptor sale apagado, con «Permitir en Ajustes del iPhone» y «No guardar dónde pago».
+- **Causa confirmada:** Al día no aparecía en Localización de su iPhone; al apagar y prender el interruptor, iOS preguntó. Para que no vuelva a pasar en silencio, cada gasto anotado con «Guardar dónde pagas» deja en el iPhone por qué quedó sin lugar (`PlaceNote`): cuándo, por qué vía y qué dejaba el iPhone; sin coordenadas, comercio ni monto, y fuera del respaldo.
+- **Se acepta la mejor posición que llegue en 8 segundos.** Antes se pedía una precisa y a los 6 segundos se tiraba lo que hubiera.
+- **Los gastos que quedaron sin lugar no se rellenan.**
+- Regla para cualquier permiso, en DESIGN_SYSTEM §5. La cuida `PaymentPlaceTests`.

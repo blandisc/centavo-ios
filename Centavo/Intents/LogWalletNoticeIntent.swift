@@ -95,7 +95,7 @@ struct LogWalletNoticeIntent: AppIntent {
         }
         // Where the iPhone is right now, if «Guardar dónde pagas» is on: Wallet keeps its own.
         // After saving, so a slow location never costs a payment.
-        if let expense { ExpenseRecorder.addPlace(await PaymentPlace.current(), to: expense, in: context) }
+        if let expense { await ExpenseRecorder.addPlace(to: expense, by: .notice, in: context) }
         return .result()
     }
 }

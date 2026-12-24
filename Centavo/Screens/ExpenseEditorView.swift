@@ -1882,8 +1882,10 @@ struct ExpenseEditorView: View {
             // After it's saved, so waiting for the place never holds the expense.
             if abs(date.timeIntervalSinceNow) < 15 * 60 {
                 Task { @MainActor in
-                    ExpenseRecorder.addPlace(await PaymentPlace.current(), to: new, in: context)
+                    await ExpenseRecorder.addPlace(to: new, by: .hand, in: context)
                 }
+            } else if PaymentPlace.isOn {
+                PlaceNote(expense: date, reason: .notNow, way: .hand).keep()
             }
         }
         dismiss()

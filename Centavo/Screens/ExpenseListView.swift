@@ -84,7 +84,6 @@ struct ExpenseListView: View {
     @State private var fixedLeftBehind = 0
     @State private var previousCurrency = ""
     @State private var showingCatalogs = false
-    @AppStorage(PaymentPlace.key) private var savesPlace = false
     @State private var adding = false
     @State private var editing: Expense?
     @State private var importing = false
@@ -136,6 +135,8 @@ struct ExpenseListView: View {
     /// restore worked after this (`finishWelcomeRestore`, 2026-11-19).
     @State private var welcomeRestoreSince: Date?
     @State private var backupWarning: String?
+    /// «Guardar dónde pagas» is on and the iPhone doesn't let it (`PaymentPlace.warning`).
+    @State private var placeWarning: String?
     /// «Cómo funciona», and where its «Pruébalo» goes once it has closed.
     @State private var showingTutorial = false
     @State private var afterTutorial: TutorialDestination?
@@ -248,7 +249,8 @@ struct ExpenseListView: View {
                                        subscriptions: storedSubscriptions, dismissed: storedDismissed,
                                        currency: primaryCurrency,
                                        mode: storedMode, whereItGoesStyle: whereItGoesStyle,
-                                       ignoresWallet: ignoresWallet, backupWarning: backupWarning),
+                                       ignoresWallet: ignoresWallet, backupWarning: backupWarning,
+                                       placeWarning: placeWarning),
                 catalog: model.catalog(categories: storedCategories, hidden: storedHiddenCategories,
                                        sources: storedSources, categoryColors: storedCategoryColors,
                                        sourceColors: storedSourceColors),
@@ -419,6 +421,7 @@ struct ExpenseListView: View {
             .modifier(CatalogsSheet(isPresented: $showingCatalogs))
             .sheet(isPresented: $showingFixed) { ChargesView() }
             .sheet(item: $subscriptionRoute) { SubscriptionSheet(route: $0) }
+            .modifier(PlaceWatch(warning: $placeWarning, waits: welcomeHides || showingOnboarding))
             .modifier(BackupWatch(warning: $backupWarning, now: now, settingsShown: showingSettings))
             .sheet(isPresented: $showingSettings, onDismiss: {
                 settingsOpensRestore = false
@@ -612,6 +615,35 @@ private struct HomeSettings: Equatable {
     let ignoresWallet: Bool
     /// The daily backup failed or is days late (`DailyBackup.warning`); `nil` while it's fine.
     let backupWarning: String?
+    let placeWarning: String?
+}
+
+/// Asks for the location where «Guardar dónde pagas» is on and this iPhone was never asked (a new
+/// iPhone, a restored backup), and keeps what «Hoy» says when it is denied (2026-12-24).
+private struct PlaceWatch: ViewModifier {
+    @Binding var warning: String?
+    /// The welcome is up: no question over it.
+    let waits: Bool
+    @AppStorage(PaymentPlace.key) private var savesPlace = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    private func check() {
+        let access = PaymentPlace.access
+        warning = PaymentPlace.warning(isOn: savesPlace, access: access)
+        // Only in front: iOS drops the question of an app in the background.
+        guard !waits, scenePhase == .active, PaymentPlace.asksOnOpening(isOn: savesPlace, access: access) else { return }
+        PaymentPlace.requestPermission()
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: scenePhase, initial: true) { check() }
+            .onChange(of: waits) { check() }
+            .onChange(of: savesPlace) { check() }
+            .onReceive(NotificationCenter.default.publisher(for: PaymentPlace.permissionChanged)) { _ in
+                warning = PaymentPlace.warning(isOn: savesPlace, access: PaymentPlace.access)
+            }
+    }
 }
 
 /// What the scrolling part can ask of the frame (`ExpenseListView.actions`).
@@ -752,6 +784,7 @@ private struct HomeContent: View, Equatable {
                 showsCapture: isCurrent && !settings.ignoresWallet,
                 health: health, pending: pending,
                 backupWarning: isCurrent ? settings.backupWarning : nil,
+                placeWarning: isCurrent ? settings.placeWarning : nil,
                 entrance: entrance, model: model, actions: actions
             )
         }
@@ -996,6 +1029,7 @@ private struct HomeHeader: View {
     let health: CaptureHealth
     let pending: [PendingPayment]
     let backupWarning: String?
+    let placeWarning: String?
     let entrance: Entrance
     let model: HomeModel
     let actions: HomeActions
@@ -1151,6 +1185,10 @@ private struct HomeHeader: View {
                 }
                 if let backupWarning {
                     BackupWarningRow(text: backupWarning, open: actions.openSettings)
+                        .ticketRow()
+                }
+                if let placeWarning {
+                    BackupWarningRow(text: placeWarning, identifier: "aviso-lugar", open: actions.openSettings)
                         .ticketRow()
                 }
             }

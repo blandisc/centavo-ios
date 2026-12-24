@@ -100,11 +100,27 @@ enum ExpenseRecorder {
     ///
     /// The position takes up to six seconds: an expense deleted meanwhile (by hand, or by a
     /// restored backup) is left alone, since writing on a deleted row crashes (2026-12-22).
-    static func addPlace(_ place: CLLocationCoordinate2D?, to expense: Expense, in context: ModelContext) {
-        guard let place, expense.modelContext != nil, !expense.isDeleted else { return }
+    @MainActor
+    static func addPlace(to expense: Expense, by way: PlaceNote.Way, in context: ModelContext,
+                         find: () async -> PaymentPlace.Found = { await PaymentPlace.find() }) async {
+        guard expense.modelContext != nil, !expense.isDeleted else { return }
+        // Read before waiting: a deleted row can't be read.
+        let date = expense.date
+        let reason: PlaceNote.Reason?
+        switch await find() {
+        case .missing(.off): return
+        case .missing(let why): reason = why
+        case .place(let place): reason = write(place, on: expense, in: context)
+        }
+        PlaceNote(expense: date, reason: reason, way: way).keep()
+    }
+
+    private static func write(_ place: CLLocationCoordinate2D, on expense: Expense, in context: ModelContext) -> PlaceNote.Reason? {
+        guard expense.modelContext != nil, !expense.isDeleted else { return .gone }
         expense.latitude = place.latitude
         expense.longitude = place.longitude
-        try? context.save()
+        do { try context.save() } catch { return .notSaved }
+        return nil
     }
 
     /// Captures kept before «$» was saved as its currency: each one is pinned once to today's

@@ -296,6 +296,47 @@ final class FlowTests: XCTestCase {
         snap("de-lado-sigue-en-vertical")
     }
 
+    /// A new iPhone: «Guardar dónde pagas» came on with the settings and the permission didn't.
+    /// Opening asks; allowed, the switch is on and the expense keeps its place (2026-12-24).
+    func testElLugarSePideAlAbrirEnUnIPhoneNuevo() {
+        XCUIApplication().resetAuthorizationStatus(for: .location)
+        let app = launch(extra: ["-guardarUbicacion", "YES"])
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        require(question, "No pidió la ubicación al abrir")
+        snap("lugar-pregunta")
+        // «Permitir una vez», «Permitir al usar la app», «No permitir», in the phone's language.
+        question.buttons.element(boundBy: 1).tap()
+        XCTAssertFalse(app.buttons["aviso-lugar"].exists)
+        fillExpense(app, amount: "50", merchant: "Tienda")
+        app.buttons["hoja-guardar"].tap()
+        expectTotal(app, "$50.00")
+        // The position takes a moment, and the sheet reads it as it opens.
+        sleep(7)
+        row(app, containing: "Tienda").tap()
+        require(app.textFields["monto"], "No abrió el gasto")
+        let place = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Dónde'")).firstMatch
+        for _ in 0..<5 where !place.exists { scrollForm(app) }
+        if !place.exists, app.buttons["mas-detalles"].exists { app.buttons["mas-detalles"].tap() }
+        for _ in 0..<5 where !place.exists { scrollForm(app) }
+        require(place, "El gasto no guardó su lugar")
+        snap("lugar-guardado")
+    }
+
+    /// Said no: «Hoy» doesn't insist, and Ajustes shows it off with the way to allow it.
+    func testSinPermisoElLugarNoSeVeEncendido() {
+        XCUIApplication().resetAuthorizationStatus(for: .location)
+        let app = launch(extra: ["-guardarUbicacion", "YES"])
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        require(question, "No pidió la ubicación al abrir")
+        question.buttons.element(boundBy: 2).tap()
+        // The launch argument keeps the switch on, as if it had been denied in the iPhone's Ajustes.
+        require(app.buttons["aviso-lugar"], "Dejó de guardar el lugar y no lo dijo").tap()
+        let place = require(app.switches["ajustes-ubicacion"], "No abrió Ajustes")
+        XCTAssertEqual(place.value as? String, "0", "Se ve encendido y no guarda nada")
+        require(app.buttons["ubicacion-permitir"], "No hay cómo permitirlo")
+        snap("lugar-negado")
+    }
+
     func testUnaDevolucionRestaDelTotal() {
         let app = launch()
         fillExpense(app, amount: "100", merchant: "Tienda")
