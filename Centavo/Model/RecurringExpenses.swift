@@ -36,6 +36,7 @@ enum RecurringExpenses {
         // the same iCloud logged it before `repeatsThrough` synced here) leave one.
         var logged = started
         var existing = Set<String>()
+        var kept: [String: Expense] = [:]
         var legacy: [Expense] = []
         // Every device must keep the same one, or each keeps its own, deletes the other and
         // the charge is gone: the tie is broken by the copy's own id, which travels with it.
@@ -52,7 +53,13 @@ enum RecurringExpenses {
                 continue
             case .of(let of):
                 // One from Wallet is a payment that was made: never deleted as a repeat.
-                if existing.insert(key(of, copy.date)).inserted || copy.cameFromWallet { continue }
+                let same = key(of, copy.date)
+                if existing.insert(same).inserted { kept[same] = copy; continue }
+                if copy.cameFromWallet { continue }
+                // What was corrected on the one that goes stays on the one that is kept.
+                if let stays = kept[same], let original = originals.first(where: { $0.fixedID == of }) {
+                    carryCorrection(from: copy, to: stays, of: original)
+                }
                 context.delete(copy)
                 changed = true
             }
@@ -118,6 +125,29 @@ enum RecurringExpenses {
         return logged
     }
 
+    /// Two phones wrote the same charge down and the person corrected one of them (CFE came at
+    /// $712, not $640). Which copy goes is decided by its id alone, so every device keeps the same
+    /// one; keeping the corrected one instead could, with the correction still on its way, delete
+    /// one here and the other there. So the correction moves over (2026-12-24, «Datos a salvo»).
+    /// Only when the other is as the app wrote it: with both changed, the one that stays rules.
+    private static func carryCorrection(from gone: Expense, to stays: Expense, of original: Expense) {
+        func says(_ one: Expense) -> [String?] {
+            [one.amount.description, one.currencyMarker, one.merchant, one.displayName, one.card, one.category,
+             one.countedAmount?.description, one.uncountedReason]
+        }
+        let written = says(original)
+        guard !stays.cameFromWallet, says(stays) == written, says(gone) != written else { return }
+        stays.amount = gone.amount
+        stays.currencyMarker = gone.currencyMarker
+        stays.merchant = gone.merchant
+        stays.displayName = gone.displayName
+        stays.card = gone.card
+        stays.category = gone.category
+        stays.categorySource = gone.categorySource
+        stays.countedAmount = gone.countedAmount
+        stays.uncountedReason = gone.uncountedReason
+    }
+
     /// Two originals with one `fixedID`: the one `FixedTwins` picks stays, with the furthest
     /// `repeatsThrough` of both, and the other goes. With the same exact date both stay: what
     /// differs then is likely an edit, and deleting either could, on another device, delete the
@@ -129,7 +159,14 @@ enum RecurringExpenses {
             guard let keep = FixedTwins.keeper(twins.map(\.date)) else { continue }
             let furthest = twins.compactMap(\.repeatsThrough).max()
             for (index, twin) in twins.enumerated() where index != keep {
-                context.delete(twin)
+                // A payment that was made is never deleted: it only stops repeating, as one more
+                // charge of the one that stays (2026-12-24, «Datos a salvo»).
+                if twin.cameFromWallet {
+                    stopRepeating(twin)
+                    twin.fixedID = UUID().uuidString
+                } else {
+                    context.delete(twin)
+                }
                 gone.insert(ObjectIdentifier(twin))
             }
             if let furthest { twins[keep].repeatsThrough = furthest }

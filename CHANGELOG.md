@@ -15,6 +15,8 @@
 - «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.
 
 ### Fixed
+- Con dos iPhone en el mismo iCloud, corregir un cobro que se anotó solo ya no se pierde al juntarse con el del otro.
+- Importar un CSV mientras iCloud baja tus gastos ya no los duplica sin avisar: Al día pregunta antes.
 - Al restaurar un respaldo en un iPhone nuevo, un cobro que se anota solo conserva el ícono y el color que le pusiste.
 - Al elegir el comercio en «Nuevo gasto», el monto vuelve a verse completo: antes se quedaba a medias o borroso detrás del título.
 - En iPhone chicos, los nombres de las categorías se leen completos sobre el teclado.

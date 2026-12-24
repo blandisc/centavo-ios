@@ -225,6 +225,51 @@ final class RecurringExpensesTests: XCTestCase {
         XCTAssertEqual(try all().filter { $0.isRepeat == true }.map(\.fixedID), ["a"])
     }
 
+    /// Two phones wrote the same charge down and one was corrected: the one that stays has the
+    /// correction, whichever goes.
+    func testTheCorrectedAmountStaysWhicheverCopyGoes() throws {
+        for corrected in ["a", "b"] {
+            try all().forEach(context.delete)
+            let netflix = addNetflix()
+            netflix.fixedID = "netflix"
+            netflix.repeatsThrough = at(9, 24)
+            for id in ["b", "a"] {
+                let copy = Expense(amount: id == corrected ? 260 : 219, currencyMarker: "MXN", merchant: "Netflix", date: at(9, 24),
+                                   category: "Suscripciones")
+                copy.isRepeat = true
+                copy.fixedOf = "netflix"
+                copy.fixedID = id
+                if id == corrected { copy.markUncounted(.reimbursed) }
+                context.insert(copy)
+            }
+            try context.save()
+            try RecurringExpenses.logDue(in: context, now: at(9, 30))
+            let left = try all().filter { $0.isRepeat == true }
+            XCTAssertEqual(left.map(\.fixedID), ["a"], "Cada equipo debe quedarse con la misma")
+            XCTAssertEqual(left.first?.amount, 260, "Se perdió la corrección de «\(corrected)»")
+            XCTAssertEqual(left.first?.isUncounted, true)
+        }
+    }
+
+    /// Two phones turned the same charge to «Solo», each from its own last payment: both were
+    /// paid, so both stay, and only one repeats.
+    func testAPaymentFromWalletIsNeverDeletedAsATwin() throws {
+        for (day, raw) in [(24, "$219.00"), (25, "$219.50")] {
+            let paid = Expense(amount: 219, currencyMarker: "MXN", merchant: "Netflix", date: at(8, day))
+            paid.rawAmount = raw
+            paid.repeatsMonthly = true
+            paid.repeatsThrough = paid.date
+            paid.fixedID = "netflix"
+            context.insert(paid)
+        }
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(8, 30))
+        XCTAssertEqual(try all().compactMap(\.rawAmount).sorted(), ["$219.00", "$219.50"], "Se borró un pago hecho")
+        XCTAssertEqual(try all().filter { $0.repeatsMonthly == true }.map(\.date), [at(8, 24)])
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(9, 30)), 1, "Se anota una vez, no dos")
+        XCTAssertEqual(try all().compactMap(\.rawAmount).count, 2)
+    }
+
     /// Netflix on the 5th is stopped on Nov 10, and that day another Netflix charge of the same
     /// amount (Oct 20) is marked as fixed. The old one's copy of Nov 5 was taken for the new
     /// one's charge of Nov 20, which was then never logged (2026-11-11).
