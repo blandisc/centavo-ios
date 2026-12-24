@@ -950,8 +950,19 @@ enum DailyBackup {
             for (key, value) in domain where isOurs(key) {
                 if let setting = setting(value) { settings[key] = setting }
             }
+            // Always said, even with none: silence means a backup from before there were any.
+            if settings[Subscription.key] == nil { settings[Subscription.key] = .text("[]") }
             return settings
         }
+
+        /// The backup is from before the subscriptions (2026-12-24): it can't say there were none,
+        /// so the ones on this phone stay.
+        static func isBeforeSubscriptions(_ settings: [String: BackupSetting]) -> Bool {
+            settings[Subscription.key] == nil
+        }
+
+        /// What stays when it is.
+        private static let subscriptionKeys = [Subscription.key, Subscription.dismissedKey, SubscriptionBook.unreadableKey]
 
         static func setting(_ value: Any) -> BackupSetting? {
             switch value {
@@ -965,12 +976,17 @@ enum DailyBackup {
             }
         }
 
-        /// Replaces this phone's settings with the backup's: what the backup doesn't have goes.
+        /// Replaces this phone's settings with the backup's: what the backup doesn't have goes,
+        /// except the subscriptions when it is from before them.
         static func restore(_ settings: [String: BackupSetting]) {
             let defaults = UserDefaults.standard
+            let keepsSubscriptions = isBeforeSubscriptions(settings)
+            let staying = keepsSubscriptions ? subscriptionKeys : []
             let subscriptions = SubscriptionBook.stored
             if let id = Bundle.main.bundleIdentifier, let domain = defaults.persistentDomain(forName: id) {
-                for key in domain.keys where isOurs(key) && settings[key] == nil { defaults.removeObject(forKey: key) }
+                for key in domain.keys where isOurs(key) && settings[key] == nil && !staying.contains(key) {
+                    defaults.removeObject(forKey: key)
+                }
             }
             for (key, value) in settings where isOurs(key) {
                 switch value {
@@ -981,10 +997,12 @@ enum DailyBackup {
                 case .date(let date): defaults.set(date, forKey: key)
                 }
             }
-            // The ones there were go everywhere, not only here (`SubscriptionMerge`).
-            if !LenientList.isList(subscriptions) { defaults.set(subscriptions, forKey: SubscriptionBook.unreadableKey) }
-            if LenientList.isList(SubscriptionBook.stored), !(subscriptions + SubscriptionBook.stored).isEmpty {
-                defaults.set(SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions), forKey: Subscription.key)
+            if !keepsSubscriptions {
+                // The ones there were go everywhere, not only here (`SubscriptionMerge`).
+                if !LenientList.isList(subscriptions) { defaults.set(subscriptions, forKey: SubscriptionBook.unreadableKey) }
+                if LenientList.isList(SubscriptionBook.stored), !(subscriptions + SubscriptionBook.stored).isEmpty {
+                    defaults.set(SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions), forKey: Subscription.key)
+                }
             }
             // With iCloud, the budget and catalog would otherwise come back from there at launch.
             for key in BudgetSync.keys { BudgetSync.push(defaults.string(forKey: key) ?? "", for: key) }

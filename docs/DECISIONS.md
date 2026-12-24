@@ -1145,6 +1145,7 @@ De tres propuestas en el lienzo se construyó SU2, en su propia rama hasta que e
 - **Nada se junta sin «Juntar» (DU1),** y un pago es de un solo cobro.
 - **Cada moneda por su lado (MO1):** la app no pide tipos de cambio.
 - **Se guardan en los ajustes sincronizados, no en el almacén de gastos.** Una versión anterior abre los mismos gastos sin tocarlos, y no hay esquema de iCloud que publicar. Viajan en el respaldo.
+- **Un respaldo anterior a ellas no las quita:** no dice nada de suscripciones, así que se quedan las que hay y la pregunta de restaurar lo avisa. Uno que sí las conoce manda, aunque vengan vacías; por eso la lista se escribe siempre, también sin ninguna.
 - **El presupuesto las trata como fijos:** lo que falta por cobrarse se aparta. Un cobro con un pago parecido ya no se aparta, porque ese dinero ya salió.
 - **Antes de su día nada se anota.** «Anotar» sale cuando el día ya llegó y vuelve a revisar antes de escribir; antes de eso se contesta «Todavía no llega». Anotado antes, el pago real lo duplicaba.
 - **Un cobro es un día, no un instante** (`SavedDay`, «2026-12-15»): así no cambia de día al viajar.

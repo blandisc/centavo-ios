@@ -6452,6 +6452,18 @@
         }
       }
     },
+    "Este respaldo es anterior a las suscripciones; se quedan las que tienes." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24): «¿Restaurar este respaldo?» message, when the backup is from before them",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This backup is from before subscriptions; the ones you have stay."
+          }
+        }
+      }
+    },
     "Estimado" : {
       "comment" : "Suscripciones (SU2, 2026-12-24)",
       "extractionState" : "manual",

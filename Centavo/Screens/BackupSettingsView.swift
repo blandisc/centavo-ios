@@ -872,10 +872,17 @@ struct BackupSettingsView: View {
     /// what's here goes, which depends on this phone (`BackupSafetyPlan`).
     private var restoreQuestion: String {
         guard let pending else { return "" }
-        return Self.question(Self.describe(pending.summary), plan: safetyPlan, folder: folderName)
+        return Self.question(Self.describe(pending.summary), plan: safetyPlan, folder: folderName,
+                             keepsSubscriptions: keepsSubscriptions(pending))
     }
 
-    static func question(_ what: String, plan: BackupSafetyPlan, folder: String?) -> String {
+    /// The backup says nothing of them and there are some here: they stay, and the question says so.
+    private func keepsSubscriptions(_ payload: BackupPayload) -> Bool {
+        DailyBackup.Settings.isBeforeSubscriptions(payload.settings) && !SubscriptionBook.saved.isEmpty
+    }
+
+    static func question(_ what: String, plan: BackupSafetyPlan, folder: String?,
+                         keepsSubscriptions: Bool = false) -> String {
         let replaces = String(localized: "Reemplaza todo lo que hay en este iPhone, y en tus otros dispositivos si usan Al día con iCloud.")
         let copy: String
         switch plan {
@@ -890,7 +897,10 @@ struct BackupSettingsView: View {
         case .nothingToCopy:
             copy = String(localized: "Este iPhone no tiene gastos, ni presupuesto o listas tuyas, así que no hay nada que guardar antes.")
         }
-        return "\(what)\n\n\(replaces) \(copy)"
+        let question = "\(what)\n\n\(replaces) \(copy)"
+        guard keepsSubscriptions else { return question }
+        let stay = String(localized: "Este respaldo es anterior a las suscripciones; se quedan las que tienes.")
+        return "\(question)\n\n\(stay)"
     }
 
     private var doneText: String {

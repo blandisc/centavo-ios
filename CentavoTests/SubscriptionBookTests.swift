@@ -196,6 +196,48 @@ final class SubscriptionBookTests: XCTestCase {
         XCTAssertTrue(BudgetSync.keys.contains(Subscription.key) && BudgetSync.keys.contains(Subscription.dismissedKey))
     }
 
+    /// A backup made by 347, which didn't know them: it says nothing, so the ones here stay.
+    func testABackupFromBeforeThemKeepsTheOnesHere() {
+        var before = DailyBackup.Settings.current()
+        before[Subscription.key] = nil
+        before[Subscription.dismissedKey] = nil
+        before[SubscriptionBook.unreadableKey] = nil
+        var one = sub("Internet", 500, day: 15)
+        one.marks["2026-11-15"] = .init(skipped: true)
+        SubscriptionBook.add(one)
+        SubscriptionBook.dismiss("voces|MXN")
+        let list = SubscriptionBook.stored
+        XCTAssertTrue(DailyBackup.Settings.isBeforeSubscriptions(before))
+        DailyBackup.Settings.restore(before)
+        XCTAssertEqual(SubscriptionBook.stored, list, "Ni cambia ni entra como nueva")
+        XCTAssertEqual(SubscriptionBook.dismissed(UserDefaults.standard.string(forKey: Subscription.dismissedKey) ?? ""),
+                       ["voces|MXN"])
+        let question = BackupSettingsView.question("Respaldo.", plan: .copyToFolder, folder: "Al día", keepsSubscriptions: true)
+        XCTAssertTrue(question.contains(String(localized: "Este respaldo es anterior a las suscripciones; se quedan las que tienes.")))
+    }
+
+    /// One made with them, with a list: it rules.
+    func testABackupWithAListReplacesTheOnesHere() {
+        SubscriptionBook.add(sub("Internet", 500, day: 15))
+        let backup = DailyBackup.Settings.current()
+        UserDefaults.standard.set("", forKey: Subscription.key)
+        SubscriptionBook.add(sub("Nube", 300, day: 1))
+        XCTAssertFalse(DailyBackup.Settings.isBeforeSubscriptions(backup))
+        DailyBackup.Settings.restore(backup)
+        XCTAssertEqual(SubscriptionBook.saved.map(\.name), ["Internet"])
+    }
+
+    /// One made with them, before adding any: it says there were none, and it rules too.
+    func testABackupWithNoneTakesAwayTheOnesHere() {
+        UserDefaults.standard.removeObject(forKey: Subscription.key)
+        let backup = DailyBackup.Settings.current()
+        XCTAssertFalse(DailyBackup.Settings.isBeforeSubscriptions(backup))
+        XCTAssertFalse(BackupSafetyPlan.isConfigured(backup, keys: [Subscription.key]), "Sin ninguna, el iPhone sigue vacío")
+        SubscriptionBook.add(sub("Nube", 300, day: 1))
+        DailyBackup.Settings.restore(backup)
+        XCTAssertTrue(SubscriptionBook.saved.isEmpty)
+    }
+
     // MARK: El calendario
 
     func testTheMonthShowsWhatWasPaidWhatComesAndWhatToCheck() throws {
