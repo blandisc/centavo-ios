@@ -12,10 +12,9 @@ extension Theme.Size {
     /// The least width that splits in two columns: the open iPhone Duo lying down (951), not the
     /// same one standing up (669).
     static let twoColumns: CGFloat = 700
-    /// A sheet this wide and no taller than this is the iPhone Duo's (closed or lying open): over
-    /// its keyboard there is less room than on any other iPhone as wide.
-    static let squatSheetWidth: CGFloat = 441
-    static let squatSheetHeight: CGFloat = 700
+    /// A sheet shorter than this (the iPhone Duo's, closed or lying open, and the iPhone SE's) has
+    /// little room over its keyboard.
+    static let shortSheetHeight: CGFloat = 700
     /// Scrolled this far, the ticket's head is gone and the bar says which month it is (M1).
     static let headGone: CGFloat = 44
     /// How many categories «En qué se va» shows before «2 más ⌄» (H2, 2026-12-22).

@@ -115,9 +115,9 @@ struct ExpenseEditorView: View {
     @State private var pendingOthers = 0
     /// «Dejar de repetir» done on a copy with changes still to save: the sheet stays open.
     @State private var stoppedHere = false
-    /// The iPhone Duo's sheet, wide and short: less air, so the categories
+    /// A short sheet (the iPhone Duo's, the iPhone SE's): less air, so the categories
     /// show over the keyboard (D2, 2026-12-23).
-    @State private var isSquat = false
+    @State private var isShort = false
 
     // Read once when the sheet opens, or when «Comercio» changes: rebuilding them from the
     // whole history on every key typed was felt with thousands of expenses (audit R10).
@@ -335,9 +335,9 @@ struct ExpenseEditorView: View {
             ScrollViewReader { form in
             Form {
                 whatSection
-                    .listSectionMargins(.vertical, isSquat ? Theme.Space.none : nil)
+                    .listSectionMargins(.vertical, isShort ? Theme.Space.none : nil)
                 categorySection
-                    .listSectionMargins(.vertical, isSquat ? Theme.Space.none : nil)
+                    .listSectionMargins(.vertical, isShort ? Theme.Space.none : nil)
                 othersSection
                 howSection
                 detailsSection
@@ -404,9 +404,9 @@ struct ExpenseEditorView: View {
             }
             .ticketForm()
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: rowsShown)
-            .contentMargins(.top, isSquat ? Theme.Space.none : nil, for: .scrollContent)
+            .contentMargins(.top, isShort ? Theme.Space.none : nil, for: .scrollContent)
             // The amount, the merchant and the categories in one view, over the keyboard (G1).
-            .listSectionSpacing(isSquat ? Theme.Space.none : Theme.Space.m)
+            .listSectionSpacing(isShort ? Theme.Space.none : Theme.Space.m)
             // On a smaller iPhone, with the keyboard up, the merchant's suggestions ended under
             // «Guardar» and a tap on one landed on the bar (found on iOS 26, 2026-11-12): the
             // form brings the merchant to the top, so they are always in view.
@@ -449,12 +449,8 @@ struct ExpenseEditorView: View {
         .background {
             Color.clear
                 .onGeometryChange(for: Bool.self) { proxy in
-                    // With what the Duo's bar keeps at the side: closed, the sheet is as wide as the
-                    // screen but its rows are not.
-                    let sides = proxy.safeAreaInsets.leading + proxy.safeAreaInsets.trailing
-                    return proxy.size.width + sides >= Theme.Size.squatSheetWidth
-                        && proxy.size.height < Theme.Size.squatSheetHeight
-                } action: { isSquat = $0 }
+                    proxy.size.height < Theme.Size.shortSheetHeight
+                } action: { isShort = $0 }
                 .ignoresSafeArea(.keyboard)
         }
         .onAppear(perform: load)
@@ -691,7 +687,7 @@ struct ExpenseEditorView: View {
             CaptionHeader("Categoría") { categoryActions(more: more.count) }
                 // Its buttons already bring their own air: with the keyboard up, the names of the
                 // categories are what has to be read.
-                .padding(.vertical, isSquat ? -Theme.Space.s : Theme.Space.none)
+                .padding(.vertical, isShort ? -Theme.Space.s : Theme.Space.none)
         } footer: {
             if let expense, expense.hasSuggestedCategory, category == expense.category {
                 HintText("Sugerida por Al día. Elige otra si no te queda; se recuerda.")
