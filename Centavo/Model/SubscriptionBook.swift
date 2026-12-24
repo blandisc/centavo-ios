@@ -11,25 +11,37 @@ enum SubscriptionBook {
     /// What was saved and didn't read as a list, kept before writing over it.
     static let unreadableKey = Subscription.key + ".ilegible"
 
-    /// This phone's list, when the one from iCloud took its place.
-    static let replacedKey = Subscription.key + ".anterior"
-
     static func save(_ list: [Subscription]) {
         if !LenientList.isList(stored) { UserDefaults.standard.set(stored, forKey: unreadableKey) }
         write(Subscription.encode(list, keepingUnreadFrom: stored), to: Subscription.key)
     }
 
-    static func add(_ subscription: Subscription) { save(saved + [subscription]) }
+    static func add(_ subscription: Subscription) {
+        var new = subscription
+        new.stamp(since: nil, now: AppClock.now)
+        save(saved + [new])
+    }
 
-    static func remove(_ id: UUID) { save(saved.filter { $0.id != id }) }
+    static func remove(_ id: UUID) { change(id) { $0.delete() } }
 
     static func change(_ id: UUID, _ edit: (inout Subscription) -> Void) {
         save(saved.map { one in
             guard one.id == id else { return one }
             var changed = one
             edit(&changed)
+            changed.stamp(since: one, now: AppClock.now)
             return changed
         })
+    }
+
+    /// This phone's list and iCloud's as one: what each still has to write, `nil` when it already
+    /// says the same, so two phones never answer each other forever.
+    static func join(mine: String, remote: String) -> (local: String?, cloud: String?) {
+        // From a version that keeps them some other way: this phone's stays as it is.
+        guard LenientList.isList(remote) else { return (nil, nil) }
+        guard LenientList.isList(mine) else { return (remote, nil) }
+        let both = SubscriptionMerge.merge(mine, remote)
+        return (both == SubscriptionMerge.canonical(mine) ? nil : both, both == SubscriptionMerge.canonical(remote) ? nil : both)
     }
 
     // MARK: The repeated payments that are not one

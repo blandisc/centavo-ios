@@ -1149,6 +1149,6 @@ De tres propuestas en el lienzo se construyó SU2, en su propia rama hasta que e
 - **Antes de su día nada se anota.** «Anotar» sale cuando el día ya llegó y vuelve a revisar antes de escribir; antes de eso se contesta «Todavía no llega». Anotado antes, el pago real lo duplicaba.
 - **Un cobro es un día, no un instante** (`SavedDay`, «2026-12-15»): así no cambia de día al viajar.
 - **Lo que no se entiende se conserva:** una suscripción de una versión más nueva queda como estaba, y una lista ilegible se copia antes de escribir encima.
-- **Límite conocido:** si dos aparatos cambian la lista sin red, gana la última completa; la otra queda guardada en su aparato (`suscripciones.anterior`), sin unirse.
+- **Dos aparatos sin red se unen por suscripción** (`SubscriptionMerge`): de cada una queda el cambio más nuevo, lo contestado en los dos se conserva, un cambio posterior no revive lo cancelado y lo borrado no vuelve.
 - **Abrir un día mueve la pantalla solo si sus cobros no caben**, y entonces lo justo.
 - **Símbolos propios, no logotipos (IC1).**

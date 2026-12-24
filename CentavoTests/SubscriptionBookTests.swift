@@ -147,6 +147,36 @@ final class SubscriptionBookTests: XCTestCase {
         XCTAssertEqual(shot.spent, 120)
     }
 
+    // MARK: Dos aparatos
+
+    /// Cambiadas sin red en los dos: cada uno escribe solo lo que le falta, y luego nadie contesta más.
+    func testTwoPhonesEndWithTheSameList() throws {
+        let internet = sub("Internet", 500, day: 15), cloud = sub("Nube", 300, day: 1)
+        for (mine, remote) in [([internet], [cloud]), ([cloud], [internet])] {
+            let here = Subscription.encode(mine), there = Subscription.encode(remote)
+            let first = SubscriptionBook.join(mine: here, remote: there)
+            let both = try XCTUnwrap(first.local)
+            XCTAssertEqual(first.cloud, both)
+            XCTAssertEqual(Set(Subscription.decode(both).map(\.name)), ["Internet", "Nube"])
+            let other = SubscriptionBook.join(mine: there, remote: both)
+            XCTAssertEqual(other.local, both)
+            XCTAssertNil(other.cloud, "Ya no hay nada que contestar")
+        }
+        // Una lista que esta versión no entiende no se toca, ni se pierde la de aquí.
+        let unknown = SubscriptionBook.join(mine: Subscription.encode([internet]), remote: "{\"version\":2}")
+        XCTAssertTrue(unknown.local == nil && unknown.cloud == nil)
+    }
+
+    func testDeletedItIsHiddenButKeptForTheOtherPhone() {
+        let one = sub("Internet", 500, day: 15)
+        SubscriptionBook.add(one)
+        let otherPhone = SubscriptionBook.stored
+        SubscriptionBook.remove(one.id)
+        XCTAssertTrue(SubscriptionBook.saved.isEmpty)
+        SubscriptionBook.add(sub("Nube", 300, day: 1))
+        XCTAssertEqual(Subscription.decode(SubscriptionMerge.merge(SubscriptionBook.stored, otherPhone)).map(\.name), ["Nube"])
+    }
+
     // MARK: El respaldo
 
     func testTheyTravelInTheBackupAndComeBack() throws {
@@ -157,7 +187,9 @@ final class SubscriptionBookTests: XCTestCase {
         UserDefaults.standard.removeObject(forKey: Subscription.key)
         UserDefaults.standard.removeObject(forKey: Subscription.dismissedKey)
         DailyBackup.Settings.restore(settings)
-        XCTAssertEqual(SubscriptionBook.saved, [one])
+        // As a new one: the one there was, deleted here, must not come back from another phone.
+        XCTAssertEqual(SubscriptionBook.saved.map(\.name), [one.name])
+        XCTAssertEqual(SubscriptionBook.saved.map(\.terms), [one.terms])
         XCTAssertEqual(SubscriptionBook.dismissed(UserDefaults.standard.string(forKey: Subscription.dismissedKey) ?? ""),
                        ["voces|MXN"])
         XCTAssertTrue(DailyBackup.personalKeys.contains(Subscription.key))

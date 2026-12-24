@@ -146,10 +146,14 @@ enum BudgetSync {
             if merged != remote { push(merged, for: key) }
             return
         }
-        // Two phones that changed theirs with no network: the last list wins whole. The one it
-        // replaces stays here, so nothing said on this phone is gone for good.
-        if key == Subscription.key, let mine = local.string(forKey: key), !mine.isEmpty {
-            local.set(mine, forKey: SubscriptionBook.replacedKey)
+        if key == Subscription.key || key == Subscription.dismissedKey {
+            let mine = local.string(forKey: key) ?? ""
+            let joined = SubscriptionBook.join(mine: mine, remote: remote)
+            // What doesn't read as a list is never written over without a copy.
+            for text in [mine, remote] where !LenientList.isList(text) { local.set(text, forKey: SubscriptionBook.unreadableKey) }
+            if let text = joined.local { local.set(text, forKey: key) }
+            if let text = joined.cloud { push(text, for: key) }
+            return
         }
         local.set(remote, forKey: key)
     }

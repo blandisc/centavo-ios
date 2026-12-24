@@ -21,6 +21,12 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     public var untilDay: SavedDay?
     /// What the person said of one charge, by its day (`dueKey`).
     public var marks: [String: Mark]
+    /// When it was last changed, and last cancelled or resumed: between two phones the newest of
+    /// each stays (`SubscriptionMerge`).
+    public var changed: Date?
+    public var settled: Date?
+    /// Deleted: kept, never shown, so the other phone doesn't bring it back.
+    public var deleted: Bool?
 
     public struct Terms: Codable, Hashable, Sendable {
         /// The day these terms begin to rule.
@@ -123,6 +129,9 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         terms = try values.decode([Terms].self, forKey: .terms)
         untilDay = try values.decodeIfPresent(SavedDay.self, forKey: .untilDay)
         marks = try values.decode([String: Mark].self, forKey: .marks)
+        changed = try values.decodeIfPresent(Date.self, forKey: .changed)
+        settled = try values.decodeIfPresent(Date.self, forKey: .settled)
+        deleted = try values.decodeIfPresent(Bool.self, forKey: .deleted)
         guard !terms.isEmpty, terms.allSatisfy({ $0.repeatRule.stored == $0.rule }) else {
             throw DecodingError.dataCorruptedError(forKey: .terms, in: values, debugDescription: "No terms this version knows")
         }
@@ -145,11 +154,31 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
 
     /// One at a time (`LenientList`): one that doesn't read never empties the rest.
     public static func decode(_ stored: String) -> [Subscription] {
+        everyone(stored).filter { $0.deleted != true }
+    }
+
+    private static func everyone(_ stored: String) -> [Subscription] {
         LenientList.decode(Subscription.self, from: stored).items
     }
 
     public static func encode(_ list: [Subscription], keepingUnreadFrom stored: String = "") -> String {
-        LenientList.encode(list, keepingUnreadFrom: stored)
+        let gone = everyone(stored).filter { $0.deleted == true }
+        return LenientList.encode(list.filter { $0.deleted != true } + (gone + list.filter { $0.deleted == true }),
+                                  keepingUnreadFrom: stored)
+    }
+
+    /// Dates what `old` went through to become this. Never before its last date, whatever the clock.
+    public mutating func stamp(since old: Subscription?, now: Date) {
+        guard self != old else { return }
+        let moment = max(now, (old?.changed ?? .distantPast).addingTimeInterval(1))
+        changed = moment
+        if let old, old.untilDay != untilDay { settled = max(now, (old.settled ?? .distantPast).addingTimeInterval(1)) }
+    }
+
+    /// Only what tells the other phone it is gone.
+    public mutating func delete() {
+        deleted = true
+        marks = [:]
     }
 
     // MARK: Its days

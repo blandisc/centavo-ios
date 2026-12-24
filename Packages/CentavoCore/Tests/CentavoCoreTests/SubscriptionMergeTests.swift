@@ -1,0 +1,102 @@
+import Foundation
+import Testing
+@testable import CentavoCore
+
+/// Two phones that changed their subscriptions with no network. Everything is checked in both
+/// orders: whichever phone hears of the other first, both end with the same list.
+@Suite struct SubscriptionMergeTests {
+    private func at(_ day: Int, hour: Int = 12) -> Date {
+        Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour))!
+    }
+
+    private func sub(_ name: String, _ amount: Decimal = 100) -> Subscription {
+        Subscription(name: name, icon: "cloud", color: 1, terms: .init(from: at(1), amount: amount, currency: "MXN", first: at(1)))
+    }
+
+    /// `one` changed on a phone at `moment`.
+    private func edited(_ one: Subscription, _ moment: Date, _ edit: (inout Subscription) -> Void) -> Subscription {
+        var new = one
+        edit(&new)
+        new.stamp(since: one, now: moment)
+        return new
+    }
+
+    private func both(_ mine: [Subscription], _ theirs: [Subscription]) -> [Subscription] {
+        let one = Subscription.encode(mine), other = Subscription.encode(theirs)
+        let merged = SubscriptionMerge.merge(one, other)
+        #expect(merged == SubscriptionMerge.merge(other, one), "Los dos aparatos quedan igual")
+        for text in [one, other, merged] { #expect(SubscriptionMerge.merge(merged, text) == merged, "Volver a unir no cambia nada") }
+        return Subscription.decode(merged).sorted { $0.name < $1.name }
+    }
+
+    @Test func oneAddedOnEachPhoneBothStay() {
+        #expect(both([sub("Cine")], [sub("Nube")]).map(\.name) == ["Cine", "Nube"])
+    }
+
+    @Test func theNewestChangeOfEachOneStays() {
+        let cinema = sub("Cine"), cloud = sub("Nube")
+        let here = [edited(cinema, at(10)) { $0.rename(to: "Cine viejo") }, edited(cloud, at(12)) { $0.rename(to: "Nube nueva") }]
+        let there = [edited(cinema, at(11)) { $0.rename(to: "Cine nuevo") }, edited(cloud, at(9)) { $0.rename(to: "Nube vieja") }]
+        #expect(both(here, there).map(\.name) == ["Cine nuevo", "Nube nueva"])
+    }
+
+    @Test func aLaterChangeNeverBringsBackWhatWasCancelled() {
+        let one = sub("Cine")
+        let stopped = edited(one, at(10)) { $0.cancel(now: at(10)) }
+        let renamed = edited(one, at(15)) { $0.rename(to: "Cine Norte") }
+        let result = both([stopped], [renamed])
+        #expect(result.map(\.name) == ["Cine Norte"])
+        #expect(result[0].isCancelled(now: at(16)))
+        // Only resuming it does, when it came after.
+        let resumed = edited(stopped, at(18)) { $0.resume(now: at(18)) }
+        #expect(both([stopped], [resumed])[0].untilDay == nil)
+    }
+
+    @Test func deletedOnOnePhoneItNeverComesBack() {
+        let one = sub("Cine")
+        let gone = edited(one, at(10)) { $0.delete() }
+        #expect(both([gone], [edited(one, at(15)) { $0.rename(to: "Cine Norte") }]).isEmpty)
+        #expect(both([gone], [edited(one, at(15)) { $0.cancel(now: at(15)) }]).isEmpty)
+        // Saving the rest keeps it deleted.
+        let saved = Subscription.encode([sub("Nube")], keepingUnreadFrom: Subscription.encode([gone]))
+        #expect(Subscription.decode(saved).map(\.name) == ["Nube"])
+        #expect(Subscription.decode(SubscriptionMerge.merge(saved, Subscription.encode([one]))).map(\.name) == ["Nube"])
+    }
+
+    @Test func whatWasSaidOfEachChargeStaysFromBoth() {
+        let one = sub("Cine")
+        let payment = SubscriptionPayment(index: 0, date: at(2), amount: 100, currency: "MXN", merchant: "CINE")
+        let result = both([edited(one, at(10)) { $0.join(payment, to: at(1)) }], [edited(one, at(11)) { $0.skip(at(8)) }])
+        #expect(result[0].marks["2026-12-01"]?.payment != nil)
+        #expect(result[0].marks["2026-12-08"]?.skipped == true)
+    }
+
+    @Test func aListFromBeforeTheDatesLosesToADatedOneAndNeverRevives() {
+        let old = sub("Cine")
+        #expect(!Subscription.encode([old]).contains("changed"))
+        #expect(both([old], [edited(old, at(10)) { $0.rename(to: "Cine Norte") }]).map(\.name) == ["Cine Norte"])
+        #expect(both([old], [edited(old, at(10)) { $0.cancel(now: at(10)) }])[0].isCancelled(now: at(11)))
+        // Neither has a date: the cancelled one, and the same on both phones.
+        var stopped = old
+        stopped.cancel(now: at(10))
+        #expect(both([old], [stopped])[0].isCancelled(now: at(11)))
+        // No list at all, as in a version without subscriptions.
+        #expect(Subscription.decode(SubscriptionMerge.merge("", Subscription.encode([old]))) == [old])
+    }
+
+    @Test func whatThisVersionDoesNotReadTravelsWhole() {
+        let newer = #"[{"id":"X","cosa":{"b":[1,2],"a":true}}]"#
+        let merged = SubscriptionMerge.merge(Subscription.encode([sub("Cine")]), newer)
+        #expect(merged.contains(#"{"cosa":{"a":true,"b":[1,2]},"id":"X"}"#))
+        #expect(SubscriptionMerge.merge(#"["b","a"]"#, #"["a","c"]"#) == #"["a","b","c"]"#)
+    }
+
+    @Test func aRestoredBackupStaysAndWhatThereWasDoesNotComeBack() {
+        let now = sub("Nube"), backup = sub("Cine")
+        let restored = SubscriptionMerge.restoring(Subscription.encode([backup, now]), over: Subscription.encode([now]))
+        #expect(Subscription.decode(restored).map(\.name).sorted() == ["Cine", "Nube"])
+        // The other phone still has the old one: it doesn't come twice.
+        #expect(Subscription.decode(SubscriptionMerge.merge(restored, Subscription.encode([now]))).count == 2)
+        #expect(Subscription.decode(SubscriptionMerge.restoring("", over: Subscription.encode([now]))).isEmpty)
+    }
+}

@@ -968,6 +968,7 @@ enum DailyBackup {
         /// Replaces this phone's settings with the backup's: what the backup doesn't have goes.
         static func restore(_ settings: [String: BackupSetting]) {
             let defaults = UserDefaults.standard
+            let subscriptions = SubscriptionBook.stored
             if let id = Bundle.main.bundleIdentifier, let domain = defaults.persistentDomain(forName: id) {
                 for key in domain.keys where isOurs(key) && settings[key] == nil { defaults.removeObject(forKey: key) }
             }
@@ -979,6 +980,11 @@ enum DailyBackup {
                 case .number(let number): defaults.set(number, forKey: key)
                 case .date(let date): defaults.set(date, forKey: key)
                 }
+            }
+            // The ones there were go everywhere, not only here (`SubscriptionMerge`).
+            if !LenientList.isList(subscriptions) { defaults.set(subscriptions, forKey: SubscriptionBook.unreadableKey) }
+            if LenientList.isList(SubscriptionBook.stored), !(subscriptions + SubscriptionBook.stored).isEmpty {
+                defaults.set(SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions), forKey: Subscription.key)
             }
             // With iCloud, the budget and catalog would otherwise come back from there at launch.
             for key in BudgetSync.keys { BudgetSync.push(defaults.string(forKey: key) ?? "", for: key) }
