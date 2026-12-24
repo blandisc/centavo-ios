@@ -54,7 +54,7 @@ private struct SubscriptionHead: View {
     let color: Color
     let price: String
     let detail: String
-    /// «Espera tu pago», as the list says it.
+    /// How it is noted: «Se anota cuando llega tu pago».
     var how: String?
     /// «Pagado el 3 dic», «Por verificar», «Próximo el 26 dic».
     var status: String?
@@ -277,7 +277,7 @@ struct SubscriptionDetailView: View {
                 SubscriptionHead(name: one.name, icon: one.icon, color: Theme.categories[min(max(one.color, 0), Theme.categories.count - 1)],
                                  price: price(terms.value, terms.currency, estimated: terms.estimated),
                                  detail: when.prefix(1).uppercased() + when.dropFirst(),
-                                 how: isCancelled ? nil : String(localized: "Espera tu pago"),
+                                 how: isCancelled ? nil : String(localized: "Se anota cuando llega tu pago"),
                                  status: isCancelled ? nil : status(asks: asks, lastPaid: paid.first, next: next?.date),
                                  needsLook: !asks.isEmpty, isOver: isCancelled)
             }
@@ -325,6 +325,7 @@ struct SubscriptionDetailView: View {
             .snugRow()
         }
         .ticketForm()
+        .staysUnderItsBar()
         .startsWithItsHead()
     }
 
@@ -465,6 +466,7 @@ struct ChargeCheckView: View {
             .listRowBackground(Theme.surface)
         }
         .ticketForm()
+        .staysUnderItsBar()
         .startsWithItsHead()
         .scrollDismissesKeyboard(.immediately)
     }
@@ -583,6 +585,7 @@ struct JoinPaymentsView: View {
                 IconAndColorSections(icons: SubscriptionWords.icons, icon: $icon, color: $color)
             }
             .ticketForm()
+            .staysUnderItsBar()
             .startsWithItsHead()
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Juntar pagos")
@@ -655,6 +658,7 @@ struct DoubledChargeView: View {
                 }
             }
             .ticketForm()
+            .staysUnderItsBar()
             .startsWithItsHead()
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("¿El mismo pago?")

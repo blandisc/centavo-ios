@@ -123,6 +123,14 @@ extension View {
             .presentationBackground(Theme.background)
     }
 
+    /// A sheet whose top bar, with its title and the way out, stays put and opaque over what scrolls.
+    func staysUnderItsBar() -> some View {
+        self
+            .toolbarBackground(Theme.background, for: .navigationBar)
+            .toolbarBackgroundVisibility(.visible, for: .navigationBar)
+            .keepsNavigationBar(true)
+    }
+
     /// The closed iPhone Duo hides the bar as a page goes down, and it doesn't always come back:
     /// what is in it was gone, or what goes under it showed cut (2026-12-23).
     /// Xcode 26, which the CI uses, doesn't know the call: there the bar stays as the system has it.

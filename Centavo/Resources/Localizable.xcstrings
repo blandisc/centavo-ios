@@ -16216,6 +16216,17 @@
         }
       }
     },
+    "Se anota cuando llega tu pago" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noted when your payment arrives"
+          }
+        }
+      }
+    },
     "Espera tu pago" : {
       "extractionState" : "manual",
       "localizations" : {

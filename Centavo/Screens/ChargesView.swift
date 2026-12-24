@@ -94,16 +94,21 @@ struct ChargesView: View {
         let category = (item.original?.category ?? item.plan?.category).flatMap { $0.isEmpty ? nil : $0 }
         let colors = CatalogColors(categories: storedCategoryColors, sources: "")
         let rule = item.original?.rule ?? item.plan?.repeatRule ?? .monthly
+        // The look it had while it waited, unless it was moved to another category since.
+        let look = category == SubscriptionBook.category
+            ? (item.original?.fixedID ?? item.plan?.id.uuidString).flatMap { Subscription.looks(storedSubscriptions)[$0] } : nil
         return Row(id: item.id, kind: .alone(item), name: item.name, amount: item.amount,
                    currency: CurrencyResolver.isoCode(for: item.currency, primary: primary) ?? item.currency, day: item.next,
                    ruleText: SubscriptionWords.rule(rule),
-                   icon: category.map { CategoryStyle.icon(for: $0, custom: UserCatalog.decode(storedCategories)) } ?? SubscriptionWords.icon(for: item.name),
-                   color: category.map(colors.category))
+                   icon: look?.icon ?? category.map { CategoryStyle.icon(for: $0, custom: UserCatalog.decode(storedCategories)) } ?? SubscriptionWords.icon(for: item.name),
+                   color: look.map { Self.palette($0.color) } ?? category.map(colors.category))
     }
+
+    private static func palette(_ place: Int) -> Color { Theme.categories[min(max(place, 0), Theme.categories.count - 1)] }
 
     private func waiting(_ one: Subscription, day: Date?, asks: Bool) -> Row {
         let terms = one.current
-        let color = Theme.categories[min(max(one.color, 0), Theme.categories.count - 1)]
+        let color = Self.palette(one.color)
         return Row(id: one.id.uuidString, kind: .waiting(one), name: one.name, amount: terms.value, currency: terms.currency,
                    isEstimated: terms.estimated, day: day, asks: asks, ruleText: SubscriptionWords.rule(terms.repeatRule),
                    icon: one.icon, color: day == nil ? nil : color)
@@ -207,6 +212,7 @@ struct ChargesView: View {
                 }
             }
             .ticketForm()
+            .staysUnderItsBar()
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: lists.running.map(\.id))
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Cobros")

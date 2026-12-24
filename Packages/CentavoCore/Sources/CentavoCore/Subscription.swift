@@ -161,6 +161,12 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         everyone(stored).filter { $0.deleted != true }
     }
 
+    /// The symbol and color picked for the ones that no longer wait, by id: written down by the app
+    /// under that same id, they still look like themselves.
+    public static func looks(_ stored: String) -> [String: (icon: String, color: Int)] {
+        everyone(stored).filter { $0.deleted == true }.reduce(into: [:]) { $0[$1.id.uuidString] = ($1.icon, $1.color) }
+    }
+
     private static func everyone(_ stored: String) -> [Subscription] {
         LenientList.decode(Subscription.self, from: stored).items
     }

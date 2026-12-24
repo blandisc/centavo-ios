@@ -1920,12 +1920,6 @@ enum PaymentChoices {
     }
 }
 
-#Preview("Nuevo") {
-    let sheet: ExpenseEditorView = ExpenseEditorView(expense: nil)
-    let stored = sheet.modelContainer(for: Expense.self, inMemory: true)
-    stored.ticketPreview()
-}
-
 /// What the expense sheet reads from the history once it is up, read off the main thread
 /// (2026-11-18): with 5,000 expenses, reading them as the sheet came up held it and its keyboard.
 /// Only values cross back; the others from the same merchant as their ids, found again in the

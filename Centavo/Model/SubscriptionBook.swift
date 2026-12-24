@@ -245,17 +245,20 @@ struct MonthCharges: Equatable {
     /// The fixed expenses of the month: the ones written down, and the ones to come.
     private static func fixed(_ rows: [Expense], window: DateInterval, now: Date, originals: [Expense],
                               plans: [FixedPlan], primary: String, catalog: CategoryCatalog) -> [ChargeItem] {
-        func make(_ id: String, _ source: ChargeItem.Source, _ name: String, _ category: String?, _ date: Date, _ amount: Decimal, _ marker: String?,
+        let looks = Subscription.looks(SubscriptionBook.stored)
+        func make(_ id: String, _ source: ChargeItem.Source, _ name: String, of: String?, _ category: String?, _ date: Date, _ amount: Decimal, _ marker: String?,
                   _ rule: String, paid: Bool) -> ChargeItem {
             let category = category ?? ""
+            // In another category since, that one says more than what it wore while it waited.
+            let look = category == SubscriptionBook.category ? of.flatMap { looks[$0] } : nil
             return ChargeItem(id: id, source: source, name: name,
-                              icon: category.isEmpty ? SubscriptionWords.icon(for: name) : catalog.icon(for: category),
-                              color: category.isEmpty ? nil : catalog.colors.index(category, kind: .category), date: date,
+                              icon: look?.icon ?? (category.isEmpty ? SubscriptionWords.icon(for: name) : catalog.icon(for: category)),
+                              color: look?.color ?? (category.isEmpty ? nil : catalog.colors.index(category, kind: .category)), date: date,
                               amount: amount, currency: CurrencyResolver.isoCode(for: marker, primary: primary) ?? primary,
                               isEstimated: false, status: paid ? .paid : .next, isPending: !paid, ruleText: rule)
         }
         var items = rows.filter { $0.isFixed && $0.amount > 0 && $0.date >= window.start && $0.date < window.end }.map { row in
-            make("fijo-\(row.persistentModelID)", .expense(row.persistentModelID), row.shownName, row.category, row.date, row.amount, row.currencyMarker,
+            make("fijo-\(row.persistentModelID)", .expense(row.persistentModelID), row.shownName, of: row.fixedOf ?? row.fixedID, row.category, row.date, row.amount, row.currencyMarker,
                  String(localized: "Se anota solo"), paid: true)
         }
         guard window.end > now else { return items }
@@ -265,7 +268,7 @@ struct MonthCharges: Equatable {
                                                 after: original.repeatsThrough ?? original.date, through: through)
             for date in dates where date >= window.start && date > now {
                 items.append(make("fijo-\(original.persistentModelID)-\(Subscription.dueKey(date))",
-                                  .expense(original.persistentModelID), original.shownName, original.category, date, original.amount, original.currencyMarker,
+                                  .expense(original.persistentModelID), original.shownName, of: original.fixedID, original.category, date, original.amount, original.currencyMarker,
                                   SubscriptionWords.rule(original.rule), paid: false))
             }
         }
@@ -274,7 +277,7 @@ struct MonthCharges: Equatable {
                                                                    after: plan.firstDate, through: through)
             for date in dates where date >= window.start && date <= through && date > now {
                 items.append(make("fijo-\(plan.id)-\(Subscription.dueKey(date))", .plan(plan.id),
-                                  MerchantName.readable(plan.merchant) ?? plan.merchant, plan.category, date, plan.value,
+                                  MerchantName.readable(plan.merchant) ?? plan.merchant, of: plan.id.uuidString, plan.category, date, plan.value,
                                   plan.currency, SubscriptionWords.rule(plan.repeatRule), paid: false))
             }
         }

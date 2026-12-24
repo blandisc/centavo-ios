@@ -1453,6 +1453,9 @@ final class FlowTests: XCTestCase {
         require(row, "No está «Ondas»").tap()
         require(app.buttons["editar-suscripcion"], "No abrió el cobro")
         snap("cobro-detalle-espera")
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["editar-suscripcion"].isHittable, "Al bajar se fue la barra del detalle")
+        snap("cobro-detalle-abajo")
         app.buttons["editar-suscripcion"].tap()
         require(app.textFields["suscripcion-nombre"], "No abrió «Editar»")
         choose(app, "alone")
@@ -1463,6 +1466,7 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(require(app.staticTexts["como-Ondas"].firstMatch, "Se perdió el cobro").label, "Se anota solo")
         XCTAssertEqual(app.staticTexts.matching(identifier: "como-Ondas").count, 1, "Quedó dos veces")
         snap("cobros-ya-solo")
+        XCTAssertTrue(app.buttons["hoja-listo"].isHittable, "Al bajar se fueron el título y «Listo»")
     }
 
     /// La hoja del gasto desde arriba, con categoría y con la letra más grande.

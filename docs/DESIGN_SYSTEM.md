@@ -157,7 +157,7 @@ Más tokens de gráficas por zona en `Theme/Tokens+Home.swift`, `Tokens+Editor.s
 | `.ticketBarTitle(_:)` | Título chico en mayúsculas de una hoja | `.ticketBarTitle("Nuevo gasto")` con `.navigationBarTitleDisplayMode(.inline)` |
 | `Text(…).ticketCaption(strong:)` | Encabezado de `Section` y de cada bloque de la pantalla principal («En qué se va», «Cada día del mes»); `strong: true` solo sobre la cifra grande | `header: { Text("Formas de pago").ticketCaption() }` |
 | `Text(…).ticketKey(_:)` | Llave chica sobre una cifra dentro de un ticket («Llevas», «Nota») | `Text("Por venir").ticketKey()` |
-| `.saveBar(_:enabled:action:)` | «Guardar» de toda hoja que guarda (abajo, con resumen) | `.saveBar("$89 en Oxxo", enabled: ok, action: save)`. También deja fija la barra de arriba, del color de la hoja: nada pasa por debajo ni queda cortado |
+| `.saveBar(_:enabled:action:)` | «Guardar» de toda hoja que guarda (abajo, con resumen) | `.saveBar("$89 en Oxxo", enabled: ok, action: save)`. También deja fija la barra de arriba, del color de la hoja: nada pasa por debajo ni queda cortado. Una hoja de «Cobros» sin «Guardar» usa `.staysUnderItsBar()`: el título y la salida siempre a la vista |
 | `.ticketProminent(_:)` | **El único** estilo de botón prominente (Liquid Glass en iOS 26) | `Button { … } label: { PrimaryButtonLabel("Listo") }.ticketProminent()` |
 | `PrimaryButtonLabel` | Etiqueta de la acción principal a todo lo ancho | `PrimaryButtonLabel("Configurar ahora", systemImage: "wallet.pass")` |
 | `SecondaryButton` | La alternativa callada («Después») | `SecondaryButton("Después") { … }` |

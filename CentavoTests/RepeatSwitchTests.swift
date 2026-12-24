@@ -255,6 +255,8 @@ final class RepeatSwitchTests: XCTestCase {
         let gym = spend(499, "Gimnasio", at(12, 10), wallet: true)
         try choose(.payment, gym, at(12, 24))
         let id = SubscriptionBook.saved[0].id
+        SubscriptionBook.change(id) { ($0.icon, $0.color) = ("music.note", 3) }
+        let look = SubscriptionBook.saved[0]
         let first = Subscription.noon(of: at(1, 15, year: 2027))
         try RepeatSwitch.turnAlone(id, from: first, in: context, primary: "MXN", now: at(12, 24)) { one in
             one.rename(to: "Gimnasio Norte")
@@ -269,6 +271,8 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertEqual(try rows().map(\.amount), [499], "El pago de diciembre no cambia")
         XCTAssertEqual(try budget(at(12, 24)).reserved, 0)
         XCTAssertEqual(try budget(at(1, 2, year: 2027)).reserved, 550, "En enero se aparta una sola vez")
+        XCTAssertEqual(try charges(at(1, 2, year: 2027)).items.map(\.icon), [look.icon], "Se sigue viendo igual")
+        XCTAssertEqual(try charges(at(1, 2, year: 2027)).items.map(\.color), [look.color])
         XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(1, 16, year: 2027)), 1)
         XCTAssertEqual(try rows().map(\.amount), [499, 550])
         XCTAssertEqual(try budget(at(1, 16, year: 2027)).reserved, 0)
