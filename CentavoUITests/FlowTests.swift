@@ -965,7 +965,10 @@ final class FlowTests: XCTestCase {
         snap("cobros-en-juntar")
         app.buttons["Cancel"].firstMatch.tap()
         require(app.buttons["ver-cobros"], "No está «See all»").tap()
-        require(app.staticTexts["Ondas"].firstMatch, "No abrió la lista").tap()
+        require(app.staticTexts["Trazo Pro"].firstMatch, "No abrió la lista")
+        snap("cobros-en-todas")
+        for _ in 0..<6 where !app.staticTexts["Ondas"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        require(app.staticTexts["Ondas"].firstMatch, "No está «Ondas»").tap()
         require(app.buttons["editar-suscripcion"], "No abrió el detalle")
         snap("cobros-en-detalle")
     }
@@ -2029,7 +2032,10 @@ final class FlowTests: XCTestCase {
     }
 
     private func scrollForm(_ app: XCUIApplication) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
+        // Over «Guardar»: with the largest type and the keyboard, its bar begins above the middle.
+        let bar = app.staticTexts["resumen-guardar"], height = app.windows.firstMatch.frame.height
+        let low = bar.exists && height > 0 ? min(0.42, (bar.frame.minY - 24) / height) : 0.42
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: low))
         start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
     }
 

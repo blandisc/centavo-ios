@@ -210,8 +210,7 @@ struct UpcomingCharges: View {
                     .padding(.bottom, item.id == charges.asks.last?.id ? Theme.Space.xl : Theme.Space.s)
             }
             ForEach(charges.doubled) { item in
-                let look = SubscriptionWords.look(for: item.name, among: [])
-                ChargeNotice(icon: look.icon, color: nil, title: String(localized: "¿\(item.name) es el mismo pago?"),
+                ChargeNotice(icon: "repeat", color: nil, title: String(localized: "¿\(item.name) es el mismo pago?"),
                              detail: String(localized: "Ya estaba anotado y también llegó de Wallet"), verb: "Revisar",
                              identifier: "doble-\(item.name)") { open(.doubled(item)) }
                     .padding(.bottom, item.id == charges.doubled.last?.id ? Theme.Space.xl : Theme.Space.s)
