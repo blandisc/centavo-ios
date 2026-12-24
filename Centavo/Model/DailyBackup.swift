@@ -979,8 +979,9 @@ enum DailyBackup {
         /// Replaces this phone's settings with the backup's: what the backup doesn't have goes,
         /// except the subscriptions when it is from before them. `fixed`: the ids of the fixed
         /// expenses that came back with it.
-        static func restore(_ settings: [String: BackupSetting], fixed: Set<String> = []) {
+        static func restore(_ settings: [String: BackupSetting], fixed: Set<String> = [], charges: Set<String> = []) {
             let defaults = UserDefaults.standard
+            let answered = defaults.string(forKey: AnsweredCharges.key) ?? ""
             let keepsSubscriptions = isBeforeSubscriptions(settings)
             let staying = keepsSubscriptions ? subscriptionKeys : []
             let subscriptions = SubscriptionBook.stored
@@ -1019,6 +1020,9 @@ enum DailyBackup {
                 let back = fixed.union(FixedPlan.saved.map(\.id.uuidString))
                 for one in SubscriptionBook.saved where back.contains(one.id.uuidString) { SubscriptionBook.remove(one.id) }
             }
+            // A charge the backup brings, deleted since: without this, the other iPhone took it away again.
+            let taken = AnsweredCharges.restoring(charges, over: answered, with: defaults.string(forKey: AnsweredCharges.key) ?? "", now: .now)
+            if taken != "[]" { defaults.set(taken, forKey: AnsweredCharges.key) }
             // With iCloud, the budget and catalog would otherwise come back from there at launch.
             for key in BudgetSync.keys { BudgetSync.push(defaults.string(forKey: key) ?? "", for: key) }
         }
@@ -1150,7 +1154,8 @@ enum DailyBackup {
             }
             throw error
         }
-        Settings.restore(payload.settings, fixed: Set(expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID)))
+        Settings.restore(payload.settings, fixed: Set(expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID)),
+                         charges: Set(expenses.compactMap(RecurringExpenses.chargeID)))
         // «Aparte» compared the data that was just replaced (2026-11-11): the next backup says.
         UserDefaults.standard.removeObject(forKey: asideKey)
         WidgetBridge.refreshAfterIntent()

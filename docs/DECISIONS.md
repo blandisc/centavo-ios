@@ -1179,3 +1179,9 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **En la App Store: «Al día: hoy puedes gastar»** (en inglés, «Al día: Daily Spending»). Bajo el ícono sigue «Al día».
 - **Cada subida la ordena el dueño, una por una,** también a TestFlight interno. Un sí a una versión no vale para la siguiente.
 - **Instalar encima de una app con datos de verdad se comprueba gasto por gasto,** no por el total: dos errores que se compensan dan el mismo total. También «Mi dinero» y los ajustes. Pasos en `docs/DIA-DE-INSTALAR.md`; la herramienta, en `Tools/dia-de-instalar.py`, no enseña montos ni comercios.
+
+## 2026-12-24 · Datos a salvo: un cobro borrado no regresa del otro iPhone
+- **Se recuerda lo quitado, no solo lo que queda** (`AnsweredCharges`, `cobrosQuitados` en los ajustes sincronizados), como ya se hacía con los cobros por empezar. Manda lo último que se dijo; en empate, se conserva.
+- **Por lo que dijo el otro iPhone solo se borra una copia tal como la app la anotó.** Lo corregido aquí y lo que llegó de Wallet se quedan siempre.
+- **Si hay dos iguales y se borra una, la otra es el cobro** y no se recuerda nada.
+- **Un respaldo manda:** lo que trae vuelve, aunque se hubiera borrado después.

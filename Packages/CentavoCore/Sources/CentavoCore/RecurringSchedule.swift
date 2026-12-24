@@ -17,22 +17,33 @@ public enum RecurringSchedule {
                                 calendar: Calendar = .current) -> [Date] {
         let day = day ?? calendar.component(.day, from: anchor)
         let time = calendar.dateComponents([.hour, .minute], from: anchor)
-        guard let start = calendar.dateInterval(of: .month, for: after)?.start,
-              var month = calendar.date(byAdding: .month, value: 1, to: start) else { return [] }
-        var dates: [Date] = []
-        // A cap so a clock set decades ahead cannot flood the store.
-        while month <= now, dates.count < 120 {
+        func charge(in month: Date) -> Date? {
             let length = calendar.range(of: .day, in: .month, for: month)?.count ?? 28
             var parts = calendar.dateComponents([.year, .month], from: month)
             parts.day = min(day, length)
             parts.hour = time.hour
             parts.minute = time.minute
-            if let date = calendar.date(from: parts), date <= now { dates.append(date) }
+            return calendar.date(from: parts)
+        }
+        guard let start = calendar.dateInterval(of: .month, for: after)?.start,
+              let previous = calendar.date(byAdding: .month, value: -1, to: start),
+              let following = calendar.date(byAdding: .month, value: 1, to: start) else { return [] }
+        // The rent of November 30 at 23:00 reads as December 1 from Madrid, and December's was
+        // skipped: it is still November's (2026-12-24, «Datos a salvo»).
+        let isPrevious = charge(in: previous).map { $0 <= after && after <= $0.addingTimeInterval(farthestTrip) } ?? false
+        var month = isPrevious && (charge(in: start) ?? start) > after ? start : following
+        var dates: [Date] = []
+        // A cap so a clock set decades ahead cannot flood the store.
+        while month <= now, dates.count < 120 {
+            if let date = charge(in: month), date <= now { dates.append(date) }
             guard let next = calendar.date(byAdding: .month, value: 1, to: month) else { break }
             month = next
         }
         return dates
     }
+
+    /// How much later a clock can read after a trip.
+    private static let farthestTrip: TimeInterval = 15 * 60 * 60
 
     /// The last charge of `rule` that already came by `through`: the anchor itself if none
     /// since. An expense marked as fixed after the fact repeats from here, so a charge already

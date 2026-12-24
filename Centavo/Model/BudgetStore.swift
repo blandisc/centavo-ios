@@ -88,7 +88,7 @@ enum BudgetSync {
                        UserCatalog.deletedCategoriesKey, AllowanceMode.key,
                        UserCatalog.merchantRenamesKey, UserCatalog.categoryColorsKey,
                        UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey,
-                       Subscription.key, Subscription.dismissedKey]
+                       Subscription.key, Subscription.dismissedKey, AnsweredCharges.key]
 
     /// At launch: take what iCloud has, or hand it what this phone already had.
     static func start() {
@@ -159,6 +159,12 @@ enum BudgetSync {
             for text in [mine, remote] where !LenientList.isList(text) { local.set(text, forKey: SubscriptionBook.unreadableKey) }
             if let text = joined.local { local.set(text, forKey: key) }
             if let text = joined.cloud { push(text, for: key) }
+            return
+        }
+        if key == AnsweredCharges.key {
+            let both = AnsweredCharges.join(local.string(forKey: key) ?? "", remote)
+            local.set(both, forKey: key)
+            if both != remote { push(both, for: key) }
             return
         }
         if key == FixedPlan.removedKey {

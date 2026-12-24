@@ -147,6 +147,7 @@ enum PairedSave {
         switch key {
         case Subscription.key, Subscription.dismissedKey: SubscriptionBook.join(mine: current, remote: text).local ?? current
         case FixedPlan.removedKey: FixedPlan.joinRemoved(current, text)
+        case AnsweredCharges.key: AnsweredCharges.join(current, text)
         case FixedPlan.key: FixedPlan.join(mine: current, remote: text, removed: FixedPlan.removed(stored(FixedPlan.removedKey)))
         default: text
         }

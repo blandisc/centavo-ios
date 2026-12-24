@@ -1353,9 +1353,12 @@ struct ExpenseEditorView: View {
             dismiss()
         } else {
             let alone = RepeatSwitch.onlyPaid(by: expense, in: context)
-            let gone = PairedSave.Row(expense)
+            let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context)
             context.delete(expense)
-            guard persist(gone: gone, settle: { if let alone { SubscriptionBook.remove(alone.id) } },
+            guard persist(gone: gone, settle: {
+                if let alone { SubscriptionBook.remove(alone.id) }
+                RecurringExpenses.answer(written, gone: true)
+            },
                           retry: { deleteExpense(expense) }) else { return }
             dismiss()
         }
@@ -1820,7 +1823,9 @@ struct ExpenseEditorView: View {
             }
             expense.category = categoryName.isEmpty ? nil : categoryName
             let dateUnchanged = expense.date == date
+            let written = RecurringExpenses.onlyChargeID(expense, in: context)
             expense.date = date
+            let moved = RecurringExpenses.chargeID(expense)
             let counted = !expense.isUncounted
             setCounts(expense)
             let settle = RepeatSwitch.apply(repeatChoice, to: expense, from: repeatState, dateUnchanged: dateUnchanged,
@@ -1832,7 +1837,14 @@ struct ExpenseEditorView: View {
             }
             // The others asked for, in the same save: all of it is kept, or none of it.
             for other in others { MerchantBackfill.apply(other.change, to: other.expense) }
-            guard persist(after: expense, settle: settle, retry: save) else { return }
+            // Moved to another day, the one it was is not to be written down again by another iPhone.
+            let settleAll: @MainActor () -> Void = {
+                settle()
+                guard moved != written else { return }
+                RecurringExpenses.answer(written, gone: true)
+                RecurringExpenses.answer(moved, gone: false)
+            }
+            guard persist(after: expense, settle: settleAll, retry: save) else { return }
             // Only once it is saved: what Wallet sends as the old name comes in with this one
             // from now on, under this category. The newest choice wins, even when this expense
             // is older than others from the same place (`MerchantRules.learn`).

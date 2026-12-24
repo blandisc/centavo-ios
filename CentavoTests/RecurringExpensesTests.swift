@@ -359,4 +359,54 @@ final class RecurringExpensesTests: XCTestCase {
                              firstDate: at(11, 30), day: 31)
         XCTAssertEqual(RecurringExpenses.original(from: plan).repeatDay, 31)
     }
+
+    // MARK: Borrado o cambiado de día en el otro iPhone
+
+    /// El otro iPhone lo borró; este, que no lo sabía, no lo repone ni se queda con el suyo.
+    func testAChargeDeletedOnTheOtherPhoneDoesNotComeBack() throws {
+        _ = addNetflix()
+        try RecurringExpenses.logDue(in: context, now: at(10, 30))
+        let copy = try XCTUnwrap(all().last)
+        RecurringExpenses.answer(RecurringExpenses.chargeID(copy), gone: true)
+        try RecurringExpenses.logDue(in: context, now: at(10, 30))
+        XCTAssertEqual(try all().map(\.date), [at(8, 24), at(9, 24)])
+        // Todavía sin anotar aquí: tampoco lo anota.
+        try all().first?.repeatsThrough = at(9, 24)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(10, 30)), 0)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(11, 30)), 1, "El del mes siguiente sí")
+    }
+
+    /// Lo corregido aquí, o lo que llegó de Wallet, nunca se borra por lo que dijo el otro.
+    func testWhatWasCorrectedHereStays() throws {
+        _ = addNetflix()
+        try RecurringExpenses.logDue(in: context, now: at(10, 30))
+        let copy = try XCTUnwrap(all().last)
+        copy.amount = 249
+        RecurringExpenses.answer(RecurringExpenses.chargeID(copy), gone: true)
+        try RecurringExpenses.logDue(in: context, now: at(10, 30))
+        XCTAssertEqual(try all().last?.amount, 249)
+    }
+
+    func testUndoingTheDeletionKeepsIt() throws {
+        _ = addNetflix()
+        try RecurringExpenses.logDue(in: context, now: at(10, 30))
+        let charge = try RecurringExpenses.chargeID(XCTUnwrap(all().last))
+        RecurringExpenses.answer(charge, gone: true)
+        RecurringExpenses.answer(charge, gone: false)
+        try RecurringExpenses.logDue(in: context, now: at(10, 30))
+        XCTAssertEqual(try all().count, 3)
+    }
+
+    /// Cada iPhone anotó el suyo y se borra uno a mano: el otro es el cobro y se queda.
+    func testDeletingOneOfTwoAlikeKeepsTheOther() throws {
+        let netflix = addNetflix()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        let copy = try XCTUnwrap(all().last)
+        XCTAssertNotNil(RecurringExpenses.onlyChargeID(copy, in: context))
+        let twin = Expense(amount: 219, currencyMarker: "MXN", merchant: "Netflix", date: copy.date, category: "Suscripciones")
+        twin.isRepeat = true
+        twin.fixedOf = netflix.fixedID
+        context.insert(twin)
+        XCTAssertNil(RecurringExpenses.onlyChargeID(twin, in: context))
+    }
 }
