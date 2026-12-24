@@ -31,4 +31,18 @@ final class LargeTypeWordsTests: XCTestCase {
             XCTAssertLessThanOrEqual(width(Text(word).font(.ticket(.detail))), row, "«\(word)» se parte")
         }
     }
+
+    /// Una cifra tampoco: «$130,657.9» y abajo «0» se leen como dos números (2026-12-24).
+    func testAFigureNeverBreaksInTwoLines() {
+        func height(_ figure: String) -> CGFloat {
+            let title = FigureTitle(figure: figure, sentence: "\(figure) en cobros")
+            let host = UIHostingController(rootView: title.environment(\.dynamicTypeSize, .accessibility5))
+            return host.sizeThatFits(in: CGSize(width: row, height: 10_000)).height
+        }
+        let figure = "$1,130,657.90"
+        let whole = width(Text(figure).font(.ticket(.heading)))
+        XCTAssertGreaterThan(whole, row, "Esta cifra no pone a prueba el renglón")
+        XCTAssertLessThanOrEqual(whole * Theme.MinimumScale.figure, row, "Ni encogida cabe entera")
+        XCTAssertLessThanOrEqual(height(figure), height("$9") + 1, "La cifra se parte en dos renglones")
+    }
 }

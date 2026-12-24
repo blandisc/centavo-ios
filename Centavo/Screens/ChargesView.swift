@@ -327,8 +327,7 @@ struct ChargesView: View {
         let total = arrived + coming
         let budget = BudgetStore.amount(from: storedBudget)
         return VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Text(summaryTitle(total, budget))
-                .fixedSize(horizontal: false, vertical: true)
+            FigureTitle(figure: money(total, primary), sentence: summaryTitle(total, budget))
             summaryBar(of: max(total, budget ?? 0), arrived: arrived, coming: coming)
             NoteText(summaryNote(total, budget, arrived: arrived, coming: coming), color: Theme.muted)
             if budget == nil {
@@ -340,23 +339,11 @@ struct ChargesView: View {
         .accessibilityIdentifier("cobros-resumen")
     }
 
-    /// The month's total big, and what it comes out of beside it.
-    private func summaryTitle(_ total: Decimal, _ budget: Decimal?) -> AttributedString {
+    /// The month's total, and what it comes out of.
+    private func summaryTitle(_ total: Decimal, _ budget: Decimal?) -> String {
         let figure = money(total, primary)
-        let sentence: String
-        if let budget {
-            sentence = String(localized: "\(figure) de tus \(money(budget, primary))")
-        } else {
-            sentence = String(localized: "\(figure) en cobros")
-        }
-        var title = AttributedString(sentence)
-        title.font = .ticket(.footnote)
-        title.foregroundColor = Theme.muted
-        if let range = title.range(of: figure) {
-            title[range].font = .ticket(.heading)
-            title[range].foregroundColor = Theme.ink
-        }
-        return title
+        guard let budget else { return String(localized: "\(figure) en cobros") }
+        return String(localized: "\(figure) de tus \(money(budget, primary))")
     }
 
     private func summaryNote(_ total: Decimal, _ budget: Decimal?, arrived: Decimal, coming: Decimal) -> String {
