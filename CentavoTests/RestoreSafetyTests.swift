@@ -378,4 +378,29 @@ final class StoreTroubleAppTests: XCTestCase {
         let left = try FileManager.default.contentsOfDirectory(atPath: base.path(percentEncoded: false))
         XCTAssertEqual(left, ["datos"], "No queda una carpeta con solo parte de los archivos")
     }
+
+    /// Un respaldo de verdad de la 347 (24 dic 2026, un gasto de ejemplo), de antes de que hubiera
+    /// cobros que esperan su pago: se abre, trae su gasto y no quita los cobros de este iPhone.
+    func testARealBackupFrom347OpensAndKeepsTheChargesHere() throws {
+        let file = """
+            QUxESUECAAknwLL60D5470BXrh8G514GGad89SQD+hL9JaiQXYJme8p/H8/Dck0Fal3YMXHgVN9lrY+WpiOSoPkNypqoAaUlPwQ4KMSuxKbgiP
+            7Q8n3OWsgQ6DfTNFhwD8NX/5gLQXRr2KBy36OAS4xbjqoiAadk5hO+Nf5dI+VKml1zZNR75oA6Lg8OMxnbnsIpRCH4gPMoHB/RjIt0a1nbxkJX
+            Uz8X95EQ2LD5wCDjcbna8ZYU4R0rgIuy2fyIklVNupi35qqR6nUwyORYcVL6BZ1ywIiVbh1QfggQDRCPAVyDi/Wzhyvw+QInyBoJOYat80CIbm
+            hnNpMOSAxE2AHLrnf+DWVzNi2NN8hKg+kCconBzf/D09ypcanWEUJPI4m90iifewGip2u/PveV58LzKBmlzTlmH2qeSe6Ovm7ns684t9G0JwOO
+            b7Gd4s92sz/RN7ilR9gDuTTMHt+kCZuHLPeRtl0LZ/2apudL6bFoTQy0JIZwhpp42mNW4IhxfFrcfxCp3HnxO4ej9gK7n4YveQ0vEJpB1R+dwP
+            KL4rs2v6hVibjlX1kDXaIYdhJJb1IsUsQ4axoF0MrYSfr2p/qu9n9/eH4fTYx8/oOgQq9e+TPjJ+o=
+            """
+        let url = folder.appending(path: "al-dia-2026-12-24.aldia")
+        try XCTUnwrap(Data(base64Encoded: file, options: .ignoreUnknownCharacters)).write(to: url)
+        let old = try DailyBackup.read(url, password: "clave-de-prueba")
+        XCTAssertTrue(DailyBackup.Settings.isBeforeSubscriptions(old.settings))
+        let before = DailyBackup.Settings.current()
+        defer { DailyBackup.Settings.restore(before) }
+        SubscriptionBook.add(Subscription(name: "Internet", icon: "wifi", color: 1,
+                                          terms: .init(from: at(1, 9), amount: 500, currency: "MXN", first: at(15, 9))))
+        let target = try phone(["Otro"])
+        try DailyBackup.restore(old, into: target, money: nil)
+        XCTAssertEqual(try merchants(target), ["Mercado de prueba"])
+        XCTAssertEqual(SubscriptionBook.saved.map(\.name), ["Internet"])
+    }
 }
