@@ -489,9 +489,14 @@ final class FlowTests: XCTestCase {
                        "La predeterminada no vino elegida")
         let pets = app.buttons["categoria-Mascotas"]
         // Not used yet, so it may wait behind «Ver todos».
-        if !pets.exists, app.buttons["ver-todas-categorias"].exists { app.buttons["ver-todas-categorias"].tap() }
+        // On a closed iPhone Duo it is above the fold by now: in view and still before the tap.
+        let all = app.buttons["ver-todas-categorias"]
+        if !pets.exists, all.exists {
+            bringClear(all, app)
+            all.tap()
+        }
         for _ in 0..<4 where !pets.isSelected {
-            if !pets.isHittable { app.swipeDown() }
+            if !pets.isHittable { bringClear(pets, app) }
             require(pets, "No ofrece la categoría propia").tap()
             usleep(400_000)
         }
@@ -699,6 +704,12 @@ final class FlowTests: XCTestCase {
         snap("flujo-lo-que-recuerdo")
 
         // Searching opens both groups and looks at the text, the name and the category.
+        // On a closed iPhone Duo it is the glass's own button, at the side.
+        // «Hoy», behind, has another: only this screen's can be touched.
+        if !app.searchFields.firstMatch.waitForExistence(timeout: 2) {
+            app.buttons.matching(NSPredicate(format: "label == 'Buscar'")).allElementsBoundByIndex
+                .last { $0.isHittable }?.tap()
+        }
         let search = require(app.searchFields.firstMatch, "No hay buscador")
         search.tap()
         search.typeText("despen")
@@ -919,12 +930,32 @@ final class FlowTests: XCTestCase {
             }
             for _ in 0..<12 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
             snap("extremos-\(name)-seccion")
+            // Under the glass bar it is still «hittable», and the tap landed on the bar.
+            bringClear(app.buttons["ver-cobros"], app)
             require(app.buttons["ver-cobros"], "No está «Ver todos» (\(name))").tap()
-            require(app.staticTexts["Internet"].firstMatch, "No abrió la lista (\(name))")
+            require(app.buttons["hoja-listo"], "No abrió la lista (\(name))")
             snap("extremos-\(name)-todas")
-            app.staticTexts["Internet"].firstMatch.tap()
-            require(app.staticTexts["estado-suscripcion"], "El detalle no dice su estado (\(name))")
+            // «Hoy», behind the list, names them too: the one that can be touched is the list's.
+            // With the largest type each is further down, and is reached as a person does.
+            func inList(_ label: String) -> XCUIElement? {
+                let names = app.staticTexts.matching(NSPredicate(format: "label == %@", label))
+                func touchable() -> XCUIElement? { names.allElementsBoundByIndex.first { $0.isHittable } }
+                for _ in 0..<8 where touchable() == nil { app.swipeUp(velocity: .slow) }
+                guard let found = touchable() else { return nil }
+                bringClear(found, app)
+                return found
+            }
+            guard let asks = inList("Internet") else { return XCTFail("No está «Internet» en la lista (\(name))") }
+            // One that asks opens its question; the others, their detail.
+            asks.tap()
+            require(app.staticTexts["Revisar cobro"].firstMatch, "No abrió la pregunta (\(name))")
             snap("extremos-\(name)-por-verificar")
+            app.buttons["hoja-cancelar"].firstMatch.tap()
+            sleep(1)
+            guard let service = inList("Trazo Pro") else { return XCTFail("No está «Trazo Pro» en la lista (\(name))") }
+            service.tap()
+            require(app.staticTexts["estado-suscripcion"], "El detalle no dice su estado (\(name))")
+            snap("extremos-\(name)-detalle")
             app.terminate()
         }
         let next = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos",
@@ -1321,7 +1352,7 @@ final class FlowTests: XCTestCase {
 
         require(app.staticTexts["hoy-puedes-gastar"], "No quedó el presupuesto", timeout: 10)
         require(row(app, containing: "Renta"), "No se anotó la renta")
-        XCTAssertTrue(row(app, containing: "Fijo").exists, "La renta no quedó como fija")
+        XCTAssertTrue(row(app, containing: "Se repite").exists, "La renta no dice que se repite")
         snap("bienvenida-listo")
     }
 
