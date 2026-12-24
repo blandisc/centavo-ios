@@ -1,62 +1,82 @@
-# Al día
+<p align="center">
+  <img src="Centavo/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png" width="112" alt="Al día app icon">
+</p>
 
-_En el código y el repo sigue llamándose Centavo._
+<h1 align="center">Al día.</h1>
+<p align="center"><strong>Know where your money goes.</strong></p>
+<p align="center">A local-first spending journal for iPhone, designed around everyday payments.</p>
+<p align="center"><a href="https://github.com/blandisc/centavo-ios/actions/workflows/ci.yml"><img alt="CI build" src="https://github.com/blandisc/centavo-ios/actions/workflows/ci.yml/badge.svg"></a></p>
+<p align="center">iOS 26+ · SwiftUI · Spanish & English</p>
 
-[![CI](https://github.com/blandisc/centavo-ios/actions/workflows/ci.yml/badge.svg)](https://github.com/blandisc/centavo-ios/actions/workflows/ci.yml)
+<p align="center">
+  <img src="docs/showcase/today.png" width="235" alt="Today: daily spending allowance and spending categories">
+  <img src="docs/showcase/budget.png" width="235" alt="Monthly budget and daily spending strategy">
+  <img src="docs/showcase/wallet.png" width="235" alt="Guided Apple Wallet automation setup">
+</p>
+<p align="center"><sub>Actual simulator captures from the app's automated UI tests, using fictional demo data.</sub></p>
 
-Un tracker de gastos minimalista para iOS. Cada pago con **Apple Wallet** se anota solo, mediante una automatización de **Atajos**. Tus gastos viven en tu iPhone y se respaldan en tu iCloud privado: sin cuenta de Centavo, sin servidor propio.
+## Spend with clarity
 
-## Cómo funciona
+Al día answers a simple question: **how much can I spend today?** Set a monthly budget and see what remains, without opening a spreadsheet or linking a bank account. The interface feels like a paper receipt: brass accents, dark surfaces, monospaced typography and native iOS controls.
 
-1. Centavo expone la acción **«Registrar gasto»** (App Intent) con tres campos: Monto, Comercio y Tarjeta.
-2. Tú creas una automatización de Atajos con el disparador **Transacción** que llama esa acción con las variables del pago.
-3. Centavo interpreta el monto (`$1,234.56`, `12,50 €`, …), lo guarda en SwiftData y te muestra el total del mes.
+- **Today's allowance.** Understand what you can spend now, based on your budget, previous spending and remaining days.
+- **Your month at a glance.** Switch between the ticket-style view and calendar, explore past months and see spending by category. Other currencies remain separate.
+- **Capture with less friction.** Use an Apple Shortcuts automation to log supported Wallet transactions, or add cash and other purchases manually.
+- **Make it yours.** Set budgets, manage recurring expenses and payment methods, remember categories by merchant, and ask Siri how much you've spent or have left.
+- **Keep control of your data.** On-device SwiftData storage, CSV export and an optional password-protected backup to a chosen folder. Private iCloud synchronization is supported with the appropriate signing configuration.
 
-Después de cada pago, el aviso de Atajos te dice cuánto te queda del presupuesto. Y en cualquier momento puedes preguntarle a Siri **«¿Cuánto llevo en Centavo?»**.
+## How Apple Wallet capture works
 
-Lo que no captura Wallet (efectivo, tarjeta física, compras en línea) se anota a mano con «Anotar gasto».
+1. Open the in-app guide and create a **Transaction** automation in Apple Shortcuts.
+2. Pass the payment amount, merchant and card to the app's **Log Expense** (`Registrar gasto`) App Intent.
+3. After a supported payment, the intent records the expense on-device and can report the remaining budget.
 
-## Las pantallas
+This automation has to be set up by the user. Al día does not connect directly to banks or capture every card or online transaction. You can enter any missed payment manually.
 
-Una pantalla, **«Hoy»**, estilo «Noche ticket» (modo oscuro, latón, tipografía de ticket) sobre componentes nativos de iOS (barras con Liquid Glass).
+## Built with native Apple technologies
 
-«Hoy»:
+| Area | Implementation |
+| --- | --- |
+| Interface | SwiftUI, native iOS controls, a receipt-inspired design system |
+| Persistence | SwiftData; optional private iCloud synchronization |
+| Automation | App Intents, Apple Shortcuts and Siri |
+| App structure | Tested, UI-independent spending and budgeting logic in `CentavoCore` |
+| Project and CI | XcodeGen, GitHub Actions, package and app builds, simulator UI tests |
 
-- **La cifra del día:** con presupuesto, «Hoy puedes gastar»; sin él, el total del mes en tu moneda (las demás aparecen aparte).
-- **Boleto y calendario,** con sus nombres para cambiar de uno a otro: el **boleto** (una celda por día del mes: latón lo gastado, rojo lo pasado, hueco lo que falta), con «En qué se va» debajo, y el **calendario**.
-- **Lista de pagos** como ticket del mes. Tocar uno lo edita; deslizarlo lo borra. La categoría se recuerda por comercio.
-- **Meses anteriores** con las flechas de la barra superior, hacia atrás hasta tu primer gasto.
-- **Menú «···»** y botón «+»: la vista, el presupuesto, los gastos fijos, pagos y categorías, la guía del atajo, Ajustes (ahí se exporta todo a CSV) y anotar un gasto.
+## Build from source
 
-«Mi dinero» (cuentas, deudas y cortes) se retiró por ahora: ya no hay pantallas; los datos de quien la usó se conservan y siguen en su respaldo (DECISIONS 2026-12-22).
-
-Apple no deja que una app cree esa automatización por ti; la app trae una guía paso a paso.
-
-## Estructura
-
-| Ruta | Qué es |
-|---|---|
-| `Packages/CentavoCore` | Lógica pura y probada: montos, monedas, resumen del mes, calendario, presupuesto, categorías, CSV, captura. Sin UI, sin SwiftData. |
-| `Centavo/` | App SwiftUI: modelo SwiftData, App Intent, pantallas. |
-| `Centavo/Theme/` | Colores, tipografía de ticket y piezas compartidas del diseño. |
-| `docs/` | Decisiones del dueño (`DECISIONS.md`) e investigación (`research/`). |
-| `project.yml` | Spec de XcodeGen. El `.xcodeproj` se genera, no se versiona. |
-
-## Build
+Requires macOS, Xcode 27, XcodeGen and an iOS 26+ deployment target.
 
 ```bash
+brew install xcodegen
 Tools/verify.sh
 ```
 
-Requiere Xcode 27 y `xcodegen` (`brew install xcodegen`). La app funciona desde **iOS 26** (se prueba en iOS 26 y 27).
-
-La app sincroniza con iCloud, y eso solo se puede firmar con la cuenta de desarrollador de pago. Con una cuenta gratuita, compila con `Centavo/CentavoGratis.entitlements` (solo el grupo de llavero que comparte con los widgets, sin iCloud ni App Group; dejar el valor en blanco no basta) y la app guarda solo en el teléfono:
+The verification script checks the core package and generates and builds the iOS project. Linux supports the package checks only:
 
 ```bash
-xcodebuild -scheme Centavo -configuration Release -destination 'platform=iOS,id=<tu iPhone>' -allowProvisioningUpdates DEVELOPMENT_TEAM=<tu equipo> CODE_SIGN_ENTITLEMENTS=Centavo/CentavoGratis.entitlements build
+Tools/verify.sh package
 ```
 
-`CODE_SIGN_ENTITLEMENTS` en la línea de comandos aplica a todos los objetivos; la extensión de widgets usa el mismo grupo de llavero, así que también le sirve.
+A paid Apple Developer account is needed for the standard signing configuration with iCloud. A free account can use the alternative entitlement configuration (shared Keychain only, without iCloud or App Group), keeping expenses on the device:
 
-En Linux solo corre el paquete (`Tools/verify.sh package`): la app necesita macOS.
-El build de iOS lo verifica la CI en un runner macOS en cada push a `main` y en cada PR.
+```bash
+xcodebuild -scheme Centavo -configuration Release -destination 'platform=iOS,id=<your iPhone>' -allowProvisioningUpdates DEVELOPMENT_TEAM=<your team> CODE_SIGN_ENTITLEMENTS=Centavo/CentavoGratis.entitlements build
+```
+
+The entitlement override applies to the app and widget targets, which share the Keychain group. CI verifies the package and app build on pushes to `main` and pull requests; simulator UI tests run on pushes to `main`.
+
+## Repository guide
+
+| Directory | Responsibility |
+| --- | --- |
+| `Centavo/` | App, SwiftData models and App Intents |
+| `Centavo/Theme/` | Design system and shared visual elements |
+| `CentavoWidgets/` | Widgets |
+| `Packages/CentavoCore/` | Money, categories, budgets, calendar, CSV and capture logic |
+| `docs/` | Product decisions, design and research |
+| `project.yml` | XcodeGen configuration |
+
+The product is called **Al día**. The repository and Xcode targets retain the internal name **Centavo**. The former “Mi dinero” screens are retired; existing data is preserved in backups.
+
+<p align="center"><sub>Built for everyday life.</sub></p>
