@@ -1146,4 +1146,9 @@ De tres propuestas en el lienzo se construyó SU2, en su propia rama hasta que e
 - **Cada moneda por su lado (MO1):** la app no pide tipos de cambio.
 - **Se guardan en los ajustes sincronizados, no en el almacén de gastos.** Una versión anterior abre los mismos gastos sin tocarlos, y no hay esquema de iCloud que publicar. Viajan en el respaldo.
 - **El presupuesto las trata como fijos:** lo que falta por cobrarse se aparta. Un cobro con un pago parecido ya no se aparta, porque ese dinero ya salió.
+- **Antes de su día nada se anota.** «Anotar» sale cuando el día ya llegó y vuelve a revisar antes de escribir; antes de eso se contesta «Todavía no llega». Anotado antes, el pago real lo duplicaba.
+- **Un cobro es un día, no un instante** (`SavedDay`, «2026-12-15»): así no cambia de día al viajar.
+- **Lo que no se entiende se conserva:** una suscripción de una versión más nueva queda como estaba, y una lista ilegible se copia antes de escribir encima.
+- **Límite conocido:** si dos aparatos cambian la lista sin red, gana la última completa; la otra queda guardada en su aparato (`suscripciones.anterior`), sin unirse.
+- **Abrir un día mueve la pantalla solo si sus cobros no caben**, y entonces lo justo.
 - **Símbolos propios, no logotipos (IC1).**

@@ -5,6 +5,7 @@
 - **Suscripciones en el Calendario de «Hoy».** Cada cobro se ve en su día con su ícono: lo que viene, en color; lo ya pagado, con una palomita; y con «?» lo que hay que revisar. Toca el día para ver qué se cobra y cuánto.
 - Debajo, «Cobros que vienen» con el total de cada moneda. Las flechas del mes llegan hasta un año adelante.
 - Si un pago se repite, Al día ofrece juntarlo como suscripción. Nada se junta sin tu «Juntar», y tus gastos no cambian.
+- Si un cobro no está claro, Al día pregunta: fue este pago, falta anotarlo, todavía no llega o esta vez no se cobró.
 - Lo que falta por cobrarse en el mes se aparta de «Hoy puedes gastar», como los gastos fijos.
 
 ### Removed
