@@ -72,6 +72,7 @@ struct HowNotedSection: View {
     let rule: RepeatRule
     let facts: RepeatSection.Facts
     @AppStorage(BudgetStore.key) private var storedBudget = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         Section {
@@ -123,7 +124,8 @@ struct HowNotedSection: View {
     private func option(_ value: HowNoted, icon: String, title: String, detail: String) -> some View {
         Button { how = value } label: {
             HStack(spacing: Theme.Space.m) {
-                HowNotedIcon(icon: icon, chosen: how == value)
+                // With the largest type its column broke the words in two.
+                if !typeSize.isAccessibilitySize { HowNotedIcon(icon: icon, chosen: how == value) }
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                     Text(title).font(.ticket(.body)).foregroundStyle(Theme.ink)
                     Text(detail).font(.ticket(.detail)).foregroundStyle(Theme.muted)
