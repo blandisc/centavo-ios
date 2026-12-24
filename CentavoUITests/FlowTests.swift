@@ -1490,8 +1490,9 @@ final class FlowTests: XCTestCase {
             // Escrito a mano empieza en «Solo».
             choose(app, "payment")
             let line = app.descendants(matching: .any)["proximos-cobros-payment"].firstMatch
+            // With the largest type it is a screen above the options, and out of the list until it shows.
+            for _ in 0..<10 where !isClear(line, app) { scrollFormBack(app) }
             require(line, "No enseña los próximos cobros (\(name))")
-            for _ in 0..<6 where !isClear(line, app) { scrollFormBack(app) }
             snap("grafico-\(name)")
             if name == "normal" {
                 for each in ["Semana", "Quincena", "Año"] {
