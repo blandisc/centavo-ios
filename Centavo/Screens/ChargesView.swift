@@ -148,12 +148,15 @@ struct ChargesView: View {
         let offered = suggestions(besides: lists.running.map(\.name))
         NavigationStack {
             List {
-                Section {
-                    // The system's own row insets: on the line of the section headers and the
-                    // rows' text on every iPhone (16 or 20 pt, depending on its width).
-                    explainer
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(.vertical, Theme.Space.none)
+                // Only while there is nothing: with charges, the list says it by itself (2026-12-24).
+                if lists.running.isEmpty, lists.stopped.isEmpty {
+                    Section {
+                        // The system's own row insets: on the line of the section headers and the
+                        // rows' text on every iPhone (16 or 20 pt, depending on its width).
+                        explainer
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(.vertical, Theme.Space.none)
+                    }
                 }
 
                 if !lists.running.isEmpty {

@@ -16578,6 +16578,17 @@
           }
         }
       }
+    },
+    "Después: %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After that: %@."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
