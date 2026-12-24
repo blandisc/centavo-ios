@@ -839,8 +839,13 @@ final class FlowTests: XCTestCase {
             require(question, "No pregunta por el doble (\(name))")
             snap("doble-\(name)-aviso")
             question.tap()
-            let same = require(app.buttons["es-el-mismo"], "No abrió la pregunta (\(name))")
+            require(app.staticTexts["Anotado dos veces"], "No abrió la pregunta (\(name))")
             snap("doble-\(name)-hoja")
+            // Con la letra más grande las respuestas van después de los dos pagos.
+            let same = app.buttons["es-el-mismo"]
+            for _ in 0..<8 where !same.isHittable { scrollForm(app) }
+            require(same, "No ofrece contestar (\(name))")
+            snap("doble-\(name)-respuestas")
             same.tap()
             XCTAssertTrue(question.waitForNonExistence(timeout: 10), "Sigue preguntando (\(name))")
             snap("doble-\(name)-junto")
