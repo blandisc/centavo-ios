@@ -66,7 +66,7 @@ enum DemoData {
                     FixedPlan.key, FixedPlan.removedKey] {
             UserDefaults.standard.removeObject(forKey: key)
         }
-        for key in [Subscription.key, Subscription.dismissedKey, SubscriptionBook.unreadableKey] { settings.removeObject(forKey: key) }
+        for key in [Subscription.key, Subscription.dismissedKey, SubscriptionBook.unreadableKey, ReminderChoice.key] { settings.removeObject(forKey: key) }
         // After the cleaning above, so it never carries over to a run without the argument.
         if arguments.contains("-centavo-recuerdos") { seedRemembered() }
         let container = try ModelContainer(

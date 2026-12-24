@@ -8,6 +8,7 @@ struct RepeatSection: View {
     @Binding var how: HowNoted
     @Binding var rule: RepeatRule
     @Binding var takesEarlier: Bool
+    @Binding var notice: NoticeChoice
     let facts: Facts
 
     /// What the sheet knows of the expense, as it is being typed.
@@ -61,6 +62,8 @@ struct RepeatSection: View {
         .listRowBackground(Theme.surface)
         if repeats {
             HowNotedSection(how: $how, takesEarlier: $takesEarlier, rule: rule, facts: facts)
+            // Money back is not charged.
+            if !facts.isRefund { NoticeSection(notice: $notice, rule: rule, anchor: facts.anchor, day: facts.day) }
         }
     }
 }

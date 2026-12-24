@@ -194,6 +194,7 @@ struct SubscriptionDetailView: View {
     @Environment(\.modelContext) private var context
     @AppStorage(Subscription.key, store: SubscriptionBook.defaults) private var stored = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
+    @AppStorage(ReminderChoice.key, store: SubscriptionBook.defaults) private var storedReminders = ""
     @State private var editing = false
     @State private var checking: CheckedDue?
     @State private var removal: Removal?
@@ -302,8 +303,11 @@ struct SubscriptionDetailView: View {
                     FactRow(title: SubscriptionWords.day(next.date),
                             value: price(next.terms.value, next.terms.currency, estimated: next.terms.estimated))
                 }
+                if !isCancelled { NoticeToggle(isOn: noticeChoice(one)) }
             } header: {
                 if isCancelled { Text("Cancelado").ticketCaption() } else { Text("Próximo cobro").ticketCaption() }
+            } footer: {
+                if !isCancelled { noticeHint(one) }
             }
             .listRowBackground(Theme.surface)
             history(Array(paid), ledger)
@@ -327,6 +331,23 @@ struct SubscriptionDetailView: View {
         .ticketForm()
         .staysUnderItsBar()
         .startsWithItsHead()
+    }
+
+    private func isNoticed(_ one: Subscription) -> Bool { ReminderChoice.decode(storedReminders)[one.id.uuidString]?.isOn == true }
+
+    /// Kept at once: there is nothing to save here.
+    private func noticeChoice(_ one: Subscription) -> Binding<Bool> {
+        Binding(get: { isNoticed(one) }, set: { isOn in
+            ReminderBook.set(one.id.uuidString, to: isOn)
+            ChargeNotices.refresh()
+            if isOn { Task { await ChargeNotices.ask() } }
+        })
+    }
+
+    private func noticeHint(_ one: Subscription) -> some View {
+        let isOn = isNoticed(one)
+        return NoticeHint(isOn: isOn, rule: one.current.repeatRule,
+                          day: isOn ? ChargeNotices.nextDay(of: one.id.uuidString, in: context) : nil)
     }
 
     /// The payments joined to it: a tap takes one apart.
@@ -738,6 +759,7 @@ struct SubscriptionEditorView: View {
     @State private var pickedLook: Bool
     /// «Solo» makes it one the app writes down (`RepeatSwitch.turnAlone`).
     @State private var how = HowNoted.payment
+    @State private var notice: NoticeChoice
     @State private var problem: SaveProblem?
     @State private var opened: [AnyHashable] = []
     @State private var askingDiscard = false
@@ -763,9 +785,10 @@ struct SubscriptionEditorView: View {
         _icon = State(initialValue: editing?.icon ?? look.icon)
         _color = State(initialValue: editing?.color ?? look.color)
         _pickedLook = State(initialValue: editing != nil)
+        _notice = State(initialValue: editing.map { NoticeChoice(id: $0.id.uuidString, rule: $0.current.repeatRule) } ?? NoticeChoice())
     }
 
-    private var snapshot: [AnyHashable] { [amountText, currency, name, estimated, rule.stored ?? "", next, icon, color, how] }
+    private var snapshot: [AnyHashable] { [amountText, currency, name, estimated, rule.stored ?? "", next, icon, color, how, notice.chosen] }
     private var hasChanges: Bool { !opened.isEmpty && opened != snapshot }
 
     private var amount: Decimal? {
@@ -819,6 +842,7 @@ struct SubscriptionEditorView: View {
                 // Of one no longer charged there is nothing to write down.
                 if editing?.isCancelled(now: AppClock.now) != true {
                     HowNotedSection(how: $how, takesEarlier: .constant(false), rule: rule, facts: .init(date: next, day: askedDay))
+                    NoticeSection(notice: $notice, rule: rule, anchor: next, day: askedDay)
                 }
                 // The app writes it down with its category's.
                 if how == .payment {
@@ -932,10 +956,13 @@ struct SubscriptionEditorView: View {
             } else {
                 SubscriptionBook.change(editing.id, edit)
             }
+            if !editing.isCancelled(now: now) { notice.settle(editing.id.uuidString, rule: rule) }
         } else {
             let terms = Subscription.Terms(from: Calendar.current.startOfDay(for: first), amount: amount, currency: currency,
                                            estimated: estimated, rule: rule, first: first, day: day)
-            SubscriptionBook.add(Subscription(name: trimmed, icon: icon, color: color, terms: terms))
+            let made = Subscription(name: trimmed, icon: icon, color: color, terms: terms)
+            SubscriptionBook.add(made)
+            notice.settle(made.id.uuidString, rule: rule)
         }
         dismiss()
     }

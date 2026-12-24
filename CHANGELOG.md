@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- **«Avisarme antes» en cada cobro.** Tu iPhone te avisa un día antes, a las 9 de la mañana: «Mañana se cobra Música». En los de cada año, una semana antes y ya viene encendido. Tocas el aviso y llegas a ese cobro. Si ya tenías alguno de cada año, «Cobros» te lo sugiere una vez.
 - **«Se repite» en la hoja del gasto, a la vista.** Dices cada cuándo y cómo se anota: cuando llegue tu pago de Wallet, o solo. Una línea te enseña los próximos cobros.
 - **Una sola lista, «Cobros»,** en vez de «Gastos fijos» y suscripciones por separado. Cada uno dice «Se anota solo» o «Espera tu pago»; lo que ya tenías se queda como estaba. Al editar uno que espera, también puedes pedir que se anote solo.
 - Si un cobro se anotó solo y también llegó de Wallet, Al día pregunta si es el mismo pago.

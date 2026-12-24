@@ -16578,6 +16578,248 @@
           }
         }
       }
+    },
+    "Avisarme antes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remind me before"
+          }
+        }
+      }
+    },
+    "Los avisos están apagados para Al día en Ajustes del iPhone." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are off for Al día in iPhone Settings."
+          }
+        }
+      }
+    },
+    "Abrir Ajustes" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Settings"
+          }
+        }
+      }
+    },
+    "Falta tu permiso para que este iPhone te avise." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This iPhone needs your permission to remind you."
+          }
+        }
+      }
+    },
+    "Permitir avisos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow notifications"
+          }
+        }
+      }
+    },
+    "Te avisa una semana antes, a las 9 de la mañana." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminds you a week before, at 9 in the morning."
+          }
+        }
+      }
+    },
+    "Te avisa un día antes, a las 9 de la mañana." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminds you a day before, at 9 in the morning."
+          }
+        }
+      }
+    },
+    "El próximo aviso llega una semana antes: %@, 9 a. m." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your next reminder comes a week before: %@, 9 AM."
+          }
+        }
+      }
+    },
+    "El próximo aviso llega un día antes: %@, 9 a. m." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your next reminder comes a day before: %@, 9 AM."
+          }
+        }
+      }
+    },
+    "Si usas Al día en dos iPhone, puede sonar en los dos." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you use Al día on two iPhones, both may alert you."
+          }
+        }
+      }
+    },
+    "En 7 días se renueva %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ renews in 7 days"
+          }
+        }
+      }
+    },
+    "Mañana se cobra %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is charged tomorrow"
+          }
+        }
+      }
+    },
+    "En 7 días se renuevan %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld charges renew in 7 days"
+          }
+        }
+      }
+    },
+    "Mañana se cobran %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld charges tomorrow"
+          }
+        }
+      }
+    },
+    "Cerca de %@ por un año. Estás a tiempo de cancelar." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@ for a year. You still have time to cancel."
+          }
+        }
+      }
+    },
+    "%@ por un año. Estás a tiempo de cancelar." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ for a year. You still have time to cancel."
+          }
+        }
+      }
+    },
+    "Cerca de %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@."
+          }
+        }
+      }
+    },
+    "¿Quieres un aviso antes de los que se cobran cada año?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Want a reminder before your yearly charges?"
+          }
+        }
+      }
+    },
+    "Son los que más se olvidan. Te avisa una semana antes, a tiempo de cancelar." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They're the easiest to forget. You'll hear a week before, in time to cancel."
+          }
+        }
+      }
+    },
+    "Sí, avísame" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Yes, remind me"
+          }
+        }
+      }
+    },
+    "No, gracias" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No, thanks"
+          }
+        }
+      }
+    },
+    "Avisos" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reminders"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

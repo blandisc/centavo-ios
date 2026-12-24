@@ -32,6 +32,8 @@ public struct ExpenseDraft: Codable, Equatable, Sendable {
     public var categoryCleared: Bool?
     /// `HowNoted`'s raw value, once «Se repite» is on. Optional for the same reason.
     public var howNoted: String?
+    /// «Avisarme antes», if it was touched.
+    public var warnsBefore: Bool?
 
     public init(amountText: String = "", currency: String, merchant: String = "", card: String = "",
                 category: String = "", categoryAutofilled: Bool = false, date: Date? = nil,

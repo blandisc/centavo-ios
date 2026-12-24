@@ -1,0 +1,198 @@
+import CentavoCore
+import SwiftData
+import XCTest
+@testable import Centavo
+
+/// El aviso antes de un cobro (AV-A, 2026-12-24): suena una vez, dice lo de hoy y abre ese cobro.
+@MainActor
+final class ChargeNoticesTests: XCTestCase {
+    private var container: ModelContainer!
+    private var context: ModelContext { container.mainContext }
+    private let calendar = Calendar.current
+    private var now: Date { at(12, 24, hour: 10) }
+
+    override func setUp() async throws {
+        container = try ModelContainer(for: Expense.self,
+                                       configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    }
+
+    override func tearDown() async throws { container = nil }
+
+    private func at(_ month: Int, _ day: Int, hour: Int = 12, year: Int = 2026) -> Date {
+        calendar.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+    }
+
+    @discardableResult
+    private func add(_ name: String, _ amount: Decimal, first: Date, rule: RepeatRule = .monthly, estimated: Bool = false,
+                     notice: Bool? = true) -> Subscription {
+        let one = Subscription(name: name, icon: "cloud", color: 1,
+                               terms: .init(from: calendar.startOfDay(for: first), amount: amount, currency: CurrencyPreference.current,
+                                            estimated: estimated, rule: rule, first: first))
+        SubscriptionBook.add(one)
+        if let notice { ReminderBook.set(one.id.uuidString, to: notice) }
+        return one
+    }
+
+    private func notices(at now: Date? = nil) throws -> [ChargeNotices.Notice] {
+        try XCTUnwrap(ChargeNotices.notices(in: context, now: now ?? self.now))
+    }
+
+    // MARK: Lo que dice y cuándo
+
+    func testTomorrowsChargeIsToldOnceWithItsNameAndPrice() throws {
+        let one = add("Ondas", 129, first: at(10, 26))
+        let told = try notices().filter { $0.fires.month == 12 }
+        XCTAssertEqual(told.count, 1)
+        XCTAssertEqual(told[0].fires, DateComponents(year: 2026, month: 12, day: 25, hour: 9))
+        XCTAssertTrue(told[0].title.contains("Ondas"), told[0].title)
+        XCTAssertTrue(told[0].body.contains("129"), told[0].body)
+        XCTAssertEqual(ChargeNotices.route(told[0].link, in: context), .detail(one.id))
+    }
+
+    func testNothingIsToldUntilItIsTurnedOn() throws {
+        add("Ondas", 129, first: at(10, 26), notice: nil)
+        add("Nube", 49, first: at(10, 26), notice: false)
+        XCTAssertEqual(try notices(), [])
+    }
+
+    func testSeveralTheSameDayAreOneAndOpenTheList() throws {
+        add("Cine Norte", 199, first: at(10, 26))
+        add("Nube Clara", 49, first: at(10, 26))
+        let told = try notices().filter { $0.fires.month == 12 }
+        XCTAssertEqual(told.count, 1)
+        XCTAssertTrue(told[0].title.contains("2"), told[0].title)
+        XCTAssertTrue(told[0].body.contains("Cine Norte") && told[0].body.contains("Nube Clara"), told[0].body)
+        XCTAssertEqual(ChargeNotices.route(told[0].link, in: context), .all)
+    }
+
+    func testAYearlyOneIsToldAWeekBefore() throws {
+        add("Trazo Pro", 960, first: at(1, 10, year: 2027), rule: .months(12))
+        XCTAssertEqual(try notices().first?.fires, DateComponents(year: 2027, month: 1, day: 3, hour: 9))
+    }
+
+    /// Nunca con el «≈» de la pantalla: en un aviso se dice con palabras.
+    func testAnAmountThatChangesIsSaidAsAGuess() throws {
+        add("Luz", 430, first: at(10, 26), estimated: true)
+        let body = try XCTUnwrap(notices().first?.body)
+        XCTAssertTrue(body.contains("430"), body)
+        XCTAssertFalse(body.contains("≈"), body)
+        XCTAssertNotEqual(body.prefix(1), "$")
+    }
+
+    // MARK: Nunca el aviso viejo
+
+    func testPaidAheadItIsNotTold() throws {
+        let one = add("Ondas", 129, first: at(10, 26))
+        let expense = Expense(amount: 129, currencyMarker: CurrencyPreference.current, merchant: "Ondas", date: at(12, 24, hour: 9), category: "Suscripciones")
+        context.insert(expense)
+        try context.save()
+        let payment = SubscriptionBook.payment(expense, primary: CurrencyPreference.current)
+        SubscriptionBook.change(one.id) { $0.join(payment, to: at(12, 26)) }
+        XCTAssertEqual(try notices().filter { $0.fires.month == 12 }, [])
+        XCTAssertEqual(try notices().first?.fires.month, 1, "El de enero sí")
+    }
+
+    /// El del día 1, pagado el 31: es de otro mes.
+    func testNextMonthsPaidAheadIsNotTold() throws {
+        let one = add("Ondas", 129, first: at(10, 1))
+        let expense = Expense(amount: 129, currencyMarker: CurrencyPreference.current, merchant: "Ondas", date: at(12, 30, hour: 9), category: "Suscripciones")
+        context.insert(expense)
+        try context.save()
+        let payment = SubscriptionBook.payment(expense, primary: CurrencyPreference.current)
+        SubscriptionBook.change(one.id) { $0.join(payment, to: at(1, 1, year: 2027)) }
+        XCTAssertEqual(try notices(at: at(12, 30, hour: 10)).first?.fires, DateComponents(year: 2027, month: 1, day: 31, hour: 9))
+    }
+
+    func testStoppedOrDeletedItIsNotTold() throws {
+        let one = add("Ondas", 129, first: at(10, 26)), other = add("Nube", 49, first: at(10, 27))
+        SubscriptionBook.change(one.id) { $0.cancel(now: now, paid: []) }
+        SubscriptionBook.remove(other.id)
+        XCTAssertEqual(try notices(), [])
+    }
+
+    func testChangedItIsToldAsItIsNow() throws {
+        let one = add("Ondas", 129, first: at(12, 26))
+        SubscriptionBook.change(one.id) {
+            var terms = Subscription.Terms(from: calendar.startOfDay(for: at(12, 28)), amount: 159, currency: CurrencyPreference.current, first: at(12, 28))
+            terms.estimated = false
+            $0.change(to: terms, lastPaid: nil, now: now)
+        }
+        let first = try XCTUnwrap(notices().first)
+        XCTAssertEqual(first.fires.day, 27)
+        XCTAssertTrue(first.body.contains("159"), first.body)
+    }
+
+    // MARK: Los que la app anota
+
+    func testOneTheAppWritesDownIsToldAndOpensItsExpense() throws {
+        let rent = Expense(amount: 9500, currencyMarker: CurrencyPreference.current, merchant: "Renta", date: at(11, 28, hour: 9))
+        ExpenseEditorView.setRepeats(rent, repeats: true, rule: .monthly, date: rent.date, now: now)
+        rent.fixedID = "renta"
+        context.insert(rent)
+        try context.save()
+        ReminderBook.set("renta", to: true)
+        let first = try XCTUnwrap(notices().first)
+        XCTAssertEqual(first.fires, DateComponents(year: 2026, month: 12, day: 27, hour: 9))
+        XCTAssertEqual(ChargeNotices.route(first.link, in: context), .expense(rent.persistentModelID))
+    }
+
+    func testOneStillToStartIsToldOnItsFirstDay() throws {
+        let plan = FixedPlan(merchant: "Gimnasio", amount: "600", currency: CurrencyPreference.current, category: nil, card: nil, rule: nil,
+                             firstDate: at(12, 28, hour: 9))
+        FixedPlan.save([plan])
+        ReminderBook.set(plan.id.uuidString, to: true)
+        let first = try XCTUnwrap(notices().first)
+        XCTAssertEqual(first.fires.day, 27)
+        XCTAssertEqual(ChargeNotices.route(first.link, in: context), .plan(plan.id))
+    }
+
+    /// De «Espera tu pago» a «Se anota solo» sigue siendo el mismo cobro.
+    func testItStaysOnWhenItChangesHowItIsNoted() throws {
+        let one = add("Ondas", 129, first: at(12, 28))
+        try RepeatSwitch.turnAlone(one.id, from: at(12, 28), in: context, now: now) { _ in }
+        let told = try notices()
+        XCTAssertEqual(told.first?.fires.day, 27)
+        XCTAssertEqual(ChargeNotices.route(try XCTUnwrap(told.first).link, in: context), .plan(one.id))
+    }
+
+    func testGoneSinceItWasToldItOpensTheList() {
+        XCTAssertEqual(ChargeNotices.route(ChargeNotices.link(UUID().uuidString), in: context), .all)
+    }
+
+    // MARK: El interruptor
+
+    func testAYearlyOneComesOnAndAMonthlyOneDoesNot() {
+        XCTAssertTrue(NoticeChoice().isOn(.months(12)))
+        XCTAssertFalse(NoticeChoice().isOn(.monthly))
+        var said = NoticeChoice()
+        said.chosen = false
+        XCTAssertFalse(said.isOn(.months(12)), "Apagado a mano, se queda apagado")
+    }
+
+    func testOpeningAnOldYearlyOneDoesNotTurnItOn() {
+        let old = NoticeChoice(id: "anual", rule: .months(12))
+        XCTAssertFalse(old.isOn(.months(12)))
+        old.settle("anual", rule: .months(12))
+        XCTAssertNil(ReminderBook.choice("anual"), "Sin decir nada: «Cobros» todavía lo sugiere")
+        XCTAssertTrue(NoticeChoice(id: "mensual", rule: .monthly).isOn(.months(12)), "Al volverse anual, sí")
+    }
+
+    /// Sin encender nada, nada queda escrito ni se pide el permiso (`settle` solo pide si está encendido).
+    func testSavingAMonthlyOneSaysNothing() {
+        NoticeChoice().settle("mensual", rule: .monthly)
+        XCTAssertEqual(ReminderBook.stored, "")
+    }
+
+    func testAYearlyOneTurnedOffIsNotSuggestedAgain() {
+        var said = NoticeChoice()
+        said.chosen = false
+        said.settle("anual", rule: .months(12))
+        XCTAssertEqual(ReminderBook.choice("anual"), false)
+    }
+
+    func testItTravelsWithTheRestOfTheSettings() {
+        ReminderBook.set("a", to: true)
+        XCTAssertTrue(BudgetSync.keys.contains(ReminderChoice.key))
+        XCTAssertNotNil(DailyBackup.Settings.current()[ReminderChoice.key])
+    }
+}

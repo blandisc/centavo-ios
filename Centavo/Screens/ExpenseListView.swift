@@ -1755,7 +1755,7 @@ private extension ExpenseListView {
     private var presentsSomething: Bool {
         let covers = showingOnboarding || showingTutorial
         let sheets = adding || editing != nil || showingSettings || showingSetup || showingBudget
-            || showingFixed || showingCatalogs || importing || pendingDelete != nil
+            || showingFixed || showingCatalogs || importing || pendingDelete != nil || subscriptionRoute != nil
         let alerts = importMessage != nil || pendingImport != nil || saveProblem != nil || currencyChanged
             || showingICloudNotice
         return covers || sheets || alerts
@@ -1769,6 +1769,8 @@ private extension ExpenseListView {
         switch url.host() {
         case "anotar": adding = true
         case "presupuesto": showingBudget = true
+        // The notification before a charge.
+        case ChargeNotices.chargeHost, ChargeNotices.listHost: subscriptionRoute = ChargeNotices.route(url, in: context)
         default: break
         }
     }

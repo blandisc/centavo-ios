@@ -44,6 +44,7 @@ struct NewChargeSheet: View {
     init(initialName: String = "") {
         self.initialName = initialName
         editing = nil
+        _notice = State(initialValue: NoticeChoice())
         // What a home pays is rarely paid with a card in Wallet; the rest usually is.
         let isHome = ["Hogar", "Servicios"].contains(FixedExpenseCatalog.category(for: initialName) ?? "")
         _how = State(initialValue: isHome ? .alone : .payment)
@@ -56,6 +57,7 @@ struct NewChargeSheet: View {
     init(editing plan: FixedPlan) {
         initialName = plan.merchant
         editing = plan
+        _notice = State(initialValue: NoticeChoice(id: plan.id.uuidString, rule: plan.repeatRule))
         _how = State(initialValue: .alone)
         _currency = State(initialValue: plan.currency)
         _merchant = State(initialValue: plan.merchant)
@@ -67,6 +69,7 @@ struct NewChargeSheet: View {
         _pickedCategory = State(initialValue: plan.category != nil)
         _card = State(initialValue: plan.card ?? "")
     }
+    @State private var notice: NoticeChoice
     private let initialName: String
     private let editing: FixedPlan?
     private static let typingSettles = Duration.milliseconds(250)
@@ -75,7 +78,7 @@ struct NewChargeSheet: View {
     private var hasChanges: Bool {
         if let editing {
             return amountText != editing.amount || merchant != editing.merchant || card != (editing.card ?? "")
-                || category != (editing.category ?? "") || rule != editing.repeatRule || firstDay != editing.firstDate || how != .alone || currency != editing.currency
+                || category != (editing.category ?? "") || rule != editing.repeatRule || firstDay != editing.firstDate || how != .alone || currency != editing.currency || notice.isTouched
         }
         return !amountText.isEmpty || merchant != initialName || !card.isEmpty || pickedCategory || estimated
     }
@@ -212,6 +215,7 @@ struct NewChargeSheet: View {
 
                 HowNotedSection(how: $how, takesEarlier: .constant(false), rule: rule,
                                 facts: .init(date: firstDate, day: askedDay))
+                NoticeSection(notice: $notice, rule: rule, anchor: firstDate, day: askedDay)
 
                 if how == .alone {
                     optionalSection
@@ -361,6 +365,7 @@ struct NewChargeSheet: View {
         } else {
             FixedPlan.save(others + [plan])
         }
+        notice.settle(plan.id.uuidString, rule: rule)
         dismiss()
     }
     /// One that waits for its payment. A plan that changed to it is no longer a plan.
@@ -374,7 +379,9 @@ struct NewChargeSheet: View {
         var made = Subscription(name: name, icon: look.icon, color: look.color, terms: terms)
         made.counts = editing?.counts
         SubscriptionBook.add(made)
+        ReminderBook.carry(from: editing?.id.uuidString, to: made.id.uuidString)
         if let editing { FixedPlan.save(FixedPlan.saved.filter { $0.id != editing.id }) }
+        notice.settle(made.id.uuidString, rule: rule)
         dismiss()
     }
 }

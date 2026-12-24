@@ -52,6 +52,16 @@ enum RepeatSwitch {
         return expense.repeatsMonthly == true ? .alone : .off
     }
 
+    /// The id of what repeats from this expense, once it is saved: what is said of the charge is kept by it.
+    static func chargeID(of expense: Expense, in context: ModelContext) -> String? {
+        switch state(of: expense, in: context) {
+        case .waiting(let id, _): id.uuidString
+        case .alone: expense.fixedID
+        // Its next day is one still to start.
+        case .off, .ended: expense.fixedOf.flatMap { of in FixedPlan.saved.contains { $0.id.uuidString == of } ? of : nil }
+        }
+    }
+
     /// The charge an expense paid, told from everything around it as the calendar does.
     private static func charge(paidBy expense: Expense, in context: ModelContext, subscriptions: [Subscription],
                                primary: String, now: Date) -> (UUID, Date)? {
@@ -230,6 +240,7 @@ enum RepeatSwitch {
                                         handled: original.repeatsThrough, now: now)
         // The fixed expense's own id: changed on two devices without a network, it is one, not two.
         if let id, let same = UUID(uuidString: id), !SubscriptionBook.stored.contains(id) { made.id = same }
+        ReminderBook.carry(from: id, to: made.id.uuidString)
         // What each charge costs from now on is the original's, whatever its copies cost then.
         made.terms[0].amount = "\(original.amount)"
         made.terms[0].estimated = false
@@ -252,6 +263,7 @@ enum RepeatSwitch {
         bytes.15 ^= 1
         let same = UUID(uuid: bytes)
         if !SubscriptionBook.stored.contains(same.uuidString) { made.id = same }
+        ReminderBook.carry(from: plan.id.uuidString, to: made.id.uuidString)
         made.counts = plan.counts
         made.join(paid, to: due)
         made.change(to: terms(paid.amount == copy.amount ? plan.value : paid.amount, first, day: plan.day), lastPaid: due, now: now)

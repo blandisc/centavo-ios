@@ -88,14 +88,18 @@ enum BudgetSync {
                        UserCatalog.deletedCategoriesKey, AllowanceMode.key,
                        UserCatalog.merchantRenamesKey, UserCatalog.categoryColorsKey,
                        UserCatalog.sourceColorsKey, UserCatalog.cardRenamesKey,
-                       Subscription.key, Subscription.dismissedKey]
+                       Subscription.key, Subscription.dismissedKey, ReminderChoice.key]
 
     /// At launch: take what iCloud has, or hand it what this phone already had.
     static func start() {
         NotificationCenter.default.addObserver(
             forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
             object: nil, queue: .main
-        ) { _ in keys.forEach(adoptCloud) }
+        ) { _ in
+            keys.forEach(adoptCloud)
+            // A charge turned on, or changed, on the other iPhone.
+            MainActor.assumeIsolated { ChargeNotices.refresh() }
+        }
         cloud.synchronize()
         for key in keys {
             if cloud.string(forKey: key) == nil {
@@ -159,6 +163,12 @@ enum BudgetSync {
             for text in [mine, remote] where !LenientList.isList(text) { local.set(text, forKey: SubscriptionBook.unreadableKey) }
             if let text = joined.local { local.set(text, forKey: key) }
             if let text = joined.cloud { push(text, for: key) }
+            return
+        }
+        if key == ReminderChoice.key {
+            let both = ReminderChoice.join(local.string(forKey: key) ?? "", remote)
+            local.set(both, forKey: key)
+            if both != remote { push(both, for: key) }
             return
         }
         if key == FixedPlan.removedKey {

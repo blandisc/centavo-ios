@@ -962,7 +962,7 @@ enum DailyBackup {
         }
 
         /// What stays when it is.
-        private static let subscriptionKeys = [Subscription.key, Subscription.dismissedKey, SubscriptionBook.unreadableKey]
+        private static let subscriptionKeys = [Subscription.key, Subscription.dismissedKey, SubscriptionBook.unreadableKey, ReminderChoice.key]
 
         static func setting(_ value: Any) -> BackupSetting? {
             switch value {

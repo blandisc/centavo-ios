@@ -66,6 +66,8 @@ enum WidgetBridge {
         }
         shared?.removeObject(forKey: demoDateKey)
         #endif
+        // The same changes move what is told before a charge.
+        ChargeNotices.refresh(now: now)
         guard let container = try? Store.container else { return }
         let context = container.mainContext
         // A budget changed where nobody wrote down when (`BudgetHistory`) is dated now, once:

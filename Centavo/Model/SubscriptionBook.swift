@@ -35,6 +35,7 @@ enum SubscriptionBook {
     static func restore(_ subscription: Subscription) {
         var again = subscription
         again.id = UUID()
+        ReminderBook.carry(from: subscription.id.uuidString, to: again.id.uuidString)
         add(again)
     }
 

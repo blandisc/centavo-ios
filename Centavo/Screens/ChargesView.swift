@@ -16,6 +16,7 @@ struct ChargesView: View {
     @AppStorage(FixedPlan.key) private var storedPlans = ""
     @AppStorage(Subscription.key, store: SubscriptionBook.defaults) private var storedSubscriptions = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
+    @AppStorage(ReminderChoice.key, store: SubscriptionBook.defaults) private var storedReminders = ""
     @AppStorage(BudgetStore.key) private var storedBudget = ""
     @AppStorage(UserCatalog.categoriesKey) private var storedCategories = ""
     @AppStorage(UserCatalog.categoryColorsKey) private var storedCategoryColors = ""
@@ -165,6 +166,9 @@ struct ChargesView: View {
                     .listRowBackground(Theme.surface)
                 }
 
+                let forgotten = unasked(lists.running)
+                if !forgotten.isEmpty { suggestion(forgotten) }
+
                 Section {
                     ForEach(lists.running) { row in
                         Button { open(row) } label: { label(row) }
@@ -230,6 +234,56 @@ struct ChargesView: View {
             .sheet(item: $opened) { SubscriptionSheet(route: $0) }
             .onAppear { _ = try? RecurringExpenses.logDue(in: context) }
         }
+    }
+
+    /// The yearly ones there already were when the notices came, of which nothing was said. Asked once.
+    private func unasked(_ rows: [Row]) -> [String] {
+        let said = ReminderChoice.decode(storedReminders)
+        guard said[ReminderBook.suggestionID] == nil else { return [] }
+        return rows.compactMap { row -> String? in
+            let rule: RepeatRule, id: String?
+            switch row.kind {
+            case .waiting(let one): (rule, id) = (one.current.repeatRule, one.id.uuidString)
+            case .alone(let item):
+                // Money back is not charged.
+                guard item.amount > 0 else { return nil }
+                (rule, id) = (item.original?.rule ?? item.plan?.repeatRule ?? .monthly, item.original?.fixedID ?? item.plan?.id.uuidString)
+            }
+            return id.flatMap { ChargeReminders.isYearly(rule) && said[$0] == nil ? $0 : nil }
+        }
+    }
+
+    private func suggestion(_ ids: [String]) -> some View {
+        Section {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text("¿Quieres un aviso antes de los que se cobran cada año?")
+                    .font(.ticket(.body))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                NoteText("Son los que más se olvidan. Te avisa una semana antes, a tiempo de cancelar.")
+            }
+            .padding(.vertical, Theme.Space.s)
+            .accessibilityElement(children: .combine)
+            Button { answer(ids, isOn: true) } label: { LinkActionLabel("Sí, avísame", alignment: .leading) }
+                .buttonStyle(.borderless)
+                .snugRow()
+                .accessibilityIdentifier("avisos-anuales-si")
+            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No, gracias", alignment: .leading) }
+                .buttonStyle(.borderless)
+                .snugRow()
+                .accessibilityIdentifier("avisos-anuales-no")
+        } header: {
+            Text("Avisos").ticketCaption()
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    private func answer(_ ids: [String], isOn: Bool) {
+        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            for id in ids + [ReminderBook.suggestionID] { ReminderBook.set(id, to: isOn) }
+        }
+        ChargeNotices.refresh()
+        if isOn { Task { await ChargeNotices.ask() } }
     }
 
     @ViewBuilder private func swipe(_ row: Row) -> some View {

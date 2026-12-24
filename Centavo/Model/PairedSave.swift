@@ -125,7 +125,7 @@ enum PairedSave {
     private static func forget() { SubscriptionBook.defaults.removeObject(forKey: journalKey) }
 
     private static func defaults(for key: String) -> UserDefaults {
-        key == Subscription.key || key == Subscription.dismissedKey ? SubscriptionBook.defaults : .standard
+        [Subscription.key, Subscription.dismissedKey, ReminderChoice.key].contains(key) ? SubscriptionBook.defaults : .standard
     }
 
     private static func stored(_ key: String) -> String { defaults(for: key).string(forKey: key) ?? "" }
@@ -147,6 +147,7 @@ enum PairedSave {
         switch key {
         case Subscription.key, Subscription.dismissedKey: SubscriptionBook.join(mine: current, remote: text).local ?? current
         case FixedPlan.removedKey: FixedPlan.joinRemoved(current, text)
+        case ReminderChoice.key: ReminderChoice.join(current, text)
         case FixedPlan.key: FixedPlan.join(mine: current, remote: text, removed: FixedPlan.removed(stored(FixedPlan.removedKey)))
         default: text
         }

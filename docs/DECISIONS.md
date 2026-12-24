@@ -1174,3 +1174,15 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Un cobro sin categoría lleva el ícono que dice su nombre,** y si no dice nada, la etiqueta de siempre; nunca el de Suscripciones.
 - **Un respaldo anterior que trae como fijo algo que hoy espera su pago** deja solo el fijo (se reconocen por su id): los dos se apartarían. Las demás suscripciones se quedan.
 - **Un cobro que pasa a «Solo» se sigue viendo igual:** conserva el ícono y el color que tenía mientras esperaba, salvo que luego se cambie de categoría.
+
+## 2026-12-24 · El aviso antes de un cobro (AV-A)
+«Cobros» solo sirve si se abre la app. Elegida por la Torre de control; el dueño la ve antes de instalarla.
+- **Cada quien elige cuáles avisan.** Apagado en los de cada mes; encendido al guardar uno de cada año, que son los que se olvidan. Uno que ya existía nunca se enciende solo por abrirlo y guardarlo: «Cobros» lo sugiere una sola vez.
+- **Un día antes, a las 9 de la mañana; los de cada año, siete.** Los del mismo día van en un solo aviso, que abre «Cobros»; uno solo abre su cobro.
+- **El permiso se pide al encender o guardar el primero,** nunca en la bienvenida. Sin permiso, el interruptor lo explica y lleva a Ajustes.
+- **Es un día y una hora, sin zona horaria:** al viajar suena a las 9 de donde se esté.
+- **Todos se vuelven a poner con cada cambio** (y al abrir la app): así uno pagado, detenido o cambiado nunca suena como era. iOS guarda 64 por app; caben los 50 más próximos y el siguiente de cada cobro va primero.
+- **Lo elegido vive aparte de los cobros** (`avisosDeCobro`, en los ajustes sincronizados y en el respaldo): una versión anterior abre los mismos cobros sin tocarlos, y no hay esquema de iCloud que publicar. Entre dos iPhone queda lo último que se dijo.
+- **Dos iPhone pueden sonar los dos.** Sin servidor no se puede saber si el otro ya avisó: se dice bajo el interruptor.
+- **Al día no cancela la suscripción:** dice «Estás a tiempo de cancelar», no lo promete.
+- **Fuera:** avisos de presupuesto, resúmenes y recordatorios para abrir la app.

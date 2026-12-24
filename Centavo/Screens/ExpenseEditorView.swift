@@ -74,6 +74,8 @@ struct ExpenseEditorView: View {
     @State private var how = HowNoted.alone
     /// What the expense was to what repeats when the sheet opened.
     @State private var repeatState = RepeatSwitch.State.off
+    /// «Avisarme antes».
+    @State private var notice = NoticeChoice()
     @State private var loadedRule = RepeatRule.monthly
     /// «Juntar también los pagos anteriores», and the days of the ones there are.
     @State private var takesEarlier = false
@@ -232,7 +234,8 @@ struct ExpenseEditorView: View {
         // The currency as `load` read it: changed alone, «Cancelar» closed without asking (2026-11-18).
         let loadedCurrency = CurrencyResolver.isoCode(for: expense.currencyMarker, primary: CurrencyPreference.current)
             ?? CurrencyPreference.current
-        let repeatsChanged = repeatChoice.how != repeatState.how || (repeatsMonthly && rule != loadedRule)
+        let ruleChanged = repeatsMonthly && (rule != loadedRule || notice.isTouched)
+        let repeatsChanged = repeatChoice.how != repeatState.how || ruleChanged
         let whenChanged = currency != loadedCurrency || date != expense.date
         let contentChanged = amountChanged || kindChanged || namesChanged
         return contentChanged || whenChanged || repeatsChanged || removesPlace
@@ -930,7 +933,8 @@ struct ExpenseEditorView: View {
     /// «Se repite», in view (RE1, 2026-12-24).
     @ViewBuilder private var repeatSection: some View {
         if !isPlainCopy {
-            RepeatSection(repeats: repeatsChoice, how: $how, rule: $rule, takesEarlier: $takesEarlier, facts: repeatFacts)
+            RepeatSection(repeats: repeatsChoice, how: $how, rule: $rule, takesEarlier: $takesEarlier, notice: $notice,
+                          facts: repeatFacts)
         }
     }
 
@@ -996,6 +1000,12 @@ struct ExpenseEditorView: View {
     private var repeatChoice: RepeatSwitch.Choice {
         guard repeatsMonthly else { return .init() }
         return .init(how: isRefund ? .alone : how, rule: rule, takesEarlier: takesEarlier && !earlierDays.isEmpty)
+    }
+
+    /// Kept once the charge has its id.
+    private func settleNotice(_ expense: Expense) {
+        guard repeatsMonthly, !isRefund else { return }
+        notice.settle(RepeatSwitch.chargeID(of: expense, in: context), rule: rule)
     }
 
     private var stopNote: String {
@@ -1528,6 +1538,7 @@ struct ExpenseEditorView: View {
             paidCharge = PaidCharge(due: due, day: terms?.day)
         }
         loadedRule = rule
+        if repeatState.how != nil { notice = NoticeChoice(id: RepeatSwitch.chargeID(of: expense, in: context), rule: rule) }
         card = expense.card ?? ""
         category = expense.category ?? ""
         pinnedCategories = [category]
@@ -1577,6 +1588,7 @@ struct ExpenseEditorView: View {
         repeatsMonthly = draft.repeats
         rule = draft.repeatRule
         if let noted = draft.howNoted.flatMap(HowNoted.init(rawValue:)) { how = noted }
+        notice.chosen = draft.warnsBefore
         // «Se repite» on a proposed date starts on a day of its own, as its toggle does.
         if repeatsMonthly, dateProposed { date = Self.proposedFixedDate(in: date) }
         // Anything set in «Más detalles» is shown, as for an expense opened to correct; a date
@@ -1591,12 +1603,14 @@ struct ExpenseEditorView: View {
     /// is not kept either: the next «+» proposes for its own month (2026-11-19).
     private var currentDraft: ExpenseDraft {
         let picked: Date? = dateChosen && !dateProposed ? date : nil
-        return ExpenseDraft(amountText: amountText, currency: currency, merchant: merchant, card: card,
+        var draft = ExpenseDraft(amountText: amountText, currency: currency, merchant: merchant, card: card,
                             category: category, categoryAutofilled: categoryAutofilled, date: picked,
                             dateProposed: dateProposed, isRefund: isRefund, counts: counts,
                             reason: reason.rawValue, repeats: repeatsMonthly, rule: rule.stored,
                             showsDetails: showsDetails, categoryCleared: categoryCleared,
                             howNoted: repeatsMonthly ? how.rawValue : nil)
+        draft.warnsBefore = repeatsMonthly ? notice.chosen : nil
+        return draft
     }
 
     /// The app goes away, or the sheet closes without «Guardar» nor «Descartar»: what was typed
@@ -1841,6 +1855,7 @@ struct ExpenseEditorView: View {
                 UserCatalog.learnRule(sent: sent, name: name, category: categoryName,
                                       choseCategory: choseCategory, categoryIsTheirs: categoryIsTheirs)
             }
+            settleNotice(expense)
             announceSaved(String(localized: "Cambios guardados"))
         } else {
             // Left alone, the date is the moment of «Guardar», not of opening the sheet.
@@ -1876,6 +1891,7 @@ struct ExpenseEditorView: View {
             if typedMerchant, !categoryName.isEmpty, !categoryAutofilled {
                 UserCatalog.learnCategory(categoryName, for: name)
             }
+            settleNotice(new)
             onSave?(new.persistentModelID)
             finishDraft()
             announceSaved(String(localized: "Anotado: \(summary)"))

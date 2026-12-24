@@ -10,6 +10,7 @@ struct CentavoApp: App {
         TicketFont.dressSearchFields()
         if Store.syncsBudget { BudgetSync.start() }
         WidgetBridge.start()
+        ChargeNotices.start()
         DailyBackup.warmOwnCloud()
         #if DEBUG
         // The UI tests wait for every animation to settle; without them each step is quicker.
@@ -43,7 +44,10 @@ struct CentavoApp: App {
             }
             .preferredColorScheme(.dark)
             .tint(Theme.brass)
-            .onChange(of: scenePhase, initial: true) { _, phase in retryAfterIntent(phase) }
+            .onChange(of: scenePhase, initial: true) { _, phase in
+                retryAfterIntent(phase)
+                if phase == .active { ChargeNotices.refresh(again: true) }
+            }
         }
     }
 
