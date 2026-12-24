@@ -1257,6 +1257,14 @@ final class FlowTests: XCTestCase {
         let margin = total.minX - screen.minX + (app.staticTexts["total-mes"].exists ? 0 : 3)
         XCTAssertEqual(element.frame.minX, screen.minX + margin, accuracy: 1,
                        "No respeta el margen izquierdo: \(element.frame), total en \(total)")
+        // On a closed iPhone Duo the bar's buttons take a column at the right, and the page ends
+        // before it: «Más», in the bar over the page on the others, is then beside it.
+        let more = app.buttons["Más"].firstMatch.frame
+        let hasColumn = more.minY > total.minY
+        guard !hasColumn else {
+            XCTAssertLessThan(element.frame.maxX, more.minX, "Se mete bajo los botones: \(element.frame), \(more)")
+            return
+        }
         XCTAssertEqual(element.frame.maxX, screen.maxX - margin, accuracy: 1,
                        "No respeta el margen derecho: \(element.frame) en \(screen)")
     }
