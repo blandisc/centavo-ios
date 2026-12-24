@@ -910,14 +910,15 @@ private struct ShowsOpenedDay: ViewModifier {
         content
             .onScrollGeometryChange(for: ClosedRange<CGFloat>.self) { scroll in
                 let top = scroll.contentOffset.y + scroll.contentInsets.top
-                let bottom = scroll.contentOffset.y + scroll.containerSize.height - scroll.contentInsets.bottom
+                // `containerSize` comes without the bars already (measured, 2026-12-24).
+                let bottom = top + scroll.containerSize.height
                 return top...max(top, bottom)
             } action: { _, sight in model.inSight = sight }
             .onChange(of: model.openedDay) { _, opened in
                 guard let opened else { return }
                 let sight = model.inSight
                 let hidden = opened.frame.maxY + Theme.Space.s - sight.upperBound
-                let room = opened.frame.minY - Theme.Size.chargeCell - Theme.Space.s - sight.lowerBound
+                let room = opened.frame.minY - Theme.Space.s - sight.lowerBound
                 let distance = min(hidden, room)
                 guard distance > 0 else { return }
                 withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {

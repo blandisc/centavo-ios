@@ -18,7 +18,7 @@ struct CalendarPage: View {
     /// What is charged each day.
     var charges: [Int: [ChargeItem]] = [:]
     var openCharge: (SubscriptionRoute) -> Void = { _ in }
-    /// Where the opened day's charges are in the list, for it to bring them into view.
+    /// Where the opened day's week and charges are in the list, for it to bring them into view.
     var onOpened: (CGRect) -> Void = { _ in }
     /// The list's own space, from its first line down.
     nonisolated static let listSpace = "lista-de-hoy"
@@ -128,7 +128,11 @@ struct CalendarPage: View {
                     }
                     if let opened, let day = openedDay, let list = charges[day] {
                         OpenedDay(charges: list, currency: currency, pointer: pointer(opened), open: openCharge)
-                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.listSpace)) } action: { onOpened($0) }
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.listSpace)) } action: { place in
+                                // With its own week, which stays in sight too.
+                                let week = cellHeight + Theme.Space.xxs
+                                onOpened(CGRect(x: place.minX, y: place.minY - week, width: place.width, height: place.height + week))
+                            }
                             .id(day)
                             .movesAsOne()
                             .transition(.unfold)

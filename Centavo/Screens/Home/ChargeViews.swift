@@ -77,6 +77,8 @@ private struct StatusUnder: ViewModifier {
                 Text(status)
                     .font(.ticket(.hint))
                     .foregroundStyle(needsLook ? Theme.ink : Theme.muted)
+                    // As far as the quiet line of the row grows, no more: it outweighed the amount.
+                    .dynamicTypeSize(...ExpenseRowLayout<EmptyView, EmptyView>.largestMetaType)
             }
         }
     }
@@ -94,7 +96,7 @@ struct ChargeRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var metaParts: [Text] {
-        saysDay ? [Text(SubscriptionWords.day(item.date)), Text(item.ruleText)] : [Text(item.ruleText)]
+        saysDay ? [Text(SubscriptionWords.listDay(item.date)), Text(item.ruleText)] : [Text(item.ruleText)]
     }
 
     private var amount: some View {

@@ -3632,7 +3632,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Coming charges"
+            "value" : "Upcoming charges"
           }
         }
       }
@@ -16162,6 +16162,18 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Next on %@"
+          }
+        }
+      }
+    },
+    "Si es este, queda junto a %@. No se anota otra vez." : {
+      "comment" : "Suscripciones (SU2, 2026-12-24)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If it is, it goes with %@. It isn't added again."
           }
         }
       }

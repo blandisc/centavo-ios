@@ -210,6 +210,14 @@ enum SubscriptionWords {
         date.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)).replacingOccurrences(of: ".", with: "")
     }
 
+    /// «Hoy», «Mañana», «28 dic»: in a list, without the weekday, or next to a long amount the line
+    /// broke in two in some rows and not in others.
+    static func listDay(_ date: Date, now: Date = AppClock.now) -> String {
+        let isNear = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: now),
+                                                     to: Calendar.current.startOfDay(for: date)).day.map { (0...1).contains($0) }
+        return isNear == true ? day(date, now: now) : shortDay(date)
+    }
+
     /// «Hoy», «Mañana», «vie 28 dic».
     static func day(_ date: Date, now: Date = AppClock.now, calendar: Calendar = .current) -> String {
         if calendar.isDate(date, inSameDayAs: now) { return String(localized: "Hoy") }

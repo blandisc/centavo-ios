@@ -247,9 +247,8 @@ struct SubscriptionDetailView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .snugRow()
                     }
-                } header: {
-                    Text("Por verificar").ticketCaption()
                 }
                 .listRowBackground(Theme.surface)
             }
@@ -348,7 +347,9 @@ struct SubscriptionsView: View {
         let next = { (one: Subscription) in nexts[one.id] ?? nil }
         // What needs an answer leads; then, the first to come.
         let order = { (one: Subscription) in asking[one.id] != nil ? Date.distantPast : next(one) ?? .distantFuture }
-        let running = all.filter { !$0.isCancelled(now: now) }.sorted { order($0) < order($1) }
+        let running = all.filter { !$0.isCancelled(now: now) }
+            // The same day, the dearest first, as in «Hoy».
+            .sorted { (order($0), $1.current.value) < (order($1), $0.current.value) }
         let stopped = all.filter { $0.isCancelled(now: now) }.sorted { $0.name < $1.name }
         NavigationStack {
             Form {
@@ -376,8 +377,7 @@ struct SubscriptionsView: View {
 
     private func row(_ one: Subscription, next: Date?, asks: Bool) -> some View {
         let terms = one.current
-        // Without the weekday: next to a long amount the line broke in two.
-        let facts = [next.map { SubscriptionWords.shortDay($0) }, SubscriptionWords.rule(terms.repeatRule)].compactMap { $0 }
+        let facts = [next.map { SubscriptionWords.listDay($0) }, SubscriptionWords.rule(terms.repeatRule)].compactMap { $0 }
         let status = asks ? String(localized: "Por verificar") : terms.estimated ? String(localized: "Estimado") : nil
         return NavigationLink(value: one.id) {
             ExpenseRowLayout(name: one.name, tile: CategoryIconTile(
@@ -455,7 +455,11 @@ struct ChargeCheckView: View {
                 } header: {
                     if likely.count == 1 { Text("¿Fue este pago?").ticketCaption() } else { Text("¿Fue uno de estos?").ticketCaption() }
                 } footer: {
-                    HintText("El que elijas queda junto a \(one.name). No se anota otra vez.")
+                    if likely.count == 1 {
+                        HintText("Si es este, queda junto a \(one.name). No se anota otra vez.")
+                    } else {
+                        HintText("El que elijas queda junto a \(one.name). No se anota otra vez.")
+                    }
                 }
                 .listRowBackground(Theme.surface)
             }

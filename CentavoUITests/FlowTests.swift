@@ -826,6 +826,20 @@ final class FlowTests: XCTestCase {
         }
     }
 
+    /// Lo que cabe no mueve la pantalla: abrir el 12 dejaba la cifra cortada arriba (2026-12-24).
+    func testAbrirUnDiaQueCabeNoMueveLaPantalla() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
+        require(app.buttons["Calendario"], "No está el calendario").tap()
+        sleep(1)
+        let before = app.staticTexts["hoy-puedes-gastar"].frame.minY
+        require(day(app, 12), "No está el día 12").tap()
+        require(app.buttons["cobro-Nube Clara"].firstMatch, "No abrió el día 12")
+        sleep(1)
+        print("MEDIDA dia 12: la cifra estaba en \(before) y quedó en \(app.staticTexts["hoy-puedes-gastar"].frame.minY)")
+        XCTAssertEqual(app.staticTexts["hoy-puedes-gastar"].frame.minY, before, accuracy: 1, "La pantalla se movió sin necesidad")
+        snap("cobros-dia-12-sin-mover")
+    }
+
     /// The last week's day opens whole, over the bottom bar, also with four charges and long amounts.
     func testElUltimoDiaDelMesSeAbreALaVista() {
         for (size, name) in [(nil, "normal"), ("UICTContentSizeCategoryAccessibilityXXXL", "grande")] as [(String?, String)] {
@@ -841,7 +855,11 @@ final class FlowTests: XCTestCase {
             sleep(1)
             snap("extremos-\(name)-dia-28")
             if size == nil {
-                XCTAssertTrue(app.buttons["cobro-Luz"].firstMatch.isHittable, "El detalle del día 28 quedó tapado")
+                let last = app.buttons["cobro-Lecturas"].firstMatch.frame, add = app.buttons["Anotar gasto"].frame
+                // The closed Duo has its buttons at the side: there the screen's own edge is the limit.
+                let limit = add.minX < last.maxX ? add.minY : app.frame.maxY
+                print("MEDIDA dia 28: termina en \(last.maxY), el límite es \(limit)")
+                XCTAssertLessThanOrEqual(last.maxY, limit, "El detalle del día 28 quedó tapado")
             }
             for _ in 0..<12 where !app.buttons["ver-suscripciones"].isHittable { app.swipeUp(velocity: .slow) }
             snap("extremos-\(name)-seccion")
