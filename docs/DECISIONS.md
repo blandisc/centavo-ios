@@ -1176,6 +1176,6 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Un cobro que pasa a «Solo» se sigue viendo igual:** conserva el ícono y el color que tenía mientras esperaba, salvo que luego se cambie de categoría.
 
 ## 2026-12-24 · Detalles de «Cobros»
-- **Cada cobro dice las dos fechas que siguen** («Después: 26 feb y 26 mar»), en su hoja, al editarlo y en «Nuevo cobro»: así se comprueba que la frecuencia quedó bien. El próximo no se repite, porque ya está encima. Las de cada año llevan el año.
+- **Cada cobro dice las dos fechas que siguen** («Siguen: 26 feb y 26 mar»), en su hoja, al editarlo y en «Nuevo cobro»: así se comprueba que la frecuencia quedó bien. El próximo no se repite, porque ya está encima. Las de cada año llevan el año.
 - **La explicación de «Cobros» solo sale con la lista vacía.** Con cobros, lo primero es lo de este mes.
 - **Una cifra nunca se parte en dos renglones** (`FigureTitle`): con letra muy grande se achica para caber.

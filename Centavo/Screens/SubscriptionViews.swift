@@ -301,7 +301,7 @@ struct SubscriptionDetailView: View {
                 } else if let next {
                     FactRow(title: SubscriptionWords.day(next.date),
                             value: price(next.terms.value, next.terms.currency, estimated: next.terms.estimated))
-                    FactRow(title: String(localized: "Después"),
+                    FactRow(title: String(localized: "Siguen"),
                             value: SubscriptionWords.following(next.terms.repeatRule, anchor: next.terms.first, day: next.terms.day, after: next.date))
                 }
             } header: {
@@ -900,7 +900,7 @@ struct SubscriptionEditorView: View {
         } header: {
             Text("Cada cuándo").ticketCaption()
         } footer: {
-            HintText(String(localized: "Después: \(SubscriptionWords.following(rule, anchor: next, day: askedDay, after: next))."))
+            HintText(String(localized: "Siguen: \(SubscriptionWords.following(rule, anchor: next, day: askedDay, after: next))."))
         }
         .listRowBackground(Theme.surface)
     }

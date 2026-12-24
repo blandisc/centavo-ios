@@ -207,7 +207,7 @@ struct NewChargeSheet: View {
                     Text("Cada cuándo").ticketCaption()
                 } footer: {
                     VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                        HintText(String(localized: "Después: \(SubscriptionWords.following(rule, anchor: firstDate, day: askedDay, after: firstDate))."))
+                        HintText(String(localized: "Siguen: \(SubscriptionWords.following(rule, anchor: firstDate, day: askedDay, after: firstDate))."))
                         if how == .alone { HintText(firstChargeNote) }
                     }
                 }
