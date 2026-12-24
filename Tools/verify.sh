@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 mode="${1:-all}"
 # Design-system lint first: it takes a second and catches raw values before a long build.
 Tools/lint-design.sh --quiet
+# What copies and compares the owner's data on the day of an install, with made-up expenses.
+python3 Tools/test-dia-de-instalar.py 2>&1 | tail -1
 if [[ "$mode" == all || "$mode" == package ]]; then
   (cd Packages/CentavoCore && swift test)
 fi
