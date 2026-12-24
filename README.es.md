@@ -7,7 +7,6 @@
 <h1 align="center">Al día.</h1>
 <p align="center"><strong>Sabe en qué se va tu dinero.</strong></p>
 <p align="center">Un diario de gastos para iPhone. Sin hojas de cálculo y sin la clave de tu banco.</p>
-<p align="center"><a href="https://github.com/blandisc/centavo-ios/actions/workflows/ci.yml"><img alt="Estado de la compilación" src="https://github.com/blandisc/centavo-ios/actions/workflows/ci.yml/badge.svg"></a></p>
 <p align="center">iOS 26 o posterior · SwiftUI · Español e inglés</p>
 
 <p align="center">

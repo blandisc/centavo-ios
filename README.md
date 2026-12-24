@@ -7,7 +7,6 @@
 <h1 align="center">Al día.</h1>
 <p align="center"><strong>Know where your money goes.</strong></p>
 <p align="center">A spending journal for iPhone. No spreadsheet, no bank login.</p>
-<p align="center"><a href="https://github.com/blandisc/centavo-ios/actions/workflows/ci.yml"><img alt="CI build" src="https://github.com/blandisc/centavo-ios/actions/workflows/ci.yml/badge.svg"></a></p>
 <p align="center">iOS 26+ · SwiftUI · Spanish & English</p>
 
 <p align="center">
