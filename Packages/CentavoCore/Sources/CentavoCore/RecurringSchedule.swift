@@ -42,8 +42,9 @@ public enum RecurringSchedule {
         return dates
     }
 
-    /// How much later a clock can read after a trip.
-    private static let farthestTrip: TimeInterval = 15 * 60 * 60
+    /// A trip moves a charge to the day after at most; its hour moves along with it, so it reads a
+    /// whole day late, and an hour more with daylight saving.
+    private static let farthestTrip: TimeInterval = 26 * 60 * 60
 
     /// The last charge of `rule` that already came by `through`: the anchor itself if none
     /// since. An expense marked as fixed after the fact repeats from here, so a charge already

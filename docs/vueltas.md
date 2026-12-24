@@ -18,5 +18,6 @@ Cada vuelta recorre la app con un lente. Los lentes y cómo se hace: skill `vuel
 - Respaldo del día con menos gastos, sin espacio en iCloud o con «Mi dinero» dañado: ya se guarda aparte y se avisa.
 
 **Falta**
+- Al revés: un cobro del día 1, anotado de madrugada, puede anotarse dos veces al viajar al oeste.
 - Con dos iPhone: categorías, tarjetas y reglas se reemplazan enteras; si cada uno cambió algo sin internet, queda lo de uno.
 - Recorrido con la app: 363 → «Cobros» → 363, y respaldar y restaurar, en un simulador.
