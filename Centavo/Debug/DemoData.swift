@@ -143,6 +143,12 @@ enum DemoData {
             context.insert(Expense(amount: amount, currencyMarker: marker, merchant: merchant,
                                    card: card, date: date, category: category))
         }
+        // `-centavo-renta-sola`: the only charge there is, one Al día writes down by itself.
+        if arguments.contains("-centavo-renta-sola"), let first = at(day: 10, monthsAgo: 1) {
+            let rent = Expense(amount: 2400, currencyMarker: "$", merchant: "Renta del depa", date: first, category: "Casa")
+            (rent.repeatsMonthly, rent.repeatDay, rent.fixedID, rent.repeatsThrough) = (true, 10, "renta-sola", now)
+            context.insert(rent)
+        }
         // `-centavo-sin-lugar`: «Cine» was left without its map, and its sheet says why (LU1).
         if arguments.contains("-centavo-sin-lugar"), let paid = at(day: 12) {
             MainActor.assumeIsolated {

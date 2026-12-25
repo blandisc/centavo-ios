@@ -10782,7 +10782,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tell us what happened. No need to write amounts or stores:"
+            "value" : "Tell us what happened. No need to write amounts or merchants:"
           }
         }
       }
@@ -17544,7 +17544,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tell us with an email that’s already written, with no amounts, stores or cards. You read it before sending."
+            "value" : "Tell us with an email that’s already written, with no amounts, merchants or cards. You read it before sending."
           }
         }
       }
@@ -17641,18 +17641,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the page to read it."
-          }
-        }
-      }
-    },
-    "Enseña un ejemplo arriba." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Shows an example above."
           }
         }
       }

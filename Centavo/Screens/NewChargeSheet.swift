@@ -222,7 +222,7 @@ struct NewChargeSheet: View {
                 HowNotedSection(how: $how, takesEarlier: .constant(false), rule: rule,
                                 facts: .init(date: firstDate, day: askedDay))
                 NoticeSection(notice: $notice, rule: rule, anchor: firstDate, day: askedDay)
-                    .id("aviso")
+                    .id(NoticeSection.row)
 
                 if how == .alone {
                     optionalSection
@@ -238,7 +238,7 @@ struct NewChargeSheet: View {
                 }
             }
             .ticketForm()
-            .onAppear { if opensAtNotice { proxy.scrollTo("aviso", anchor: .center) } }
+            .onAppear { if opensAtNotice { proxy.scrollTo(NoticeSection.row, anchor: .center) } }
             }
             .scrollDismissesKeyboard(.immediately)
             .navigationBarTitleDisplayMode(.inline)

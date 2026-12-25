@@ -33,6 +33,8 @@ struct NewsWatch: ViewModifier {
             .onChange(of: scenePhase) { _, phase in if phase == .background { isLetGo = false } }
             .sheet(isPresented: $isShown, onDismiss: goOn) {
                 NewsSheet(items: items) { after = $0; isShown = false }
+                    // Seen once it is up, not once it is closed: closing the app over it is an answer too.
+                    .onAppear { NewsShelf.markTold() }
             }
     }
 
@@ -42,10 +44,14 @@ struct NewsWatch: ViewModifier {
         guard !news.isEmpty else { return }
         try? await Task.sleep(for: Theme.Motion.News.quiet)
         guard !Task.isCancelled else { return }
+        // A question or a menu «Hoy» doesn't know of: over it the sheet would be lost.
+        guard !Self.isUnderSomething else { isLetGo = true; return }
         items = news
-        // Seen once it is up, not once it is closed: closing the app over it is an answer too.
-        NewsShelf.markTold()
         isShown = true
+    }
+
+    private static var isUnderSomething: Bool {
+        UIApplication.shared.connectedScenes.contains { ($0 as? UIWindowScene)?.keyWindow?.rootViewController?.presentedViewController != nil }
     }
 
     private func goOn() {

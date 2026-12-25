@@ -88,7 +88,6 @@ struct NewsSheet: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(item.title))
                     .accessibilityValue(Text(item.gain))
-                    .accessibilityHint("Enseña un ejemplo arriba.")
                     .accessibilityIdentifier("novedad-\(item.id)")
                 NewsLink(item: item, open: open) {
                     NewsVerb(item: item)

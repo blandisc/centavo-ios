@@ -103,6 +103,34 @@ final class NewsFlowTests: XCTestCase {
         snap("novedades-aviso-de-su-cobro")
     }
 
+    /// Con la renta como único cobro, «Avisarme antes» la abre con el interruptor a la vista.
+    func testElAvisoDeLaRentaQuedaALaVista() {
+        let app = launch(["-centavo-novedades", "-centavo-renta-sola"])
+        app.buttons["probar-avisarme-antes"].firstMatch.tapWhenThere()
+        let notice = app.switches["avisarme-antes"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), "No abrió la renta")
+        let inView = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: notice)
+        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 5), .completed, "Hay que buscar el interruptor")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        snap("novedades-aviso-de-la-renta")
+    }
+
+    /// Desde abajo de la lista, «Tu mes en calendario» sube y lo enseña.
+    func testElCalendarioSeVeDesdeAbajoDeLaLista() {
+        let app = launch()
+        XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20))
+        for _ in 0..<3 { app.swipeUp() }
+        app.buttons["Más"].tap()
+        app.buttons["Ajustes"].firstMatch.tapWhenThere()
+        app.buttons["ajustes-todo-lo-que-hace"].firstMatch.tapWhenThere()
+        app.buttons["funcion-calendario"].firstMatch.tapWhenThere()
+        let calendar = app.buttons["Calendario"].firstMatch
+        XCTAssertTrue(calendar.waitForExistence(timeout: 10), "No hay calendario")
+        let inView = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true AND isSelected == true"), object: calendar)
+        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 5), .completed, "El calendario quedó fuera de la vista")
+        snap("novedades-calendario")
+    }
+
     /// Sin nada nuevo no aparece.
     func testSinNovedadesNoAparece() {
         let app = launch()

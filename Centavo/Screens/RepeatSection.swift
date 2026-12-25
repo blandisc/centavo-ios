@@ -63,7 +63,10 @@ struct RepeatSection: View {
         if repeats {
             HowNotedSection(how: $how, takesEarlier: $takesEarlier, rule: rule, facts: facts)
             // Money back is not charged.
-            if !facts.isRefund { NoticeSection(notice: $notice, rule: rule, anchor: facts.anchor, day: facts.day) }
+            if !facts.isRefund {
+                NoticeSection(notice: $notice, rule: rule, anchor: facts.anchor, day: facts.day)
+                    .id(NoticeSection.row)
+            }
         }
     }
 }

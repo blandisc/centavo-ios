@@ -42,6 +42,8 @@ final class HomeModel {
     var showsAllShares = false
     /// «Cobros que vienen» shows every one.
     var showsAllCharges = false
+    /// Goes up to bring the list back to its top, where the calendar is («Novedades»).
+    var topsAsked = 0
     /// The ticket's head scrolled away: on another month, the bar says which one.
     var headGone = false
     /// Where the day just opened in the calendar left its charges, in the list's own space.

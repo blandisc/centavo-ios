@@ -846,7 +846,7 @@ private struct HomeContent: View, Equatable {
             }
         }
         // Another month starts at its top, where its figure is (M1, 2026-12-23).
-        .onChange(of: viewed) { _, _ in
+        .onChange(of: ListTop(viewed: viewed, asked: model.topsAsked)) { _, _ in
             Theme.Motion.instantly { scroll.scrollTo(edge: .top); topScroll.scrollTo(edge: .top) }
         }
         // Folding or unfolding lays the list out again: it goes back to the row it was on.
@@ -917,6 +917,11 @@ private struct HomeContent: View, Equatable {
             Theme.Motion.instantly { scroll.scrollTo(id: row, anchor: .top) }
         }
     }
+}
+
+private struct ListTop: Equatable {
+    let viewed: Date
+    let asked: Int
 }
 
 private struct PickedFilter: Equatable {
@@ -1833,8 +1838,11 @@ private extension ExpenseListView {
         case .categories: showingCatalogs = true
         case .expense: adding = true
         case .wallet: showingSetup = true
+        // With nothing written down and no budget there is no calendar yet: the budget brings it.
+        case .calendar where newestRows.isEmpty && BudgetStore.amount(from: storedBudget) == nil: showingBudget = true
         case .calendar:
             goToMonth(0)
+            model.topsAsked += 1
             model.carousel.go(to: CarouselMotion.pageCount - 1, reduceMotion: reduceMotion)
         // They open where they are read (`NewsLine`); from the sheet, the mail and the page do too.
         case .backup, .privacy, .report: break
