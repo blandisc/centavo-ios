@@ -1719,7 +1719,9 @@ struct ExpenseEditorView: View {
             current: expense.repeatsThrough, now: now)
         // The day changed by hand is not a trip (`RepeatRule.dates`): a second off tells them apart.
         if expense.repeatsMonthly == true, !keepsDay, let last = expense.repeatsThrough, last > date {
-            expense.repeatsThrough = last.addingTimeInterval(1)
+            // Never into the next month: the one of that month would count as logged.
+            let isDayEnd = !Calendar.current.isDate(last, inSameDayAs: last.addingTimeInterval(1))
+            expense.repeatsThrough = last.addingTimeInterval(isDayEnd ? -1 : 1)
         }
         expense.repeatsMonthly = true
         expense.repeatRule = rule.stored
@@ -1750,6 +1752,7 @@ struct ExpenseEditorView: View {
         // Saved as its ISO code, never "$": a bare "$" would follow the month's currency and
         // change meaning if that is switched later.
         if let expense {
+            let said = RecurringExpenses.words(expense)
             // The amount as it was, unless it was typed again (only the sign may change).
             let magnitude = amountText == loadedAmountText ? expense.amount.magnitude : parsed.value.magnitude
             expense.amount = isRefund ? -magnitude : magnitude
@@ -1775,7 +1778,7 @@ struct ExpenseEditorView: View {
             let oldDate = expense.date
             let dateUnchanged = oldDate == date
             let written = RecurringExpenses.chargeID(expense)
-            expense.date = date
+            expense.date = dateUnchanged ? date : RecurringExpenses.freeDate(date, for: expense, in: context)
             let moved = RecurringExpenses.chargeID(expense)
             let counted = !expense.isUncounted
             setCounts(expense)
@@ -1791,14 +1794,14 @@ struct ExpenseEditorView: View {
             // Moved to another day, the one it was is not to be written down again by another iPhone.
             let settleAll: @MainActor () -> Void = {
                 settle()
-                RecurringExpenses.answer(original: expense, gone: false)
+                RecurringExpenses.answer(original: expense, gone: false, was: said)
                 guard moved != written else { return }
                 RecurringExpenses.answer(written, row: expense.fixedID, gone: true, moved: true)
                 RecurringExpenses.answer(moved, row: expense.fixedID, gone: false)
             }
             guard persist(after: expense, settle: settleAll, retry: save) else { return }
             // Its «Sin lugar» is found by its date: it moves with it.
-            PlaceNote.move(from: oldDate, to: date)
+            PlaceNote.move(from: oldDate, to: expense.date)
             // Only once it is saved: what Wallet sends as the old name comes in with this one
             // from now on, under this category. The newest choice wins, even when this expense
             // is older than others from the same place (`MerchantRules.learn`).

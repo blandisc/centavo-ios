@@ -46,6 +46,16 @@ final class EditorRepeatsTests: XCTestCase {
         XCTAssertEqual(rent.repeatDay, 15)
     }
 
+    /// Lo que deja «Solo»: anotado hasta el último segundo del mes. El del mes siguiente sigue por venir.
+    func testMovingTheDateAtTheEndOfAMonthSkipsNothing() throws {
+        let rent = try addRent()
+        rent.repeatsThrough = calendar.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 23, minute: 59, second: 59))
+        ExpenseEditorView.setRepeats(rent, repeats: true, rule: .monthly, date: at(11, 28), now: at(11, 30))
+        let next = RecurringSchedule.dates(rule: .monthly, anchor: at(11, 28), day: rent.repeatDay, after: try XCTUnwrap(rent.repeatsThrough),
+                                           through: at(12, 30), calendar: calendar)
+        XCTAssertEqual(next.map { calendar.dateComponents([.month, .day], from: $0) }, [DateComponents(month: 12, day: 28)])
+    }
+
     func testTurningItOffOnARunningOneKeepsItFixed() throws {
         let rent = try addRent()
         let id = rent.fixedID

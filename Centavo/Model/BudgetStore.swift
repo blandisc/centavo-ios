@@ -166,13 +166,18 @@ enum BudgetSync {
             return
         }
         if key == ReminderChoice.key {
-            let both = ReminderChoice.join(local.string(forKey: key) ?? "", remote)
+            let mine = local.string(forKey: key) ?? ""
+            guard LenientList.isList(mine), LenientList.isList(remote) else { return }
+            let both = ReminderChoice.join(mine, remote)
             local.set(both, forKey: key)
             if both != remote { push(both, for: key) }
             return
         }
         if key == AnsweredCharges.key {
-            let both = AnsweredCharges.join(local.string(forKey: key) ?? "", remote)
+            let mine = local.string(forKey: key) ?? ""
+            // From a version that keeps them some other way: neither is written over.
+            guard LenientList.isList(mine), LenientList.isList(remote) else { return }
+            let both = AnsweredCharges.join(mine, remote)
             local.set(both, forKey: key)
             if both != remote { push(both, for: key) }
             return

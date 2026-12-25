@@ -70,6 +70,24 @@ final class RestoreSafetyTests: XCTestCase {
         XCTAssertEqual(ReminderBook.choice(back.id.uuidString), true)
     }
 
+    /// El respaldo es de antes de que empezara, y su primer cobro se borró después: vuelve y empieza.
+    func testAPlanTheBackupBringsStartsEvenIfItsFirstChargeWasDeleted() throws {
+        let before = DailyBackup.Settings.current(), plans = FixedPlan.saved
+        defer { DailyBackup.Settings.restore(before); FixedPlan.save(plans) }
+        let plan = FixedPlan(merchant: "Gym", amount: "500", currency: "MXN", category: nil, rule: nil, firstDate: at(10, 9))
+        FixedPlan.save([plan])
+        let payload = BackupPayload(createdAt: at(9, 9), writtenBy: "prueba", expenses: [], settings: DailyBackup.Settings.current(), money: nil)
+        let target = try phone([]), context = ModelContext(target)
+        _ = try RecurringExpenses.logDue(in: context, now: at(11, 9))
+        let first = try XCTUnwrap(context.fetch(FetchDescriptor<Expense>()).first)
+        RecurringExpenses.Deletion(first, in: context).settle()
+        context.delete(first)
+        try context.save()
+        try DailyBackup.restore(payload, into: target, money: nil)
+        _ = try RecurringExpenses.logDue(in: ModelContext(target), now: at(11, 9))
+        XCTAssertEqual(try merchants(target), ["Gym"], "Se perdió la serie completa")
+    }
+
     /// The backup being restored: two expenses of another day.
     private var backup: BackupPayload {
         BackupPayload(createdAt: at(10, 21), writtenBy: "prueba",

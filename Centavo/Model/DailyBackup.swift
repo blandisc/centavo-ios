@@ -1025,7 +1025,9 @@ enum DailyBackup {
                 for one in SubscriptionBook.saved where back.contains(one.id.uuidString) { SubscriptionBook.remove(one.id) }
             }
             // A charge the backup brings, deleted since: without this, the other iPhone took it away again.
-            let taken = AnsweredCharges.restoring(charges, over: answered, with: defaults.string(forKey: AnsweredCharges.key) ?? "", now: .now)
+            // The ones about to start too: with their first one deleted since, the whole series was lost.
+            let present = charges.union(FixedPlan.saved.map { AnsweredCharges.original($0.id.uuidString) })
+            let taken = AnsweredCharges.restoring(present, over: answered, with: defaults.string(forKey: AnsweredCharges.key) ?? "", now: .now)
             if taken != "[]" { defaults.set(taken, forKey: AnsweredCharges.key) }
             // With iCloud, the budget and catalog would otherwise come back from there at launch.
             for key in BudgetSync.keys { BudgetSync.push(defaults.string(forKey: key) ?? "", for: key) }

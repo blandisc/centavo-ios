@@ -16,6 +16,9 @@ public enum AnsweredCharges {
         let isGone: Bool
         /// Taken away because it went to another day: the expense is still there, on that one.
         var moved: Bool?
+        /// Of an original: what it said before each correction by hand. A charge that says one of these
+        /// was written down by an iPhone that had yet to hear of the correction.
+        var was: [String]?
     }
 
     /// The charge of `of` on a day. Whole seconds, as the app tells one copy from another.
@@ -46,6 +49,14 @@ public enum AnsweredCharges {
         }
     }
 
+    /// What the original of each series said before it was corrected by hand.
+    public static func earlierWords(_ stored: String) -> [String: Set<String>] {
+        answers(stored).values.reduce(into: [:]) { all, one in
+            guard one.id.hasSuffix("|original"), let was = one.was else { return }
+            all[String(one.id.dropLast("|original".count))] = Set(was)
+        }
+    }
+
     /// Whether the charge of a day was taken away. Near enough too: from another time zone it is
     /// worked out an hour or two apart.
     public static func isGone(of: String, date: Date, in gone: some Sequence<String>) -> Bool {
@@ -55,12 +66,13 @@ public enum AnsweredCharges {
         }
     }
 
-    public static func setting(_ id: String, row: String? = nil, gone isGone: Bool, moved: Bool = false, in stored: String,
-                               now: Date) -> String {
+    public static func setting(_ id: String, row: String? = nil, gone isGone: Bool, moved: Bool = false, was: String? = nil,
+                               in stored: String, now: Date) -> String {
         var all = answers(stored)
         // Later than what it answers, also with this iPhone's clock behind the other's.
         let at = max(now, all[id]?.at.addingTimeInterval(1) ?? now)
-        all[id] = Answer(id: id, row: row, at: at, isGone: isGone, moved: isGone && moved ? true : nil)
+        all[id] = Answer(id: id, row: row, at: at, isGone: isGone, moved: isGone && moved ? true : nil,
+                         was: words(all[id]?.was, was.map { [$0] }))
         // Deleted after it was moved, the day it was first on is over too; put back, it is moved again.
         for (other, was) in all where other != id && row != nil && was.row == row && was.isGone && !moved && (was.moved == true) == isGone {
             all[other] = Answer(id: other, row: row, at: max(now, was.at.addingTimeInterval(1)), isGone: true, moved: isGone ? nil : true)
@@ -74,7 +86,11 @@ public enum AnsweredCharges {
         guard LenientList.isList(theirs) else { return mine }
         guard LenientList.isList(mine) else { return theirs }
         let here = answers(mine), there = answers(theirs)
-        let both = here.merging(there) { a, b in a.at == b.at ? (a.isGone ? b : a) : (a.at > b.at ? a : b) }
+        let both = here.merging(there) { a, b in
+            var last = a.at == b.at ? (a.isGone ? b : a) : (a.at > b.at ? a : b)
+            last.was = words(a.was, b.was)
+            return last
+        }
         // The same text when nothing changes: two phones would answer each other for ever.
         return both == there ? theirs : encode(both, keepingUnreadFrom: theirs)
     }
@@ -90,9 +106,16 @@ public enum AnsweredCharges {
             // Moved since the backup, the expense on its new day is gone with it: the charge comes again.
             let isBack = present.contains(id) || (theirs[id] == nil && said?.moved == true)
             let isGone = said?.isGone == true && !isBack
-            all[id] = Answer(id: id, row: said?.row, at: max(now, last.addingTimeInterval(1)), isGone: isGone, moved: isGone ? said?.moved : nil)
+            all[id] = Answer(id: id, row: said?.row, at: max(now, last.addingTimeInterval(1)), isGone: isGone, moved: isGone ? said?.moved : nil,
+                             was: words(old[id]?.was, theirs[id]?.was))
         }
         return encode(all, keepingUnreadFrom: backup)
+    }
+
+    /// In order, so that two iPhones write the same.
+    private static func words(_ one: [String]?, _ other: [String]?) -> [String]? {
+        let all = Set(one ?? []).union(other ?? [])
+        return all.isEmpty ? nil : all.sorted()
     }
 
     private static func answers(_ stored: String) -> [String: Answer] {

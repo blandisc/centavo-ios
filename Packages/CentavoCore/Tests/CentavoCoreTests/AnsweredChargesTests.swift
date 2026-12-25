@@ -5,6 +5,20 @@ import Testing
 @Suite struct AnsweredChargesTests {
     private let now = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
+    /// Lo que decía el original antes de cada corrección: se junta lo de los dos iPhone, igual en ambos.
+    @Test func whatTheOriginalSaidBeforeIsKeptFromBoth() {
+        let id = AnsweredCharges.original("a")
+        let mine = AnsweredCharges.setting(id, row: "1", gone: false, was: "219", in: "", now: now)
+        let theirs = AnsweredCharges.setting(id, row: "1", gone: false, was: "199", in: "", now: now.addingTimeInterval(5))
+        for both in [AnsweredCharges.join(mine, theirs), AnsweredCharges.join(theirs, mine)] {
+            #expect(AnsweredCharges.earlierWords(both) == ["a": ["199", "219"]])
+            #expect(AnsweredCharges.join(theirs, both) == both)
+            let later = AnsweredCharges.setting(id, row: "1", gone: true, in: both, now: now.addingTimeInterval(9))
+            #expect(AnsweredCharges.earlierWords(later) == ["a": ["199", "219"]])
+            #expect(AnsweredCharges.earlierWords(AnsweredCharges.restoring([id], over: later, with: "", now: now)) == ["a": ["199", "219"]])
+        }
+    }
+
     @Test func theLastThingSaidRules() {
         let gone = AnsweredCharges.setting("a|1", gone: true, in: "", now: now)
         #expect(Set(AnsweredCharges.gone(gone).keys) == ["a|1"])
