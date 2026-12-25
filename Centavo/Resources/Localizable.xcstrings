@@ -16656,28 +16656,6 @@
         }
       }
     },
-    "El próximo aviso llega una semana antes: %@, 9 a. m." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your next reminder comes a week before: %@, 9 AM."
-          }
-        }
-      }
-    },
-    "El próximo aviso llega un día antes: %@, 9 a. m." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your next reminder comes a day before: %@, 9 AM."
-          }
-        }
-      }
-    },
     "Si usas Al día en dos iPhone, puede sonar en los dos." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16777,17 +16755,6 @@
         }
       }
     },
-    "Son los que más se olvidan. Te avisa una semana antes, a tiempo de cancelar." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "They're the easiest to forget. You'll hear a week before, in time to cancel."
-          }
-        }
-      }
-    },
     "Sí, avísame" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16795,17 +16762,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Yes, remind me"
-          }
-        }
-      }
-    },
-    "No, gracias" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No, thanks"
           }
         }
       }
@@ -16963,17 +16919,6 @@
         }
       }
     },
-    "El próximo aviso llega el mismo día: %@, 9 a. m." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your next reminder comes the same day: %@, 9 AM."
-          }
-        }
-      }
-    },
     "Los siguientes, una semana antes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16981,6 +16926,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "After that, a week before."
+          }
+        }
+      }
+    },
+    "Próximo aviso: %@, el mismo día." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next reminder: %@, the same day."
+          }
+        }
+      }
+    },
+    "Próximo aviso: %@, un día antes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next reminder: %@, a day before."
+          }
+        }
+      }
+    },
+    "Próximo aviso: %@, una semana antes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next reminder: %@, a week before."
+          }
+        }
+      }
+    },
+    "9 a. m." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "9 AM"
+          }
+        }
+      }
+    },
+    "No avisarme" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Don’t remind me"
+          }
+        }
+      }
+    },
+    "Son los que más se olvidan. Te avisa una semana antes o, si falta menos, lo antes posible." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They’re the easiest to forget. You’ll hear a week before or, if there’s less time left, as soon as possible."
           }
         }
       }

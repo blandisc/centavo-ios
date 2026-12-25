@@ -17,6 +17,7 @@ struct ChargesView: View {
     @AppStorage(Subscription.key, store: SubscriptionBook.defaults) private var storedSubscriptions = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
     @AppStorage(ReminderChoice.key, store: SubscriptionBook.defaults) private var storedReminders = ""
+    @State private var noticeAccess: ChargeNotices.Access?
     @AppStorage(BudgetStore.key) private var storedBudget = ""
     @AppStorage(UserCatalog.categoriesKey) private var storedCategories = ""
     @AppStorage(UserCatalog.categoryColorsKey) private var storedCategoryColors = ""
@@ -171,6 +172,8 @@ struct ChargesView: View {
 
                 let forgotten = unasked(lists.running)
                 if !forgotten.isEmpty { suggestion(forgotten) }
+                let quiet = silenced(lists.running)
+                if !quiet.isEmpty { silencedNote(quiet) }
 
                 Section {
                     ForEach(lists.running) { row in
@@ -236,14 +239,25 @@ struct ChargesView: View {
             .sheet(item: $editingPlan) { NewChargeSheet(editing: $0) }
             .sheet(item: $opened) { SubscriptionSheet(route: $0) }
             .onAppear { _ = try? RecurringExpenses.logDue(in: context) }
+            .tracksNoticeAccess($noticeAccess)
         }
     }
 
     /// The yearly ones there already were when the notices came, of which nothing was said. Asked once.
     private func unasked(_ rows: [Row]) -> [String] {
         let said = ReminderChoice.decode(storedReminders)
-        guard said[ReminderBook.suggestionID] == nil else { return [] }
-        return rows.compactMap { row -> String? in
+        return said[ReminderBook.suggestionID] == nil ? yearly(rows).filter { said[$0] == nil } : []
+    }
+
+    /// Said yes to, and this iPhone doesn't let them sound: it can't just go away.
+    private func silenced(_ rows: [Row]) -> [String] {
+        let said = ReminderChoice.decode(storedReminders)
+        guard noticeAccess == .denied, said[ReminderBook.suggestionID]?.isOn == true else { return [] }
+        return yearly(rows).filter { said[$0]?.isOn == true }
+    }
+
+    private func yearly(_ rows: [Row]) -> [String] {
+        rows.compactMap { row -> String? in
             let rule: RepeatRule, id: String?
             switch row.kind {
             case .waiting(let one): (rule, id) = (one.current.repeatRule, one.id.uuidString)
@@ -252,7 +266,7 @@ struct ChargesView: View {
                 guard item.amount > 0 else { return nil }
                 (rule, id) = (item.original?.rule ?? item.plan?.repeatRule ?? .monthly, item.original?.fixedID ?? item.plan?.id.uuidString)
             }
-            return id.flatMap { ChargeReminders.isYearly(rule) && said[$0] == nil ? $0 : nil }
+            return id.flatMap { ChargeReminders.isYearly(rule) ? $0 : nil }
         }
     }
 
@@ -263,7 +277,7 @@ struct ChargesView: View {
                     .font(.ticket(.body))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                NoteText("Son los que más se olvidan. Te avisa una semana antes, a tiempo de cancelar.")
+                NoteText("Son los que más se olvidan. Te avisa una semana antes o, si falta menos, lo antes posible.")
             }
             .padding(.vertical, Theme.Space.s)
             .accessibilityElement(children: .combine)
@@ -271,7 +285,20 @@ struct ChargesView: View {
                 .buttonStyle(.borderless)
                 .evenRow()
                 .accessibilityIdentifier("avisos-anuales-si")
-            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No, gracias", alignment: .leading) }
+            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading) }
+                .buttonStyle(.borderless)
+                .evenRow()
+                .accessibilityIdentifier("avisos-anuales-no")
+        } header: {
+            Text("Avisos").ticketCaption()
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    private func silencedNote(_ ids: [String]) -> some View {
+        Section {
+            NoticesOffNote().padding(.top, Theme.Space.s)
+            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading) }
                 .buttonStyle(.borderless)
                 .evenRow()
                 .accessibilityIdentifier("avisos-anuales-no")

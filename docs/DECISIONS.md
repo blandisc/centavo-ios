@@ -1185,6 +1185,7 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Cada quien elige cuáles avisan.** Apagado en los de cada mes; encendido al guardar uno de cada año, que son los que se olvidan. Uno que ya existía nunca se enciende solo por abrirlo y guardarlo: «Cobros» lo sugiere una sola vez.
 - **Un día antes, a las 9 de la mañana; los de cada año, siete.** Los del mismo día van en un solo aviso, que abre «Cobros»; uno solo abre su cobro.
 - **Uno anual guardado con menos de siete días avisa este año** (decisión de la Torre de control, 2026-12-25): un día antes, o esa misma mañana si ya no alcanza; los siguientes, siete días antes. Se decide por cuándo se encendió o se cambió su día (`ReminderChoice.at`), no por la hora de hoy: si no, el que ya sonó volvería a sonar el día antes.
+- **Sin permiso, el interruptor se ve apagado** y dice cómo prenderlo; lo elegido se guarda y vuelve solo al dar permiso. Si se dijo «Sí, avísame» sin permiso, «Cobros» lo dice hasta que se dé o se elija «No avisarme».
 - **Tocarlo con otra hoja abierta** solo abre la app: no perder lo escrito va primero.
 - **El permiso se pide al encender o guardar el primero,** nunca en la bienvenida. Sin permiso, el interruptor lo explica y lleva a Ajustes.
 - **Es un día y una hora, sin zona horaria:** al viajar suena a las 9 de donde se esté.

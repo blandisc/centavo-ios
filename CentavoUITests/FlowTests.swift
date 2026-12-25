@@ -1730,7 +1730,7 @@ final class FlowTests: XCTestCase {
         snap("aviso-apagado")
         turnOn(toggle, "Avisarme antes")
         allowNotices()
-        let hint = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "El próximo aviso llega un día antes")).firstMatch
+        let hint = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", "Próximo aviso:", "un día antes.")).firstMatch
         require(hint, "No dice qué día avisa")
         snap("aviso-encendido")
         app.terminate()
@@ -1757,7 +1757,7 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(require(row, "No está el renglón del aviso").frame.height, 52, accuracy: 1, "«Avisarme antes» no mide como los demás")
         snap("aviso-anual-nuevo")
         // Dated today, its morning is this one or next year's: either way the day is said.
-        require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "El próximo aviso llega")).firstMatch, "No dice qué día avisa")
+        require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Próximo aviso:")).firstMatch, "No dice qué día avisa")
         scrollForm(app)
         snap("aviso-anual-nuevo-abajo")
         app.buttons["hoja-guardar"].tap()
@@ -1789,6 +1789,30 @@ final class FlowTests: XCTestCase {
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
         XCTAssertEqual(require(toggle, "No ofrece avisar").value as? String, "1", "Dijo que sí y no quedó encendido")
         snap("aviso-anual-ficha")
+    }
+
+    /// Sin permiso, el interruptor no presume: se ve apagado, dice qué falta y «Cobros» también.
+    func testSinPermisoElAvisoSeVeApagadoYLoDice() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos", "-centavo-avisos-apagados"])
+        openCharges(app)
+        let yes = app.buttons["avisos-anuales-si"], out = app.buttons["avisos-ajustes"]
+        for _ in 0..<8 where !yes.isHittable { app.swipeUp(velocity: .slow) }
+        require(yes, "No sugiere avisar de los de cada año").tap()
+        require(out, "Dijo que sí y nada dice que no puede avisar")
+        snap("aviso-sin-permiso-cobros")
+        let yearly = app.buttons["renglon-Dominio web"].firstMatch
+        for _ in 0..<8 where !yearly.isHittable { app.swipeUp(velocity: .slow) }
+        require(yearly, "No está el anual").tap()
+        let toggle = app.switches["avisarme-antes"]
+        for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
+        XCTAssertEqual(require(toggle, "No ofrece avisar").value as? String, "0", "Encendido sin poder avisar")
+        XCTAssertTrue(out.exists, "No dice qué falta")
+        snap("aviso-sin-permiso-ficha")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(out.waitForNonExistence(timeout: 5), "Tocarlo otra vez no lo olvida")
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        require(out, "Al tocarlo sin permiso no explica nada")
+        XCTAssertEqual(toggle.value as? String, "0")
     }
 
     /// AV-A: tocar el aviso abre su cobro. El aviso lo manda desde fuera quien corre la prueba
@@ -1840,8 +1864,19 @@ final class FlowTests: XCTestCase {
             for _ in 0..<20 where !isClear(toggle, app) { scrollForm(app) }
             turnOn(toggle, "Avisarme antes")
             allowNotices()
+            snap("aviso-\(name)-renglon")
             scrollForm(app)
             snap("aviso-\(name)-hoja")
+            app.terminate()
+            app.launchArguments = extra + ["-centavo-sin-animaciones", "-centavo-demo", "-centavo-cobros", "-centavo-cobros-extremos",
+                                           "-monthlyBudget", "8000"]
+            app.launch()
+            app.buttons[name == "ingles" ? "More" : "Más"].tap()
+            require(app.buttons[name == "ingles" ? "Charges" : "Cobros"], "No está «Cobros»").tap()
+            let yes = app.buttons["avisos-anuales-si"]
+            for _ in 0..<12 where !yes.isHittable { app.swipeUp(velocity: .slow) }
+            require(yes, "No sugiere avisar de los de cada año")
+            snap("aviso-\(name)-sugerencia")
             app.terminate()
         }
     }

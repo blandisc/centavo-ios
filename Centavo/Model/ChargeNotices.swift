@@ -131,7 +131,7 @@ enum ChargeNotices {
         let lead: Int
     }
 
-    /// For «El próximo aviso llega…».
+    /// For «Próximo aviso: …».
     static func next(of id: String, in context: ModelContext, now: Date = AppClock.now) -> Next? {
         charges([id], in: context, now: now).flatMap { next($0, now: now) }
     }
@@ -257,6 +257,9 @@ enum ChargeNotices {
     }
 
     static func access() async -> Access {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-centavo-avisos-apagados") { return .denied }
+        #endif
         switch await center.notificationSettings().authorizationStatus {
         case .notDetermined: .unasked
         case .denied: .denied
@@ -271,6 +274,9 @@ enum ChargeNotices {
         refresh(again: true)
         NotificationCenter.default.post(name: accessChanged, object: nil)
     }
+
+    /// A switch that is on always works (DESIGN_SYSTEM §5): what was chosen waits for the permission.
+    static func works(isOn: Bool, access: Access?) -> Bool { isOn && access != .denied }
 
     static let accessChanged = Notification.Name("permisoDeAvisos")
 

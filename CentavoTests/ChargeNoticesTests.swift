@@ -119,6 +119,14 @@ final class ChargeNoticesTests: XCTestCase {
         XCTAssertEqual(SubscriptionWords.dayInSentence(at(1, 2, year: 2027), now: now), "sáb 2 ene")
     }
 
+    /// Encendido siempre quiere decir que va a sonar.
+    func testWithoutPermissionItIsNeverShownOn() {
+        XCTAssertFalse(ChargeNotices.works(isOn: true, access: .denied))
+        XCTAssertTrue(ChargeNotices.works(isOn: true, access: .allowed))
+        XCTAssertTrue(ChargeNotices.works(isOn: true, access: .unasked), "Ahí se pide")
+        XCTAssertFalse(ChargeNotices.works(isOn: false, access: .allowed))
+    }
+
     /// Nunca con el «≈» de la pantalla: en un aviso se dice con palabras.
     func testAnAmountThatChangesIsSaidAsAGuess() throws {
         add("Luz", 430, first: at(10, 26), estimated: true)

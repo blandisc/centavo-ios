@@ -7,9 +7,12 @@ struct NoticeToggle: View {
     @Binding var isOn: Bool
     /// Among the facts of a charge it is said as they are, not as a form's field.
     var isFact = false
+    @State private var access: ChargeNotices.Access?
 
     var body: some View {
-        Toggle(isOn: $isOn) {
+        // Denied, a tap turns what was chosen: on, it says what it lacks; again, it is forgotten.
+        Toggle(isOn: Binding(get: { ChargeNotices.works(isOn: isOn, access: access) },
+                             set: { isOn = access == .denied ? !isOn : $0 })) {
             if isFact {
                 Text("Avisarme antes").font(.ticket(.body)).foregroundStyle(Theme.ink)
             } else {
@@ -18,6 +21,41 @@ struct NoticeToggle: View {
         }
             .tint(Theme.brass)
             .accessibilityIdentifier("avisarme-antes")
+            .tracksNoticeAccess($access)
+    }
+}
+
+/// The permission is off: said, with the way to turn it on.
+struct NoticesOffNote: View {
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.none) {
+            WarningText("Los avisos están apagados para Al día en Ajustes del iPhone.")
+            Button {
+                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            } label: { LinkActionLabel("Abrir Ajustes", alignment: .leading) }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("avisos-ajustes")
+        }
+    }
+}
+
+extension View {
+    /// Whether this iPhone lets the app tell, read again on coming back from Ajustes.
+    func tracksNoticeAccess(_ access: Binding<ChargeNotices.Access?>) -> some View { modifier(NoticeAccess(access: access)) }
+}
+
+private struct NoticeAccess: ViewModifier {
+    @Binding var access: ChargeNotices.Access?
+    @Environment(\.scenePhase) private var scenePhase
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: scenePhase) { access = await ChargeNotices.access() }
+            .onReceive(NotificationCenter.default.publisher(for: ChargeNotices.accessChanged)) { _ in
+                Task { access = await ChargeNotices.access() }
+            }
     }
 }
 
@@ -29,19 +67,12 @@ struct NoticeHint: View {
     /// In a sheet still to be saved, the permission comes with «Guardar».
     var asksOnSave = false
 
-    @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.openURL) private var openURL
     @State private var access: ChargeNotices.Access?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.none) {
             if isOn, access == .denied {
-                WarningText("Los avisos están apagados para Al día en Ajustes del iPhone.")
-                Button {
-                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-                } label: { LinkActionLabel("Abrir Ajustes", alignment: .leading) }
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("avisos-ajustes")
+                NoticesOffNote()
             } else if isOn, access == .unasked, !asksOnSave {
                 // Turned on in the other iPhone: this one was never asked.
                 WarningText("Falta tu permiso para que este iPhone te avise.")
@@ -49,13 +80,13 @@ struct NoticeHint: View {
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("avisos-permitir")
             } else {
-                HintText(hint)
+                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                    HintText(hint)
+                    if isOn { HintText("Si usas Al día en dos iPhone, puede sonar en los dos.") }
+                }
             }
         }
-        .task(id: scenePhase) { access = await ChargeNotices.access() }
-        .onReceive(NotificationCenter.default.publisher(for: ChargeNotices.accessChanged)) { _ in
-            Task { access = await ChargeNotices.access() }
-        }
+        .tracksNoticeAccess($access)
     }
 
     /// Ten months.
@@ -70,16 +101,20 @@ struct NoticeHint: View {
         // Nearly a year away, «19 dic» read as the one that just went by.
         let day = next.day
         let isFar = day.timeIntervalSince(AppClock.now) > Self.farAway
-        let when = isFar ? day.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+        let date = isFar ? day.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
             : SubscriptionWords.dayInSentence(day)
-        var told = switch next.lead {
-        case 0: String(localized: "El próximo aviso llega el mismo día: \(when), 9 a. m.")
-        case 1: String(localized: "El próximo aviso llega un día antes: \(when), 9 a. m.")
-        default: String(localized: "El próximo aviso llega una semana antes: \(when), 9 a. m.")
+        // The day and the hour each in one piece: they broke across two lines.
+        let when = Self.unbroken(date) + ", " + Self.unbroken(String(localized: "9 a. m."))
+        let told = switch next.lead {
+        case 0: String(localized: "Próximo aviso: \(when), el mismo día.")
+        case 1: String(localized: "Próximo aviso: \(when), un día antes.")
+        default: String(localized: "Próximo aviso: \(when), una semana antes.")
         }
-        if isYearly, next.lead < ChargeReminders.lead(for: rule) { told += " " + String(localized: "Los siguientes, una semana antes.") }
-        return told + " " + String(localized: "Si usas Al día en dos iPhone, puede sonar en los dos.")
+        guard isYearly, next.lead < ChargeReminders.lead(for: rule) else { return told }
+        return told + " " + String(localized: "Los siguientes, una semana antes.")
     }
+
+    private static func unbroken(_ text: String) -> String { text.replacingOccurrences(of: " ", with: "\u{00A0}") }
 }
 
 /// Both, in a sheet that saves.
