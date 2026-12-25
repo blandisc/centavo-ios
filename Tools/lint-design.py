@@ -530,7 +530,7 @@ def lint_file(path: Path):
                               "44 (Theme.Size.tapTarget); lo chico se dibuja chico dentro de 44"))
         # What sits under something that changes height travels in one piece (owner, 2026-12-23):
         # without it the texts jumped to their final place and the bars came after, over them.
-        unfolds = re.search(r"\.transition\(\.(printOut|unfold)\)", code)
+        unfolds = re.search(r"\.transition\(\.(uncover|unfold)\)", code)
         row = re.search(r"struct (HomeLedger|TicketRow)\b", code)
         page = re.search(r"var body: some View", code) and path.name == "MonthCarousel.swift" \
             and any("foot" in c for c in codes[n - 1:n + 5])

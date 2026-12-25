@@ -77,12 +77,11 @@ struct MonthCarousel<Boleto: View>: View {
                 VStack(alignment: .leading, spacing: Theme.Space.none) {
                     tabs.movesAsOne()
                     if showsSum {
-                        // It comes out from under the tabs like a receipt while the page grows, and
-                        // slides back under them as it closes (owner, 2026-11-08).
+                        // Uncovered from the top while the page grows; its lines don't move (CU2).
                         MonthSum(pace: pace, isCurrentMonth: isCurrentMonth, wholeMoney: wholeMoney, outside: outside)
                             .padding(.top, Theme.Space.sm)
                             .movesAsOne()
-                            .transition(.printOut)
+                            .transition(.uncover)
                     }
                 }
                 .accessibilityElement(children: .contain)
@@ -310,7 +309,7 @@ private struct CarouselTabs: View {
 
     private func sumButton(_ isOpen: Binding<Bool>) -> some View {
         Button {
-            withAnimation(reduceMotion ? nil : Theme.Motion.fold) { isOpen.wrappedValue.toggle() }
+            withAnimation(reduceMotion ? nil : Theme.Motion.uncover) { isOpen.wrappedValue.toggle() }
         } label: {
             HStack(spacing: Theme.Space.xs) {
                 Text("ver cuenta")

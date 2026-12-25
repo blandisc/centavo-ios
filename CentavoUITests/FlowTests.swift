@@ -750,6 +750,26 @@ final class FlowTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(renamed.count, 2, "Los otros gastos de Abarrotes no tomaron el nombre")
     }
 
+    /// «Ver cuenta» turned back halfway ends closed, with what is under it where it was (CU2, 2026-12-24).
+    func testVerCuentaRegresaAMediaApertura() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-demo", "-monthlyBudget", "8000"]
+        app.launch()
+        let button = require(app.buttons["ver-cuenta"], "No está «ver cuenta»", timeout: 20)
+        sleep(3)
+        let under = require(app.buttons["parte-Ropa"], "No está «En qué se va»")
+        let place = under.frame.minY
+        let spot = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY))
+        spot.doubleTap(); sleep(2)
+        XCTAssertEqual(button.label, "Ver cuenta", "Quedó abierta")
+        XCTAssertEqual(under.frame.minY, place, accuracy: 1, "Lo de abajo no regresó a su lugar")
+        spot.tap(); sleep(2)
+        XCTAssertEqual(button.label, "Ocultar cuenta", "No abrió")
+        spot.tap(); sleep(2)
+        XCTAssertEqual(under.frame.minY, place, accuracy: 1, "Al cerrar, lo de abajo no regresó a su lugar")
+    }
+
     /// A long category and card take one line, as the short ones do; with the largest type, a line
     /// per fact and nothing cut (Torre de control, 2026-12-24, IN1).
     func testUnGastoConCategoriaYTarjetaLargasMideLoMismo() {

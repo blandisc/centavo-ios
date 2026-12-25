@@ -14,6 +14,7 @@
 - Lo que falta por cobrarse en el mes se aparta de «Hoy puedes gastar», una sola vez por cobro. La sección de cobros y «ver cuenta» dicen cuánto, y Siri también.
 
 ### Changed
+- «Ver cuenta» se abre más suave: las líneas se quedan en su lugar y se descubren de arriba hacia abajo.
 - En la lista de Hoy, cada gasto ocupa dos líneas aunque su categoría y su tarjeta sean largas. La nota del mes queda a la misma distancia de lo de arriba y de la lista.
 
 ### Removed

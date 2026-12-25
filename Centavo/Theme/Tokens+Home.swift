@@ -98,6 +98,11 @@ extension Theme.Motion {
     /// A panel folding or unfolding in place: slow enough to follow, no bounce.
     static let fold: Animation = .smooth(duration: foldSeconds)
     static let foldSeconds: Double = 0.42
+    /// «Ver cuenta» (owner, 2026-12-24: «un poquito más suave»): starts and stops gently, and a tap
+    /// halfway turns it back from where it is.
+    static let uncover: Animation = .timingCurve(0.4, 0, 0.2, 1, duration: 0.55)
+    /// The soft edge is gone over the last eighth of the way.
+    static let uncoverEdgeIn: CGFloat = 8
     /// What unfolds shows once there is room for it, so it never draws over what is moving
     /// down below; folding, it goes first and the room closes after (owner, 2026-10-29).
     static let revealIn: Animation = .easeOut(duration: 0.22).delay(0.2)
@@ -123,12 +128,11 @@ extension AnyTransition {
 }
 
 extension AnyTransition {
-    /// The sum behind the tear line (owner, 2026-11-08): it slides down out from under the cut
-    /// like a receipt coming out of the printer, its last line moving with the page below it
-    /// (`Theme.Motion.fold`), and slides back up under it as it closes. Straight down, no turn,
-    /// no fade, no bounce. It replaces the flap of 2026-11-04, which read as a sheet falling forward.
-    static var printOut: AnyTransition {
-        .modifier(active: PrintOut(tucked: true), identity: PrintOut(tucked: false))
+    /// The sum under the tabs (CU2, owner, 2026-12-24): its lines stay where they will be read and
+    /// are uncovered from the top as the page makes room, with a soft lower edge; closing covers them
+    /// back up. It replaces the receipt of 2026-11-08, whose lines ran past under the cut.
+    static var uncover: AnyTransition {
+        .modifier(active: Uncover(shown: 0), identity: Uncover(shown: 1))
     }
 }
 
@@ -141,16 +145,27 @@ extension View {
     func movesAsOne() -> some View { contentTransition(.identity).geometryGroup() }
 }
 
-private struct PrintOut: ViewModifier {
-    let tucked: Bool
+private struct Uncover: ViewModifier, Animatable {
+    /// How much shows: 0 none, 1 all of it.
+    var shown: CGFloat
+    nonisolated var animatableData: CGFloat {
+        get { shown }
+        set { shown = newValue }
+    }
 
     func body(content: Content) -> some View {
-        content
-            .visualEffect { [tucked] effect, proxy in
-                effect.offset(y: tucked ? -proxy.size.height : .zero)
+        // Soft only while it moves: at rest every line is whole.
+        let edge = min((1 - shown) * Theme.Motion.uncoverEdgeIn, 1)
+        let fade = LinearGradient(colors: [.black, .black.opacity(1 - edge)], startPoint: .top, endPoint: .bottom)
+        return content.mask {
+            GeometryReader { proxy in
+                VStack(spacing: Theme.Space.none) {
+                    Color.black
+                    fade.frame(height: Theme.Space.xxxl)
+                }
+                .offset(y: -proxy.size.height * (1 - shown))
             }
-            // Only what has come out from under the cut shows.
-            .clipped()
+        }
     }
 }
 
