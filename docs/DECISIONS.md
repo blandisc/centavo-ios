@@ -1240,7 +1240,7 @@ El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca co
 - **Si hay dos iguales y se borra una, la otra es el cobro** y no se recuerda nada.
 - **Un respaldo manda:** lo que trae vuelve, aunque se hubiera borrado después.
 - **Borrado y cambiado de día son dos cosas** (25 dic, revisión independiente). La copia de este iPhone solo se quita si el gasto cambiado de día ya está aquí; si no, podía no quedar ninguno. Un respaldo de antes del cambio trae el cobro de vuelta.
-- **El precio de antes no es una corrección:** una copia que dice lo mismo que un cobro anterior no cambia a la que se queda.
+- **El precio de antes no es una corrección:** al corregir a mano el cobro original se guarda lo que decía (`was`), y una copia que dice eso no cambia a la que se queda. Antes se adivinaba comparando con los cobros anteriores, y un monto corregido dos meses seguidos se perdía. Sin esa nota, en la duda se conserva lo corregido.
 - **Entre repetir y perder un cobro, se repite:** repetido se ve y se borra.
 
 ## 2026-12-25 — «Privacidad» en Ajustes
