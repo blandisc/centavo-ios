@@ -9,7 +9,6 @@ struct NoticeToggle: View {
     var body: some View {
         Toggle(isOn: $isOn) { SectionLabel("Avisarme antes") }
             .tint(Theme.brass)
-            .frame(minHeight: Theme.Size.tapTarget)
             .accessibilityIdentifier("avisarme-antes")
     }
 }

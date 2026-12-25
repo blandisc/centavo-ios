@@ -874,7 +874,6 @@ struct SubscriptionEditorView: View {
             if how == .payment {
                 Toggle(isOn: $estimated) { SectionLabel("Cambia cada vez") }
                     .tint(Theme.brass)
-                    .frame(minHeight: Theme.Size.tapTarget)
                     .accessibilityIdentifier("suscripcion-estimada")
             }
         } header: {

@@ -1750,6 +1750,9 @@ final class FlowTests: XCTestCase {
         let toggle = app.switches["avisarme-antes"]
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
         XCTAssertEqual(require(toggle, "No ofrece avisar").value as? String, "1", "Uno de cada año no viene encendido")
+        // Its key sits inside the row: what is measured is the row (2026-12-25).
+        let row = app.cells.containing(NSPredicate(format: "identifier == 'avisarme-antes'")).firstMatch
+        XCTAssertEqual(require(row, "No está el renglón del aviso").frame.height, 52, accuracy: 1, "«Avisarme antes» no mide como los demás")
         snap("aviso-anual-nuevo")
         app.buttons["hoja-guardar"].tap()
         allowNotices()

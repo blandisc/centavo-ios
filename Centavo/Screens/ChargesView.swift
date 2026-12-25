@@ -269,11 +269,11 @@ struct ChargesView: View {
             .accessibilityElement(children: .combine)
             Button { answer(ids, isOn: true) } label: { LinkActionLabel("Sí, avísame", alignment: .leading) }
                 .buttonStyle(.borderless)
-                .snugRow()
+                .evenRow()
                 .accessibilityIdentifier("avisos-anuales-si")
             Button { answer(ids, isOn: false) } label: { LinkActionLabel("No, gracias", alignment: .leading) }
                 .buttonStyle(.borderless)
-                .snugRow()
+                .evenRow()
                 .accessibilityIdentifier("avisos-anuales-no")
         } header: {
             Text("Avisos").ticketCaption()
