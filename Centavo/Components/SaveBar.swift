@@ -13,6 +13,11 @@ private struct SaveBar: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// On the closed iPhone Duo the words inside a card start a little further in; the button doesn't.
+    @State private var hasSideColumn = false
+
+    /// On the line of the sections' text (card 16 + row 16).
+    private var textInset: CGFloat { hasSideColumn ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l }
 
     var body: some View {
         // With accessibility type, side by side left the summary three letters wide: «Falt…»,
@@ -25,7 +30,8 @@ private struct SaveBar: View {
             summaryLine(stacked: stacked)
             saveButton(stacked: stacked)
         }
-        .cardMargins(startsWithText: true)
+        .cardMargins()
+        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
     }
 
     @ViewBuilder private func summaryLine(stacked: Bool) -> some View {
@@ -40,7 +46,7 @@ private struct SaveBar: View {
                 .font(.ticket(.footnoteStrong))
                 .foregroundStyle(Theme.brass)
                 .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
-                .padding(.leading, Theme.Space.l)
+                .padding(.leading, textInset)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -57,8 +63,7 @@ private struct SaveBar: View {
             // Stacked, a few lines more, not the whole form: the bar rides above the keyboard.
             .lineLimit(stacked ? 4 : 2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            // On the line of the sections' text (card 16 + row 16).
-            .padding(.leading, Theme.Space.l)
+            .padding(.leading, textInset)
             .accessibilityLabel(summary)
             .accessibilityIdentifier("resumen-guardar")
     }
@@ -173,9 +178,8 @@ extension View {
 }
 
 extension View {
-    /// The edges of a form's cards, for what sits under them in a bar. A bar that starts with words
-    /// has them in line with the ones inside the cards.
-    func cardMargins(startsWithText: Bool = false) -> some View { modifier(CardMargins(startsWithText: startsWithText)) }
+    /// The edges of a form's cards, for what sits under them in a bar.
+    func cardMargins() -> some View { modifier(CardMargins()) }
 
     /// For a form that starts with the name of what it is about, and no caption over it: the system
     /// leaves the room of one, and it read as if something were missing.
@@ -184,14 +188,13 @@ extension View {
 }
 
 private struct CardMargins: ViewModifier {
-    let startsWithText: Bool
     /// The closed iPhone Duo keeps a column at the side for its camera: there the cards reach it
-    /// with no margin of their own, and the words inside them start a little further in.
+    /// with no margin of their own.
     @State private var hasSideColumn = false
 
     func body(content: Content) -> some View {
         content
-            .padding(.leading, hasSideColumn && startsWithText ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l)
+            .padding(.leading, Theme.Space.l)
             .padding(.trailing, hasSideColumn ? Theme.Space.none : Theme.Space.l)
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
     }

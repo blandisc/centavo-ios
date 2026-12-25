@@ -740,7 +740,16 @@ struct ExpenseEditorView: View {
                 // Its buttons already bring their own air: with the keyboard up, the names of the
                 // categories are what has to be read.
                 .padding(.vertical, isShort ? -Theme.Space.s : Theme.Space.none)
+                // The section goes `xxs` further out for its tiles; its words stay on the rows' words.
+                .padding(.horizontal, Theme.Space.xxs)
         } footer: {
+            categoryHint.padding(.horizontal, Theme.Space.xxs)
+        }
+    }
+
+    /// Where the category came from, when the person didn't choose it here.
+    private var categoryHint: some View {
+        Group {
             if let expense, expense.hasSuggestedCategory, category == expense.category {
                 HintText("Sugerida por Al día. Elige otra si no te queda; se recuerda.")
             } else if let rememberedCategory {
@@ -1738,7 +1747,8 @@ struct ExpenseEditorView: View {
                 expense.categorySource = categoryName.isEmpty ? Expense.clearedCategory : nil
             }
             expense.category = categoryName.isEmpty ? nil : categoryName
-            let dateUnchanged = expense.date == date
+            let before = expense.date
+            let dateUnchanged = before == date
             expense.date = date
             let counted = !expense.isUncounted
             setCounts(expense)
@@ -1752,6 +1762,8 @@ struct ExpenseEditorView: View {
             // The others asked for, in the same save: all of it is kept, or none of it.
             for other in others { MerchantBackfill.apply(other.change, to: other.expense) }
             guard persist(after: expense, settle: settle, retry: save) else { return }
+            // Its «Sin lugar» is found by its date: it moves with it.
+            PlaceNote.move(from: before, to: date)
             // Only once it is saved: what Wallet sends as the old name comes in with this one
             // from now on, under this category. The newest choice wins, even when this expense
             // is older than others from the same place (`MerchantRules.learn`).

@@ -47,9 +47,10 @@ struct WhenRow: View {
     }
 
     private func inLine(drawing: Bool) -> some View {
-        HStack(spacing: Theme.Space.s) {
+        // The air once, in the spacer: on both sides of it, another day lost its calendar for 8 pt.
+        HStack(spacing: Theme.Space.none) {
             SectionLabel("Cuándo").fixedSize()
-            Spacer(minLength: Theme.Space.none)
+            Spacer(minLength: Theme.Space.s)
             strip(HStackLayout(spacing: Theme.Space.none), drawing: drawing)
         }
     }

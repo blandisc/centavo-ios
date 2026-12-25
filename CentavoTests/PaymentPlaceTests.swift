@@ -96,6 +96,10 @@ final class PaymentPlaceTests: XCTestCase {
         XCTAssertNil(PlaceNote.why(paid.addingTimeInterval(60), defaults: defaults), "Tiene lugar y dice que no")
         XCTAssertNil(PlaceNote.why(paid.addingTimeInterval(120), defaults: defaults), "Apagado no se explica")
         XCTAssertNil(PlaceNote.why(paid.addingTimeInterval(1), defaults: defaults), "Es de otro gasto")
+        let other = paid.addingTimeInterval(-3 * 86_400)
+        PlaceNote.move(from: paid, to: other, defaults: defaults)
+        XCTAssertNotNil(PlaceNote.why(other, defaults: defaults), "Al cambiar el día se perdió el porqué")
+        XCTAssertNil(PlaceNote.why(paid, defaults: defaults))
     }
 
     /// Nothing private in it: no place, shop or amount.

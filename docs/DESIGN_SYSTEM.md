@@ -85,7 +85,7 @@ Símbolos SF: `.font(Theme.Symbol.regular)` o `.font(Theme.Symbol.large)`.
 
 Una sola altura de renglón, una sola separación entre secciones y una sola curva, repetidas en toda la app:
 - **Renglón:** en un formulario, todos los de una línea miden lo mismo, `tallRow` (52), lleven interruptor, menú, fecha o botón (`.evenRow()`; `TicketMenuPicker` y `DestructiveRowButton` ya lo traen). Fuera de un formulario, `tapTarget` (44), y `tallRow` si lleva dos líneas. Lo que no va en tarjeta (las categorías) empieza y termina en la orilla de las tarjetas.
-- **Separación entre bloques de una página:** `Theme.Space.xl` (24), siempre la misma.
+- **Separación entre bloques de una página:** `Theme.Space.xl` (24), siempre la misma. En un formulario, entre tarjetas, `m` (16): el teclado deja poco lugar.
 - **Curva:** 12 para todo lo que es tarjeta, campo, botón o ticket; 4 solo para barras y días; 28 para hojas.
 - **Escala de espacios: 4 · 8 · 16 · 24 · 32 · 48 · 64** (X3-B, 2026-11-20; el 12 pasó a 16). No se agregan pasos intermedios; el lint falla con un espacio de 12 o con un paso de `Theme.Space` fuera de la escala.
 - **Excepciones con nombre**, nunca números sueltos: si una pieza no cabe con la escala (como las tarjetas de «En qué se va»), se crea un token propio que diga por qué.
