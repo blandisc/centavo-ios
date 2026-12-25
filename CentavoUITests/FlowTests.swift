@@ -291,7 +291,7 @@ final class FlowTests: XCTestCase {
         for (name, extra) in [("enorme", huge), ("grande", large), ("ingles", english)] {
             let app = XCUIApplication()
             app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-sin-animaciones",
-                                   "-centavo-demo", "-monthlyBudget", "8000", "-centavo-sin-lugar"] + extra
+                                   "-centavo-demo", "-monthlyBudget", "8000", "-centavo-sin-lugar", "-guardarUbicacion", "YES"] + extra
             app.launch()
             let paid = row(app, containing: "Cine")
             for _ in 0..<14 where !(paid.exists && paid.isHittable) { app.swipeUp(velocity: .slow) }
@@ -303,7 +303,7 @@ final class FlowTests: XCTestCase {
     }
 
     func testTemporalEditar() {
-        let app = openCine(["-centavo-sin-lugar"])
+        let app = openCine(["-centavo-sin-lugar", "-guardarUbicacion", "YES"])
         snap("editar-0")
         scrollForm(app); sleep(1); snap("editar-1")
         for _ in 0..<4 where !app.buttons["fecha-calendario"].isHittable { scrollFormBack(app) }
@@ -317,7 +317,7 @@ final class FlowTests: XCTestCase {
 
     /// An expense left without its map says why (owner, 2026-12-24, LU1).
     func testUnGastoSinLugarDicePorQue() {
-        let app = openCine(["-centavo-sin-lugar"])
+        let app = openCine(["-centavo-sin-lugar", "-guardarUbicacion", "YES"])
         let why = app.staticTexts["sin-lugar"]
         for _ in 0..<6 where !why.isHittable { scrollForm(app) }
         XCTAssertTrue(why.label.contains("permiso"), "No dice por qué: \(why.label)")

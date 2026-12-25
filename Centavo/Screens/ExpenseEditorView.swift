@@ -805,7 +805,8 @@ struct ExpenseEditorView: View {
                 HStack(spacing: Theme.Space.s) {
                     SectionLabel("Más detalles")
                     Spacer(minLength: Theme.Space.s)
-                    if !showsDetails {
+                    // The largest type broke the title in the middle of a word to fit it.
+                    if !showsDetails, !typeSize.isAccessibilitySize {
                         Text(detailsSummary)
                             .font(.ticket(.footnote))
                             .foregroundStyle(Theme.muted)

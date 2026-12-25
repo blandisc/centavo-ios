@@ -82,35 +82,47 @@ private struct SaveBar: View {
 
 /// **The** bar at the bottom with the app's own buttons: its air and the solid paper under it (owner,
 /// 2026-12-24, BN1: it took 114 pt for a button of 48).
-private struct BottomBarRoom: ViewModifier {
+private struct BottomBar<Bar: View>: ViewModifier {
     let fades: Bool
-    /// What the system keeps under it: the home indicator's strip, or the whole keyboard.
+    let isShown: Bool
+    let bar: Bar
+    /// What the system keeps under the page: the home indicator's strip, or the whole keyboard. Read
+    /// from the page and never from the bar: sinking changed the bar's own reading, that moved it
+    /// again, and with the largest type the app hung (2026-12-24).
     @State private var below: CGFloat = Theme.Space.none
 
+    /// Down into the home indicator's strip, leaving the line itself free, and never into the
+    /// keyboard.
+    private var sink: CGFloat {
+        below < Theme.Size.tapTarget ? max(below - Theme.Space.xl, Theme.Space.none) : Theme.Space.none
+    }
+
     func body(content: Content) -> some View {
-        // Down into the home indicator's strip, leaving the line itself free, and never into the
-        // keyboard. With no strip, or a thin one (on its side), a little air of its own.
-        let isKeyboard = below >= Theme.Size.tapTarget
-        let sink = isKeyboard ? Theme.Space.none : max(below - Theme.Space.xl, Theme.Space.none)
         content
+            // The system's own effect is off: besides redundant, it went ahead of the bar while the
+            // keyboard rose, a gray slab over the form (2026-12-23).
+            .scrollEdgeEffectHidden(for: .bottom)
+            .safeAreaInset(edge: .bottom) { if isShown { shown } }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { below = $0 }
+    }
+
+    private var shown: some View {
+        bar
             .padding(.top, Theme.Space.s)
+            // With no strip, or a thin one (on its side), a little air of its own.
             .padding(.bottom, sink > Theme.Space.none ? -sink : Theme.Space.s)
             // The system's fade alone let the form show through the words, first with accessibility
             // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
             // them, and the fade only above.
             .background { BottomBarBacking(fades: fades) }
-            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { below = $0 }
     }
 }
 
 extension View {
     /// Puts a bar at the bottom of a sheet or a page. `saveBar` for «Guardar»; this one for other
-    /// buttons. The system's own effect is off: besides redundant, it went ahead of the bar while the
-    /// keyboard rose, a gray slab over the form (2026-12-23).
+    /// buttons.
     func bottomBar(fades: Bool = true, isShown: Bool = true, @ViewBuilder _ bar: () -> some View) -> some View {
-        let bar = bar()
-        return scrollEdgeEffectHidden(for: .bottom)
-            .safeAreaBar(edge: .bottom) { if isShown { bar.modifier(BottomBarRoom(fades: fades)) } }
+        modifier(BottomBar(fades: fades, isShown: isShown, bar: bar()))
     }
 }
 

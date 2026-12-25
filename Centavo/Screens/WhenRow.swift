@@ -28,20 +28,22 @@ struct WhenRow: View {
                 inLine(drawing: true)
                 if showsOther { inLine(drawing: false) }
             }
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                SectionLabel("Cuándo")
-                strip(HStackLayout(spacing: Theme.Space.none), drawing: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                SectionLabel("Cuándo")
-                strip(VStackLayout(alignment: .leading, spacing: Theme.Space.none), drawing: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            above(strip(HStackLayout(spacing: Theme.Space.none), drawing: true))
+            above(strip(VStackLayout(alignment: .leading, spacing: Theme.Space.none), drawing: true))
         }
         // A card by the row on wide screens (open Duo, iPad); on an iPhone, a sheet from below: a
         // popover there squeezed the month into one column (2026-12-10).
         .popover(isPresented: $showsCalendar, attachmentAnchor: .point(.trailing)) { month }
+    }
+
+    /// The title over its keys, with air of its own from the card's edge: a line of 44 brings it, two don't.
+    private func above(_ keys: some View) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+            SectionLabel("Cuándo")
+            keys
+        }
+        .padding(.vertical, Theme.Space.s)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func inLine(drawing: Bool) -> some View {
