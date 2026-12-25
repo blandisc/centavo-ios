@@ -59,6 +59,11 @@ final class FlowTests: XCTestCase {
     }
 
     private func snap(_ name: String) {
+        // The open iPhone Duo's screen is another one: its picture is taken from outside, meanwhile.
+        if ProcessInfo.processInfo.environment["CENTAVO_ABIERTO"] != nil {
+            print("FOTO \(Int(Date().timeIntervalSince1970)) \(name)")
+            sleep(4)
+        }
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
@@ -1746,6 +1751,7 @@ final class FlowTests: XCTestCase {
         amount.typeAmount("960")
         app.textFields["fijo-nombre"].tap()
         app.textFields["fijo-nombre"].typeText("Dominio")
+        snap("aviso-anual-teclado")
         let year = app.segmentedControls["frecuencia"].buttons["Año"]
         bringClear(year, app)
         require(year, "No ofrece «Año»").tap()
