@@ -188,7 +188,9 @@ enum DemoData {
                 context.insert(Expense(amount: amount, currencyMarker: currency == "MXN" ? "$" : currency, merchant: name,
                                        card: "Banco azul", date: date, category: "Suscripciones"))
             }
-            return Subscription(name: name, icon: icon, color: color,
+            // The same id every time: a notice sent from outside can say which one it opens.
+            let id = UUID(uuidString: String(format: "00000000-0000-0000-0000-%06d%06d", every, day * 100 + color)) ?? UUID()
+            return Subscription(id: id, name: name, icon: icon, color: color,
                                 terms: .init(from: first, amount: amount, currency: currency, estimated: estimated,
                                              rule: .months(every), first: first, day: day))
         }

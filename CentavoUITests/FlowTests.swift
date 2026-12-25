@@ -1780,6 +1780,32 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(yes.waitForExistence(timeout: 2), "Volvió a sugerirlo")
     }
 
+    /// AV-A: tocar el aviso abre su cobro. El aviso lo manda desde fuera quien corre la prueba
+    /// (`simctl push`), con `TEST_RUNNER_CENTAVO_AVISO=1`.
+    func testTocarElAvisoAbreSuCobro() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CENTAVO_AVISO"] != nil, "Necesita un aviso mandado desde fuera")
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
+        openCharges(app)
+        let row = app.buttons["renglon-Ondas"].firstMatch
+        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        require(row, "No está «Ondas»").tap()
+        let toggle = app.switches["avisarme-antes"]
+        for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
+        turnOn(toggle, "Avisarme antes")
+        allowNotices()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCUIDevice.shared.press(.home)
+        let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let banner = phone.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Mañana se cobra Ondas")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 90), "No llegó el aviso")
+        snap("aviso-llega")
+        banner.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "No abrió la app")
+        require(app.switches["avisarme-antes"], "No abrió el cobro del aviso")
+        snap("aviso-tocado")
+    }
+
     func testCapturasDelAvisoGrandeYEnIngles() {
         for (name, extra) in [("ingles", ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]),
                               ("grande", ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX",
