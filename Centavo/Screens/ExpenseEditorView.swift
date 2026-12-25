@@ -1747,8 +1747,8 @@ struct ExpenseEditorView: View {
                 expense.categorySource = categoryName.isEmpty ? Expense.clearedCategory : nil
             }
             expense.category = categoryName.isEmpty ? nil : categoryName
-            let before = expense.date
-            let dateUnchanged = before == date
+            let oldDate = expense.date
+            let dateUnchanged = oldDate == date
             expense.date = date
             let counted = !expense.isUncounted
             setCounts(expense)
@@ -1763,7 +1763,7 @@ struct ExpenseEditorView: View {
             for other in others { MerchantBackfill.apply(other.change, to: other.expense) }
             guard persist(after: expense, settle: settle, retry: save) else { return }
             // Its «Sin lugar» is found by its date: it moves with it.
-            PlaceNote.move(from: before, to: date)
+            PlaceNote.move(from: oldDate, to: date)
             // Only once it is saved: what Wallet sends as the old name comes in with this one
             // from now on, under this category. The newest choice wins, even when this expense
             // is older than others from the same place (`MerchantRules.learn`).
