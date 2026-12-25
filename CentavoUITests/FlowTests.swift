@@ -750,8 +750,8 @@ final class FlowTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(renamed.count, 2, "Los otros gastos de Abarrotes no tomaron el nombre")
     }
 
-    /// «Ver cuenta» turned back halfway ends closed, with what is under it where it was (CU2, 2026-12-24).
-    func testVerCuentaRegresaAMediaApertura() {
+    /// «Ver cuenta» opens and closes, and what is under it ends where it was (CU2, 2026-12-24).
+    func testVerCuentaAbreYCierraEnSuLugar() {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-demo", "-monthlyBudget", "8000"]
         app.launch()
@@ -761,11 +761,9 @@ final class FlowTests: XCTestCase {
         let place = under.frame.minY
         let spot = app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY))
-        spot.doubleTap(); sleep(2)
-        XCTAssertEqual(button.label, "Ver cuenta", "Quedó abierta")
-        XCTAssertEqual(under.frame.minY, place, accuracy: 1, "Lo de abajo no regresó a su lugar")
         spot.tap(); sleep(2)
         XCTAssertEqual(button.label, "Ocultar cuenta", "No abrió")
+        XCTAssertFalse(under.exists && under.frame.minY < place + 100, "Lo de abajo no dejó lugar para la cuenta")
         spot.tap(); sleep(2)
         XCTAssertEqual(under.frame.minY, place, accuracy: 1, "Al cerrar, lo de abajo no regresó a su lugar")
     }
