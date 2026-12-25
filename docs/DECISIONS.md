@@ -1173,7 +1173,7 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **La misma acción, el mismo nombre:** «Dejar de repetir» en la lista y dentro del cobro. Quita «Ya lo cancelé».
 - **Un cobro sin categoría lleva el ícono que dice su nombre,** y si no dice nada, la etiqueta de siempre; nunca el de Suscripciones.
 - **Un respaldo anterior que trae como fijo algo que hoy espera su pago** deja solo el fijo (se reconocen por su id): los dos se apartarían. Las demás suscripciones se quedan.
-- **Un cobro que pasa a «Solo» se sigue viendo igual:** conserva el ícono y el color que tenía mientras esperaba, salvo que luego se cambie de categoría.
+- **Un cobro que pasa a «Solo» se sigue viendo igual:** conserva el ícono y el color que tenía mientras esperaba, salvo que luego se cambie de categoría. También al restaurar un respaldo en otro iPhone: lo que dejó de esperar viaja como borrado, con lo que elegiste.
 
 ## 2026-12-24 · Detalles de «Cobros»
 - **Cada cobro dice las dos fechas que siguen** («Siguen: 26 feb y 26 mar»), en su hoja, al editarlo y en «Nuevo cobro»: así se comprueba que la frecuencia quedó bien. El próximo no se repite, porque ya está encima. Las de cada año llevan el año.
@@ -1228,3 +1228,14 @@ El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca co
 - **«Centavo» se queda por dentro:** identificadores, `centavo://`, el grupo compartido, el llavero, las carpetas y el nombre del programa. Cambiar uno pierde datos o rompe la automatización de Wallet.
 - **Donde todavía se alcanza a ver:** los informes de fallas del iPhone (Ajustes › Privacidad › Análisis) usan el nombre del programa. Se deja así.
 - Lo cuidan `Tools/check-nombre.py`, antes de cada compilación, y `AppNameTests`, sobre la app armada.
+
+## 2026-12-24 · Nombre en la tienda, subidas y el día de instalar
+- **En la App Store: «Al día: hoy puedes gastar»** (en inglés, «Al día: Daily Spending»). Bajo el ícono sigue «Al día».
+- **Cada subida la ordena el dueño, una por una,** también a TestFlight interno. Un sí a una versión no vale para la siguiente.
+- **Instalar encima de una app con datos de verdad se comprueba gasto por gasto,** no por el total: dos errores que se compensan dan el mismo total. También «Mi dinero» y los ajustes. Pasos en `docs/DIA-DE-INSTALAR.md`; la herramienta, en `Tools/dia-de-instalar.py`, no enseña montos ni comercios.
+
+## 2026-12-24 · Datos a salvo: un cobro borrado no regresa del otro iPhone
+- **Se recuerda lo quitado, no solo lo que queda** (`AnsweredCharges`, `cobrosQuitados` en los ajustes sincronizados), como ya se hacía con los cobros por empezar. Manda lo último que se dijo; en empate, se conserva.
+- **Por lo que dijo el otro iPhone solo se borra una copia tal como la app la anotó.** Lo corregido aquí y lo que llegó de Wallet se quedan siempre, y también el gasto mismo que se movió o se borró: su propio cambio viaja con él y puede llegar después (revisión independiente).
+- **Si hay dos iguales y se borra una, la otra es el cobro** y no se recuerda nada.
+- **Un respaldo manda:** lo que trae vuelve, aunque se hubiera borrado después.

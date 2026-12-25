@@ -81,4 +81,20 @@ import Testing
         let early = at(2026, 10, 18, hour: 7)
         #expect(RecurringSchedule.firstDate(day: 18, now: early, calendar: Self.calendar) == early)
     }
+
+    /// Anotada el 30 de noviembre a las 23:00 en México y vista desde Madrid, ya es 1 de diciembre.
+    @Test func aTripDoesNotSkipTheChargeOfTheEndOfTheMonth() {
+        var madrid = Calendar(identifier: .gregorian)
+        madrid.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        func dates(day: Int, from anchor: Date, last: Date, now: Date) -> [Date] {
+            RecurringSchedule.dates(rule: .monthly, anchor: anchor, day: day, after: last, through: now, calendar: madrid)
+        }
+        let end = dates(day: 30, from: at(2026, 9, 30, hour: 23), last: at(2026, 11, 30, hour: 23), now: at(2027, 1, 2))
+        #expect(end.map { madrid.component(.day, from: $0) } == [30])
+        #expect(end.map { madrid.component(.month, from: $0) } == [12])
+        // El de mitad de mes no se anota dos veces.
+        #expect(dates(day: 15, from: at(2026, 9, 15, hour: 23), last: at(2026, 11, 15, hour: 23), now: at(2026, 12, 10)).isEmpty)
+        // Ni el del día 1, que en Madrid sigue siendo de su mes.
+        #expect(dates(day: 1, from: at(2026, 9, 1, hour: 23), last: at(2026, 12, 1, hour: 23), now: at(2026, 12, 28)).isEmpty)
+    }
 }

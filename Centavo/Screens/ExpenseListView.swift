@@ -112,6 +112,8 @@ struct ExpenseListView: View {
     @State private var searchOpen = false
     /// A file read whose rows include some that look repeated: asked about before saving.
     @State private var pendingImport: PendingImport?
+    /// Asked to import while iCloud was still bringing expenses down.
+    @State private var importTooSoon = false
     /// A change made here (delete, undo, a category) that couldn't be saved.
     @State private var saveProblem: SaveProblem?
     /// Fixed expenses whose first charge is still to come (`FixedPlan`).
@@ -413,6 +415,7 @@ struct ExpenseListView: View {
             .modifier(ImportQuestionAlert(pending: $pendingImport) { asked, repeated in
                 importMessage = importText(asked.text, repeated: repeated)
             })
+            .modifier(ImportTooSoonAlert(isPresented: $importTooSoon) { importing = true })
             // A new month, by the arrows or by midnight on the 1st, starts unfiltered.
             .onChange(of: viewed) { _, _ in selectedDay = nil; selectedCategory = nil }
             // Another view starts unfiltered: what was picked may not be on it.
@@ -433,7 +436,7 @@ struct ExpenseListView: View {
                 SettingsView(currency: primaryCurrency, setCurrency: setPrimary,
                              health: health,
                              openGuide: { afterSettings { showingSetup = true } },
-                             importCSV: { afterSettings { importing = true } },
+                             importCSV: { afterSettings(startImport) },
                              opensRestore: $settingsOpensRestore)
             }
             .onChange(of: storedPlans) { _, value in
@@ -1798,7 +1801,7 @@ private extension ExpenseListView {
         let covers = showingOnboarding || showingTutorial
         let sheets = adding || editing != nil || showingSettings || showingSetup || showingBudget
             || showingFixed || showingCatalogs || importing || pendingDelete != nil || subscriptionRoute != nil
-        let alerts = importMessage != nil || pendingImport != nil || saveProblem != nil || currencyChanged
+        let alerts = importMessage != nil || pendingImport != nil || importTooSoon || saveProblem != nil || currencyChanged
             || showingICloudNotice
         return covers || sheets || alerts
     }
@@ -1989,9 +1992,12 @@ private extension ExpenseListView {
         if shownOffset < 0, MonthNavigator.isSameMonth(expense.date, as: viewed) { keptMonth = viewed }
         // The row goes and the ones under it close up; without it they jumped (2026-12-23).
         let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-            let gone = PairedSave.Row(expense)
+            let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context), row = expense.fixedID
             context.delete(expense)
-            return persist(gone: gone, settle: { if let charge = snapshot.charge { SubscriptionBook.remove(charge.id) } },
+            return persist(gone: gone, settle: {
+                if let charge = snapshot.charge { SubscriptionBook.remove(charge.id) }
+                RecurringExpenses.answer(written, row: row, gone: true)
+            },
                            retry: { delete(expense) })
         }
         guard saved else { return }
@@ -2008,13 +2014,22 @@ private extension ExpenseListView {
         guard let expense = deleted.make() else { return }
         let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
             context.insert(expense)
-            return persist(after: expense, settle: { if let charge = deleted.charge { SubscriptionBook.restore(charge) } },
+            return persist(after: expense, settle: {
+                if let charge = deleted.charge { SubscriptionBook.restore(charge) }
+                RecurringExpenses.answer(RecurringExpenses.chargeID(expense), row: expense.fixedID, gone: false)
+            },
                            retry: { restore(deleted) })
         }
         guard saved else { return }
         model.storeSaved()
         countStore()
         withAnimation(Theme.Motion.undo) { lastDeleted = nil }
+    }
+
+    /// The file is compared with what is on the phone: with half of iCloud still to come, the
+    /// other half ended up twice. Asked first, as before restoring a backup (2026-12-24).
+    private func startImport() {
+        if CloudImport.isPending { importTooSoon = true } else { importing = true }
     }
 
     /// Reads the chosen file and says plainly what happened. `nil` when there's a question to
@@ -2053,6 +2068,27 @@ private extension ExpenseListView {
 struct PendingImport: Equatable {
     var text: String
     var question: ExpenseImporter.Question
+}
+
+/// «iCloud sigue bajando tus gastos», before choosing the file.
+private struct ImportTooSoonAlert: ViewModifier {
+    @Binding var isPresented: Bool
+    let anyway: () -> Void
+
+    func body(content: Content) -> some View {
+        content.alert("iCloud sigue bajando tus gastos", isPresented: $isPresented) {
+            Button("Esperar", role: .cancel) {}
+            Button("Importar de todos modos", role: .destructive) {
+                // The alert is still closing: a moment before the file picker.
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(Theme.Motion.Restore.afterArrival))
+                    anyway()
+                }
+            }
+        } message: {
+            Text("Si importas ahora, algunos gastos pueden quedar repetidos. Con internet, espera un momento y vuelve a importar.")
+        }
+    }
 }
 
 /// «12 parecen repetidos… ¿Agregarlos también?»: «Solo los nuevos» is the default.

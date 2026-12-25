@@ -8,7 +8,7 @@ import XCTest
 @objc(CleanSettings)
 final class CleanSettings: NSObject, XCTestObservation {
     private static let keys = [Subscription.key, Subscription.dismissedKey, FixedPlan.key, FixedPlan.removedKey, PairedSave.journalKey, AllowanceMode.key,
-                               ReminderChoice.key]
+                               ReminderChoice.key, AnsweredCharges.key]
     private var before: [String: Any] = [:]
 
     override init() {

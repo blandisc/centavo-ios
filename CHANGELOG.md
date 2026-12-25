@@ -31,6 +31,11 @@
 - Una fecha que no es de este año dice su año, en los cobros, sus avisos y tus gastos. Antes, el próximo cobro anual y el ya pagado se leían igual.
 - Las dos fechas que siguen de un cobro caben en un renglón.
 - **El lugar de cada gasto:** si falta el permiso de ubicación, Al día lo pide al abrirse y lo dice; «Guardar dónde pagas» ya no se ve encendido sin funcionar. También acepta una ubicación menos exacta en vez de quedarse sin ninguna. Los que ya estaban sin lugar se quedan así: no se inventa ninguno. La pregunta sale una sola vez cada que abres la app: si se cerraba sin respuesta, volvía a salir sin parar y la app se atoraba.
+- Con dos iPhone, un cobro que se anota solo y borraste o cambiaste de día ya no regresa desde el otro.
+- Un cobro de fin de mes ya no se salta un mes si viajas a otro huso horario.
+- Con dos iPhone en el mismo iCloud, corregir un cobro que se anotó solo ya no se pierde al juntarse con el del otro.
+- Importar un CSV mientras iCloud baja tus gastos ya no los duplica sin avisar: Al día pregunta antes.
+- Al restaurar un respaldo en un iPhone nuevo, un cobro que se anota solo conserva el ícono y el color que le pusiste.
 - Al elegir el comercio en «Nuevo gasto», el monto vuelve a verse completo: antes se quedaba a medias o borroso detrás del título.
 - Con el iPhone Duo abierto, el resumen junto a «Guardar» empieza en la misma línea que los títulos de la hoja.
 - En iPhone chicos, los nombres de las categorías se leen completos sobre el teclado.

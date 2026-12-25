@@ -15080,6 +15080,30 @@
         }
       }
     },
+    "Importar de todos modos" : {
+      "comment" : "Importing a CSV while iCloud is still downloading (ExpenseListView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import anyway"
+          }
+        }
+      }
+    },
+    "Si importas ahora, algunos gastos pueden quedar repetidos. Con internet, espera un momento y vuelve a importar." : {
+      "comment" : "Importing a CSV while iCloud is still downloading (ExpenseListView).",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you import now, some expenses may end up repeated. While online, wait a moment and import again."
+          }
+        }
+      }
+    },
     "iCloud sigue bajando tus gastos" : {
       "comment" : "Restoring while iCloud is still downloading (BackupSettingsView).",
       "extractionState" : "manual",
