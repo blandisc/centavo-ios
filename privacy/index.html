@@ -8,15 +8,18 @@
 <style>
 :root{color-scheme:dark;--fondo:#14120f;--tinta:#f1ebdf;--suave:#b3aa9a;--laton:#d9a94e;--linea:#3a352c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html{-webkit-text-size-adjust:100%}
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:1rem/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{max-width:40rem;margin:0 auto;padding:48px 20px 72px}
 .marca,.fecha,nav{font-family:ui-monospace,Menlo,monospace;font-size:14px}
-.marca{color:var(--laton);font-size:17px;margin:0}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px dashed var(--linea);padding-bottom:16px}
-h1{font-size:30px;line-height:1.2;margin:36px 0 8px;text-wrap:balance}
+.marca{color:var(--laton);font-size:1rem;margin:0}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px dashed var(--linea);padding-bottom:16px}
+h1{font-size:1.75rem;line-height:1.2;margin:36px 0 8px;text-wrap:balance}
 .fecha{color:var(--suave);margin:0 0 32px}
 p{margin:0 0 20px}
 strong{color:var(--tinta)}
+p{overflow-wrap:break-word}
 a{color:var(--laton);text-underline-offset:3px}
 nav a{display:inline-block;padding:10px 0}
 a:focus-visible{outline:2px solid var(--laton);outline-offset:3px}
@@ -26,17 +29,19 @@ a:focus-visible{outline:2px solid var(--laton);outline-offset:3px}
 <main>
 <header><p class="marca">al día.</p><nav><a href="../privacidad/" lang="es">Español</a></nav></header>
 <h1>Al día Privacy Policy</h1>
-<p class="fecha">Effective: [DATE]</p>
-<p>Al día has no accounts, ads or usage tracking, and it doesn't connect to your bank. The app doesn't send us your expenses or any other data.</p>
-<p><strong>Your expenses, charges and settings</strong> are stored on your iPhone and, if you use iCloud, in your private iCloud, so you can see them on your other iPhones. We can't see them.</p>
-<p><strong>Charge reminders.</strong> If you turn on "Remind me before," your iPhone schedules the reminder itself, without going through any server of ours. It asks for your permission first. The reminder shows the charge's name and, in most cases, its amount, and can be seen on the lock screen: change that in iPhone Settings, Notifications, Al día.</p>
-<p><strong>Wallet.</strong> Optional. If you connect it, the Shortcuts app passes each payment's details to Al día: card, store and amount. On iOS 27 it receives the text of every Wallet notification; the ones that aren't purchases aren't logged as expenses. The notification's text is stored with the expense. If one can't be read, it waits on your iPhone until you log it or discard it. Al día has no access to Wallet itself or to your bank.</p>
-<p><strong>Where you paid.</strong> Off by default. If you turn on "Save where you pay", each expense keeps the place your iPhone was when it was logged. To show you the map and address, your iPhone requests them from Apple Maps. You can turn it off at any time; places already saved stay with their expenses.</p>
-<p><strong>Backup.</strong> If you turn it on, a copy is saved to your iCloud Drive or the folder you choose, locked with your password. We can't open it or recover the password. A CSV file you export has no password: keep it safe.</p>
-<p><strong>If you test the app with TestFlight,</strong> Apple shares with us crash reports, usage data such as how many times you opened the app, your iPhone model and iOS version, and any feedback and screenshots you choose to send. It also shares your name and email if we invited you by email. We use this only to fix the app. Before sending a screenshot, cover anything you'd rather not show.</p>
-<p><strong>Deleting.</strong> You can delete each expense in the app. Removing the app doesn't delete what's in your iCloud: do that in iPhone Settings, your name, iCloud. Delete backups and exported files wherever you saved them.</p>
-<p><strong>If you write to us,</strong> we use your email only to reply.</p>
-<p><strong>Changes.</strong> If this changes, we'll say so on this page, with its date.</p>
+<p class="fecha">Effective: December 25, 2026</p>
+<p>Al día is made by Fernando Iracheta.</p>
+<p>Al día has no accounts, ads or usage tracking, and it doesn’t connect to your bank. The app doesn’t send us your expenses or any other data.</p>
+<p><strong>Your expenses, charges and settings</strong> are stored on your iPhone and, if you use iCloud, in your private iCloud, so you can see them on your other iPhones. That includes the text of the Wallet notification and the place, if you save them. We can’t see them.</p>
+<p><strong>Charge reminders.</strong> If you turn on “Remind me before,” your iPhone schedules the reminder itself, without going through any server of ours. It asks for your permission first. The reminder shows the charge’s name and, in most cases, its amount, and can be seen on the lock screen: change that in iPhone Settings, Notifications, Al día.</p>
+<p><strong>Wallet.</strong> Optional. If you connect it, the Shortcuts app passes each payment’s details to Al día: card, store and amount. On iOS 27 it receives the text of every Wallet notification; the ones that aren’t purchases aren’t logged as expenses. The notification’s text is stored with the expense. If one can’t be read, it waits on your iPhone until you log it or discard it. Al día has no access to Wallet itself or to your bank.</p>
+<p><strong>Where you paid.</strong> Off by default. If you turn on “Save where you pay”, each expense keeps the place your iPhone was when it was logged. To show you the map and address, your iPhone sends that location to Apple. You can turn it off at any time; places already saved stay with their expenses.</p>
+<p><strong>Backup.</strong> If you turn it on, a copy is saved to your iCloud Drive or the folder you choose, locked with your password. We can’t open it or recover the password. A CSV file you export has no password: keep it safe.</p>
+<p><strong>If you test the app with TestFlight,</strong> Apple shares with us crash reports, usage data such as how many times you opened the app, your iPhone model and iOS version, and any feedback and screenshots you choose to send. It also shares your name and email if we invited you by email. Your feedback also includes technical details, such as your carrier and time zone. We use this only to fix the app. Before sending a screenshot, cover anything you’d rather not show.</p>
+<p><strong>Deleting.</strong> You can delete each expense in the app. Removing the app doesn’t delete what’s in your iCloud: do that in iPhone Settings, your name, iCloud, Storage, Al día. Delete backups and exported files wherever you saved them.</p>
+<p><strong>If you write to us,</strong> we use your email and message to reply and to fix the app. “Something wasn’t logged right” opens an email already written with the app version, your iPhone model, iOS, language, region, currency and how many payments are pending. It has no amounts, stores or cards. You read it before sending and can delete anything.</p>
+<p><strong>Your rights.</strong> We keep your messages for up to one year. To see, correct or delete what we have about you, or ask us not to use it, write to us.</p>
+<p><strong>Changes.</strong> If this changes, we’ll say so on this page, with its date.</p>
 <p><strong>Contact:</strong> <a href="mailto:blandisc@yahoo.com.mx">blandisc@yahoo.com.mx</a></p>
 </main>
 </body>

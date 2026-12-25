@@ -8,15 +8,18 @@
 <style>
 :root{color-scheme:dark;--fondo:#14120f;--tinta:#f1ebdf;--suave:#b3aa9a;--laton:#d9a94e;--linea:#3a352c}
 *{box-sizing:border-box}
-body{margin:0;background:var(--fondo);color:var(--tinta);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html{-webkit-text-size-adjust:100%}
+@supports (font:-apple-system-body){html{font:-apple-system-body}}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:1rem/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
 main{max-width:40rem;margin:0 auto;padding:48px 20px 72px}
 .marca,.fecha,nav{font-family:ui-monospace,Menlo,monospace;font-size:14px}
-.marca{color:var(--laton);font-size:17px;margin:0}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px dashed var(--linea);padding-bottom:16px}
-h1{font-size:30px;line-height:1.2;margin:36px 0 8px;text-wrap:balance}
+.marca{color:var(--laton);font-size:1rem;margin:0}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:16px;border-bottom:1px dashed var(--linea);padding-bottom:16px}
+h1{font-size:1.75rem;line-height:1.2;margin:36px 0 8px;text-wrap:balance}
 .fecha{color:var(--suave);margin:0 0 32px}
 p{margin:0 0 20px}
 strong{color:var(--tinta)}
+p{overflow-wrap:break-word}
 a{color:var(--laton);text-underline-offset:3px}
 nav a{display:inline-block;padding:10px 0}
 a:focus-visible{outline:2px solid var(--laton);outline-offset:3px}
@@ -26,16 +29,18 @@ a:focus-visible{outline:2px solid var(--laton);outline-offset:3px}
 <main>
 <header><p class="marca">al día.</p><nav><a href="../privacy/" lang="en">English</a></nav></header>
 <h1>Privacidad de Al día</h1>
-<p class="fecha">Vigente desde: [FECHA]</p>
+<p class="fecha">Vigente desde: 25 de diciembre de 2026</p>
+<p>Al día la hace Fernando Iracheta.</p>
 <p>Al día no tiene cuentas, anuncios ni medición de uso, y no se conecta con tu banco. La app no nos manda tus gastos ni ningún otro dato.</p>
-<p><strong>Tus gastos, tus cobros y tus ajustes</strong> se guardan en tu iPhone y, si usas iCloud, en tu iCloud privado, para verlos en tus otros iPhone. Nosotros no podemos verlos.</p>
+<p><strong>Tus gastos, tus cobros y tus ajustes</strong> se guardan en tu iPhone y, si usas iCloud, en tu iCloud privado, para verlos en tus otros iPhone. Eso incluye el texto del aviso de Wallet y el lugar, si los guardas. Nosotros no podemos verlos.</p>
 <p><strong>Avisos de cobros.</strong> Si activas «Avisarme antes», tu iPhone programa el aviso él mismo, sin pasar por ningún servidor nuestro. Antes te pide permiso. El aviso dice el nombre del cobro y, casi siempre, su monto, y puede verse en la pantalla bloqueada: eso se cambia en Ajustes del iPhone, Notificaciones, Al día.</p>
 <p><strong>Wallet.</strong> Es opcional. Si lo conectas, la app Atajos le pasa a Al día los datos de cada pago: tarjeta, comercio y monto. En iOS 27 le llega el texto de todos los avisos de Wallet; los que no son compras no se anotan como gasto. El texto del aviso se guarda con el gasto. Si un aviso no se entiende, queda pendiente en tu iPhone hasta que tú lo anotes o lo descartes. Al día no entra a Wallet ni a tu banco.</p>
-<p><strong>Dónde pagaste.</strong> Viene apagado. Si enciendes «Guardar dónde pagas», se guarda con cada gasto el lugar donde estaba tu iPhone al anotarlo. Para mostrarte el mapa y la dirección, tu iPhone los pide a los mapas de Apple. Puedes apagarlo cuando quieras; los lugares ya guardados se quedan en sus gastos.</p>
+<p><strong>Dónde pagaste.</strong> Viene apagado. Si enciendes «Guardar dónde pagas», se guarda con cada gasto el lugar donde estaba tu iPhone al anotarlo. Para mostrarte el mapa y la dirección, tu iPhone le manda esa ubicación a Apple. Puedes apagarlo cuando quieras; los lugares ya guardados se quedan en sus gastos.</p>
 <p><strong>Respaldo.</strong> Si lo activas, se guarda una copia en tu iCloud Drive o en la carpeta que elijas, cerrada con tu contraseña. No podemos abrirla ni recuperar la contraseña. Un archivo CSV que exportes no lleva contraseña: cuídalo tú.</p>
-<p><strong>Si pruebas la app con TestFlight,</strong> Apple nos comparte los fallos, datos de uso como cuántas veces la abriste, tu modelo de iPhone y versión de iOS, y los comentarios y capturas que decidas enviar. También tu nombre y tu correo, si te invitamos por correo. Los usamos solo para corregir la app. Antes de mandar una captura, tapa lo que no quieras enseñar.</p>
-<p><strong>Borrar.</strong> Puedes borrar cada gasto en la app. Quitar la app no borra lo que está en tu iCloud: eso se borra en Ajustes del iPhone, tu nombre, iCloud. Los respaldos y archivos que hayas guardado se borran donde los guardaste.</p>
-<p><strong>Si nos escribes,</strong> usamos tu correo solo para contestarte.</p>
+<p><strong>Si pruebas la app con TestFlight,</strong> Apple nos comparte los fallos, datos de uso como cuántas veces la abriste, tu modelo de iPhone y versión de iOS, y los comentarios y capturas que decidas enviar. También tu nombre y tu correo, si te invitamos por correo. Con tus comentarios llegan también datos técnicos, como tu operador y tu zona horaria. Los usamos solo para corregir la app. Antes de mandar una captura, tapa lo que no quieras enseñar.</p>
+<p><strong>Borrar.</strong> Puedes borrar cada gasto en la app. Quitar la app no borra lo que está en tu iCloud: eso se borra en Ajustes del iPhone, tu nombre, iCloud, Almacenamiento, Al día. Los respaldos y archivos que hayas guardado se borran donde los guardaste.</p>
+<p><strong>Si nos escribes,</strong> usamos tu correo y tu mensaje para contestarte y corregir la app. «Algo no se anotó bien» abre un correo ya escrito con la versión de la app, tu modelo de iPhone, iOS, idioma, región, moneda y cuántos pagos quedaron pendientes. No lleva montos, comercios ni tarjetas. Lo lees antes de mandarlo y puedes borrar lo que quieras.</p>
+<p><strong>Tus derechos.</strong> Guardamos tus mensajes hasta un año. Para ver, corregir o borrar lo que tengamos de ti, o pedir que no lo usemos, escríbenos.</p>
 <p><strong>Cambios.</strong> Si esto cambia, lo diremos en esta página con su fecha.</p>
 <p><strong>Contacto:</strong> <a href="mailto:blandisc@yahoo.com.mx">blandisc@yahoo.com.mx</a></p>
 </main>
