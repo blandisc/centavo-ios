@@ -475,8 +475,8 @@ enum RecurringExpenses {
     /// Two originals with one `fixedID`: the one `FixedTwins` picks stays, with the furthest
     /// `repeatsThrough` of both, and the other goes. With the same exact date both stay: what
     /// differs then is likely an edit, and deleting either could, on another device, delete the
-    /// other one too (independent review). Two on different days are no twins: one is the other before a
-    /// backup, about to go by itself, and keeping it lost the series (2026-12-25). Returns the gone.
+    /// other one too (independent review). Two that may be one payment on different days both stay: one is
+    /// from before a backup, about to go by itself, and keeping it lost the series (2026-12-25). Returns the gone.
     private static func resolveTwins(_ originals: [Expense], in context: ModelContext) -> Set<ObjectIdentifier> {
         var gone = Set<ObjectIdentifier>()
         let groups = Dictionary(grouping: originals.filter { $0.fixedID != nil }, by: { $0.fixedID ?? "" })
@@ -505,10 +505,21 @@ enum RecurringExpenses {
         return gone
     }
 
-    /// The ones that start at the same moment, together.
+    /// Days apart and with nothing that tells them apart, they may be one payment, before and after a backup.
+    /// Another payment of the series says something else, or came about a month away.
+    private static func mayBeOne(_ one: Expense, _ other: Expense) -> Bool {
+        one.rawAmount == other.rawAmount && one.rawNotice == other.rawNotice
+            && abs(one.date.timeIntervalSince(other.date)) < 20 * 86_400
+    }
+
+    /// The ones to leave one of, together.
     private static func sameStart(_ originals: [Expense]) -> [[Expense]] {
         originals.sorted { $0.date < $1.date }.reduce(into: []) { all, one in
-            if let first = all.last?.first, FixedTwins.areTwins(first.date, one.date) { all[all.count - 1].append(one) } else { all.append([one]) }
+            if let first = all.last?.first, FixedTwins.areTwins(first.date, one.date) || !mayBeOne(first, one) {
+                all[all.count - 1].append(one)
+            } else {
+                all.append([one])
+            }
         }
     }
 

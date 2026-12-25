@@ -254,8 +254,8 @@ final class RecurringExpensesTests: XCTestCase {
     /// Two phones turned the same charge to «Solo», each from its own last payment: both were
     /// paid, so both stay, and only one repeats.
     func testAPaymentFromWalletIsNeverDeletedAsATwin() throws {
-        for (day, raw) in [(24, "$219.00"), (25, "$219.50")] {
-            let paid = Expense(amount: 219, currencyMarker: "MXN", merchant: "Netflix", date: at(8, day))
+        for (date, raw) in [(at(8, 24), "$219.00"), (at(8, 25), "$219.50")] {
+            let paid = Expense(amount: 219, currencyMarker: "MXN", merchant: "Netflix", date: date)
             paid.rawAmount = raw
             paid.repeatsMonthly = true
             paid.repeatsThrough = paid.date
@@ -727,6 +727,18 @@ final class RecurringExpensesTests: XCTestCase {
         try context.save()
         try RecurringExpenses.logDue(in: context, now: at(9, 30))
         XCTAssertEqual(try all().count, 3)
+    }
+
+    /// Dos pagos distintos del mismo monto, a un mes: los dos se quedan y solo uno se repite.
+    func testTwoPaymentsAMonthApartRepeatOnce() throws {
+        for date in [at(8, 24), at(9, 24)] {
+            let paid = addNetflix()
+            (paid.fixedID, paid.date, paid.repeatsThrough, paid.rawAmount) = ("netflix", date, date, "$219.00")
+        }
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().count, 2)
+        XCTAssertEqual(try all().filter { $0.repeatsMonthly == true }.map(\.date), [at(8, 24)])
     }
 
     /// Dos originales de una serie en días distintos: uno es el de antes del respaldo y se va solo.
