@@ -237,6 +237,22 @@ extension View {
     func plainRowInsets() -> some View {
         listRowInsets(.vertical, Theme.Space.s)
     }
+
+    /// A one-line row of a form (a switch, a menu, «Cuándo»): `Theme.Size.tallRow` whatever is in it.
+    /// The form's own air around a key of 44 made them 52, 74 and 80 (2026-12-24).
+    /// `TicketMenuPicker` and `DestructiveRowButton` bring it; the system's switch already measures it.
+    func evenRow() -> some View { modifier(EvenRow()) }
+}
+
+private struct EvenRow: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    func body(content: Content) -> some View {
+        // The largest letters fill the 44 by themselves: they need air of their own from the lines.
+        content
+            .frame(minHeight: Theme.Size.tapTarget)
+            .listRowInsets(.vertical, typeSize.isAccessibilitySize ? Theme.Space.s : Theme.Space.xxs)
+    }
 }
 
 /// A form section's title with what can be done to all of it at its right: «CATEGORÍAS … + Nueva»

@@ -113,6 +113,10 @@ struct PrimaryButtonLabel: View {
         .font(.ticket(.footnoteStrong))
         // Explicit: inside a prominent button the hierarchical styles follow the tint.
         .foregroundStyle(Theme.onBrass)
+        // Whole, in as many lines as it takes: with the largest type it read «Es el mismo…» on the
+        // button that decides which payment stays (2026-12-24).
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget)
         // The title rides with its button when the keyboard moves it.
         .geometryGroup()
@@ -273,6 +277,7 @@ struct DestructiveRowButton: View {
         }
         .buttonStyle(.borderless)
         .accessibilityIdentifier(identifier ?? "")
+        .evenRow()
     }
 }
 

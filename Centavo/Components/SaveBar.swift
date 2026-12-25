@@ -13,6 +13,12 @@ private struct SaveBar: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
+    /// On the iPhone Duo, closed (its column at the side) or open (a wide sheet), the words inside a
+    /// card start a little further in; the button doesn't.
+    @State private var startsFurtherIn = false
+
+    /// On the line of the sections' text (card 16 + row 16).
+    private var textInset: CGFloat { startsFurtherIn ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l }
 
     var body: some View {
         // With accessibility type, side by side left the summary three letters wide: «Falt…»,
@@ -25,12 +31,10 @@ private struct SaveBar: View {
             summaryLine(stacked: stacked)
             saveButton(stacked: stacked)
         }
-        .cardMargins(startsWithText: true)
-        .padding(.vertical, Theme.Space.sm)
-        // The system's fade alone let the form show through the words, first with accessibility
-        // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
-        // them, and the fade only above.
-        .background { BottomBarBacking() }
+        .cardMargins()
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.safeAreaInsets.trailing > 0 || proxy.size.width >= Theme.Size.wideSheet
+        } action: { startsFurtherIn = $0 }
     }
 
     @ViewBuilder private func summaryLine(stacked: Bool) -> some View {
@@ -45,7 +49,7 @@ private struct SaveBar: View {
                 .font(.ticket(.footnoteStrong))
                 .foregroundStyle(Theme.brass)
                 .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
-                .padding(.leading, Theme.Space.l)
+                .padding(.leading, textInset)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -62,8 +66,7 @@ private struct SaveBar: View {
             // Stacked, a few lines more, not the whole form: the bar rides above the keyboard.
             .lineLimit(stacked ? 4 : 2)
             .frame(maxWidth: .infinity, alignment: .leading)
-            // On the line of the sections' text (card 16 + row 16).
-            .padding(.leading, Theme.Space.l)
+            .padding(.leading, textInset)
             .accessibilityLabel(summary)
             .accessibilityIdentifier("resumen-guardar")
     }
@@ -85,9 +88,55 @@ private struct SaveBar: View {
     }
 }
 
+/// **The** bar at the bottom with the app's own buttons: its air and the solid paper under it (owner,
+/// 2026-12-24, BN1: it took 114 pt for a button of 48).
+private struct BottomBar<Bar: View>: ViewModifier {
+    let fades: Bool
+    let isShown: Bool
+    let bar: Bar
+    /// What the system keeps under the page: the home indicator's strip, or the whole keyboard. Read
+    /// from the page and never from the bar: sinking changed the bar's own reading, that moved it
+    /// again, and with the largest type the app hung (2026-12-24).
+    @State private var below: CGFloat = Theme.Space.none
+
+    /// Down into the home indicator's strip, leaving the line itself free, and never into the
+    /// keyboard.
+    private var sink: CGFloat {
+        below < Theme.Size.tapTarget ? max(below - Theme.Space.xl, Theme.Space.none) : Theme.Space.none
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // The system's own effect is off: besides redundant, it went ahead of the bar while the
+            // keyboard rose, a gray slab over the form (2026-12-23).
+            .scrollEdgeEffectHidden(for: .bottom)
+            .safeAreaInset(edge: .bottom) { if isShown { shown } }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { below = $0 }
+    }
+
+    private var shown: some View {
+        bar
+            .padding(.top, Theme.Space.s)
+            // With no strip, or a thin one (on its side), a little air of its own.
+            .padding(.bottom, sink > Theme.Space.none ? -sink : Theme.Space.s)
+            // The system's fade alone let the form show through the words, first with accessibility
+            // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
+            // them, and the fade only above.
+            .background { BottomBarBacking(fades: fades) }
+    }
+}
+
+extension View {
+    /// Puts a bar at the bottom of a sheet or a page. `saveBar` for «Guardar»; this one for other
+    /// buttons.
+    func bottomBar(fades: Bool = true, isShown: Bool = true, @ViewBuilder _ bar: () -> some View) -> some View {
+        modifier(BottomBar(fades: fades, isShown: isShown, bar: bar()))
+    }
+}
+
 /// Under a bar at the bottom: solid behind its words, and what scrolls beneath fades out above it.
-struct BottomBarBacking: View {
-    var fades = true
+private struct BottomBarBacking: View {
+    let fades: Bool
 
     var body: some View {
         VStack(spacing: Theme.Space.none) {
@@ -132,9 +181,8 @@ extension View {
 }
 
 extension View {
-    /// The edges of a form's cards, for what sits under them in a bar. A bar that starts with words
-    /// has them in line with the ones inside the cards.
-    func cardMargins(startsWithText: Bool = false) -> some View { modifier(CardMargins(startsWithText: startsWithText)) }
+    /// The edges of a form's cards, for what sits under them in a bar.
+    func cardMargins() -> some View { modifier(CardMargins()) }
 
     /// For a form that starts with the name of what it is about, and no caption over it: the system
     /// leaves the room of one, and it read as if something were missing.
@@ -143,14 +191,13 @@ extension View {
 }
 
 private struct CardMargins: ViewModifier {
-    let startsWithText: Bool
     /// The closed iPhone Duo keeps a column at the side for its camera: there the cards reach it
-    /// with no margin of their own, and the words inside them start a little further in.
+    /// with no margin of their own.
     @State private var hasSideColumn = false
 
     func body(content: Content) -> some View {
         content
-            .padding(.leading, hasSideColumn && startsWithText ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l)
+            .padding(.leading, Theme.Space.l)
             .padding(.trailing, hasSideColumn ? Theme.Space.none : Theme.Space.l)
             .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
     }
@@ -168,8 +215,7 @@ private struct SaveBarPlacement: ViewModifier {
         // printed over it, and the closed iPhone Duo hid it, with the first field cut in half.
         content
             .staysUnderItsBar()
-            .scrollEdgeEffectHidden(for: .bottom)
-            .safeAreaBar(edge: .bottom) { bar }
+            .bottomBar { bar }
     }
 }
 

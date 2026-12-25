@@ -3,6 +3,8 @@
 ## [Unreleased]
 ### Added
 - **«Avisarme antes» en cada cobro.** Tu iPhone te avisa un día antes, a las 9 de la mañana: «Mañana se cobra Música». En los de cada año, una semana antes y ya viene encendido. Tocas el aviso y llegas a ese cobro. Si ya tenías alguno de cada año, «Cobros» te lo sugiere una vez.
+- **El día del gasto, siempre a la vista en «Cuándo».** Si tocas «Hoy» o «Ayer», regresas al día que traía con un toque, y conserva su hora.
+- Un gasto que se quedó sin mapa dice por qué en su hoja.
 - **«Se repite» en la hoja del gasto, a la vista.** Dices cada cuándo y cómo se anota: cuando llegue tu pago de Wallet, o solo. Una línea te enseña los próximos cobros.
 - **Una sola lista, «Cobros»,** en vez de «Gastos fijos» y suscripciones por separado. Cada uno dice «Se anota solo» o «Espera tu pago»; lo que ya tenías se queda como estaba. Al editar uno que espera, también puedes pedir que se anote solo.
 - Si un cobro se anotó solo y también llegó de Wallet, Al día pregunta si es el mismo pago.
@@ -11,6 +13,10 @@
 - Si un pago se repite, Al día ofrece juntarlo como un cobro. Nada se junta sin tu «Juntar», y tus gastos no cambian.
 - Si un cobro no está claro, Al día pregunta: fue este pago, falta anotarlo, todavía no llega o esta vez no se cobró.
 - Lo que falta por cobrarse en el mes se aparta de «Hoy puedes gastar», una sola vez por cobro. La sección de cobros y «ver cuenta» dicen cuánto, y Siri también.
+
+### Changed
+- «Ver cuenta» se abre más suave: las líneas se quedan en su lugar y se descubren de arriba hacia abajo.
+- En la lista de Hoy, cada gasto ocupa dos líneas aunque su categoría y su tarjeta sean largas. La nota del mes queda a la misma distancia de lo de arriba y de la lista.
 
 ### Removed
 - «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.
@@ -22,7 +28,9 @@
 ### Fixed
 - Con la letra más grande, el total de «Cobros» ya no se parte en dos renglones.
 - Un cobro anual dice su fecha («cada 24 de diciembre»), y las hojas de un cobro dicen lo mismo con las mismas palabras.
+- **El lugar de cada gasto:** si falta el permiso de ubicación, Al día lo pide al abrirse y lo dice; «Guardar dónde pagas» ya no se ve encendido sin funcionar. También acepta una ubicación menos exacta en vez de quedarse sin ninguna. Los que ya estaban sin lugar se quedan así: no se inventa ninguno. La pregunta sale una sola vez cada que abres la app: si se cerraba sin respuesta, volvía a salir sin parar y la app se atoraba.
 - Al elegir el comercio en «Nuevo gasto», el monto vuelve a verse completo: antes se quedaba a medias o borroso detrás del título.
+- Con el iPhone Duo abierto, el resumen junto a «Guardar» empieza en la misma línea que los títulos de la hoja.
 - En iPhone chicos, los nombres de las categorías se leen completos sobre el teclado.
 - En la bienvenida, el aviso de ejemplo ya no se queda encima del título al avanzar rápido.
 - Pasar de «Boleto» a «Calendario», y abrir o cerrar «ver cuenta», ya no encima los textos: todo lo de abajo sube y baja junto.

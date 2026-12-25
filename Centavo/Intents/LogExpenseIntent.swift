@@ -76,7 +76,7 @@ struct LogExpenseIntent: AppIntent {
         case .unreadable, .empty:
             break
         }
-        if let expense { ExpenseRecorder.addPlace(await PaymentPlace.current(), to: expense, in: context) }
+        if let expense { await ExpenseRecorder.addPlace(to: expense, by: .wallet, in: context) }
         // What the dialog and the guide say: only the figure that was read («MXN 300.00»), not
         // the whole payment when that is what was connected («ALL 2 GO MXN 300.00», 2026-11-18).
         let shown = CaptureText.shown(amount)

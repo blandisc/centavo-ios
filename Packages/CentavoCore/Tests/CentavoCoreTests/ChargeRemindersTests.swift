@@ -58,6 +58,19 @@ final class ChargeRemindersTests: XCTestCase {
         XCTAssertEqual(plan.map(\.day.text), ["2027-04-29", "2027-05-30"])
     }
 
+    /// Guardado en México y visto en Tokio, Madrid u Honolulu: el del 28 se sigue avisando el 27.
+    func testATripDoesNotMoveIt() {
+        let home = calendar()
+        let anchor = date(2026, 11, 28, in: home)
+        for zone in ["America/Mexico_City", "Europe/Madrid", "Asia/Tokyo", "Pacific/Honolulu"] {
+            let away = calendar(zone)
+            let now = date(2026, 12, 20, in: away)
+            let dues = RecurringSchedule.dates(rule: .monthly, anchor: anchor, day: 28, after: anchor, through: date(2027, 1, 20, in: away), calendar: away)
+            let plan = ChargeReminders.plan([.init(id: "a", lead: 1, dues: dues)], now: now, calendar: away)
+            XCTAssertEqual(plan.map(\.day.text), ["2026-12-27"], zone)
+        }
+    }
+
     /// La noche en que cambia la hora, el día de antes sigue siendo el de antes.
     func testTheChangeOfHourDoesNotMoveIt() {
         let calendar = calendar("America/Los_Angeles")

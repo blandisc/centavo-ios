@@ -135,6 +135,13 @@ enum DemoData {
             context.insert(Expense(amount: amount, currencyMarker: marker, merchant: merchant,
                                    card: card, date: date, category: category))
         }
+        // `-centavo-sin-lugar`: «Cine» was left without its map, and its sheet says why (LU1).
+        if arguments.contains("-centavo-sin-lugar"), let paid = at(day: 12) {
+            MainActor.assumeIsolated {
+                UserDefaults.standard.removeObject(forKey: PlaceNote.key)
+                PlaceNote(expense: min(paid, now), reason: .denied, way: .wallet).keep()
+            }
+        }
         if arguments.contains("-centavo-cobros") { seedCharges(context, extreme: arguments.contains("-centavo-cobros-extremos")) { at(day: $0, hour: $1, monthsAgo: $2) } }
         try context.save()
         return container

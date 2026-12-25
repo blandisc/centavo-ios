@@ -24,8 +24,9 @@ struct SettingsView: View {
     @AppStorage(PaymentPlace.key) private var savesPlace = false
     @AppStorage(WalletWatch.key) private var ignoresWallet = false
     @Environment(\.scenePhase) private var scenePhase
-    /// The location is off for the app in the iPhone's Ajustes: «Guardar dónde pagas» can't work.
-    @State private var locationDenied = PaymentPlace.isDenied
+    @Environment(\.openURL) private var openURL
+    /// What the iPhone lets the app do with the location: «Guardar dónde pagas» is on only with it.
+    @State private var location = PaymentPlace.access
     /// The whole history as a CSV, read when the sheet opens and after each save (not on every redraw).
     @State private var csv: ExpensesCSVFile?
     /// «Respaldo diario» pushed by itself (`opensRestore`).
@@ -64,21 +65,22 @@ struct SettingsView: View {
                     }
                     .tint(Theme.brass)
                     .accessibilityIdentifier("ajustes-avisar-wallet")
-                    // Off, and not switchable, while the iPhone denies the location: on, it would
-                    // say it saves where you pay and save nothing (audit 2026-11-02).
-                    Toggle(isOn: Binding(get: { savesPlace && !locationDenied }, set: { on in
+                    // Off without the permission, denied or never asked for: on, it would say it
+                    // saves where you pay and save nothing (audit 2026-11-02; 2026-12-24).
+                    Toggle(isOn: Binding(get: { PaymentPlace.works(isOn: savesPlace, access: location) }, set: { on in
                         savesPlace = on
                         if on { PaymentPlace.requestPermission() }
                     })) {
                         IconRow("Guardar dónde pagas", systemImage: "mappin.and.ellipse") { EmptyView() }
                     }
                     .tint(Theme.brass)
-                    .disabled(locationDenied)
+                    .disabled(location == .denied)
                     .accessibilityIdentifier("ajustes-ubicacion")
+                    if location == .denied { locationWayOut }
                 } header: {
                     Text("Wallet").ticketCaption()
                 } footer: {
-                    if locationDenied {
+                    if location == .denied {
                         HintText("La ubicación está apagada para Al día en Ajustes del iPhone.")
                     } else {
                         HintText("«Guardar dónde pagas» usa tu ubicación al anotar.")
@@ -143,11 +145,26 @@ struct SettingsView: View {
             }
             // The answer to the system's question, or a change made in Ajustes of the iPhone.
             .onReceive(NotificationCenter.default.publisher(for: PaymentPlace.permissionChanged)) { _ in
-                locationDenied = PaymentPlace.isDenied
+                location = PaymentPlace.access
             }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { locationDenied = PaymentPlace.isDenied }
+                if phase == .active { location = PaymentPlace.access }
             }
+        }
+    }
+
+    /// The location is denied: the way to allow it, and, while places are still wanted, the way to
+    /// say they aren't, which also quiets the line in «Hoy».
+    @ViewBuilder private var locationWayOut: some View {
+        Button {
+            if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+        } label: { LinkActionLabel("Permitir en Ajustes del iPhone", alignment: .leading) }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("ubicacion-permitir")
+        if savesPlace {
+            Button { savesPlace = false } label: { LinkActionLabel("No guardar dónde pago", alignment: .leading) }
+                .buttonStyle(.borderless)
+                .accessibilityIdentifier("ubicacion-dejar")
         }
     }
 

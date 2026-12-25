@@ -47,13 +47,13 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         public var day: Int?
 
         public init(from: Date, amount: Decimal, currency: String, estimated: Bool = false,
-                    rule: RepeatRule = .monthly, first: Date, day: Int? = nil) {
-            fromDay = SavedDay(from)
+                    rule: RepeatRule = .monthly, first: Date, day: Int? = nil, calendar: Calendar = .current) {
+            fromDay = SavedDay(from, calendar: calendar)
             self.amount = "\(amount)"
             self.currency = currency
             self.estimated = estimated
             self.rule = rule.stored
-            firstDay = SavedDay(first)
+            firstDay = SavedDay(first, calendar: calendar)
             self.day = day
         }
 

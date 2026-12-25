@@ -1191,3 +1191,30 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Dos iPhone pueden sonar los dos.** Sin servidor no se puede saber si el otro ya avisó: se dice bajo el interruptor.
 - **Al día no cancela la suscripción:** dice «Estás a tiempo de cancelar», no lo promete.
 - **Fuera:** avisos de presupuesto, resúmenes y recordatorios para abrir la app.
+
+## 2026-12-24 · Un interruptor con permiso dice la verdad
+El dueño: «antes aparecía el lugar en donde se hizo el gasto… y ya no aparece… yo quiero que regrese eso». «Guardar dónde pagas» viaja con los ajustes a un iPhone nuevo; el permiso de ubicación no. La app solo distinguía «negado»: con «nunca preguntado» el interruptor se veía encendido, nadie pedía el permiso y no se guardaba nada.
+- **Encendido y sin preguntar en este iPhone:** se pide al abrir la app (nunca encima de la bienvenida).
+- **Si la respuesta es «no»,** el interruptor se apaga: se acaba de contestar y no se insiste.
+- **Encendido y negado desde Ajustes del iPhone:** «Hoy» lo dice en un renglón. En Ajustes, el interruptor sale apagado, con «Permitir en Ajustes del iPhone» y «No guardar dónde pago».
+- **Causa confirmada:** Al día no aparecía en Localización de su iPhone; al apagar y prender el interruptor, iOS preguntó. Para que no vuelva a pasar en silencio, cada gasto anotado con «Guardar dónde pagas» deja en el iPhone por qué quedó sin lugar (`PlaceNote`): cuándo, por qué vía y qué dejaba el iPhone; sin coordenadas, comercio ni monto, y fuera del respaldo.
+- **Si a los 8 segundos no llegó una posición precisa, se toma la más reciente que tenga el iPhone,** con un tope de 1 km. Antes, a los 6 segundos, el gasto se quedaba sin lugar.
+- **Los gastos que quedaron sin lugar no se rellenan.**
+- Regla para cualquier permiso, en DESIGN_SYSTEM §5. La cuida `PaymentPlaceTests`.
+
+## 2026-12-24 · «Editar gasto» con más lugar (BN1, FE1, LU1)
+El dueño eligió en el lienzo: «Yo creo que vamos con BN1, con tu sugerencia. Sí, vamos con sugerencias».
+- **BN1, la barra de abajo mide 80 puntos y no 114.** Mismo botón y mismo resumen; baja hasta dejar libre la línea de inicio. Es una sola pieza (`.bottomBar`, que usa `.saveBar`) para todas las hojas y la bienvenida. Se descartó «Guardar» arriba (lejos del pulgar) y un botón flotante (tapaba los interruptores).
+- **FE1, el día que traía el gasto tiene su botón** junto a «Ayer» y «Hoy»: se regresa con un toque. Cambiar el día conserva la hora, y nunca queda después de ahora. Si era de hoy o de ayer, quedan solo esos dos.
+- **LU1, un gasto sin mapa dice por qué** en su hoja, si «Guardar dónde pagas» está encendido y el iPhone lo apuntó (`PlaceNote`). En los anteriores no se dice nada: no se sabe.
+- **Los renglones de una línea miden todos 52** (medían 52, 74 u 80), en toda la app, y las categorías empiezan y terminan en la orilla de las tarjetas.
+
+## 2026-12-24 · «Ver cuenta» se descubre (CU2)
+El dueño eligió: «Vamos con tu recomendación. […] que sea un poquito más suave».
+- **Las líneas no se mueven:** aparecen de arriba hacia abajo, con la orilla desvanecida, mientras lo de abajo baja al mismo paso. Al cerrar, al revés. Reemplaza el recibo que salía del corte (2026-11-08), cuyas líneas pasaban corriendo.
+- **Arranca y frena suave, en 0.55 s** (eran 0.42). Tocar a media apertura la regresa desde donde va. Con «Reducir movimiento», abre y cierra de golpe.
+
+## 2026-12-24 · Los gastos de la lista, siempre de dos líneas (IN1)
+- **La categoría y la tarjeta usan todo el ancho del renglón.** Antes le guardaban lugar al importe y «Elegir categoría · Banco azul» se partía. Con letra de accesibilidad sí ocupa más líneas, para no cortar nada. Lo decidió Torre de control: era un defecto.
+- **Los días siguen separados** (IN2, más juntos, se descartó: se leían peor).
+- **La nota del mes queda a la misma distancia de lo de arriba y de la lista** (estaba a 37 y a 22 puntos).

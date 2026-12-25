@@ -208,7 +208,10 @@ struct OnboardingView: View {
         // «Ahora no» was gone from «Tu mes» on (2026-12-23). The bar gives way only before, where
         // the page goes up to the figure over the keyboard and needs its room.
         .keepsNavigationBar(page > 1)
-        .safeAreaInset(edge: .bottom) {
+        // What goes on under the bar fades into it, as over «Guardar»: a straight cut had nothing
+        // saying there was more (2026-11-18, 2026-12-23).
+        // Not over the keyboard: the line right above it is all there is to read.
+        .bottomBar(fades: !budgetFocused) {
             bottomBar.opacity(becoming ? Theme.Opacity.hidden : Theme.Opacity.visible)
         }
     }
@@ -353,11 +356,6 @@ struct OnboardingView: View {
                 .transition(still ? .identity : .storyChange)
         }
         .padding(.horizontal, Theme.Space.screen)
-        .padding(.vertical, Theme.Space.s)
-        // What goes on under the bar fades into it, as over «Guardar»: a straight cut had nothing
-        // saying there was more (2026-11-18, 2026-12-23).
-        // Not over the keyboard: the line right above it is all there is to read.
-        .background { BottomBarBacking(fades: !budgetFocused) }
     }
 
     @ViewBuilder private var secondary: some View {

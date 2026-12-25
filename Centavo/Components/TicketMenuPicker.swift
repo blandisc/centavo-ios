@@ -44,6 +44,7 @@ struct TicketMenuPicker<Value: Hashable, Label: View, Options: View>: View {
             // A `Menu` label centers wrapped lines: the title reads from the left like every row.
             .multilineTextAlignment(.leading)
         }
+        .evenRow()
     }
 
     /// With an accessibility text size the value goes under its label instead of being cut.

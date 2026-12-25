@@ -90,6 +90,8 @@ RULES = [
     ("system-keyboard-bar", re.compile(r"placement:\s*\.keyboard\b"),
      "barra de teclado del sistema (en iOS 26 flota sobre lo que se llena): usa .keyboardBar { … }",
      False),
+    ("hand-made-bottom-bar", re.compile(r"\.safeArea(?:Bar|Inset)\(\s*edge:\s*\.bottom\b"),
+     "barra de abajo a mano: usa .saveBar(…) o .bottomBar { … } (una sola altura en toda la app)", False),
     ("scaled-metric-number", re.compile(r"@ScaledMetric[^=]*=\s*-?\d"),
      "@ScaledMetric con número: usa un valor de Theme.Size como base", False),
     # One way to draw each shared piece (2026-11-16, design-system sweep): before, each was
@@ -111,6 +113,7 @@ RULE_EXEMPT = {
     "system-bordered": {APP / "Components" / "Buttons.swift"},
     "ticket-outline": {APP / "Components" / "TicketShapes.swift"},
     "ticket-panel": {APP / "Components" / "TicketShapes.swift"},
+    "hand-made-bottom-bar": {APP / "Components" / "SaveBar.swift", APP / "Components" / "KeyboardBar.swift"},
     "problem-alert": {APP / "Components" / "ProblemAlert.swift"},
 }
 
@@ -527,7 +530,7 @@ def lint_file(path: Path):
                               "44 (Theme.Size.tapTarget); lo chico se dibuja chico dentro de 44"))
         # What sits under something that changes height travels in one piece (owner, 2026-12-23):
         # without it the texts jumped to their final place and the bars came after, over them.
-        unfolds = re.search(r"\.transition\(\.(printOut|unfold)\)", code)
+        unfolds = re.search(r"\.transition\(\.(uncover|unfold)\)", code)
         row = re.search(r"struct (HomeLedger|TicketRow)\b", code)
         page = re.search(r"var body: some View", code) and path.name == "MonthCarousel.swift" \
             and any("foot" in c for c in codes[n - 1:n + 5])

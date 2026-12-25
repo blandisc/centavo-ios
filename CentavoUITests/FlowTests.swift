@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 
 /// Uses the app the way a person does and checks what comes out. Each test starts from a
@@ -235,6 +236,66 @@ final class FlowTests: XCTestCase {
         snap("flujo-cuando-calendario")
     }
 
+    /// Opens «Cine», of the 12th, in the demo month.
+    private func openCine(_ extra: [String] = []) -> XCUIApplication {
+        let app = launch(demo: true, budget: true, extra: extra)
+        let paid = require(row(app, containing: "Cine"), "No está el gasto")
+        uncoverListRow(app, paid)
+        paid.tap()
+        require(app.buttons["hoja-guardar"], "No abrió «Editar gasto»")
+        return app
+    }
+
+    /// The day the expense had is always one tap away (owner, 2026-12-24, FE1).
+    func testElDiaDelGastoRegresaConUnToque() throws {
+        let app = openCine()
+        let own = app.buttons["fecha-propia"]
+        try XCTSkipUnless(own.waitForExistence(timeout: 5), "Antes del día 14, el 12 es hoy, ayer o no existe")
+        for _ in 0..<5 where !isClear(own, app) { scrollForm(app) }
+        XCTAssertTrue(own.isSelected, "El día del gasto no está marcado al abrir")
+        app.buttons["Hoy"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Hoy"].firstMatch.isSelected, "«Hoy» no quedó marcado")
+        XCTAssertTrue(own.exists, "Al tocar «Hoy» se perdió el día del gasto")
+        for _ in 0..<5 where !isClear(own, app) { scrollForm(app) }
+        own.tap()
+        XCTAssertTrue(own.isSelected, "El día del gasto no regresó")
+    }
+
+    /// One height for every one-line row, one edge for cards and tiles, one height for the bar
+    /// (owner, 2026-12-24: «tiene algunas líneas que son muy anchas, otras no tanto»).
+    func testLosRenglonesDeEditarGastoMidenLoMismo() {
+        let app = openCine()
+        let bar = app.buttons["hoja-guardar"].frame
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThan(screen.maxY - bar.minY, 90, "La barra de abajo creció")
+        let title = require(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Cuándo'")).firstMatch, "No está «Cuándo»")
+        let summary = app.descendants(matching: .any)["resumen-guardar"].firstMatch
+        XCTAssertEqual(summary.frame.minX, title.frame.minX, accuracy: 1, "El resumen no empieza donde los títulos")
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'categoria-'")).allElementsBoundByIndex.map(\.frame)
+        let left = tiles.map(\.minX).min() ?? 0, right = tiles.map(\.maxX).max() ?? 0
+        for id in ["con-que", "no-cuenta", "se-repite", "mas-detalles", "borrar-gasto"] {
+            let one = app.descendants(matching: .any)[id].firstMatch
+            for _ in 0..<5 where !one.isHittable { scrollForm(app) }
+            // What is tapped may be the key inside the row; the row is its cell.
+            let cell = app.cells.containing(NSPredicate(format: "identifier == %@", id)).firstMatch
+            let row = cell.exists ? cell.frame : one.frame
+            XCTAssertEqual(row.height, 52, accuracy: 1, "«\(id)» no mide como los demás")
+            XCTAssertEqual(row.minX, left, accuracy: 1, "Las categorías no empiezan donde «\(id)»")
+            XCTAssertEqual(row.maxX, right, accuracy: 1, "Las categorías no terminan donde «\(id)»")
+        }
+    }
+
+    /// An expense left without its map says why (owner, 2026-12-24, LU1).
+    func testUnGastoSinLugarDicePorQue() {
+        let start = Date()
+        let app = openCine(["-centavo-sin-lugar", "-guardarUbicacion", "YES"])
+        // Asking for the location again and again kept the app busy for over a minute (2026-12-24).
+        XCTAssertLessThan(Date().timeIntervalSince(start), 60, "La app se atoró al abrir")
+        let why = app.staticTexts["sin-lugar"]
+        for _ in 0..<6 where !why.isHittable { scrollForm(app) }
+        XCTAssertTrue(why.label.contains("permiso"), "No dice por qué: \(why.label)")
+    }
+
     /// «Mi dinero» out of the app (owner, 2026-12-22): no tabs, the «+» still at the bottom
     /// and opening the sheet, and the last row never stuck under it.
     func testSinMiDineroNoHayPestanas() {
@@ -294,6 +355,50 @@ final class FlowTests: XCTestCase {
             XCTAssertEqual(budget.frame, page, "La página se movió al girar")
         }
         snap("de-lado-sigue-en-vertical")
+    }
+
+    /// A new iPhone: «Guardar dónde pagas» came on with the settings and the permission didn't.
+    /// Opening asks; allowed, the switch is on and the expense keeps its place (2026-12-24).
+    func testElLugarSePideAlAbrirEnUnIPhoneNuevo() {
+        // Its own position: a simulator without one has no place to save.
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 19.4326, longitude: -99.1332))
+        XCUIApplication().resetAuthorizationStatus(for: .location)
+        let app = launch(extra: ["-guardarUbicacion", "YES"])
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        require(question, "No pidió la ubicación al abrir")
+        snap("lugar-pregunta")
+        // «Permitir una vez», «Permitir al usar la app», «No permitir», in the phone's language.
+        question.buttons.element(boundBy: 1).tap()
+        XCTAssertFalse(app.buttons["aviso-lugar"].exists)
+        fillExpense(app, amount: "50", merchant: "Tienda")
+        app.buttons["hoja-guardar"].tap()
+        expectTotal(app, "$50.00")
+        // The position takes a moment, and the sheet reads it as it opens.
+        sleep(7)
+        row(app, containing: "Tienda").tap()
+        require(app.textFields["monto"], "No abrió el gasto")
+        let place = app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Dónde'")).firstMatch
+        for _ in 0..<5 where !place.exists { scrollForm(app) }
+        if !place.exists, app.buttons["mas-detalles"].exists { app.buttons["mas-detalles"].tap() }
+        for _ in 0..<5 where !place.exists { scrollForm(app) }
+        require(place, "El gasto no guardó su lugar")
+        snap("lugar-guardado")
+    }
+
+    /// Said no: «Hoy» doesn't insist, and Ajustes shows it off with the way to allow it.
+    func testSinPermisoElLugarNoSeVeEncendido() {
+        XCUIApplication().resetAuthorizationStatus(for: .location)
+        // With expenses: the empty ticket has nothing to warn about yet.
+        let app = launch(demo: true, budget: true, extra: ["-guardarUbicacion", "YES"])
+        let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        require(question, "No pidió la ubicación al abrir")
+        question.buttons.element(boundBy: 2).tap()
+        // The launch argument keeps the switch on, as if it had been denied in the iPhone's Ajustes.
+        require(app.buttons["aviso-lugar"], "Dejó de guardar el lugar y no lo dijo").tap()
+        let place = require(app.switches["ajustes-ubicacion"], "No abrió Ajustes")
+        XCTAssertEqual(place.value as? String, "0", "Se ve encendido y no guarda nada")
+        require(app.buttons["ubicacion-permitir"], "No hay cómo permitirlo")
+        snap("lugar-negado")
     }
 
     func testUnaDevolucionRestaDelTotal() {
@@ -648,6 +753,52 @@ final class FlowTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(renamed.count, 2, "Los otros gastos de Abarrotes no tomaron el nombre")
     }
 
+    /// «Ver cuenta» opens and closes, and what is under it ends where it was (CU2, 2026-12-24).
+    func testVerCuentaAbreYCierraEnSuLugar() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-demo", "-monthlyBudget", "8000"]
+        app.launch()
+        let button = require(app.buttons["ver-cuenta"], "No está «ver cuenta»", timeout: 20)
+        sleep(3)
+        let under = require(app.buttons["parte-Ropa"], "No está «En qué se va»")
+        let place = under.frame.minY
+        let spot = app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: button.frame.midX, dy: button.frame.midY))
+        spot.tap(); sleep(2)
+        XCTAssertEqual(button.label, "Ocultar cuenta", "No abrió")
+        XCTAssertFalse(under.exists && under.frame.minY < place + 100, "Lo de abajo no dejó lugar para la cuenta")
+        spot.tap(); sleep(2)
+        XCTAssertEqual(under.frame.minY, place, accuracy: 1, "Al cerrar, lo de abajo no regresó a su lugar")
+    }
+
+    /// A long category and card take one line, as the short ones do; with the largest type, a line
+    /// per fact and nothing cut (Torre de control, 2026-12-24, IN1).
+    func testUnGastoConCategoriaYTarjetaLargasMideLoMismo() {
+        for (name, extra) in [("normal", []), ("enorme", ["-UIPreferredContentSizeCategoryName",
+                                                           "UICTContentSizeCategoryAccessibilityXXXL"])] {
+            let app = launch(demo: true, budget: true, extra: extra)
+            var heights: [String: CGFloat] = [:]
+            // «No cuenta · Transporte · Banco morado», «Elegir categoría · Banco azul», «Salidas · Banco morado».
+            for merchant in ["Taxi", "Cine", "Videojuegos"] {
+                let one = require(row(app, containing: merchant), "No está \(merchant) (\(name))")
+                uncoverListRow(app, one)
+                heights[merchant] = one.frame.height
+                let window = app.windows.firstMatch.frame
+                XCTAssertGreaterThanOrEqual(one.frame.minX, window.minX - 0.5, "\(merchant) se sale (\(name))")
+                XCTAssertLessThanOrEqual(one.frame.maxX, window.maxX + 0.5, "\(merchant) se sale (\(name))")
+                snap("lista-\(name)-\(merchant)")
+            }
+            let long = heights["Taxi"] ?? 0, short = heights["Cine"] ?? 0
+            if extra.isEmpty {
+                XCTAssertEqual(long, short, accuracy: 1, "El texto largo se partió")
+                XCTAssertEqual(heights["Videojuegos"] ?? 0, short, accuracy: 1, "El texto largo se partió")
+            } else {
+                XCTAssertGreaterThan(long, short + 20, "Con letra muy grande el texto largo no baja de línea: se corta")
+            }
+            app.terminate()
+        }
+    }
+
     /// «Lo que recuerdo» with the largest text: each rule stacks and nothing leaves the screen.
     /// The rule is seeded by the demo (`-centavo-recuerdos`), which cleans it on every launch.
     func testLoQueRecuerdoConLetraDeAccesibilidadCabeCompleto() {
@@ -943,7 +1094,8 @@ final class FlowTests: XCTestCase {
                 for _ in 0..<8 where touchable() == nil { app.swipeUp(velocity: .slow) }
                 guard let found = touchable() else { return nil }
                 bringClear(found, app)
-                return found
+                // Found again: it goes by its place among them, and moving the list may change it.
+                return touchable() ?? found
             }
             guard let asks = inList("Internet") else { return XCTFail("No está «Internet» en la lista (\(name))") }
             // One that asks opens its question; the others, their detail.

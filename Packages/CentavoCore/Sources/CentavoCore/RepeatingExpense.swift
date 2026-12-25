@@ -31,7 +31,7 @@ extension Subscription {
         let asked = rule.kind == .months ? (day ?? calendar.component(.day, from: payment.date)) : nil
         let terms = Terms(from: calendar.startOfDay(for: first), amount: payment.amount, currency: payment.currency,
                           estimated: changesOften(earlier.map(\.payment.amount) + [payment.amount]), rule: rule,
-                          first: first, day: asked)
+                          first: first, day: asked, calendar: calendar)
         var made = Subscription(name: name, icon: icon, color: color, terms: terms)
         made.counts = counts ? nil : false
         made.join(payment, to: own, calendar: calendar)

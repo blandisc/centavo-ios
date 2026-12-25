@@ -9,23 +9,26 @@ import SwiftUI
 struct ExpenseRowLayout<Meta: View, Amount: View>: View {
     let name: String
     let tile: CategoryIconTile
+    /// The amount says something else under it («Por verificar», «Es este»): the quiet line stays beside.
+    let amountHasNote: Bool
     @ViewBuilder let meta: Meta
     @ViewBuilder let amount: Amount
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// A literal name: looked up in the catalog.
-    init(name: LocalizedStringResource, tile: CategoryIconTile,
+    init(name: LocalizedStringResource, tile: CategoryIconTile, amountHasNote: Bool = false,
          @ViewBuilder meta: () -> Meta, @ViewBuilder amount: () -> Amount) {
-        self.init(name: String(localized: name), tile: tile, meta: meta, amount: amount)
+        self.init(name: String(localized: name), tile: tile, amountHasNote: amountHasNote, meta: meta, amount: amount)
     }
 
     /// The name as it arrives (the bank's, the person's), shown as it is.
     @_disfavoredOverload
-    init<S: StringProtocol>(name: S, tile: CategoryIconTile,
+    init<S: StringProtocol>(name: S, tile: CategoryIconTile, amountHasNote: Bool = false,
                             @ViewBuilder meta: () -> Meta, @ViewBuilder amount: () -> Amount) {
         self.name = String(name)
         self.tile = tile
+        self.amountHasNote = amountHasNote
         self.meta = meta()
         self.amount = amount()
     }
@@ -70,15 +73,18 @@ struct ExpenseRowLayout<Meta: View, Amount: View>: View {
     private var row: some View {
         HStack(alignment: .center, spacing: Theme.Space.m) {
             tile
-            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
-                VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
-                    nameText(lines: 1)
-                    meta
+            // The quiet line under both: beside the amount, «Elegir categoría · Banco azul» broke in
+            // two with the room under the amount empty (IN1, 2026-12-24).
+            VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
+                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.sm) {
+                    VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
+                        nameText(lines: 1)
+                        if amountHasNote { meta }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    amount
                 }
-                // All the room up to the amount: with a spacer between them «Suscripciones · Banco
-                // azul» broke in two with room to spare (2026-12-23).
-                .frame(maxWidth: .infinity, alignment: .leading)
-                amount
+                if !amountHasNote { meta }
             }
         }
     }

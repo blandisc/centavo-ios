@@ -79,6 +79,49 @@ final class ChargeNoticesTests: XCTestCase {
         XCTAssertNotEqual(body.prefix(1), "$")
     }
 
+    // MARK: Las frases, en los dos idiomas
+
+    /// Lo que dice en español, palabra por palabra: también la clave de su inglés, abajo.
+    func testWhatItSaysInSpanish() throws {
+        let price = { (amount: Decimal) in SubscriptionWords.price(amount, currency: CurrencyPreference.current, main: CurrencyPreference.current) }
+        func only(_ name: String, _ amount: Decimal, estimated: Bool = false, rule: RepeatRule = .monthly) throws -> ChargeNotices.Notice {
+            let one = add(name, amount, first: at(1, 20, year: 2027), rule: rule, estimated: estimated)
+            defer { SubscriptionBook.remove(one.id) }
+            return try XCTUnwrap(notices().first)
+        }
+        let monthly = try only("Ondas", 129)
+        XCTAssertEqual(monthly.title, "Mañana se cobra Ondas")
+        XCTAssertTrue(monthly.body.hasPrefix("\(price(129)), "), monthly.body)
+        let light = try only("Luz", 430, estimated: true)
+        XCTAssertEqual(light.body, "Cerca de \(price(430)).")
+        let yearly = try only("Dominio", 960, rule: .months(12))
+        XCTAssertEqual(yearly.title, "En 7 días se renueva Dominio")
+        XCTAssertEqual(yearly.body, "\(price(960)) por un año. Estás a tiempo de cancelar.")
+        XCTAssertEqual(try only("Seguro", 960, estimated: true, rule: .months(12)).body, "Cerca de \(price(960)) por un año. Estás a tiempo de cancelar.")
+
+        for name in ["Cine Norte", "Nube Clara"] { add(name, 49, first: at(12, 28)) }
+        for name in ["Dominio", "Seguro"] { add(name, 960, first: at(1, 20, year: 2027), rule: .months(12)) }
+        let told = try notices()
+        XCTAssertEqual(told.first?.title, "Mañana se cobran 2")
+        XCTAssertEqual(told.first?.body, "Cine Norte y Nube Clara.")
+        XCTAssertTrue(told.contains { $0.title == "En 7 días se renuevan 2" })
+    }
+
+    func testWhatItSaysInEnglish() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "en", ofType: "lproj"))
+        let english = try XCTUnwrap(Bundle(path: path))
+        func say(_ key: String, _ arguments: CVarArg...) -> String {
+            String(format: english.localizedString(forKey: key, value: nil, table: nil), arguments: arguments)
+        }
+        XCTAssertEqual(say("Mañana se cobra %@", "Ondas"), "Ondas is charged tomorrow")
+        XCTAssertEqual(say("Mañana se cobran %lld", 2), "2 charges tomorrow")
+        XCTAssertEqual(say("En 7 días se renueva %@", "Dominio"), "Dominio renews in 7 days")
+        XCTAssertEqual(say("En 7 días se renuevan %lld", 2), "2 charges renew in 7 days")
+        XCTAssertEqual(say("Cerca de %@.", "$430"), "About $430.")
+        XCTAssertEqual(say("%@ por un año. Estás a tiempo de cancelar.", "$960"), "$960 for a year. You still have time to cancel.")
+        XCTAssertEqual(say("Cerca de %@ por un año. Estás a tiempo de cancelar.", "$960"), "About $960 for a year. You still have time to cancel.")
+    }
+
     // MARK: Nunca el aviso viejo
 
     func testPaidAheadItIsNotTold() throws {

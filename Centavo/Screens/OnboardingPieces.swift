@@ -65,7 +65,7 @@ struct FixedDraftSheet: View {
             ScrollView { fields }
                 .scrollDismissesKeyboard(.interactively)
                 .background(Theme.background.ignoresSafeArea())
-                .safeAreaInset(edge: .bottom) { addButton }
+                .bottomBar { addButton }
                 .navigationBarTitleDisplayMode(.inline)
                 .ticketBarTitle(asksName ? String(localized: "Otro cobro") : start.name)
                 .toolbar {
@@ -120,8 +120,6 @@ struct FixedDraftSheet: View {
         .disabled(!isReady)
         .accessibilityIdentifier("bienvenida-fijo-agregar")
         .padding(.horizontal, Theme.Space.screen)
-        .padding(.vertical, Theme.Space.s)
-        .background(Theme.background)
     }
 }
 

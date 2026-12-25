@@ -53,6 +53,10 @@ struct BudgetPage: View {
             }
             if let note {
                 noteLine(note)
+                    // «3 más» keeps air under its words, so the note stood 37 pt away and 22 from
+                    // the list: the same distance on both sides (2026-12-24).
+                    .padding(.top, shares.isEmpty || style == .hidden ? Theme.Space.none : -Theme.Space.s)
+                    .padding(.bottom, Theme.Space.xxs)
                     .movesAsOne()
             }
         }

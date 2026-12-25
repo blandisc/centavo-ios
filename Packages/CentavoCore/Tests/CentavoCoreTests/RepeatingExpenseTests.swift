@@ -169,7 +169,7 @@ struct RepeatingExpenseTests {
     func aFixedOneIsNeverRecognizedByItself() {
         let copy = pay(0, at(12, 12), fixed: true), now = at(12, 24)
         let waiting = Subscription(name: "Cine Norte", icon: "tv", color: 0,
-                                   terms: .init(from: at(12, 12), amount: 249, currency: "MXN", first: at(12, 12)))
+                                   terms: .init(from: at(12, 12), amount: 249, currency: "MXN", first: at(12, 12), calendar: calendar))
         #expect(charges(waiting, [copy], from: at(12, 1), to: at(1, 1, year: 2027), now: now).first?.state == .ask([]))
         var joined = waiting
         joined.join(copy, to: at(12, 12), calendar: calendar)

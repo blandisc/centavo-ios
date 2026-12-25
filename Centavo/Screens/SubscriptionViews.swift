@@ -29,21 +29,26 @@ private struct WrittenChargeView: View {
     @State private var isGone = false
 
     var body: some View {
-        Group {
-            if let expense {
-                ExpenseEditorView(expense: expense)
-            } else if isGone {
-                ChargesView()
-            } else {
-                Theme.background
-            }
+        shown.onAppear(perform: find)
+    }
+
+    @ViewBuilder private var shown: some View {
+        if let expense {
+            ExpenseEditorView(expense: expense)
+        } else if isGone {
+            ChargesView()
+        } else {
+            Theme.background
         }
-        .onAppear {
-            guard expense == nil else { return }
-            let wanted = id
-            expense = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.persistentModelID == wanted })))?.first
-            isGone = expense == nil
-        }
+    }
+
+    /// Apart from `body`: in one expression it took the compiler too long.
+    private func find() {
+        guard expense == nil else { return }
+        let wanted = id
+        let one = FetchDescriptor<Expense>(predicate: #Predicate { $0.persistentModelID == wanted })
+        expense = (try? context.fetch(one))?.first
+        isGone = expense == nil
     }
 }
 
@@ -127,14 +132,8 @@ private struct FactRow: View {
         }
         .frame(minHeight: Theme.Size.tapTarget)
         .accessibilityElement(children: .combine)
-        .snugRow()
+        .evenRow()
     }
-}
-
-extension View {
-    /// A row whose content is already as tall as a finger: the form's own air on top of it made it
-    /// half again as tall as the fields next to it.
-    func snugRow() -> some View { listRowInsets(.vertical, Theme.Space.xxs) }
 }
 
 /// The expenses near a subscription's charges, resolved. Read again on every change.
@@ -290,7 +289,7 @@ struct SubscriptionDetailView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .snugRow()
+                        .evenRow()
                     }
                 }
                 .listRowBackground(Theme.surface)
@@ -328,7 +327,7 @@ struct SubscriptionDetailView: View {
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .snugRow()
+            .evenRow()
         }
         .ticketForm()
         .staysUnderItsBar()
@@ -368,7 +367,7 @@ struct SubscriptionDetailView: View {
                         .contentShape(Rectangle())
                 }
                 .disabled(charge.payment == nil)
-                .snugRow()
+                .evenRow()
             }
         } header: {
             Text("Pagos").ticketCaption()
@@ -451,7 +450,7 @@ struct ChargeCheckView: View {
                         Button { join(payment) } label: { candidate(ledger.rows[payment.index], payment) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("candidato-\(payment.index)")
-                            .snugRow()
+                            .evenRow()
                     }
                 } header: {
                     if likely.count == 1 { Text("¿Fue este pago?").ticketCaption() } else { Text("¿Fue uno de estos?").ticketCaption() }
@@ -476,7 +475,7 @@ struct ChargeCheckView: View {
                     } label: { LinkActionLabel("Todavía no llega", alignment: .leading) }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("todavia-no-llega")
-                        .snugRow()
+                        .evenRow()
                 }
                 Button {
                     SubscriptionBook.change(id) { $0.skip(due) }
@@ -484,7 +483,7 @@ struct ChargeCheckView: View {
                 } label: { LinkActionLabel("Esta vez no se cobró", alignment: .leading) }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("no-se-cobro")
-                    .snugRow()
+                    .evenRow()
             }
             .listRowBackground(Theme.surface)
         }
@@ -511,7 +510,7 @@ struct ChargeCheckView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("anotar-cobro")
-            .snugRow()
+            .evenRow()
         } header: {
             Text("Se cobró y no está anotado").ticketCaption()
         }
@@ -524,7 +523,7 @@ struct ChargeCheckView: View {
         let custom = UserCatalog.decode(UserDefaults.standard.string(forKey: UserCatalog.categoriesKey) ?? "")
         return ExpenseRowLayout(name: row.shownName, tile: CategoryIconTile(
             icon: category.isEmpty ? "tag" : CategoryStyle.icon(for: category, custom: custom),
-            color: category.isEmpty ? nil : colors.category(category), background: Theme.raised)) {
+            color: category.isEmpty ? nil : colors.category(category), background: Theme.raised), amountHasNote: true) {
             ExpenseMetaText(SubscriptionWords.day(row.date))
         } amount: {
             // The answer in words, in brass like the other two: a plain row read as a fact (2026-12-24).
@@ -613,7 +612,7 @@ struct JoinPaymentsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Juntar pagos")
             .toolbar { CloseItem { dismiss() } }
-            .safeAreaBar(edge: .bottom) { answers }
+            .bottomBar { answers }
             .onAppear {
                 guard icon.isEmpty else { return }
                 (icon, color) = SubscriptionWords.look(for: found.name, among: SubscriptionBook.saved)
@@ -638,8 +637,6 @@ struct JoinPaymentsView: View {
             .multilineTextAlignment(.center)
         }
         .cardMargins()
-        .padding(.vertical, Theme.Space.s)
-        .background { BottomBarBacking() }
     }
 }
 
@@ -687,14 +684,7 @@ struct DoubledChargeView: View {
             .ticketBarTitle("Por verificar")
             .toolbar { CloseItem { dismiss() } }
             .problemAlert(problem: $problem)
-            .safeAreaBar(edge: .bottom) {
-                if !typeSize.isAccessibilitySize {
-                    answers
-                        .cardMargins()
-                        .padding(.vertical, Theme.Space.s)
-                        .background { BottomBarBacking() }
-                }
-            }
+            .bottomBar(isShown: !typeSize.isAccessibilitySize) { answers.cardMargins() }
         }
     }
 

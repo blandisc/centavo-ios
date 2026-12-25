@@ -163,7 +163,8 @@ jobs:
     # A run by hand for the guide's pictures only («guia») skips the two long machines.
     if: github.event_name != 'pull_request' && (github.event_name != 'workflow_dispatch' || (!inputs.rapido && (inputs.guia == 'none' || inputs.guia == '')))
     runs-on: macos-latest
-    timeout-minutes: 60
+    # «flujos» no longer fits in an hour (2026-12-24: 71 of 98 tests by then). Nobody waits for it.
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
