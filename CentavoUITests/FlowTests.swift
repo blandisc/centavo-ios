@@ -282,33 +282,6 @@ final class FlowTests: XCTestCase {
         }
     }
 
-
-    // TEMPORAL-INICIO
-    func testTemporalEditar() {
-        let app = openCine(["-centavo-sin-lugar", "-guardarUbicacion", "YES"])
-        snap("editar-0")
-        app.buttons["fecha-calendario"].tap(); sleep(2)
-        app.datePickers.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS '9 de dic'")).firstMatch.tap()
-        sleep(2); snap("editar-otro-dia"); app.terminate()
-        let english = XCUIApplication()
-        english.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-centavo-sin-animaciones",
-                                   "-centavo-demo", "-monthlyBudget", "8000"]
-        english.launch()
-        XCTAssertTrue(english.buttons["Add expense"].waitForExistence(timeout: 20))
-        let paid = row(english, containing: "Cine")
-        uncoverListRow(english, paid); paid.tap()
-        require(english.buttons["hoja-guardar"], "No abrió en inglés")
-        english.buttons["fecha-calendario"].tap(); sleep(2)
-        english.datePickers.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS 'December 9'")).firstMatch.tap()
-        sleep(2); snap("ingles-otro-dia"); english.terminate()
-        let huge = openCine(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        snap("enorme-0"); huge.terminate()
-        let long = launch(demo: true, budget: true)
-        fillExpense(long, amount: "123456.78", merchant: "Restaurante La Casa de las Enchiladas del Centro")
-        snap("nombre-largo")
-    }
-    // TEMPORAL-FIN
-
     /// An expense left without its map says why (owner, 2026-12-24, LU1).
     func testUnGastoSinLugarDicePorQue() {
         let app = openCine(["-centavo-sin-lugar", "-guardarUbicacion", "YES"])
