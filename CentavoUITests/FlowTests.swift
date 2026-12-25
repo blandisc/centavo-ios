@@ -34,6 +34,8 @@ final class FlowTests: XCTestCase {
         arguments += [demo ? "-centavo-demo" : "-centavo-empty"]
         if budget { arguments += ["-monthlyBudget", "8000"] }
         app.launchArguments = arguments + extra
+        // Another hour of the day, for what depends on it: `TEST_RUNNER_CENTAVO_ZONA=Asia/Tokyo`.
+        if let zone = ProcessInfo.processInfo.environment["CENTAVO_ZONA"] { app.launchEnvironment["TZ"] = zone }
         app.launch()
         XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20),
                       "La pantalla principal no abrió")
@@ -1756,6 +1758,8 @@ final class FlowTests: XCTestCase {
         snap("aviso-anual-nuevo")
         // Dated today, its morning is this one or next year's: either way the day is said.
         require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "El próximo aviso llega")).firstMatch, "No dice qué día avisa")
+        scrollForm(app)
+        snap("aviso-anual-nuevo-abajo")
         app.buttons["hoja-guardar"].tap()
         allowNotices()
         require(app.staticTexts["como-Dominio"].firstMatch, "No se guardó")
@@ -1778,6 +1782,13 @@ final class FlowTests: XCTestCase {
         openCharges(app)
         require(app.buttons["hoja-listo"], "No volvió a abrir «Cobros»")
         XCTAssertFalse(yes.waitForExistence(timeout: 2), "Volvió a sugerirlo")
+        let yearly = app.buttons["renglon-Dominio web"].firstMatch
+        for _ in 0..<8 where !yearly.isHittable { app.swipeUp(velocity: .slow) }
+        require(yearly, "No está el anual").tap()
+        let toggle = app.switches["avisarme-antes"]
+        for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
+        XCTAssertEqual(require(toggle, "No ofrece avisar").value as? String, "1", "Dijo que sí y no quedó encendido")
+        snap("aviso-anual-ficha")
     }
 
     /// AV-A: tocar el aviso abre su cobro. El aviso lo manda desde fuera quien corre la prueba
@@ -1793,8 +1804,14 @@ final class FlowTests: XCTestCase {
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
         turnOn(toggle, "Avisarme antes")
         allowNotices()
-        app.navigationBars.buttons.firstMatch.tap()
+        // Opened again with nothing on top: a sheet left open stays, and has the same switch.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20), "No volvió a abrir")
+        let detail = app.navigationBars.buttons["Editar"]
+        XCTAssertFalse(detail.exists, "Ya estaba en un cobro")
         XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended, "La app no salió de la pantalla")
         let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let banner = phone.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Mañana se cobra Ondas")).firstMatch
@@ -1802,7 +1819,9 @@ final class FlowTests: XCTestCase {
         snap("aviso-llega")
         banner.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "No abrió la app")
-        require(app.switches["avisarme-antes"], "No abrió el cobro del aviso")
+        require(detail, "No abrió la ficha del cobro")
+        require(app.switches["avisarme-antes"], "No es la ficha del cobro")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Ondas")).firstMatch.exists, "Abrió otro cobro")
         snap("aviso-tocado")
     }
 
