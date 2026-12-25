@@ -3,6 +3,7 @@
 import importlib.util
 import os
 import plistlib
+import re
 import shutil
 import sqlite3
 import sys
@@ -65,6 +66,17 @@ class Day(unittest.TestCase):
             change()
         lines, good = dia.compare(first, dia.copy("despues"))
         return "\n".join(lines), good
+
+    def test_the_iphone_is_read_from_the_mac(self):
+        os.environ.pop("CENTAVO_IPHONE", None)
+        self.assertEqual(dia.phone(), "")
+        dia.HOME.mkdir()
+        (dia.HOME / "iphone").write_text("DE-PRUEBA\n")
+        self.assertEqual(dia.phone(), "DE-PRUEBA")
+        # El repositorio es público: ningún guion lo trae escrito.
+        written = [f.name for f in Path(__file__).parent.iterdir()
+                   if f.is_file() and re.search(rb"0000\d{4}-[0-9A-F]{16}", f.read_bytes())]
+        self.assertEqual(written, [])
 
     def test_nothing_changed(self):
         text, good = self.after(lambda: self.sql("UPDATE ZEXPENSE SET Z_OPT=2; INSERT INTO ACHANGE VALUES (9)"))

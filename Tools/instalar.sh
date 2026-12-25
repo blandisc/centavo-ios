@@ -10,7 +10,13 @@
 # The free account's signature lasts 7 days: run it again to renew it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-iphone="${CENTAVO_IPHONE:-00008160-001A0D5626C0000A}"
+# Which iPhone: this repository is public, so its identifier is kept on the Mac.
+saved="$HOME/Library/Application Support/al-dia-respaldo-iphone/iphone"
+iphone="${CENTAVO_IPHONE:-$(cat "$saved" 2>/dev/null || true)}"
+if [[ -z "$iphone" ]]; then
+  echo "instalar: falta el identificador del iPhone. Escríbelo en «$saved» o en CENTAVO_IPHONE." >&2
+  exit 1
+fi
 team="${CENTAVO_TEAM:-B7KRCF776Z}"
 data="${CENTAVO_DEVICE_DERIVED_DATA:-/tmp/dd-centavo-device}"
 

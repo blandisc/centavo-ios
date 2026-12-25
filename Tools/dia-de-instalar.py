@@ -19,7 +19,15 @@ import tempfile
 from pathlib import Path
 
 HOME = Path(os.environ.get("CENTAVO_RESPALDOS", Path.home() / "Library/Application Support/al-dia-respaldo-iphone"))
-IPHONE = os.environ.get("CENTAVO_IPHONE", "00008160-001A0D5626C0000A")
+
+
+def phone():
+    """Este repositorio es público: el identificador del iPhone se queda en la Mac, junto a los respaldos."""
+    saved = HOME / "iphone"
+    return os.environ.get("CENTAVO_IPHONE") or (saved.read_text().strip() if saved.is_file() else "")
+
+
+IPHONE = phone()
 APP, GROUP = "com.blandisc.centavo", "group.com.blandisc.centavo"
 # Los gastos viven en el grupo; «Mi dinero» y los ajustes, en la app. Faltar uno es perderlo.
 PLACES = {"grupo": ("appGroupDataContainer", GROUP), "app": ("appDataContainer", APP)}
@@ -190,6 +198,8 @@ def place(text):
 
 def main(arguments):
     try:
+        if arguments and arguments[0] in ("copiar", "app") and not IPHONE:
+            raise Problem(f"falta el identificador del iPhone: escríbelo en «{HOME / 'iphone'}» o en CENTAVO_IPHONE")
         # Not `match`: the Python that comes with Xcode doesn't know it.
         order, rest = (arguments or [""])[0], arguments[1:]
         if order == "copiar" and len(rest) == 1:

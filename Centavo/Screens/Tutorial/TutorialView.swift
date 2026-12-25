@@ -44,7 +44,7 @@ enum TutorialStory: Int, CaseIterable, Identifiable {
     /// expense's own sheet, which a double tap opens (QA, 2026-11-18).
     func text(hasBudget: Bool, voiceOver: Bool) -> String {
         if voiceOver, self == .uncounted {
-            return String(localized: "Un pago a tu tarjeta o un traspaso: ábrelo, toca «Más detalles» y, en «Tipo», elige «No cuenta». Se queda en la lista, pero no cuenta en tu presupuesto.")
+            return String(localized: "Un pago a tu tarjeta o un traspaso: ábrelo y enciende «No cuenta». Se queda en la lista, pero no cuenta en tu presupuesto.")
         }
         return text(hasBudget: hasBudget)
     }
