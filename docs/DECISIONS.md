@@ -1228,3 +1228,7 @@ El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca co
 - **«Centavo» se queda por dentro:** identificadores, `centavo://`, el grupo compartido, el llavero, las carpetas y el nombre del programa. Cambiar uno pierde datos o rompe la automatización de Wallet.
 - **Donde todavía se alcanza a ver:** los informes de fallas del iPhone (Ajustes › Privacidad › Análisis) usan el nombre del programa. Se deja así.
 - Lo cuidan `Tools/check-nombre.py`, antes de cada compilación, y `AppNameTests`, sobre la app armada.
+
+## 2026-12-25 — «Privacidad» en Ajustes
+- **El último renglón de «Tus datos» abre la página de privacidad en Safari**, en el idioma de la app. La app no la descarga ni la consulta: sigue sin hacer llamadas por su cuenta.
+- La página vive en GitHub Pages de este repositorio (`/privacidad/` y `/privacy/`). Si el repositorio cambia de nombre, esa dirección deja de abrir en las versiones ya repartidas: antes hay que poner otra en la app.

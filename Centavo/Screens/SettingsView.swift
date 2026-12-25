@@ -105,6 +105,11 @@ struct SettingsView: View {
                         }
                     }
                     .accessibilityIdentifier("ajustes-respaldo")
+                    Link(destination: PrivacyPage.url()) {
+                        IconRow("Privacidad", systemImage: "hand.raised") { EmptyView() }
+                    }
+                    .accessibilityHint("Se abre en Safari.")
+                    .accessibilityIdentifier("ajustes-privacidad")
                 } header: {
                     Text("Tus datos").ticketCaption()
                 } footer: {

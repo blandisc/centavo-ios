@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- **«Privacidad» en Ajustes.** Al final de «Tus datos»: abre en Safari la página que dice qué se guarda y dónde.
 - **«Avisarme antes» en cada cobro.** Tu iPhone te avisa un día antes, a las 9 de la mañana: «Mañana se cobra Música». En los de cada año, una semana antes y ya viene encendido; si le falta menos, un día antes o esa misma mañana. Tocas el aviso y llegas a ese cobro. Si ya tenías alguno de cada año, «Cobros» te lo sugiere una vez.
 - **El día del gasto, siempre a la vista en «Cuándo».** Si tocas «Hoy» o «Ayer», regresas al día que traía con un toque, y conserva su hora.
 - Un gasto que se quedó sin mapa dice por qué en su hoja.
@@ -26,6 +27,7 @@
 - La explicación de «Cobros» solo sale mientras no tienes ninguno.
 
 ### Fixed
+- Con VoiceOver, «Cómo funciona» ya dice dónde está «No cuenta»: en la hoja del gasto, a la vista.
 - Con la letra más grande, el total de «Cobros» ya no se parte en dos renglones.
 - Un cobro anual dice su fecha («cada 24 de diciembre»), y las hojas de un cobro dicen lo mismo con las mismas palabras.
 - Una fecha que no es de este año dice su año, en los cobros, sus avisos y tus gastos. Antes, el próximo cobro anual y el ya pagado se leían igual.

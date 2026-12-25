@@ -10751,6 +10751,30 @@
         }
       }
     },
+    "Privacidad" : {
+      "comment" : "Settings, last row of “Your data”: opens the privacy policy in Safari.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        }
+      }
+    },
+    "Se abre en Safari." : {
+      "comment" : "VoiceOver hint of the “Privacy” row in Settings.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens in Safari."
+          }
+        }
+      }
+    },
     "Presupuesto" : {
       "comment" : "Bienvenida (OnboardingView): etiqueta del campo del presupuesto.",
       "extractionState" : "manual",
@@ -13989,14 +14013,14 @@
         }
       }
     },
-    "Un pago a tu tarjeta o un traspaso: ábrelo, toca «Más detalles» y, en «Tipo», elige «No cuenta». Se queda en la lista, pero no cuenta en tu presupuesto." : {
-      "comment" : "Cómo funciona (TutorialView): text of story 5 with VoiceOver on (no touch and hold). “More details”, “Type” and “Doesn’t count” must match the expense sheet.",
+    "Un pago a tu tarjeta o un traspaso: ábrelo y enciende «No cuenta». Se queda en la lista, pero no cuenta en tu presupuesto." : {
+      "comment" : "Cómo funciona (TutorialView): text of story 5 with VoiceOver on (no touch and hold). “Doesn’t count” must match the switch in the expense sheet.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A card payment or a transfer: open it, tap “More details” and, under “Type”, choose “Doesn’t count”. It stays in the list, but it doesn’t count toward your budget."
+            "value" : "A card payment or a transfer: open it and turn on “Doesn’t count.” It stays in the list, but it doesn’t count toward your budget."
           }
         }
       }

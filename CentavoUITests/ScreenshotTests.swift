@@ -55,6 +55,19 @@ final class ScreenshotTests: XCTestCase {
         add(attachment)
     }
 
+    /// The row App Review looks for: there, and a link.
+    func testPrivacidadEnAjustes() {
+        let app = launch()
+        app.buttons["Más"].tap()
+        XCTAssertTrue(app.buttons["Ajustes"].waitForExistence(timeout: 5))
+        app.buttons["Ajustes"].tap()
+        let row = app.descendants(matching: .any)["ajustes-privacidad"].firstMatch
+        for _ in 0..<6 where !(row.waitForExistence(timeout: 1) && row.isHittable) { app.swipeUp() }
+        XCTAssertTrue(row.isHittable, "No está «Privacidad» en Ajustes")
+        XCTAssertEqual(row.label, "Privacidad")
+        snap("32-ajustes-privacidad")
+    }
+
     func testRespaldo() {
         let app = launch()
         app.buttons["Más"].tap()

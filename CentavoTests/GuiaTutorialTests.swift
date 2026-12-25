@@ -34,7 +34,9 @@ final class GuiaTutorialTests: XCTestCase {
     func testUncountedWithVoiceOverSaysTheSheet() {
         let spoken = TutorialStory.uncounted.text(hasBudget: true, voiceOver: true)
         XCTAssertFalse(spoken.contains("Mantén el dedo"))
-        XCTAssertTrue(spoken.contains("«Tipo»"))
+        XCTAssertTrue(spoken.contains("enciende «No cuenta»"))
+        // The switch is in view: nothing sends inside «Más detalles», where it no longer is.
+        XCTAssertFalse(spoken.contains("Más detalles") || spoken.contains("«Tipo»"))
         XCTAssertEqual(TutorialStory.uncounted.text(hasBudget: true, voiceOver: false), TutorialStory.uncounted.text)
         for story in TutorialStory.allCases where story != .uncounted {
             XCTAssertEqual(story.text(hasBudget: false, voiceOver: true), story.text(hasBudget: false))
