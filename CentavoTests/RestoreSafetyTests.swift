@@ -56,6 +56,20 @@ final class RestoreSafetyTests: XCTestCase {
         try ModelContext(container).fetch(FetchDescriptor<Expense>(sortBy: [SortDescriptor(\.date)])).map(\.merchant)
     }
 
+    /// Los cobros vuelven con otro id: «Avisarme antes» sigue como estaba en cada uno.
+    func testRestoringKeepsTheNoticeOfEachCharge() throws {
+        let before = DailyBackup.Settings.current()
+        defer { DailyBackup.Settings.restore(before) }
+        let one = Subscription(name: "Nube", icon: "cloud", color: 1, terms: .init(from: at(1, 9), amount: 100, currency: "MXN", first: at(1, 9)))
+        var settings = before
+        settings[Subscription.key] = .text(Subscription.encode([one], keepingUnreadFrom: ""))
+        settings[ReminderChoice.key] = .text(ReminderChoice.setting(one.id.uuidString, to: true, in: "", now: at(2, 9)))
+        DailyBackup.Settings.restore(settings)
+        let back = try XCTUnwrap(SubscriptionBook.saved.first { $0.name == "Nube" })
+        XCTAssertNotEqual(back.id, one.id)
+        XCTAssertEqual(ReminderBook.choice(back.id.uuidString), true)
+    }
+
     /// The backup being restored: two expenses of another day.
     private var backup: BackupPayload {
         BackupPayload(createdAt: at(10, 21), writtenBy: "prueba",

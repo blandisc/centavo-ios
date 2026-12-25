@@ -35,6 +35,32 @@ import Testing
         #expect(Set(AnsweredCharges.gone(AnsweredCharges.restoring([], over: before, with: "", now: now)).keys) == ["a|1"])
     }
 
+    /// Cambiado de día después del respaldo: su gasto ya no está, y el cobro vuelve a su día.
+    @Test func aBackupFromBeforeAMoveBringsTheChargeBack() {
+        let before = AnsweredCharges.setting("a|1", row: "r", gone: true, moved: true, in: "", now: now)
+        #expect(AnsweredCharges.moved(before) == ["a|1"])
+        #expect(AnsweredCharges.gone(AnsweredCharges.restoring([], over: before, with: "", now: now)).isEmpty)
+        // Si el respaldo ya lo traía cambiado de día, sigue cambiado.
+        #expect(AnsweredCharges.moved(AnsweredCharges.restoring([], over: "", with: before, now: now)) == ["a|1"])
+    }
+
+    /// Cambiado de día y luego borrado: tampoco vuelve al primero. Con «Deshacer», otra vez cambiado.
+    @Test func deletedAfterBeingMovedItIsDeleted() {
+        let moved = AnsweredCharges.setting("a|1", row: "r", gone: true, moved: true, in: "", now: now)
+        let deleted = AnsweredCharges.setting("a|5", row: "r", gone: true, in: moved, now: now)
+        #expect(AnsweredCharges.moved(deleted).isEmpty)
+        #expect(Set(AnsweredCharges.gone(deleted).keys) == ["a|1", "a|5"])
+        let undone = AnsweredCharges.setting("a|5", row: "r", gone: false, in: deleted, now: now)
+        #expect(AnsweredCharges.moved(undone) == ["a|1"])
+        #expect(Set(AnsweredCharges.gone(undone).keys) == ["a|1"])
+    }
+
+    @Test func whatIsNotAListIsNeverWrittenOver() {
+        let mine = AnsweredCharges.setting("a|1", gone: true, in: "", now: now)
+        #expect(AnsweredCharges.join(mine, "{\"otra\":1}") == mine)
+        #expect(AnsweredCharges.join("roto", mine) == mine)
+    }
+
     @Test func itIsRecognisedFromAnotherTimeZone() {
         let id = AnsweredCharges.id(of: "a", date: now)
         #expect(AnsweredCharges.isGone(of: "a", date: now.addingTimeInterval(3600), in: [id]))

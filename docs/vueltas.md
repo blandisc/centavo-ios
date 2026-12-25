@@ -12,8 +12,10 @@ Cada vuelta recorre la app con un lente. Los lentes y cómo se hace: skill `vuel
 - Un cobro de fin de mes anotado de noche se saltaba un mes al viajar a Europa. Prueba: `RecurringScheduleTests`.
 - Con dos iPhone, un cobro anotado solo que se borraba o cambiaba de día podía volver desde el otro. Se recuerda lo quitado (`AnsweredCharges`); lo corregido o pagado con Wallet nunca se borra. Prueba: `RecurringExpensesTests` y `AnsweredChargesTests`.
 - Un cobro del día 1 anotado de madrugada se anotaba dos veces al viajar al oeste (25 dic). Prueba: `RecurringScheduleTests`. Queda un caso que no se puede distinguir: el primero de todos, cuando todavía no hay ninguno anotado por la app.
+- Revisión independiente (25 dic). Un precio nuevo ya no vuelve al de antes por la copia del otro iPhone; un cobro cambiado de día ya no puede borrarse en los dos, ni faltar al restaurar un respaldo anterior; el primer cobro de uno programado conserva su corrección y, borrado, no vuelve; al restaurar, «Avisarme antes» sigue como estaba; «Es el mismo pago» también vale para el otro iPhone; uno de cada año del 31 de diciembre no cambia de mes al viajar. Pruebas: `RecurringExpensesTests`, `AnsweredChargesTests`, `RecurringScheduleTests`, `RestoreSafetyTests`.
 
 **Descartado**
+- Reconocer también de mañana el cobro que un viaje al oeste deja un día antes: podía saltarse uno de verdad. Repetido se ve y se borra; perdido no.
 - Conservar la copia corregida en vez de pasar la corrección: con el cambio todavía en camino, cada iPhone podía borrar la del otro.
 - Los pagos sin anotar no viajan en el respaldo: es una decisión escrita (2026-11-11), se quedan en su iPhone.
 - Respaldo del día con menos gastos, sin espacio en iCloud o con «Mi dinero» dañado: ya se guarda aparte y se avisa.

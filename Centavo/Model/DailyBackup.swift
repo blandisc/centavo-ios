@@ -1004,7 +1004,11 @@ enum DailyBackup {
                 // The ones there were go everywhere, not only here (`SubscriptionMerge`).
                 if !LenientList.isList(subscriptions) { defaults.set(subscriptions, forKey: SubscriptionBook.unreadableKey) }
                 if LenientList.isList(SubscriptionBook.stored), !(subscriptions + SubscriptionBook.stored).isEmpty {
-                    defaults.set(SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions), forKey: Subscription.key)
+                    var renamed: [(old: String, new: String)] = []
+                    let back = SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions) { renamed.append(($0, $1)) }
+                    defaults.set(back, forKey: Subscription.key)
+                    // They come in under new ids: without this, «Avisarme antes» was off in all of them.
+                    for one in renamed { ReminderBook.carry(from: one.old, to: one.new) }
                 }
             }
             // The same with the ones about to start: one the backup doesn't have came back from the
@@ -1155,7 +1159,8 @@ enum DailyBackup {
             throw error
         }
         Settings.restore(payload.settings, fixed: Set(expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID)),
-                         charges: Set(expenses.compactMap(RecurringExpenses.chargeID)))
+                         charges: Set(expenses.compactMap(RecurringExpenses.chargeID)
+                             + expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID).map(AnsweredCharges.original)))
         // «Aparte» compared the data that was just replaced (2026-11-11): the next backup says.
         UserDefaults.standard.removeObject(forKey: asideKey)
         WidgetBridge.refreshAfterIntent()

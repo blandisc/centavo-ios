@@ -100,6 +100,14 @@ import Testing
         #expect(Subscription.decode(SubscriptionMerge.restoring("", over: Subscription.encode([now]))).isEmpty)
     }
 
+    /// Quien restaura sabe con qué id quedó cada uno: lo dicho en «Avisarme antes» va con él.
+    @Test func aRestoredOneSaysItsNewID() {
+        let one = sub("Nube")
+        var renamed: [String: String] = [:]
+        let restored = SubscriptionMerge.restoring(Subscription.encode([one]), over: "") { renamed[$0] = $1 }
+        #expect(renamed[one.id.uuidString] == Subscription.decode(restored).first?.id.uuidString)
+    }
+
     /// Turned to «Solo», a charge is deleted from here and its symbol and color are read from what is left.
     @Test func aRestoredBackupKeepsTheLooksOfWhatIsNotedByItself() {
         var alone = sub("Ondas")

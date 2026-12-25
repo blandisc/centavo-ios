@@ -559,9 +559,15 @@ enum RepeatSwitch {
                 payment.uncountedReason = copy.uncountedReason
             }
         }
-        let gone = PairedSave.Row(copy)
+        // The other phone's copy of the same charge goes too, when it gets here.
+        let gone = PairedSave.Row(copy), taken = RecurringExpenses.Deletion(copy, in: context)
         func saveOrBack(_ settle: @MainActor () -> Void = {}) throws {
-            do { try PairedSave.save(context, gone: gone, settle: settle) } catch {
+            do {
+                try PairedSave.save(context, gone: gone) {
+                    settle()
+                    taken.settle()
+                }
+            } catch {
                 context.rollback()
                 throw error
             }

@@ -573,6 +573,19 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertEqual(try budget(at(1, 5, year: 2027)).reserved, 520)
     }
 
+    /// «Es el mismo pago» quita la copia, y la del otro iPhone no la repone.
+    func testKeepingThePaymentIsRememberedForTheOtherPhone() throws {
+        let web = spend(499, "Internet", at(11, 15))
+        try choose(.alone, web, at(11, 16))
+        try RecurringExpenses.logDue(in: context, now: at(12, 15))
+        let paid = spend(520, "INTERNET", at(12, 16), wallet: true)
+        try context.save()
+        let copy = try XCTUnwrap(try rows().first { $0.isRepeat == true && $0 !== web })
+        let charge = try XCTUnwrap(RecurringExpenses.chargeID(copy))
+        try RepeatSwitch.keepPayment(paid, insteadOf: copy, in: context, primary: "MXN", now: at(12, 20))
+        XCTAssertNotNil(AnsweredCharges.gone(UserDefaults.standard.string(forKey: AnsweredCharges.key) ?? "")[charge])
+    }
+
     func testAHandTypedOneIsNotTakenForAWalletPayment() throws {
         let web = spend(499, "Internet", at(11, 15))
         try choose(.alone, web, at(11, 16))

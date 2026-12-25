@@ -98,6 +98,19 @@ import Testing
         #expect(dates(day: 1, from: at(2026, 9, 1, hour: 23), last: at(2026, 12, 1, hour: 23), now: at(2026, 12, 28)).isEmpty)
     }
 
+    /// Uno de cada año del 31 de diciembre a las 22:00, visto desde Madrid: ya es 1 de enero.
+    @Test func aTripDoesNotChangeTheMonthOfAYearlyOne() {
+        var madrid = Calendar(identifier: .gregorian)
+        madrid.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        func next(_ rule: RepeatRule, from anchor: Date, through: Date) -> [Int] {
+            RecurringSchedule.dates(rule: rule, anchor: anchor, day: 31, after: anchor, through: through, calendar: madrid)
+                .map { madrid.component(.month, from: $0) }
+        }
+        #expect(next(.months(12), from: at(2026, 12, 31, hour: 22), through: at(2027, 12, 20)).isEmpty)
+        #expect(next(.months(12), from: at(2026, 12, 31, hour: 22), through: at(2028, 1, 10)) == [12])
+        #expect(next(.months(3), from: at(2026, 10, 31, hour: 22), through: at(2027, 2, 10)) == [1])
+    }
+
     /// Anotada el 1 a las 00:30 en México y vista desde Los Ángeles, sigue siendo el 30 a las 22:30.
     @Test func aTripWestDoesNotRepeatTheChargeOfTheFirst() {
         var west = Calendar(identifier: .gregorian)

@@ -150,7 +150,8 @@ extension RecurringSchedule {
     /// Mexico City reads as the 30th at 22:30 from Los Angeles, and the 1st came again (2026-12-25).
     /// Only a charge the app wrote: on the minute, at the anchor's minute, a day before to the hour,
     /// and late in its day, where a trip west leaves it. Anything else is a charge still to come, and
-    /// taking one for the other would lose it.
+    /// taking one for the other would lose it: a morning one may come twice after a trip, which is
+    /// seen and deleted. A day changed by hand leaves its last charge a second off (`setRepeats`).
     private static func readsADayEarly(_ last: Date, for due: Date, anchor: Date, calendar: Calendar) -> Bool {
         guard last != anchor, abs(due.timeIntervalSince(last) - 24 * 60 * 60) <= 60 * 60 else { return false }
         let time = calendar.dateComponents([.hour, .minute, .second], from: last)
@@ -205,7 +206,7 @@ extension RecurringSchedule {
                                        calendar: Calendar) -> [Date] {
         let day = day ?? calendar.component(.day, from: anchor)
         let time = calendar.dateComponents([.hour, .minute], from: anchor)
-        guard let start = calendar.dateInterval(of: .month, for: anchor)?.start else { return [] }
+        guard let start = chargeMonth(of: anchor, day: day, calendar: calendar) else { return [] }
         let elapsed = calendar.dateComponents([.month], from: start, to: after).month ?? 0
         var step = max(0, elapsed / n - 1)
         var dates: [Date] = []
@@ -221,6 +222,22 @@ extension RecurringSchedule {
             step += 1
         }
         return dates
+    }
+
+    /// The month the anchor is the charge of. From another time zone, December 31 at 22:00 reads as
+    /// January 1, and the next one of a yearly charge came on January 30 (2026-12-25).
+    private static func chargeMonth(of anchor: Date, day: Int, calendar: Calendar) -> Date? {
+        guard let own = calendar.dateInterval(of: .month, for: anchor)?.start else { return nil }
+        let time = calendar.dateComponents([.hour, .minute], from: anchor)
+        func distance(_ month: Date) -> TimeInterval {
+            var parts = calendar.dateComponents([.year, .month], from: month)
+            parts.day = min(day, calendar.range(of: .day, in: .month, for: month)?.count ?? 28)
+            parts.hour = time.hour
+            parts.minute = time.minute
+            return calendar.date(from: parts).map { abs($0.timeIntervalSince(anchor)) } ?? .infinity
+        }
+        let near = [-1, 1].compactMap { calendar.date(byAdding: .month, value: $0, to: own) }.first { distance($0) <= 26 * 60 * 60 }
+        return distance(own) <= 26 * 60 * 60 ? own : near ?? own
     }
 
     private static func semimonthly(anchor: Date, after: Date, through: Date, calendar: Calendar) -> [Date] {

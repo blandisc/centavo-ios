@@ -1294,11 +1294,11 @@ struct ExpenseEditorView: View {
             dismiss()
         } else {
             let alone = RepeatSwitch.onlyPaid(by: expense, in: context)
-            let gone = PairedSave.Row(expense), written = RecurringExpenses.onlyChargeID(expense, in: context), row = expense.fixedID
+            let gone = PairedSave.Row(expense), taken = RecurringExpenses.Deletion(expense, in: context)
             context.delete(expense)
             guard persist(gone: gone, settle: {
                 if let alone { SubscriptionBook.remove(alone.id) }
-                RecurringExpenses.answer(written, row: row, gone: true)
+                taken.settle()
             },
                           retry: { deleteExpense(expense) }) else { return }
             dismiss()
@@ -1717,6 +1717,10 @@ struct ExpenseEditorView: View {
         expense.repeatsThrough = RecurringExpenses.repeatsThrough(
             for: date, rule: rule, day: day, wasRepeating: expense.repeatsMonthly == true,
             current: expense.repeatsThrough, now: now)
+        // The day changed by hand is not a trip (`RepeatRule.dates`): a second off tells them apart.
+        if expense.repeatsMonthly == true, !keepsDay, let last = expense.repeatsThrough, last > date {
+            expense.repeatsThrough = last.addingTimeInterval(1)
+        }
         expense.repeatsMonthly = true
         expense.repeatRule = rule.stored
         // The day of the month matters only to what repeats by months.
@@ -1787,8 +1791,9 @@ struct ExpenseEditorView: View {
             // Moved to another day, the one it was is not to be written down again by another iPhone.
             let settleAll: @MainActor () -> Void = {
                 settle()
+                RecurringExpenses.answer(original: expense, gone: false)
                 guard moved != written else { return }
-                RecurringExpenses.answer(written, row: expense.fixedID, gone: true)
+                RecurringExpenses.answer(written, row: expense.fixedID, gone: true, moved: true)
                 RecurringExpenses.answer(moved, row: expense.fixedID, gone: false)
             }
             guard persist(after: expense, settle: settleAll, retry: save) else { return }
