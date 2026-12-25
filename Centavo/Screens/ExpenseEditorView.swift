@@ -445,7 +445,7 @@ struct ExpenseEditorView: View {
                 }
             }
             .ticketForm()
-            .modifier(ShowsNotice(form: form))
+            .modifier(ShowsNotice())
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: rowsShown)
             .contentMargins(.top, isShort ? Theme.Space.none : nil, for: .scrollContent)
             // The amount, the merchant and the categories in one view, over the keyboard (G1).

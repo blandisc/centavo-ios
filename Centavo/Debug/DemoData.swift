@@ -175,15 +175,17 @@ enum DemoData {
             ("Panadería Trigo", "Wheat Bakery", "Despensa", 96, 12.30),
             ("Cine del Parque", "Park Cinema", "Salidas", 284, 38),
             ("Farmacia Central", "Central Pharmacy", "Salud", 317, 42.90),
-            ("Fonda Lupita", "Daily Diner", "Comida", 185, 24.60),
+            ("Fonda Lupita", "Daily Diner", "Comida", 235, 24.60),
             ("Librería Sur", "South Books", "Salidas", 429, 57.80)
         ]
-        let cards = isEnglish ? ["Blue Bank", "Green Bank"] : ["Banco azul", "Banco verde"]
+        let cards = isEnglish ? ["Debit", "Credit"] : ["Débito", "Crédito"]
         for ago in 0...1 {
             for day in 1...31 {
                 // One or two a day, never the same two together.
                 for turn in 0..<(day % 3 == 0 ? 1 : 2) {
-                    let shop = shops[(day * 2 + turn * 5 + ago) % shops.count]
+                    // Today is an ordinary one: over its share, it looked like «Hoy puedes gastar» was wrong.
+                    let isToday = ago == 0 && day == Calendar.current.component(.day, from: AppClock.now)
+                    let shop = shops[isToday ? turn * 4 : (day * 2 + turn * 5 + ago) % shops.count]
                     guard let date = at(day, 9 + turn * 5, ago), date < AppClock.now,
                           Calendar.current.component(.day, from: date) == day else { continue }
                     context.insert(Expense(amount: isEnglish ? shop.4 : shop.3, currencyMarker: "$", merchant: isEnglish ? shop.1 : shop.0,

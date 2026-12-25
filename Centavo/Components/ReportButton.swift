@@ -7,22 +7,24 @@ struct ReportButton<Label: View>: View {
     @ViewBuilder let label: () -> Label
 
     @Environment(\.openURL) private var openURL
-    @State private var problem: SaveProblem?
+    @State private var hasNoMail = false
 
     var body: some View {
         Button(action: write, label: label)
             .accessibilityHint("Abre un correo ya escrito. Lo lees antes de mandarlo.")
             .accessibilityIdentifier(identifier)
-            .problemAlert(problem: $problem)
+            .alert("No se pudo abrir el correo", isPresented: $hasNoMail) {
+                // The address can't be picked from an alert, and what was written would be lost.
+                Button("Copiar todo") { UIPasteboard.general.string = Report.copied(pending: UnreadNotice.pending()) }
+                Button("Entendido, cerrar", role: .cancel) {}
+            } message: {
+                // The address on its own line: in the middle of the sentence, the alert cut what came after it.
+                Text("Copia la dirección y el mensaje, y mándalo desde donde quieras:\n\(Report.address)")
+            }
     }
 
     private func write() {
         guard let url = Report.url(pending: UnreadNotice.pending()) else { return }
-        openURL(url) { opened in
-            guard !opened else { return }
-            // The address on its own line: in the middle of the sentence, the alert cut what came after it.
-            problem = SaveProblem(title: "No se pudo abrir el correo",
-                                  detail: String(localized: "Escríbenos a este correo:\n\(Report.address)"), retry: nil)
-        }
+        openURL(url) { hasNoMail = !$0 }
     }
 }

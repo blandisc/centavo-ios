@@ -1779,11 +1779,7 @@ private extension ExpenseListView {
             let said = RecurringExpenses.words(expense)
             edit(expense)
             // As from its sheet: «No cuenta» on the row of a charge was undone by the other iPhone's.
-            _ = persist(settle: {
-                guard RecurringExpenses.words(expense) != said else { return }
-                RecurringExpenses.answer(original: expense, gone: false, was: said)
-                RecurringExpenses.answer(corrected: expense, was: said)
-            }, retry: { applyChange(edit, to: expense) })
+            _ = persist(settle: { RecurringExpenses.answer(changed: expense, was: said) }, retry: { applyChange(edit, to: expense) })
         }
     }
 
@@ -1847,6 +1843,9 @@ private extension ExpenseListView {
         // With nothing written down and no budget there is no calendar yet: the budget brings it.
         case .calendar where newestRows.isEmpty && BudgetStore.amount(from: storedBudget) == nil: showingBudget = true
         case .calendar:
+            // Over what was being looked for there is no calendar.
+            searchOpen = false
+            (model.searchText, model.query) = ("", "")
             goToMonth(0)
             model.topsAsked += 1
             model.carousel.go(to: CarouselMotion.pageCount - 1, reduceMotion: reduceMotion)
@@ -1974,10 +1973,11 @@ private extension ExpenseListView {
     private func setCategory(_ name: String, of expense: Expense) {
         let picked = expense.category == name ? nil : name
         withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            let said = RecurringExpenses.words(expense)
             expense.categorySource = picked == nil ? Expense.clearedCategory : nil
             expense.category = picked
             UserCatalog.learnCategory(picked, for: expense.merchant)
-            _ = persist(retry: { setCategory(name, of: expense) })
+            _ = persist(settle: { RecurringExpenses.answer(changed: expense, was: said) }, retry: { setCategory(name, of: expense) })
         }
     }
 

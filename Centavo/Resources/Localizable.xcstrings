@@ -10871,18 +10871,6 @@
         }
       }
     },
-    "Escríbenos a este correo:\n%@" : {
-      "comment" : "Alert detail; the variable is an email address.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Write to us at this address:\n%@"
-          }
-        }
-      }
-    },
     "Privacidad" : {
       "comment" : "Settings, last row of “Your data”: opens the privacy policy in Safari.",
       "extractionState" : "manual",
@@ -16402,7 +16390,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noted when your payment arrives"
+            "value" : "Logged when your payment arrives"
           }
         }
       }
@@ -17641,6 +17629,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Opens the page to read it."
+          }
+        }
+      }
+    },
+    "Copiar todo" : {
+      "comment" : "«Algo no se anotó bien», on an iPhone with no mail app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy everything"
+          }
+        }
+      }
+    },
+    "Copia la dirección y el mensaje, y mándalo desde donde quieras:\n%@" : {
+      "comment" : "«Algo no se anotó bien», on an iPhone with no mail app.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy the address and the message, and send it from wherever you like:\n%@"
           }
         }
       }

@@ -88,6 +88,8 @@ struct NewsSheet: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(item.title))
                     .accessibilityValue(Text(item.gain))
+                    // What it plays can't be heard: with VoiceOver it is read, not pressed.
+                    .accessibilityRemoveTraits(voiceOver ? .isButton : [])
                     .accessibilityIdentifier("novedad-\(item.id)")
                 NewsLink(item: item, open: open) {
                     NewsVerb(item: item)

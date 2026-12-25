@@ -138,7 +138,7 @@ final class ScreenshotTests: XCTestCase {
             XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "Sin correo, no dice a dónde escribir (\(name))")
             sleep(1)
             snap("33-reportar-sin-correo-\(name)")
-            app.alerts.buttons.firstMatch.tap()
+            app.alerts.buttons["Entendido, cerrar"].tap()
             for _ in 0..<8 where !app.buttons["Más"].isHittable { app.swipeDown() }
             app.buttons["Más"].tap()
             XCTAssertTrue(app.buttons["Mosaico"].waitForExistence(timeout: 5))

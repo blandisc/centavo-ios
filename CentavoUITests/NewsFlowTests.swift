@@ -56,7 +56,16 @@ final class NewsFlowTests: XCTestCase {
         app = launch(["-centavo-novedades"])
         app.buttons["probar-avisarme-antes"].firstMatch.tapWhenThere()
         XCTAssertTrue(app.buttons["hoja-cancelar"].waitForExistence(timeout: 10), "No abrió un cobro nuevo, donde vive el aviso")
+        let notice = app.switches["avisarme-antes"].firstMatch
+        let inView = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: notice)
+        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 5), .completed, "Hay que buscar el interruptor")
         snap("novedades-pruebalo-aviso")
+        // Encendido y cerrado sin guardar: se pregunta, en vez de perderse sin decir nada.
+        notice.switches.firstMatch.exists ? notice.switches.firstMatch.tap() : notice.tap()
+        let permission = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if permission.waitForExistence(timeout: 4) { permission.buttons.element(boundBy: permission.buttons.count - 1).tap() }
+        app.buttons["hoja-cancelar"].tap()
+        XCTAssertTrue(app.buttons["Descartar"].firstMatch.waitForExistence(timeout: 5), "Se cerró sin preguntar")
         app.terminate()
 
         app = launch(["-centavo-novedades"])

@@ -48,7 +48,11 @@ struct CurrencyMenuLabel: View {
 enum CurrencySymbol {
     /// What goes before an amount being typed.
     static func of(_ code: String) -> String {
-        switch code {
+        // In the United States its own is «$», as in every other figure; there, the peso says which it is.
+        let isHome = Locale.current.region?.identifier == "US" && CurrencyPreference.current == "USD"
+        return switch code {
+        case "USD" where isHome: "$"
+        case "MXN" where isHome: "MX$"
         case "MXN": "$"
         case "USD": "US$"
         case "EUR": "€"

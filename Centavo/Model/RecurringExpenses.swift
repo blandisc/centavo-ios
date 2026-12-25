@@ -343,6 +343,13 @@ enum RecurringExpenses {
         noteCorrection(copy)
     }
 
+    /// From a row's menu, where nothing else changes: whichever of the two it is.
+    static func answer(changed one: Expense, was: String) {
+        guard was != words(one) else { return }
+        answer(original: one, gone: false, was: was)
+        answer(corrected: one, was: was)
+    }
+
     private static func noteCorrection(_ copy: Expense) {
         guard let row = copy.fixedID, !AnsweredCharges.corrected(answers).contains(row) else { return }
         PairedSave.write(AnsweredCharges.setting(AnsweredCharges.correction(row), gone: false, in: answers, now: .now),

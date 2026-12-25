@@ -224,6 +224,9 @@ struct PendingPaymentsPanel: View {
     @State private var expanded = false
     @State private var asking: Discard?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// In several lines, one action ran into the next.
+    private var actionAir: CGFloat { typeSize.isAccessibilitySize ? Theme.Space.m : Theme.Space.none }
     @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = Theme.Size.glyph
     /// One column for the icons of its actions: the envelope is wider and pushed its words out of line.
     @ScaledMetric(relativeTo: .footnote) private var actionIcon: CGFloat = Theme.Size.iconColumnNarrow
@@ -378,6 +381,7 @@ struct PendingPaymentsPanel: View {
                 }
             }
         }
+        .padding(.vertical, actionAir)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { Perforation() }
     }
@@ -387,6 +391,7 @@ struct PendingPaymentsPanel: View {
             LinkActionLabel("Algo no se anotó bien", systemImage: "envelope", alignment: .leading, fillsWidth: false)
         }
         .buttonStyle(.plain)
+        .padding(.vertical, actionAir)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { Perforation() }
     }

@@ -47,9 +47,7 @@ struct NewChargeSheet: View {
         self.initialName = initialName
         editing = nil
         _notice = State(initialValue: NoticeChoice())
-        // What a home pays is rarely paid with a card in Wallet; the rest usually is.
-        let isHome = ["Hogar", "Servicios"].contains(FixedExpenseCatalog.category(for: initialName) ?? "")
-        _how = State(initialValue: isHome ? .alone : .payment)
+        _how = State(initialValue: Self.usualWay(of: initialName))
         _currency = State(initialValue: CurrencyPreference.current)
         _merchant = State(initialValue: initialName)
     }
@@ -76,13 +74,21 @@ struct NewChargeSheet: View {
     private let editing: FixedPlan?
     private static let typingSettles = Duration.milliseconds(250)
 
+    /// What a home pays is rarely paid with a card in Wallet; the rest usually is.
+    private static func usualWay(of name: String) -> HowNoted {
+        ["Hogar", "Servicios"].contains(FixedExpenseCatalog.category(for: name) ?? "") ? .alone : .payment
+    }
+
     /// Something typed or picked: «Cancelar» or a swipe down ask before throwing it away.
     private var hasChanges: Bool {
         if let editing {
             return amountText != editing.amount || merchant != editing.merchant || card != (editing.card ?? "")
                 || category != (editing.category ?? "") || rule != editing.repeatRule || firstDay != editing.firstDate || how != .alone || currency != editing.currency || notice.isTouched
         }
-        return !amountText.isEmpty || merchant != initialName || !card.isEmpty || pickedCategory || estimated
+        let typed = !amountText.isEmpty || merchant != initialName || !card.isEmpty
+        let picked = pickedCategory || estimated || rule != .monthly || !Calendar.current.isDate(firstDay, inSameDayAs: AppClock.now)
+        // From «Novedades» the switch may be all that was touched: it closed without a word, and no notice came.
+        return typed || picked || how != Self.usualWay(of: initialName) || currency != CurrencyPreference.current || notice.isTouched
     }
 
     private var customCategories: [LabeledIcon] { UserCatalog.decode(storedCategories) }
@@ -169,7 +175,6 @@ struct NewChargeSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollViewReader { proxy in
             Form {
                 Section {
                     AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "fijo-monto",
@@ -238,8 +243,7 @@ struct NewChargeSheet: View {
                 }
             }
             .ticketForm()
-            .onAppear { if opensAtNotice { proxy.scrollTo(NoticeSection.row, anchor: .center) } }
-            }
+            .modifier(ShowsNotice())
             .scrollDismissesKeyboard(.immediately)
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle(barTitle)

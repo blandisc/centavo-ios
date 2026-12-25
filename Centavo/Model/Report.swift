@@ -11,6 +11,9 @@ enum Report {
         ReportMail.url(to: address, subject: String(localized: "Al día: algo no se anotó bien"), body: body(pending: pending))
     }
 
+    /// For whoever has no mail app here: where it goes and what it says.
+    static func copied(pending: [PendingPayment]) -> String { address + "\n\n" + body(pending: pending) }
+
     static func body(pending: [PendingPayment]) -> String {
         let counts = ReportMail.counts(pending)
         let system = ProcessInfo.processInfo.operatingSystemVersion

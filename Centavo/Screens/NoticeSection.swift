@@ -151,15 +151,16 @@ struct NoticeSection: View {
 /// Asked for from «Novedades», «Avisarme antes» comes into view: in an expense it is under what the
 /// expense is and how it repeats, and it opened at its top without a word (2026-12-25).
 struct ShowsNotice: ViewModifier {
-    let form: ScrollViewProxy
     @Environment(\.opensAtNotice) private var opensAtNotice
 
     func body(content: Content) -> some View {
-        content.task {
-            guard opensAtNotice else { return }
-            // Once the expense is read and its rows are there.
-            try? await Task.sleep(for: .seconds(Theme.Motion.Onboarding.pageSettle))
-            form.scrollTo(NoticeSection.row, anchor: .center)
+        ScrollViewReader { form in
+            content.task {
+                guard opensAtNotice else { return }
+                // Once the expense is read and its rows are there.
+                try? await Task.sleep(for: .seconds(Theme.Motion.Onboarding.pageSettle))
+                form.scrollTo(NoticeSection.row, anchor: .center)
+            }
         }
     }
 }
