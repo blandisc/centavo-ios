@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- **«Novedades».** Al actualizar, una hoja te enseña lo nuevo con un ejemplo que se mueve y te lleva a probarlo. Sale una vez y se cierra deslizando. En Ajustes queda lo que trajo cada versión y «Todo lo que hace Al día».
 - **«Algo no se anotó bien»,** en Ajustes y junto a un pago pendiente. Abre un correo ya escrito para avisarnos, sin montos, comercios ni tarjetas. Lo lees antes de mandarlo.
 - **«Privacidad» en Ajustes.** Al final de «Tus datos»: abre en Safari la página que dice qué se guarda y dónde.
 - **«Avisarme antes» en cada cobro.** Tu iPhone te avisa un día antes, a las 9 de la mañana: «Mañana se cobra Música». En los de cada año, una semana antes y ya viene encendido; si le falta menos, un día antes o esa misma mañana. Tocas el aviso y llegas a ese cobro. Si ya tenías alguno de cada año, «Cobros» te lo sugiere una vez.

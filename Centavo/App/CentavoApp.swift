@@ -11,6 +11,7 @@ struct CentavoApp: App {
         if Store.syncsBudget { BudgetSync.start() }
         WidgetBridge.start()
         ChargeNotices.start()
+        NewsShelf.start()
         DailyBackup.warmOwnCloud()
         #if DEBUG
         // The UI tests wait for every animation to settle; without them each step is quicker.

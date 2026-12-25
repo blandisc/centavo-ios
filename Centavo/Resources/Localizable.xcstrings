@@ -17164,6 +17164,474 @@
           }
         }
       }
+    },
+    "Novedades" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s new"
+          }
+        }
+      }
+    },
+    "Lo nuevo en Al día" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New in Al día"
+          }
+        }
+      }
+    },
+    "Todo lo que hace Al día" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything Al día does"
+          }
+        }
+      }
+    },
+    "Todo lo que hace" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Everything it does"
+          }
+        }
+      }
+    },
+    "La abre para que la pruebes." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens it so you can try it."
+          }
+        }
+      }
+    },
+    "Arreglos para que todo se anote bien." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixes so everything is logged right."
+          }
+        }
+      }
+    },
+    "Un día antes" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A day before"
+          }
+        }
+      }
+    },
+    "Renta · %@" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent · %@"
+          }
+        }
+      }
+    },
+    "%@, cada mes." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, every month."
+          }
+        }
+      }
+    },
+    "La renta ya está apartada." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent is already set aside."
+          }
+        }
+      }
+    },
+    "Tu correo" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your email"
+          }
+        }
+      }
+    },
+    "Cuéntanos qué pasó." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell us what happened."
+          }
+        }
+      }
+    },
+    "Tus montos" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your amounts"
+          }
+        }
+      }
+    },
+    "Tus comercios" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your merchants"
+          }
+        }
+      }
+    },
+    "Tus tarjetas" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your cards"
+          }
+        }
+      }
+    },
+    "no van" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "left out"
+          }
+        }
+      }
+    },
+    "Tu día" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your day"
+          }
+        }
+      }
+    },
+    "Lo que se repite" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What repeats"
+          }
+        }
+      }
+    },
+    "Sin abrir la app" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Without opening the app"
+          }
+        }
+      }
+    },
+    "Qué se guarda y dónde, en una sola página." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s saved and where, on a single page."
+          }
+        }
+      }
+    },
+    "Tu presupuesto menos tus cobros, entre los días del mes. Lo que hoy no gastas, mañana lo tienes." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your budget minus your charges, split across the month. What you don’t spend today is there tomorrow."
+          }
+        }
+      }
+    },
+    "Tu mes en calendario" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your month on a calendar"
+          }
+        }
+      }
+    },
+    "Qué se cobra cada día y cuánto falta por cobrarse." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s charged each day and how much is still to come."
+          }
+        }
+      }
+    },
+    "Tu gasto por categoría. Al día recuerda la que eliges para cada comercio." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your spending by category. Al día remembers the one you choose for each merchant."
+          }
+        }
+      }
+    },
+    "Pagos que se anotan solos" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payments that log themselves"
+          }
+        }
+      }
+    },
+    "Conectas Wallet una vez y cada pago con Apple Pay llega con su comercio y su monto." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Wallet once and every Apple Pay payment arrives with its merchant and amount."
+          }
+        }
+      }
+    },
+    "Lo que pagas en efectivo" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What you pay in cash"
+          }
+        }
+      }
+    },
+    "Toca «+», pon el monto y listo." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap “+”, enter the amount and you’re done."
+          }
+        }
+      }
+    },
+    "Pagos que vuelven" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payments that come back"
+          }
+        }
+      }
+    },
+    "Si uno se repite, Al día te ofrece juntarlo como cobro. Lo encuentras en el calendario." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If one repeats, Al día offers to group it as a charge. You’ll find it on the calendar."
+          }
+        }
+      }
+    },
+    "Tu cifra en la pantalla de inicio" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your number on the Home Screen"
+          }
+        }
+      }
+    },
+    "Mantén el dedo en ella, toca «Editar» y agrega el widget de Al día. También hay para la pantalla bloqueada." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold it, tap “Edit” and add the Al día widget. There’s one for the Lock Screen too."
+          }
+        }
+      }
+    },
+    "Pregúntale a Siri" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask Siri"
+          }
+        }
+      }
+    },
+    "«Cuánto puedo gastar hoy en Al día». O dile: «Anota un gasto en Al día»." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“How much can I spend today in Al día.” Or say: “Log an expense in Al día.”"
+          }
+        }
+      }
+    },
+    "Una copia cada día, cerrada con tu contraseña." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A copy every day, locked with your password."
+          }
+        }
+      }
+    },
+    "Renta y suscripciones, apartadas antes de que lleguen." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent and subscriptions, set aside before they arrive."
+          }
+        }
+      }
+    },
+    "Elige un cobro y tu iPhone te avisa antes de que llegue." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a charge and your iPhone reminds you before it arrives."
+          }
+        }
+      }
+    },
+    "Cuéntanos con un correo ya escrito, sin tus montos." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell us with an email that’s already written, without your amounts."
+          }
+        }
+      }
+    },
+    "Ver todo" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See all"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

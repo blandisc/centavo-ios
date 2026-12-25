@@ -1,0 +1,107 @@
+import SwiftUI
+
+/// Opens the real thing a row is about, once the sheet it is in is gone. The list of the month sets it.
+struct OpenNews {
+    let action: (NewsPlace) -> Void
+    func callAsFunction(_ place: NewsPlace) { action(place) }
+}
+
+extension EnvironmentValues {
+    @Entry var openNews: OpenNews?
+}
+
+/// The row of Settings. It needs nothing from there: only its place in the list.
+struct NewsSettingsRow: View {
+    var body: some View {
+        NavigationLink { NewsView() } label: { IconRow("Novedades", systemImage: "newspaper") }
+            .accessibilityIdentifier("ajustes-novedades")
+    }
+}
+
+/// Settings › Novedades: what each version brought, and the way to everything the app does.
+struct NewsView: View {
+    var body: some View {
+        Form {
+            Section {
+                NavigationLink {
+                    EverythingView()
+                } label: {
+                    IconRow("Todo lo que hace Al día", systemImage: "list.bullet")
+                }
+                .accessibilityIdentifier("novedades-todo")
+            }
+            .listRowBackground(Theme.surface)
+            ForEach(NewsBook.releases) { release in
+                Section {
+                    ForEach(release.items) { NewsLine(item: $0) }
+                    if release.items.isEmpty {
+                        Text("Arreglos para que todo se anote bien.")
+                            .font(.ticket(.footnote))
+                            .foregroundStyle(Theme.muted)
+                    }
+                } header: {
+                    Text(verbatim: "\(release.date) · \(release.version)").ticketCaption()
+                }
+                .listRowBackground(Theme.surface)
+            }
+        }
+        .ticketForm()
+        .navigationBarTitleDisplayMode(.inline)
+        .ticketBarTitle("Novedades")
+    }
+}
+
+/// «Todo lo que hace Al día», for whoever is getting to know it: each row opens the real thing.
+struct EverythingView: View {
+    var body: some View {
+        Form {
+            ForEach(NewsBook.everything.indices, id: \.self) { index in
+                let group = NewsBook.everything[index]
+                Section {
+                    ForEach(group.items) { NewsLine(item: $0) }
+                } header: {
+                    Text(group.name).ticketCaption()
+                }
+                .listRowBackground(Theme.surface)
+            }
+        }
+        .ticketForm()
+        .navigationBarTitleDisplayMode(.inline)
+        .ticketBarTitle("Todo lo que hace")
+    }
+}
+
+/// A row of either list.
+private struct NewsLine: View {
+    let item: NewsItem
+    @Environment(\.openNews) private var open
+
+    var body: some View {
+        NewsLink(item: item) { open?($0) } label: { NewsRow(item: item) }
+            .buttonStyle(.plain)
+            .listRowInsets(.vertical, Theme.Space.m)
+            .accessibilityIdentifier("funcion-\(item.id)")
+    }
+}
+
+/// What a tap on something new does: the mail, the page and the backup open right there; the rest,
+/// over «Hoy», with `open`. It opens the real thing, ready to start, and writes nothing down.
+struct NewsLink<Label: View>: View {
+    let item: NewsItem
+    let open: (NewsPlace) -> Void
+    @ViewBuilder let label: Label
+
+    var body: some View {
+        switch item.place {
+        case .report: ReportButton(identifier: "novedad-\(item.id)") { label }
+        case .privacy: Link(destination: PrivacyPage.url()) { label }
+        case .backup:
+            // Its own arrow: the system's would be a second one.
+            NavigationLink { Deferred { BackupSettingsView() } } label: { label }
+                .navigationLinkIndicatorVisibility(.hidden)
+        case .charges, .budget, .calendar, .categories, .expense, .wallet:
+            Button { if let place = item.place { open(place) } } label: { label }
+        case nil: label
+        }
+    }
+}

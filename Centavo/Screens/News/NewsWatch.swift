@@ -1,0 +1,53 @@
+import SwiftUI
+
+/// Brings up what is new over «Hoy», once, and only when nothing else is going on.
+struct NewsWatch: ViewModifier {
+    @Binding var isShown: Bool
+    /// Something comes first: a sheet, the welcome, the search, a payment waiting to be written down.
+    let isBusy: Bool
+    /// A link came in (a widget's «+», a charge's notification, Siri, Atajos): it goes up each time.
+    let links: Int
+    let open: (NewsPlace) -> Void
+
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var items: [NewsItem] = []
+    /// Whoever came for something is left alone until they open the app again.
+    @State private var isLetGo = false
+    /// What was tapped in the sheet, done once it is gone.
+    @State private var after: NewsPlace?
+
+    private struct Moment: Equatable {
+        let isActive: Bool
+        let isBusy: Bool
+        let isLetGo: Bool
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: Moment(isActive: scenePhase == .active, isBusy: isBusy, isLetGo: isLetGo)) { await tell() }
+            .onChange(of: isBusy) { _, busy in if busy { isLetGo = true } }
+            .onChange(of: links) { isLetGo = true }
+            .onChange(of: scenePhase) { _, phase in if phase == .background { isLetGo = false } }
+            .sheet(isPresented: $isShown, onDismiss: goOn) {
+                NewsSheet(items: items) { after = $0; isShown = false }
+            }
+    }
+
+    private func tell() async {
+        guard scenePhase == .active, !isBusy, !isLetGo, !isShown else { return }
+        let news = NewsShelf.presented()
+        guard !news.isEmpty else { return }
+        try? await Task.sleep(for: Theme.Motion.News.quiet)
+        guard !Task.isCancelled else { return }
+        items = news
+        // Seen once it is up, not once it is closed: closing the app over it is an answer too.
+        NewsShelf.markTold()
+        isShown = true
+    }
+
+    private func goOn() {
+        guard let place = after else { return }
+        after = nil
+        open(place)
+    }
+}
