@@ -8,6 +8,8 @@ import SwiftData
 ///
 /// - `-centavo-demo`: an in-memory store with a believable month.
 /// - `-centavo-empty`: an in-memory store with nothing in it (the first-launch screen).
+/// - `-centavo-portada`, with `-centavo-demo`: a full month for the web page and the store, with
+///   payments every day and charges, its shops in the app's language.
 /// - `-centavo-recuerdos`, with either: «Lo que recuerdo» starts with one corrected merchant.
 enum DemoData {
     enum DemoError: Error { case brokenStore }
@@ -93,6 +95,12 @@ enum DemoData {
             return calendar.date(from: parts)
         }
 
+        if arguments.contains("-centavo-portada") {
+            seedCover(context, at: at)
+            try context.save()
+            return container
+        }
+
         // (day, amount, marker, merchant, card, category)
         let thisMonth: [(Int, Decimal, String, String, String?, String?)] = [
             (1, 215, "$", "Súper", "Banco azul", "Despensa"),
@@ -145,6 +153,55 @@ enum DemoData {
         if arguments.contains("-centavo-cobros") { seedCharges(context, extreme: arguments.contains("-centavo-cobros-extremos"), yearly: arguments.contains("-centavo-cobros-anual")) { at(day: $0, hour: $1, monthsAgo: $2) } }
         try context.save()
         return container
+    }
+
+    /// `-centavo-portada`: every day of the month and of the one before, and five charges. No real brands.
+    private static func seedCover(_ context: ModelContext, at: (_ day: Int, _ hour: Int, _ monthsAgo: Int) -> Date?) {
+        let isEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true
+        // (Spanish, English, category, pesos, dollars)
+        let shops: [(String, String, String, Decimal, Decimal)] = [
+            ("Cafetería La Esquina", "Corner Coffee", "Café", 78, 6.50),
+            ("Mercado del Barrio", "Neighborhood Market", "Despensa", 642, 84.20),
+            ("Taquería El Fogón", "Taco House", "Comida", 236, 31.40),
+            ("Taxi", "City Taxi", "Transporte", 128, 18.75),
+            ("Panadería Trigo", "Wheat Bakery", "Despensa", 96, 12.30),
+            ("Cine del Parque", "Park Cinema", "Salidas", 284, 38),
+            ("Farmacia Central", "Central Pharmacy", "Salud", 317, 42.90),
+            ("Fonda Lupita", "Daily Diner", "Comida", 185, 24.60),
+            ("Librería Sur", "South Books", "Salidas", 429, 57.80)
+        ]
+        let cards = isEnglish ? ["Blue Bank", "Green Bank"] : ["Banco azul", "Banco verde"]
+        for ago in 0...1 {
+            for day in 1...31 {
+                // One or two a day, never the same two together.
+                for turn in 0..<(day % 3 == 0 ? 1 : 2) {
+                    let shop = shops[(day * 2 + turn * 5 + ago) % shops.count]
+                    guard let date = at(day, 9 + turn * 5, ago), date < AppClock.now,
+                          Calendar.current.component(.day, from: date) == day else { continue }
+                    context.insert(Expense(amount: isEnglish ? shop.4 : shop.3, currencyMarker: "$", merchant: isEnglish ? shop.1 : shop.0,
+                                           card: cards[(day + turn) % 2], date: date, category: shop.2))
+                }
+            }
+        }
+        // (Spanish, English, icon, color, day, pesos, dollars)
+        let charges: [(String, String, String, Int, Int, Decimal, Decimal)] = [
+            ("Música", "Music", "music.note", 1, 3, 129, 11.99),
+            ("Gimnasio", "Gym", "dumbbell", 7, 8, 650, 45),
+            ("Internet", "Internet", "wifi", 5, 15, 499, 60),
+            ("Películas", "Movies", "play.rectangle", 6, 27, 249, 15.99),
+            ("Nube", "Cloud storage", "cloud", 2, 29, 49, 2.99)
+        ]
+        let list = charges.compactMap { spanish, english, icon, color, day, pesos, dollars -> Subscription? in
+            guard let first = at(day, 12, 2) else { return nil }
+            let name = isEnglish ? english : spanish, amount = isEnglish ? dollars : pesos
+            for ago in 0...2 {
+                guard let date = at(day, 8, ago), date < AppClock.now else { continue }
+                context.insert(Expense(amount: amount, currencyMarker: "$", merchant: name, card: cards[0], date: date, category: "Suscripciones"))
+            }
+            return Subscription(name: name, icon: icon, color: color,
+                                terms: .init(from: first, amount: amount, currency: isEnglish ? "USD" : "MXN", first: first, day: day))
+        }
+        settings.set(Subscription.encode(list), forKey: Subscription.key)
     }
 
     /// `-centavo-cobros`, with `-centavo-demo`: subscriptions of every kind (paid, to come, two the

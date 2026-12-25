@@ -68,6 +68,56 @@ final class ScreenshotTests: XCTestCase {
         snap("32-ajustes-privacidad")
     }
 
+    /// Las de la página web y la tienda, en los dos idiomas. Solo a mano: `CENTAVO_PORTADA=1`.
+    func testPortada() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CENTAVO_PORTADA"] != nil, "Solo a mano, para la página y la tienda")
+        for (language, region, budget) in [("es-MX", "es_MX", "23000"), ("en-US", "en_US", "3000")] {
+            func open(_ extra: [String] = []) -> XCUIApplication {
+                let app = XCUIApplication()
+                XCUIDevice.shared.appearance = .dark
+                app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", region, "-centavo-demo", "-centavo-portada",
+                                       "-monthlyBudget", budget] + extra
+                app.launch()
+                sleep(5)
+                return app
+            }
+            let tag = String(language.prefix(2))
+            for style in ["bar", "mosaic"] {
+                let app = open(["-whereItGoesStyle", style])
+                snap("portada-\(tag)-hoy-\(style)")
+                if style == "bar" {
+                    app.buttons[tag == "es" ? "Calendario" : "Calendar"].firstMatch.tap()
+                    sleep(2)
+                    snap("portada-\(tag)-calendario")
+                    for _ in 0..<8 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
+                    snap("portada-\(tag)-cobros")
+                }
+                app.terminate()
+            }
+            let budgetSheet = open(["-centavo-abrir", "presupuesto"])
+            snap("portada-\(tag)-presupuesto")
+            budgetSheet.terminate()
+
+            let app = open(["-centavo-abrir", "cobros"])
+            snap("portada-\(tag)-lista-cobros")
+            let row = app.buttons["renglon-" + (tag == "es" ? "Películas" : "Movies")].firstMatch
+            for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(row.exists, "No está el cobro (\(tag))")
+            row.tap()
+            let toggle = app.switches["avisarme-antes"]
+            XCTAssertTrue(toggle.waitForExistence(timeout: 10), "No ofrece avisar (\(tag))")
+            for _ in 0..<8 where !toggle.isHittable { app.swipeUp(velocity: .slow) }
+            toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+            // El permiso del sistema, la primera vez en ese simulador.
+            let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+            if alert.waitForExistence(timeout: 4) { alert.buttons.element(boundBy: alert.buttons.count - 1).tap() }
+            sleep(2)
+            XCTAssertEqual(toggle.value as? String, "1", "No se encendió el aviso (\(tag))")
+            snap("portada-\(tag)-aviso")
+            app.terminate()
+        }
+    }
+
     /// «Algo no se anotó bien», junto a un pago pendiente y en Ajustes, con la letra normal y la más
     /// grande. Sin la app Correo (el simulador) dice a dónde escribir.
     func testReportarAlgo() {
