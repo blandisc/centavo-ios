@@ -1928,18 +1928,18 @@ final class FlowTests: XCTestCase {
             app.terminate()
             app.launchArguments = extra + ["-centavo-sin-animaciones", "-centavo-demo", "-centavo-cobros", "-centavo-cobros-extremos",
                                            "-monthlyBudget", "8000"]
-            // Open and upright, the iPhone's own menu runs off the screen with the largest type (2026-12-25).
-            let skipsMenu = Self.isOpen && name == "grande"
-            if skipsMenu { app.launchArguments += ["-centavo-abrir", "fijos"] }
             app.launch()
-            if !skipsMenu {
-                app.buttons[name == "ingles" ? "More" : "Más"].tap()
-                let charges = app.buttons[name == "ingles" ? "Charges" : "Cobros"]
-                // With the largest type the menu scrolls.
-                _ = charges.waitForExistence(timeout: 3)
-                for _ in 0..<5 where !charges.isHittable { surface(app).swipeUp(velocity: .slow) }
-                require(charges, "No está «Cobros»").tap()
-            }
+            app.buttons[name == "ingles" ? "More" : "Más"].tap()
+            let charges = app.buttons[name == "ingles" ? "Charges" : "Cobros"]
+            // With the largest type the menu scrolls.
+            _ = charges.waitForExistence(timeout: 3)
+            for _ in 0..<5 where !charges.isHittable { surface(app).swipeUp(velocity: .slow) }
+            // Open and upright it ran off the left with the largest type (2026-12-25).
+            snap("menu-\(name)")
+            let window = app.windows.firstMatch.frame
+            XCTAssertGreaterThanOrEqual(charges.frame.minX, window.minX, "El menú se sale por la izquierda")
+            XCTAssertLessThanOrEqual(charges.frame.maxX, window.maxX, "El menú se sale por la derecha")
+            require(charges, "No está «Cobros»").tap()
             let yes = app.buttons["avisos-anuales-si"]
             for _ in 0..<12 where !yes.isHittable { surface(app).swipeUp(velocity: .slow) }
             require(yes, "No sugiere avisar de los de cada año")
