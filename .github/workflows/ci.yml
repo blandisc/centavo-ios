@@ -59,6 +59,8 @@ jobs:
       # (docs/DESIGN_SYSTEM.md). First, because it takes a second.
       - name: Lint del sistema de diseño
         run: Tools/lint-design.sh
+      - name: El nombre que se lee es «Al día»
+        run: python3 Tools/check-nombre.py
 
       # Common rules of all the apps (sistema base, D1-B · DB-A): buttons that say what they do, the spacing
       # scale, type of 12 or more and touch of 44. Fails only on new breaks (ratchet in sistema-base.json).
