@@ -647,4 +647,96 @@ final class RecurringExpensesTests: XCTestCase {
         context.insert(twin)
         XCTAssertNil(RecurringExpenses.onlyChargeID(twin, in: context))
     }
+
+    /// iCloud redondea la fracción de segundo distinto en cada iPhone: aun así, los dos conservan el mismo.
+    func testBothPhonesKeepTheSameOneWhateverTheRounding() throws {
+        let day = at(9, 24).addingTimeInterval(0.4)
+        for (first, second) in [(day, day.addingTimeInterval(0.000_000_12)), (day.addingTimeInterval(0.000_000_12), day)] {
+            try all().forEach(context.delete)
+            let netflix = addNetflix()
+            (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 25))
+            _ = copy(of: netflix, first, 219, id: "a")
+            _ = copy(of: netflix, second, 219, id: "b")
+            try context.save()
+            try RecurringExpenses.logDue(in: context, now: at(9, 30))
+            XCTAssertEqual(try all().filter { $0.isRepeat == true }.map(\.fixedID), ["a"])
+        }
+    }
+
+    /// Cambié uno de día y llega el que anotó el otro iPhone, que conserva el suyo: se queda ese, en el día nuevo.
+    func testTheMovedOneIsTheOneBothPhonesKeep() throws {
+        let netflix = addNetflix()
+        (netflix.fixedID, netflix.repeatsThrough) = ("netflix-mudado", at(9, 25))
+        let mine = copy(of: netflix, at(9, 24), 219, id: "b")
+        let was = RecurringExpenses.chargeID(mine)
+        mine.date = at(9, 27)
+        mine.card = "Banco azul"
+        try context.save()
+        RecurringExpenses.answer(was, row: "b", gone: true, moved: true)
+        _ = copy(of: netflix, at(9, 24), 219, id: "a")
+        try context.save()
+        for _ in 0..<2 {
+            try RecurringExpenses.logDue(in: context, now: at(9, 30))
+            let charges = try all().filter { $0.isRepeat == true }
+            XCTAssertEqual(charges.map(\.fixedID), ["a"])
+            XCTAssertEqual(charges.map(\.date), [at(9, 27)])
+            XCTAssertEqual(charges.map(\.card), ["Banco azul"])
+        }
+        // Con el id mayor, el del otro iPhone es el que se va, allá y aquí.
+        _ = copy(of: netflix, at(9, 24), 219, id: "c")
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().filter { $0.isRepeat == true }.map(\.fixedID), ["a"])
+    }
+
+    /// De dos iguales se borra la que el otro iPhone también quita, y queda lo que decía la que no toqué.
+    func testDeletingTheKeptOneOfTwoDeletesTheOther() throws {
+        let netflix = addNetflix()
+        netflix.fixedID = "netflix"
+        let kept = copy(of: netflix, at(9, 24), 219, id: "a"), other = copy(of: netflix, at(9, 24), 300, id: "b")
+        try context.save()
+        let one = RecurringExpenses.Deletion(kept, in: context)
+        XCTAssertTrue(one.expense === other)
+        XCTAssertEqual([kept.amount, other.amount], [300, 219])
+        context.rollback()
+        XCTAssertTrue(RecurringExpenses.Deletion(other, in: context).expense === other)
+        // También el primero de un plan que empezaron los dos: la serie sigue.
+        let twin = Expense(amount: 219, currencyMarker: "MXN", merchant: "Netflix", date: at(8, 24).addingTimeInterval(0.000_3))
+        (twin.repeatsMonthly, twin.fixedID, twin.repeatsThrough) = (true, "netflix", at(9, 24))
+        context.insert(twin)
+        XCTAssertTrue(RecurringExpenses.Deletion(netflix, in: context).expense === twin)
+        XCTAssertEqual(netflix.repeatsThrough, at(9, 24))
+    }
+
+    /// Al restaurar un respaldo anterior al último cobro, el que se vuelve a anotar es el mismo de antes:
+    /// el otro iPhone, que aún tiene el viejo, no borra ninguno.
+    func testAChargeWrittenAgainAfterABackupIsTheSameOne() throws {
+        defer { UserDefaults.standard.removeObject(forKey: RecurringExpenses.retiredKey) }
+        let netflix = addNetflix()
+        netflix.fixedID = "netflix"
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        let before = try XCTUnwrap(all().last), id = before.fixedID
+        RecurringExpenses.noteRestored(try all(), by: [netflix])
+        context.delete(before)
+        netflix.repeatsThrough = at(8, 24)
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().last?.fixedID, id)
+        // Allá: el viejo y el nuevo juntos, hasta que el viejo se va solo.
+        _ = copy(of: netflix, at(9, 24), 219, id: id ?? "")
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().count, 3)
+    }
+
+    /// Dos originales de una serie en días distintos: uno es el de antes del respaldo y se va solo.
+    func testOriginalsOnDifferentDaysAreBothKept() throws {
+        for day in [21, 24] {
+            let one = addNetflix()
+            (one.fixedID, one.date, one.repeatsThrough) = ("netflix", at(8, day), at(9, 24))
+        }
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().map(\.date), [at(8, 21), at(8, 24)])
+    }
 }

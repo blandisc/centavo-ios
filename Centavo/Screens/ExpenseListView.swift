@@ -1776,8 +1776,14 @@ private extension ExpenseListView {
     /// A change made from a row's menu, saved right then.
     func applyChange(_ edit: @escaping (Expense) -> Void, to expense: Expense) {
         withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
+            let said = RecurringExpenses.words(expense)
             edit(expense)
-            _ = persist(retry: { applyChange(edit, to: expense) })
+            // As from its sheet: «No cuenta» on the row of a charge was undone by the other iPhone's.
+            _ = persist(settle: {
+                guard RecurringExpenses.words(expense) != said else { return }
+                RecurringExpenses.answer(original: expense, gone: false, was: said)
+                RecurringExpenses.answer(corrected: expense, was: said)
+            }, retry: { applyChange(edit, to: expense) })
         }
     }
 
@@ -2034,7 +2040,8 @@ private extension ExpenseListView {
         }
     }
 
-    func delete(_ expense: Expense) {
+    func delete(_ picked: Expense) {
+        let taken = RecurringExpenses.Deletion(picked, in: context), expense = taken.expense
         let snapshot = DeletedExpense(expense, charge: RepeatSwitch.onlyPaid(by: expense, in: context))
         // Deleting a past month's last expense leaves that month on screen, empty, instead of
         // jumping to this one under «Deshacer» (2026-11-18).
@@ -2042,13 +2049,13 @@ private extension ExpenseListView {
         if shownOffset < 0, MonthNavigator.isSameMonth(expense.date, as: viewed) { keptMonth = viewed }
         // The row goes and the ones under it close up; without it they jumped (2026-12-23).
         let saved = withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-            let gone = PairedSave.Row(expense), taken = RecurringExpenses.Deletion(expense, in: context)
+            let gone = PairedSave.Row(expense)
             context.delete(expense)
             return persist(gone: gone, settle: {
                 if let charge = snapshot.charge { SubscriptionBook.remove(charge.id) }
                 taken.settle()
             },
-                           retry: { delete(expense) })
+                           retry: { delete(picked) })
         }
         guard saved else { return }
         countStore()

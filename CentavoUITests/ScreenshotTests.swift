@@ -141,8 +141,11 @@ final class ScreenshotTests: XCTestCase {
             app.alerts.buttons.firstMatch.tap()
             for _ in 0..<8 where !app.buttons["Más"].isHittable { app.swipeDown() }
             app.buttons["Más"].tap()
-            XCTAssertTrue(app.buttons["Ajustes"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Mosaico"].waitForExistence(timeout: 5))
             snap("33-menu-\(name)")
+            // Con la letra más grande el menú no cabe entero: se desliza.
+            let menu = app.buttons["Mosaico"].firstMatch
+            for _ in 0..<6 where !app.buttons["Ajustes"].isHittable { menu.exists && menu.isHittable ? menu.swipeUp(velocity: .slow) : app.swipeUp(velocity: .slow) }
             app.buttons["Ajustes"].tap()
             let row = app.descendants(matching: .any)["ajustes-reportar"].firstMatch
             for _ in 0..<12 where !(row.waitForExistence(timeout: 1) && row.isHittable) { app.swipeUp(velocity: .slow) }

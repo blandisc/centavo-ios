@@ -1148,7 +1148,9 @@ enum DailyBackup {
         let context = ModelContext(container)
         context.autosaveEnabled = false
         do {
-            for old in try context.fetch(FetchDescriptor<Expense>()) { context.delete(old) }
+            let old = try context.fetch(FetchDescriptor<Expense>())
+            RecurringExpenses.noteRestored(old, by: expenses)
+            old.forEach(context.delete)
             expenses.forEach(context.insert)
             try context.save()
         } catch {

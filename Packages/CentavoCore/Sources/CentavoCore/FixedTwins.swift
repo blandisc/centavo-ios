@@ -15,6 +15,9 @@ public enum FixedTwins {
         return dates.filter { isSame($0, dates[earliest]) }.count == 1 ? earliest : nil
     }
 
+    /// Two devices' own of one plan: apart by its fraction of a millisecond, and no more.
+    public static func areTwins(_ one: Date, _ other: Date) -> Bool { abs(one.timeIntervalSince(other)) < 0.001 }
+
     /// The same moment, but for what iCloud may round. Two devices' own are farther apart.
     public static func isSame(_ one: Date, _ other: Date) -> Bool { abs(one.timeIntervalSince(other)) < 0.000_000_3 }
 }

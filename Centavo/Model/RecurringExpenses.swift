@@ -33,28 +33,36 @@ enum RecurringExpenses {
         // One still to start has its charges too (`RepeatSwitch.turnAlone`): two phones that each
         // wrote the same one down leave one.
         let ids = Set(originals.compactMap(\.fixedID) + FixedPlan.saved.map(\.id.uuidString))
-        let copies = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.isRepeat == true },
+        var copies = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.isRepeat == true },
                                                                 sortBy: [SortDescriptor(\.date)]))
         // A copy is known by its original and its exact day. Two of the same (another device on
         // the same iCloud logged it before `repeatsThrough` synced here) leave one.
         var logged = started
         // Deleted or moved on any of the iPhones: neither written down again nor kept twice.
-        let taken = answered, moved = AnsweredCharges.moved(answers)
-        let rows = Set((originals + copies).compactMap(\.fixedID))
+        var taken = answered
+        let moved = AnsweredCharges.moved(answers)
         // What each original said before it was corrected, and its earlier charges as they are before
         // anything here changes one (`isOutdated`).
         let was = AnsweredCharges.earlierWords(answers)
         var corrected = AnsweredCharges.corrected(answers)
         var carried: [Expense] = []
         let charges = Dictionary(grouping: copies.filter { $0.fixedOf != nil }, by: { $0.fixedOf ?? "" }).mapValues { $0.map(Said.init) }
+        let movedOver = takeOver(&copies, moved: moved, taken: &taken, originals: originals) {
+            Earlier(words: was[$0] ?? [], charges: charges[$0] ?? [], corrected: corrected)
+        }
+        for one in movedOver {
+            context.delete(one.gone)
+            changed = true
+        }
+        let rows = Set((originals + copies).compactMap(\.fixedID))
         var existing = Set<String>()
         var kept: [String: Expense] = [:]
         var legacy: [Expense] = []
         // Every device must keep the same one, or each keeps its own, deletes the other and
         // the charge is gone: the tie is broken by the copy's own id, which travels with it.
-        // The one a stopped series is known by goes first: it is never the one to go.
-        func rank(_ copy: Expense) -> String { copy.fixedOf != nil && copy.fixedOf == copy.fixedID ? "" : copy.fixedID ?? "" }
-        let ordered = copies.sorted { ($0.date, rank($0)) < ($1.date, rank($1)) }
+        // By the whole second, as `key`: iCloud rounds the fraction, and with it each device put them in
+        // its own order (2026-12-25, independent review).
+        let ordered = copies.sorted { (second($0), rank($0)) < (second($1), rank($1)) }
         // A fixed expense that was stopped («Dejar de repetir») and its copies stand in for
         // nothing: counted as legacy, they made another fixed expense with the same merchant and
         // amount skip its charge of that period for good (2026-11-11).
@@ -81,7 +89,10 @@ enum RecurringExpenses {
             if let row = taken[same], !moved.contains(same) || row.map(rows.contains) == true {
                 // Only this phone's own, as the app wrote it: never the very one that was moved or
                 // put back, whose change may be on its way, nor one paid with Wallet or corrected.
-                if let row, let mine = copy.fixedID, mine != row, !copy.cameFromWallet, let original, isAsWritten(copy, of: original, after: before) {
+                // Nor one the other phone keeps instead of the one that moved (`takeOver`).
+                let isTheirs = moved.contains(same) && copies.contains { $0.fixedID == row && !$0.cameFromWallet && rank(copy) < rank($0) }
+                if let row, let mine = copy.fixedID, mine != row, !copy.cameFromWallet, !isTheirs, let original,
+                   isAsWritten(copy, of: original, after: before) {
                     context.delete(copy)
                     changed = true
                 }
@@ -140,6 +151,11 @@ enum RecurringExpenses {
                 copy.fixedOf = id
                 // Its own id: the same tie-break on every device (see above).
                 copy.fixedID = UUID().uuidString
+                // Taken away by a backup, it is the same one again (`noteRestored`).
+                if let before = retired[key(id, date)], !rows.contains(before.row) {
+                    copy.fixedID = before.row
+                    copy.date = before.date ?? date
+                }
                 copy.displayName = original.displayName
                 copy.categorySource = original.categorySource
                 // A fixed expense that doesn't count (paid by work) doesn't count every month.
@@ -155,12 +171,88 @@ enum RecurringExpenses {
             do { try context.save() } catch { context.rollback(); throw error }
         }
         carried.forEach(noteCorrection)
+        for one in movedOver { noteMove(one) }
         // Only once its first charge is saved does a plan leave the settings (2026-11-02, second
         // audit): before, a failed save lost the fixed expense for good.
         if !startedPlans.isEmpty {
             FixedPlan.save(FixedPlan.saved.filter { !startedPlans.contains($0.id) })
         }
         return logged
+    }
+
+    /// Which of several alike stays: the lowest. The one a stopped series is known by is never the one to go.
+    private static func rank(_ copy: Expense) -> String {
+        copy.fixedOf != nil && copy.fixedOf == copy.fixedID ? "" : copy.fixedID ?? ""
+    }
+
+    private static func second(_ one: Expense) -> TimeInterval { one.date.timeIntervalSinceReferenceDate.rounded(.down) }
+
+    /// A charge moved to another day whose place another row took.
+    private struct MovedOver {
+        let stays: Expense, gone: Expense
+        let row: String?
+        let charges: [String]
+        let isCorrected: Bool
+    }
+
+    /// One was moved here, and the one the other phone wrote has the lower id: until it hears of the
+    /// move, that phone keeps its own and deletes the one that moved. Deleting it here too left none
+    /// (2026-12-25, independent review). So its own is the one that moves, and the other goes.
+    private static func takeOver(_ copies: inout [Expense], moved: Set<String>, taken: inout [String: String?], originals: [Expense],
+                                 before: (String) -> Earlier) -> [MovedOver] {
+        var done: [MovedOver] = []
+        for charge in moved.sorted() {
+            guard let row = taken[charge] ?? nil else { continue }
+            let movers = copies.filter { $0.fixedID == row }
+            guard movers.count == 1, let gone = movers.first, !gone.cameFromWallet, chargeID(gone) != charge, let of = gone.fixedOf,
+                  let original = originals.first(where: { $0.fixedID == of }) ?? copies.first(where: { $0.fixedID == of && $0.fixedOf == of }),
+                  let stays = copies.filter({ chargeID($0) == charge && !$0.cameFromWallet }).min(by: { rank($0) < rank($1) }),
+                  rank(stays) < rank(gone), stays !== original, isAsWritten(stays, of: original, after: before(of)) else { continue }
+            copyWords(from: gone, to: stays)
+            stays.date = gone.date
+            copies.removeAll { $0 === gone }
+            let its = taken.filter { moved.contains($0.key) && $0.value == row }.keys.sorted()
+            for one in its { taken[one] = .some(stays.fixedID) }
+            done.append(MovedOver(stays: stays, gone: gone, row: stays.fixedID, charges: its, isCorrected: says(stays) != says(original)))
+        }
+        return done
+    }
+
+    /// Once saved: the days it was on are now the other row's.
+    private static func noteMove(_ one: MovedOver) {
+        for charge in one.charges { answer(charge, row: one.row, gone: true, moved: true) }
+        if one.isCorrected { noteCorrection(one.stays) }
+    }
+
+    /// What a restored backup took away, on this iPhone alone.
+    static let retiredKey = "respaldo.cobrosRetirados"
+
+    /// A backup is about to replace everything. The charges it doesn't have are written down again, and
+    /// the other iPhone may see the new ones before the old ones go: with an id of its own, it kept the
+    /// old one, deleted the new one, and then the old one went too (2026-12-25, independent review).
+    /// With the same id and moment they are the same row, and neither deletes the other.
+    static func noteRestored(_ old: [Expense], by new: [Expense]) {
+        var all: [String: [String]] = [:]
+        let stored = answers
+        for charge in AnsweredCharges.moved(stored) {
+            if let row = AnsweredCharges.gone(stored)[charge] ?? nil { all[charge] = [row] }
+        }
+        for one in old {
+            guard let id = one.fixedID else { continue }
+            if one.repeatsMonthly == true { all[AnsweredCharges.original(id)] = [id, AnsweredCharges.stamp(one.date)] }
+            // Never the one a stopped series is known by: the new one would stop it.
+            if let charge = chargeID(one), id != one.fixedOf { all[charge] = [id, AnsweredCharges.stamp(one.date)] }
+        }
+        let back = Set(new.compactMap(\.fixedID))
+        UserDefaults.standard.set(all.filter { !back.contains($0.value[0]) }, forKey: retiredKey)
+    }
+
+    private static var retired: [String: (row: String, date: Date?)] {
+        let stored = UserDefaults.standard.dictionary(forKey: retiredKey) as? [String: [String]] ?? [:]
+        return stored.compactMapValues { one in
+            guard let row = one.first else { return nil }
+            return (row, one.dropFirst().first.flatMap(Double.init).map(Date.init(timeIntervalSinceReferenceDate:)))
+        }
     }
 
     private static func says(_ one: Expense) -> [String?] {
@@ -279,19 +371,63 @@ enum RecurringExpenses {
 
     /// An expense about to be deleted: what to remember of it once it is, read while it is still there.
     struct Deletion {
+        /// The row to delete. Of two alike, the one the other iPhone deletes too: if that isn't the one
+        /// that was picked, they trade what they say (2026-12-25, independent review).
+        let expense: Expense
         private let charge: String?, row: String?
         private let original: (id: String, date: Date)?
+        private let corrected: Expense?
 
-        init(_ expense: Expense, in context: ModelContext) {
+        init(_ picked: Expense, in context: ModelContext) {
+            let other = twin(ofKept: picked, in: context)
+            if let other { trade(picked, other) }
+            expense = other ?? picked
+            corrected = other?.fixedID.map(AnsweredCharges.corrected(answers).contains) == true && picked.isRepeat == true ? picked : nil
             (charge, row) = (onlyChargeID(expense, in: context), expense.fixedID)
-            original = expense.repeatsMonthly == true ? expense.fixedID.map { ($0, expense.date) } : nil
+            original = expense.repeatsMonthly == true && !hasTwin(expense, in: context) ? expense.fixedID.map { ($0, expense.date) } : nil
         }
 
         /// In the `settle` of its save: both or none.
         func settle() {
+            if let corrected { noteCorrection(corrected) }
             answer(charge, row: row, gone: true)
             if let original { noteOriginal(original.id, at: original.date, gone: true) }
         }
+    }
+
+    /// The others of the same charge, or of the same first charge of a plan, written by another iPhone.
+    private static func twins(of one: Expense, in context: ModelContext) -> [Expense] {
+        guard !one.cameFromWallet else { return [] }
+        if one.repeatsMonthly == true, let id = one.fixedID {
+            let all = try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true && $0.fixedID == id }))
+            return (all ?? []).filter { $0 !== one && !$0.isDeleted && !$0.cameFromWallet && FixedTwins.areTwins($0.date, one.date) }
+        }
+        guard let charge = chargeID(one) else { return [] }
+        let of = one.fixedOf
+        let all = try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedOf == of }))
+        return (all ?? []).filter {
+            $0 !== one && !$0.isDeleted && !$0.cameFromWallet && chargeID($0) == charge && $0.fixedID != one.fixedID
+        }
+    }
+
+    private static func hasTwin(_ one: Expense, in context: ModelContext) -> Bool { !twins(of: one, in: context).isEmpty }
+
+    /// Of one that every iPhone keeps, the one alike they all delete; `nil` if it has none, or isn't it.
+    private static func twin(ofKept one: Expense, in context: ModelContext) -> Expense? {
+        let others = twins(of: one, in: context)
+        if one.repeatsMonthly == true {
+            guard let next = others.min(by: { $0.date < $1.date }), one.date < next.date else { return nil }
+            if let theirs = next.repeatsThrough { one.repeatsThrough = max(one.repeatsThrough ?? theirs, theirs) }
+            return next
+        }
+        guard let next = others.min(by: { rank($0) < rank($1) }), rank(one) < rank(next) else { return nil }
+        return next
+    }
+
+    private static func trade(_ one: Expense, _ other: Expense) {
+        let mine = Words(one)
+        copyWords(from: other, to: one)
+        mine.put(in: other)
     }
 
     /// Two phones wrote the same charge down and the person corrected one of them (CFE came at
@@ -309,27 +445,35 @@ enum RecurringExpenses {
         return says(gone) != says(original)
     }
 
-    private static func copyWords(from gone: Expense, to stays: Expense) {
-        stays.amount = gone.amount
-        stays.currencyMarker = gone.currencyMarker
-        stays.merchant = gone.merchant
-        stays.displayName = gone.displayName
-        stays.card = gone.card
-        stays.category = gone.category
-        stays.categorySource = gone.categorySource
-        stays.countedAmount = gone.countedAmount
-        stays.uncountedReason = gone.uncountedReason
+    private static func copyWords(from gone: Expense, to stays: Expense) { Words(gone).put(in: stays) }
+
+    private struct Words {
+        let amount: Decimal, currencyMarker: String?, merchant: String, displayName: String?, card: String?
+        let category: String?, categorySource: String?, countedAmount: Decimal?, uncountedReason: String?
+
+        init(_ one: Expense) {
+            (amount, currencyMarker, merchant, displayName, card) = (one.amount, one.currencyMarker, one.merchant, one.displayName, one.card)
+            (category, categorySource) = (one.category, one.categorySource)
+            (countedAmount, uncountedReason) = (one.countedAmount, one.uncountedReason)
+        }
+
+        func put(in one: Expense) {
+            (one.amount, one.currencyMarker, one.merchant, one.displayName, one.card) = (amount, currencyMarker, merchant, displayName, card)
+            (one.category, one.categorySource) = (category, categorySource)
+            (one.countedAmount, one.uncountedReason) = (countedAmount, uncountedReason)
+        }
     }
 
     /// Two originals with one `fixedID`: the one `FixedTwins` picks stays, with the furthest
     /// `repeatsThrough` of both, and the other goes. With the same exact date both stay: what
     /// differs then is likely an edit, and deleting either could, on another device, delete the
-    /// other one too (independent review). Returns the gone.
+    /// other one too (independent review). Two on different days are no twins: one is the other before a
+    /// backup, about to go by itself, and keeping it lost the series (2026-12-25). Returns the gone.
     private static func resolveTwins(_ originals: [Expense], in context: ModelContext) -> Set<ObjectIdentifier> {
         var gone = Set<ObjectIdentifier>()
         let groups = Dictionary(grouping: originals.filter { $0.fixedID != nil }, by: { $0.fixedID ?? "" })
         let notes = AnsweredCharges.originals(answers)
-        for twins in groups.values where twins.count > 1 {
+        for twins in groups.values.flatMap(sameStart) where twins.count > 1 {
             guard let keep = FixedTwins.keeper(twins.map(\.date)) else { continue }
             // The one corrected by hand rules, whichever stays.
             if let id = twins[keep].fixedID, let note = notes[id], !note.isGone, !twins[keep].cameFromWallet,
@@ -351,6 +495,13 @@ enum RecurringExpenses {
             if let furthest { twins[keep].repeatsThrough = furthest }
         }
         return gone
+    }
+
+    /// The ones that start at the same moment, together.
+    private static func sameStart(_ originals: [Expense]) -> [[Expense]] {
+        originals.sorted { $0.date < $1.date }.reduce(into: []) { all, one in
+            if let first = all.last?.first, FixedTwins.areTwins(first.date, one.date) { all[all.count - 1].append(one) } else { all.append([one]) }
+        }
     }
 
     /// Two phones' originals of one plan are told apart by less than a millisecond (`tieBreakRange`).
@@ -384,15 +535,20 @@ enum RecurringExpenses {
             // Another phone may have started it already, and iCloud brought it here: by the
             // plan's id, or (started before ids) by merchant and first date.
             let id: String? = plan.id.uuidString
-            let merchant = plan.merchant, first = plan.firstDate
+            let merchant = plan.merchant, day = plan.firstDate
             var byID = FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true && $0.fixedID == id })
             byID.fetchLimit = 1
             var byDate = FetchDescriptor<Expense>(predicate: #Predicate {
-                $0.repeatsMonthly == true && $0.merchant == merchant && $0.date == first
+                $0.repeatsMonthly == true && $0.merchant == merchant && $0.date == day
             })
             byDate.fetchLimit = 1
             guard try context.fetch(byID).isEmpty, try context.fetch(byDate).isEmpty else { continue }
-            context.insert(original(from: plan, calendar: calendar))
+            let first = original(from: plan, calendar: calendar)
+            // Started before the backup, it is the same one again (`noteRestored`).
+            if let before = retired[AnsweredCharges.original(plan.id.uuidString)]?.date, FixedTwins.areTwins(before, plan.firstDate) {
+                (first.date, first.repeatsThrough) = (before, before)
+            }
+            context.insert(first)
             started += 1
         }
         return (started, Set(due.map(\.id)))

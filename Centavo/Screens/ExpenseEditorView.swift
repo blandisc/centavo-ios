@@ -1294,9 +1294,9 @@ struct ExpenseEditorView: View {
             onDelete(expense)
             dismiss()
         } else {
-            let alone = RepeatSwitch.onlyPaid(by: expense, in: context)
-            let gone = PairedSave.Row(expense), taken = RecurringExpenses.Deletion(expense, in: context)
-            context.delete(expense)
+            let taken = RecurringExpenses.Deletion(expense, in: context)
+            let alone = RepeatSwitch.onlyPaid(by: taken.expense, in: context), gone = PairedSave.Row(taken.expense)
+            context.delete(taken.expense)
             guard persist(gone: gone, settle: {
                 if let alone { SubscriptionBook.remove(alone.id) }
                 taken.settle()
