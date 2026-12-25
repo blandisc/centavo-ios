@@ -27,7 +27,7 @@ private struct EverythingLink: View {
     let identifier: String
 
     var body: some View {
-        NavigationLink { EverythingView() } label: { IconRow("Todo lo que hace Al día", systemImage: "checklist") }
+        NavigationLink { EverythingView() } label: { IconRow("Todo lo que hace Al día", systemImage: "book") }
             .evenRow()
             .accessibilityIdentifier(identifier)
     }
