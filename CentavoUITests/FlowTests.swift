@@ -276,44 +276,12 @@ final class FlowTests: XCTestCase {
             // What is tapped may be the key inside the row; the row is its cell.
             let cell = app.cells.containing(NSPredicate(format: "identifier == %@", id)).firstMatch
             let row = cell.exists ? cell.frame : one.frame
-            print("RENGLON|\(id)|\(row)|orillas \(left) \(right)")
             XCTAssertEqual(row.height, 52, accuracy: 1, "«\(id)» no mide como los demás")
             XCTAssertEqual(row.minX, left, accuracy: 1, "Las categorías no empiezan donde «\(id)»")
             XCTAssertEqual(row.maxX, right, accuracy: 1, "Las categorías no terminan donde «\(id)»")
         }
     }
 
-    // TEMPORAL-INICIO: solo para revisar; se quita antes de main.
-    func testTemporalLetras() {
-        let huge = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        let large = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
-        let english = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        for (name, extra) in [("enorme", huge), ("grande", large), ("ingles", english)] {
-            let app = XCUIApplication()
-            app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-sin-animaciones",
-                                   "-centavo-demo", "-monthlyBudget", "8000", "-centavo-sin-lugar", "-guardarUbicacion", "YES"] + extra
-            app.launch()
-            let paid = row(app, containing: "Cine")
-            for _ in 0..<14 where !(paid.exists && paid.isHittable) { app.swipeUp(velocity: .slow) }
-            paid.tap()
-            require(app.buttons["hoja-guardar"], "No abrió (\(name))")
-            for page in 0..<(name == "enorme" ? 9 : 3) { snap("letra-\(name)-\(page)"); scrollForm(app) }
-            app.terminate()
-        }
-    }
-
-    func testTemporalEditar() {
-        let app = openCine(["-centavo-sin-lugar", "-guardarUbicacion", "YES"])
-        snap("editar-0")
-        scrollForm(app); sleep(1); snap("editar-1")
-        for _ in 0..<4 where !app.buttons["fecha-calendario"].isHittable { scrollFormBack(app) }
-        app.buttons["Hoy"].firstMatch.tap(); sleep(1); snap("editar-hoy")
-        app.buttons["fecha-calendario"].tap(); sleep(2); snap("editar-calendario")
-        app.datePickers.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS '9 de dic'")).firstMatch.tap()
-        sleep(2); snap("editar-otro-dia")
-        for page in 0..<3 { scrollForm(app); snap("editar-abajo-\(page)") }
-    }
-    // TEMPORAL-FIN
 
     /// An expense left without its map says why (owner, 2026-12-24, LU1).
     func testUnGastoSinLugarDicePorQue() {
