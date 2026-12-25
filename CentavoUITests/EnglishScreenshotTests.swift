@@ -2,7 +2,7 @@ import XCTest
 
 /// The app with the iPhone in English (2026-11-18, docs/DECISIONS.md): the same screens as
 /// `ScreenshotTests`, to review the English copy. It finds its way only by launch arguments and
-/// accessibility identifiers, never by a label, and asserts no text: it is to look at.
+/// accessibility identifiers, never by a label. It asserts that each screen came, never its text: that is to look at.
 /// Runs by hand in the CI («Capturas en inglés», artifact `capturas-ingles`).
 @MainActor
 final class EnglishScreenshotTests: XCTestCase {
@@ -20,7 +20,8 @@ final class EnglishScreenshotTests: XCTestCase {
         app.launch()
         if let identifier {
             let element = app.descendants(matching: .any)[identifier]
-            if !element.waitForExistence(timeout: 20) { sleep(3) }
+            // It passed with the wrong screen in every picture (2026-12-25).
+            XCTAssertTrue(element.waitForExistence(timeout: 20), "No apareció \(identifier)")
         } else {
             sleep(3)
         }
