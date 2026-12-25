@@ -225,6 +225,8 @@ struct PendingPaymentsPanel: View {
     @State private var asking: Discard?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .body) private var glyphWidth: CGFloat = Theme.Size.glyph
+    /// One column for the icons of its actions: the envelope is wider and pushed its words out of line.
+    @ScaledMetric(relativeTo: .footnote) private var actionIcon: CGFloat = Theme.Size.iconColumnNarrow
 
     /// What «Descartar» is asked about: one payment, or all of them.
     private enum Discard: Identifiable {
@@ -269,6 +271,7 @@ struct PendingPaymentsPanel: View {
                 report.movesAsOne().transition(.unfold)
             }
         }
+        .labelReservedIconWidth(actionIcon)
         .padding(.horizontal, Theme.Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .ticketPanel()

@@ -10871,14 +10871,14 @@
         }
       }
     },
-    "Escríbenos a %@ y cuéntanos qué pasó." : {
+    "Escríbenos a este correo:\n%@" : {
       "comment" : "Alert detail; the variable is an email address.",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Write to us at %@ and tell us what happened."
+            "value" : "Write to us at this address:\n%@"
           }
         }
       }

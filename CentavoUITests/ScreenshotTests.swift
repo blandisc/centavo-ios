@@ -128,11 +128,15 @@ final class ScreenshotTests: XCTestCase {
             for _ in 0..<8 where !(notice.waitForExistence(timeout: 1) && notice.isHittable) { app.swipeUp(velocity: .slow) }
             notice.tap()
             let near = app.buttons["pendientes-reportar"]
-            for _ in 0..<8 where !(near.waitForExistence(timeout: 1) && near.isHittable) { app.swipeUp(velocity: .slow) }
-            XCTAssertTrue(near.isHittable, "No está junto a los pagos pendientes (\(name))")
+            // Entero por encima de la barra: debajo de ella dice que se puede tocar, y el toque no llega.
+            let floor = app.buttons["Anotar gasto"].frame.minY
+            func isClear() -> Bool { near.waitForExistence(timeout: 1) && near.isHittable && near.frame.maxY < floor }
+            for _ in 0..<8 where !isClear() { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(isClear(), "No está junto a los pagos pendientes (\(name))")
             snap("33-reportar-pendientes-\(name)")
             near.tap()
             XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "Sin correo, no dice a dónde escribir (\(name))")
+            sleep(1)
             snap("33-reportar-sin-correo-\(name)")
             app.alerts.buttons.firstMatch.tap()
             for _ in 0..<8 where !app.buttons["Más"].isHittable { app.swipeDown() }

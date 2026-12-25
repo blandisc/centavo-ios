@@ -20,8 +20,9 @@ struct ReportButton<Label: View>: View {
         guard let url = Report.url(pending: UnreadNotice.pending()) else { return }
         openURL(url) { opened in
             guard !opened else { return }
+            // The address on its own line: in the middle of the sentence, the alert cut what came after it.
             problem = SaveProblem(title: "No se pudo abrir el correo",
-                                  detail: String(localized: "Escríbenos a \(Report.address) y cuéntanos qué pasó."), retry: nil)
+                                  detail: String(localized: "Escríbenos a este correo:\n\(Report.address)"), retry: nil)
         }
     }
 }
