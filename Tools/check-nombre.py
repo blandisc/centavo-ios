@@ -71,11 +71,20 @@ def main():
                     if OLD.search(text):
                         flag(short(path), text)
 
+    # The app's own goes by language: Xcode writes the target's name over the one in its Info.plist.
+    with open(os.path.join(ROOT, "Centavo/Resources/InfoPlist.xcstrings"), encoding="utf-8") as f:
+        names = json.load(f)["strings"]
+    for key in ("CFBundleDisplayName", "CFBundleName"):
+        for language in ("es", "en"):
+            unit = names.get(key, {}).get("localizations", {}).get(language, {}).get("stringUnit", {})
+            if unit.get("value") != NAME:
+                flag("Centavo/Resources/InfoPlist.xcstrings", f"{key} en «{language}» no es «{NAME}»")
+
     for path in files("Centavo/Info.plist", "CentavoWidgets/Info.plist", "Tools/atajo/*.plist"):
         with open(path, "rb") as f:
             info = plistlib.load(f)
         # Without it iOS falls back on the target's name, the internal one.
-        if path.endswith("Info.plist") and info.get("CFBundleName") != NAME:
+        if short(path).startswith("CentavoWidgets") and info.get("CFBundleName") != NAME:
             flag(short(path), f"CFBundleName no es «{NAME}»")
         for key, value in named_values(info):
             looked += 1

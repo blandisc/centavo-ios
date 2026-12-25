@@ -19,6 +19,24 @@
         }
       }
     },
+    "CFBundleName" : {
+      "comment" : "The app's short name. Here and not in Info.plist: Xcode writes the target's name over that one.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día"
+          }
+        }
+      }
+    },
     "NSFaceIDUsageDescription" : {
       "comment" : "Why the app asks for Face ID. Spanish in project.yml (INFOPLIST_KEY_NSFaceIDUsageDescription).",
       "extractionState" : "manual",
