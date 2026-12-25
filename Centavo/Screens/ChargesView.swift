@@ -277,7 +277,7 @@ struct ChargesView: View {
                     .font(.ticket(.body))
                     .foregroundStyle(Theme.ink)
                     .fixedSize(horizontal: false, vertical: true)
-                NoteText("Son los que más se olvidan. Te avisa una semana antes o, si falta menos, lo antes posible.")
+                NoteText("Son los que más se olvidan. Te avisa una semana antes o, si falta menos, un día antes o esa misma mañana.")
             }
             .padding(.vertical, Theme.Space.s)
             .accessibilityElement(children: .combine)
@@ -285,7 +285,7 @@ struct ChargesView: View {
                 .buttonStyle(.borderless)
                 .evenRow()
                 .accessibilityIdentifier("avisos-anuales-si")
-            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading) }
+            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
                 .buttonStyle(.borderless)
                 .evenRow()
                 .accessibilityIdentifier("avisos-anuales-no")
@@ -297,8 +297,9 @@ struct ChargesView: View {
 
     private func silencedNote(_ ids: [String]) -> some View {
         Section {
-            NoticesOffNote().padding(.top, Theme.Space.s)
-            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading) }
+            NoticesOffText().padding(.vertical, Theme.Space.s)
+            NoticesOffLink().evenRow()
+            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
                 .buttonStyle(.borderless)
                 .evenRow()
                 .accessibilityIdentifier("avisos-anuales-no")

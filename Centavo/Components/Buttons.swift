@@ -169,11 +169,14 @@ struct LinkActionLabel: View {
     var alignment: Alignment = .center
     /// `false` for one beside other content (the undo bar), so it only takes its width.
     var fillsWidth = true
+    /// The answer that weighs less, beside the main one.
+    var isQuiet = false
 
     /// A literal: looked up in the catalog.
     init(_ title: LocalizedStringResource, systemImage: String? = nil, alignment: Alignment = .center,
-         fillsWidth: Bool = true) {
+         fillsWidth: Bool = true, isQuiet: Bool = false) {
         self.init(String(localized: title), systemImage: systemImage, alignment: alignment, fillsWidth: fillsWidth)
+        self.isQuiet = isQuiet
     }
 
     /// A title chosen at run time, shown as it is.
@@ -194,7 +197,7 @@ struct LinkActionLabel: View {
                 Text(title)
             }
         }
-        .font(.ticket(.footnoteStrong))
+        .font(.ticket(isQuiet ? .footnote : .footnoteStrong))
         .foregroundStyle(Theme.brass)
         .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: Theme.Size.tapTarget, alignment: alignment)
         .contentShape(Rectangle())

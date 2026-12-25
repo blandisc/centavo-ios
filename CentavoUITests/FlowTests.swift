@@ -44,6 +44,7 @@ final class FlowTests: XCTestCase {
                          "-centavo-sin-animaciones"]
         arguments += [demo ? "-centavo-demo" : "-centavo-empty"]
         if budget { arguments += ["-monthlyBudget", "8000"] }
+        if ProcessInfo.processInfo.environment["CENTAVO_ANIMA"] != nil { arguments.removeAll { $0 == "-centavo-sin-animaciones" } }
         app.launchArguments = arguments + extra
         // Another hour of the day, for what depends on it: `TEST_RUNNER_CENTAVO_ZONA=Asia/Tokyo`.
         if let zone = ProcessInfo.processInfo.environment["CENTAVO_ZONA"] { app.launchEnvironment["TZ"] = zone }

@@ -16930,17 +16930,6 @@
         }
       }
     },
-    "Próximo aviso: %@, el mismo día." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Next reminder: %@, the same day."
-          }
-        }
-      }
-    },
     "Próximo aviso: %@, un día antes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -16985,13 +16974,24 @@
         }
       }
     },
-    "Son los que más se olvidan. Te avisa una semana antes o, si falta menos, lo antes posible." : {
+    "Son los que más se olvidan. Te avisa una semana antes o, si falta menos, un día antes o esa misma mañana." : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "They’re the easiest to forget. You’ll hear a week before or, if there’s less time left, as soon as possible."
+            "value" : "They’re the easiest to forget. You’ll hear a week before or, if there’s less time left, the day before or that same morning."
+          }
+        }
+      }
+    },
+    "Próximo aviso: %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next reminder: %@."
           }
         }
       }

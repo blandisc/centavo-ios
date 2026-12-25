@@ -27,17 +27,28 @@ struct NoticeToggle: View {
 
 /// The permission is off: said, with the way to turn it on.
 struct NoticesOffNote: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.none) {
+            NoticesOffText()
+            NoticesOffLink()
+        }
+    }
+}
+
+/// Its two halves, each a row of its own in a card.
+struct NoticesOffText: View {
+    var body: some View { WarningText("Los avisos están apagados para Al día en Ajustes del iPhone.") }
+}
+
+struct NoticesOffLink: View {
     @Environment(\.openURL) private var openURL
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.none) {
-            WarningText("Los avisos están apagados para Al día en Ajustes del iPhone.")
-            Button {
-                if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-            } label: { LinkActionLabel("Abrir Ajustes", alignment: .leading) }
-                .buttonStyle(.borderless)
-                .accessibilityIdentifier("avisos-ajustes")
-        }
+        Button {
+            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        } label: { LinkActionLabel("Abrir Ajustes", alignment: .leading) }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("avisos-ajustes")
     }
 }
 
@@ -106,7 +117,7 @@ struct NoticeHint: View {
         // The day and the hour each in one piece: they broke across two lines.
         let when = SubscriptionWords.unbroken(date) + ", " + SubscriptionWords.unbroken(String(localized: "9 a. m."))
         let told = switch next.lead {
-        case 0: String(localized: "Próximo aviso: \(when), el mismo día.")
+        case 0: String(localized: "Próximo aviso: \(when).")
         case 1: String(localized: "Próximo aviso: \(when), un día antes.")
         default: String(localized: "Próximo aviso: \(when), una semana antes.")
         }
