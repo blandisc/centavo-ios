@@ -297,7 +297,7 @@ struct ChargesView: View {
 
     private func silencedNote(_ ids: [String]) -> some View {
         Section {
-            NoticesOffText().padding(.vertical, Theme.Space.s)
+            NoticesOffText().padding(.vertical, Theme.Space.s).anchorsRowSeparator()
             NoticesOffLink().evenRow()
             Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
                 .buttonStyle(.borderless)
