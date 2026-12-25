@@ -583,7 +583,7 @@ final class RepeatSwitchTests: XCTestCase {
         let copy = try XCTUnwrap(try rows().first { $0.isRepeat == true && $0 !== web })
         let charge = try XCTUnwrap(RecurringExpenses.chargeID(copy))
         try RepeatSwitch.keepPayment(paid, insteadOf: copy, in: context, primary: "MXN", now: at(12, 20))
-        XCTAssertNotNil(AnsweredCharges.gone(UserDefaults.standard.string(forKey: AnsweredCharges.key) ?? "")[charge])
+        XCTAssertTrue(AnsweredCharges.gone(UserDefaults.standard.string(forKey: AnsweredCharges.key) ?? "").keys.contains(charge))
     }
 
     func testAHandTypedOneIsNotTakenForAWalletPayment() throws {
