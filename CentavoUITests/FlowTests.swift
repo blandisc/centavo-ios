@@ -1776,6 +1776,7 @@ final class FlowTests: XCTestCase {
         snap("aviso-anual-nuevo")
         // Dated today, its morning is this one or next year's: either way the day is said.
         require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Próximo aviso:")).firstMatch, "No dice qué día avisa")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '..'")).firstMatch.exists, "Una frase con dos puntos seguidos")
         scrollForm(app)
         snap("aviso-anual-nuevo-abajo")
         app.buttons["hoja-guardar"].tap()
@@ -1894,8 +1895,15 @@ final class FlowTests: XCTestCase {
             let charges = app.buttons[name == "ingles" ? "Charges" : "Cobros"]
             // With the largest type the menu scrolls.
             _ = charges.waitForExistence(timeout: 3)
-            for _ in 0..<5 where !charges.isHittable { surface(app).swipeUp(velocity: .slow) }
-            require(charges, "No está «Cobros»").tap()
+            snap("aviso-\(name)-menu")
+            // Open and upright, a row in plain sight isn't «hittable», and a gesture beside it closes the menu.
+            let screen = app.windows.firstMatch
+            func isInSight() -> Bool {
+                charges.exists && screen.frame.insetBy(dx: 40, dy: 40).contains(CGPoint(x: charges.frame.midX, y: charges.frame.midY))
+            }
+            for _ in 0..<5 where !charges.isHittable && !(Self.isOpen && isInSight()) { surface(app).swipeUp(velocity: .slow) }
+            require(charges, "No está «Cobros»")
+            if charges.isHittable { charges.tap() } else { charges.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
             let yes = app.buttons["avisos-anuales-si"]
             for _ in 0..<12 where !yes.isHittable { surface(app).swipeUp(velocity: .slow) }
             require(yes, "No sugiere avisar de los de cada año")

@@ -117,7 +117,7 @@ struct NoticeHint: View {
         // The day and the hour each in one piece: they broke across two lines.
         let when = SubscriptionWords.unbroken(date) + ", " + SubscriptionWords.unbroken(String(localized: "9 a. m."))
         let told = switch next.lead {
-        case 0: String(localized: "Próximo aviso: \(when).")
+        case 0: String(localized: "Próximo aviso: \(when).").withSingleStops
         case 1: String(localized: "Próximo aviso: \(when), un día antes.")
         default: String(localized: "Próximo aviso: \(when), una semana antes.")
         }

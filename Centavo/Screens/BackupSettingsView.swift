@@ -569,9 +569,9 @@ struct BackupSettingsView: View {
         let when = AppClock.isToday(last) ? String(localized: "hoy, \(time)") : AppClock.relative(last, locale: .current)
         var text: String
         switch cloud {
-        case .uploading: text = String(localized: "Último respaldo: \(when). Guardado, aún no sube a iCloud.")
-        case .failed: text = String(localized: "Último respaldo: \(when). Guardado en el iPhone, pero no pudo subir a iCloud: revisa que tengas espacio.")
-        case .local: text = String(localized: "Último respaldo: \(when). Está solo en este iPhone: elige una carpeta en iCloud Drive.")
+        case .uploading: text = String(localized: "Último respaldo: \(when). Guardado, aún no sube a iCloud.").withSingleStops
+        case .failed: text = String(localized: "Último respaldo: \(when). Guardado en el iPhone, pero no pudo subir a iCloud: revisa que tengas espacio.").withSingleStops
+        case .local: text = String(localized: "Último respaldo: \(when). Está solo en este iPhone: elige una carpeta en iCloud Drive.").withSingleStops
         case .uploaded: text = String(localized: "Último respaldo: \(when), en iCloud.")
         case nil: text = String(localized: "Último respaldo: \(when)")
         }
