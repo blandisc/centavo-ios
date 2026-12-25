@@ -11,6 +11,7 @@ Cada vuelta recorre la app con un lente. Los lentes y cómo se hace: skill `vuel
 - Importar un CSV con iCloud a medio bajar duplicaba el historial: ahora se pregunta antes, como al restaurar. Sin prueba automática: el estado de iCloud no se puede fingir en el simulador.
 - Un cobro de fin de mes anotado de noche se saltaba un mes al viajar a Europa. Prueba: `RecurringScheduleTests`.
 - Con dos iPhone, un cobro anotado solo que se borraba o cambiaba de día podía volver desde el otro. Se recuerda lo quitado (`AnsweredCharges`); lo corregido o pagado con Wallet nunca se borra. Prueba: `RecurringExpensesTests` y `AnsweredChargesTests`.
+- Un cobro del día 1 anotado de madrugada se anotaba dos veces al viajar al oeste (25 dic). Prueba: `RecurringScheduleTests`. Queda un caso que no se puede distinguir: el primero de todos, cuando todavía no hay ninguno anotado por la app.
 
 **Descartado**
 - Conservar la copia corregida en vez de pasar la corrección: con el cambio todavía en camino, cada iPhone podía borrar la del otro.
@@ -18,6 +19,5 @@ Cada vuelta recorre la app con un lente. Los lentes y cómo se hace: skill `vuel
 - Respaldo del día con menos gastos, sin espacio en iCloud o con «Mi dinero» dañado: ya se guarda aparte y se avisa.
 
 **Falta**
-- Al revés: un cobro del día 1, anotado de madrugada, puede anotarse dos veces al viajar al oeste.
 - Con dos iPhone: categorías, tarjetas y reglas se reemplazan enteras; si cada uno cambió algo sin internet, queda lo de uno.
 - Recorrido con la app: 363 → «Cobros» → 363, y respaldar y restaurar, en un simulador.

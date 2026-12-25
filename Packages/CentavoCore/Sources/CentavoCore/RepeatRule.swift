@@ -142,6 +142,23 @@ extension RecurringSchedule {
     /// the first charge (`anchor`) and keep its time of day.
     public static func dates(rule: RepeatRule, anchor: Date, day: Int? = nil, after: Date,
                              through: Date, calendar: Calendar = .current) -> [Date] {
+        charges(rule: rule, anchor: anchor, day: day, after: after, through: through, calendar: calendar)
+            .filter { !readsADayEarly(after, for: $0, anchor: anchor, calendar: calendar) }
+    }
+
+    /// Whether `last` is the very charge `due`, written down farther east: one of the 1st at 00:30 in
+    /// Mexico City reads as the 30th at 22:30 from Los Angeles, and the 1st came again (2026-12-25).
+    /// Only a charge the app wrote: on the minute, at the anchor's minute, a day before to the hour,
+    /// and late in its day, where a trip west leaves it. Anything else is a charge still to come, and
+    /// taking one for the other would lose it.
+    private static func readsADayEarly(_ last: Date, for due: Date, anchor: Date, calendar: Calendar) -> Bool {
+        guard last != anchor, abs(due.timeIntervalSince(last) - 24 * 60 * 60) <= 60 * 60 else { return false }
+        let time = calendar.dateComponents([.hour, .minute, .second], from: last)
+        return time.second == 0 && time.minute == calendar.component(.minute, from: anchor) && (time.hour ?? 0) >= 12
+    }
+
+    private static func charges(rule: RepeatRule, anchor: Date, day: Int?, after: Date,
+                                through: Date, calendar: Calendar) -> [Date] {
         // A charge already logged reads an hour or two later after a daylight-saving or time-zone
         // change, and was logged a second time.
         let logged = after.addingTimeInterval(sameChargeWindow)

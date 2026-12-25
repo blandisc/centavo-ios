@@ -97,4 +97,34 @@ import Testing
         // Ni el del día 1, que en Madrid sigue siendo de su mes.
         #expect(dates(day: 1, from: at(2026, 9, 1, hour: 23), last: at(2026, 12, 1, hour: 23), now: at(2026, 12, 28)).isEmpty)
     }
+
+    /// Anotada el 1 a las 00:30 en México y vista desde Los Ángeles, sigue siendo el 30 a las 22:30.
+    @Test func aTripWestDoesNotRepeatTheChargeOfTheFirst() {
+        var west = Calendar(identifier: .gregorian)
+        west.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+        func early(_ year: Int, _ month: Int, _ day: Int) -> Date {
+            Self.calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 0, minute: 30))!
+        }
+        func dates(_ rule: RepeatRule, last: Date, now: Date, in calendar: Calendar) -> [Date] {
+            RecurringSchedule.dates(rule: rule, anchor: early(2026, 9, 1), day: 1, after: last, through: now, calendar: calendar)
+        }
+        #expect(dates(.monthly, last: early(2026, 12, 1), now: at(2026, 12, 20), in: west).isEmpty)
+        #expect(dates(.months(3), last: early(2026, 12, 1), now: at(2026, 12, 20), in: west).isEmpty)
+        // El de enero sí llega, allá y de regreso, una sola vez.
+        #expect(dates(.monthly, last: early(2026, 12, 1), now: at(2027, 1, 20), in: west).count == 1)
+        #expect(dates(.monthly, last: early(2026, 12, 1), now: at(2027, 1, 20), in: Self.calendar) == [early(2027, 1, 1)])
+    }
+
+    /// Lo que se parece y no es un viaje: el cobro del 1 que falta por anotar se anota.
+    @Test func theChargeOfTheFirstIsNotLostWithoutATrip() {
+        func dates(from anchor: Date, last: Date) -> [Date] {
+            RecurringSchedule.dates(rule: .monthly, anchor: anchor, day: 1, after: last, through: at(2026, 12, 5), calendar: Self.calendar)
+        }
+        // Todavía no se anota ninguno: solo está el gasto del que salió.
+        #expect(dates(from: at(2026, 11, 30, hour: 22), last: at(2026, 11, 30, hour: 22)) == [at(2026, 12, 1, hour: 22)])
+        // Antes era el día 30 a las 9 y ahora es el 1.
+        #expect(dates(from: at(2026, 10, 1), last: at(2026, 11, 30)) == [at(2026, 12, 1)])
+        // «Desde aquí falta»: el momento que deja `before`.
+        #expect(dates(from: at(2026, 10, 1, hour: 20), last: RecurringSchedule.before(at(2026, 12, 1, hour: 0))) == [at(2026, 12, 1, hour: 20)])
+    }
 }

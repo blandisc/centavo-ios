@@ -28,6 +28,7 @@
 - La explicación de «Cobros» solo sale mientras no tienes ninguno.
 
 ### Fixed
+- Un cobro del día 1, anotado de madrugada, ya no se anota otra vez si viajas hacia el oeste.
 - Con VoiceOver, «Cómo funciona» ya dice dónde está «No cuenta»: en la hoja del gasto, a la vista.
 - Con la letra más grande, el total de «Cobros» ya no se parte en dos renglones.
 - Un cobro anual dice su fecha («cada 24 de diciembre»), y las hojas de un cobro dicen lo mismo con las mismas palabras.
