@@ -229,6 +229,17 @@ def scaled_bases(codes):
     return bases
 
 
+def block_at(codes, i):
+    """The line and, if it leaves a block open, what is inside it."""
+    depth, out = 0, []
+    for c in codes[i:i + 40]:
+        out.append(c)
+        depth += c.count("{") - c.count("}")
+        if depth <= 0:
+            break
+    return out
+
+
 def small_touch(codes, index, bases):
     """The first size under 44 pt in the `.frame` just before a `.contentShape` (same chain)."""
     global SIZES
@@ -470,8 +481,8 @@ def lint_file(path: Path):
                           "renglón empezaría en otro texto y se vería cortada"))
         # What is saved reaches the screen on its own (`@AppStorage`), without the animation that
         # wrapped the tap: the yearly notices' card went away in one frame (2026-12-25).
-        if re.search(r"(?<![\w.])withAnimation\(", code) \
-                and any(re.search(r"\w+Book\.(?:set|change)\(|UserDefaults\.standard\.set\(", c) for c in codes[n - 1:n + 4]):
+        if re.search(r"(?<![\w.])withAnimation\(", code) and re.search(r"\w+Book\.(?:set|change)\(|UserDefaults\.standard\.set\(",
+                                                                   " ".join(block_at(codes, n - 1))):
             found.append(("saved-animation",
                           "withAnimation alrededor de algo que se guarda no anima nada: la pantalla brinca. "
                           "Usa .animation(…, value:) con lo guardado, en la lista"))

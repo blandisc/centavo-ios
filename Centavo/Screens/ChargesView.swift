@@ -18,6 +18,8 @@ struct ChargesView: View {
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
     @AppStorage(ReminderChoice.key, store: SubscriptionBook.defaults) private var storedReminders = ""
     @State private var noticeAccess: ChargeNotices.Access?
+    /// The card just answered, while it fades: what is below comes up once it is gone.
+    @State private var answered: Answered?
     @AppStorage(BudgetStore.key) private var storedBudget = ""
     @AppStorage(UserCatalog.categoriesKey) private var storedCategories = ""
     @AppStorage(UserCatalog.categoryColorsKey) private var storedCategoryColors = ""
@@ -34,6 +36,12 @@ struct ChargesView: View {
     @State private var saveProblem: SaveProblem?
 
     private var primary: String { CurrencyPreference.resolve(storedCurrency) }
+
+    private struct Answered {
+        let ids: [String]
+        /// It was the question; if not, the one that says they can't sound.
+        let wasAsked: Bool
+    }
 
     /// One of the two kinds, as a row.
     private struct Row: Identifiable {
@@ -170,9 +178,9 @@ struct ChargesView: View {
                     .listRowBackground(Theme.surface)
                 }
 
-                let forgotten = unasked(lists.running)
+                let forgotten = answered.map { $0.wasAsked ? $0.ids : [] } ?? unasked(lists.running)
                 if !forgotten.isEmpty { suggestion(forgotten) }
-                let quiet = silenced(lists.running)
+                let quiet = answered.map { $0.wasAsked ? [] : $0.ids } ?? silenced(lists.running)
                 if !quiet.isEmpty { silencedNote(quiet) }
 
                 Section {
@@ -223,7 +231,6 @@ struct ChargesView: View {
             .staysUnderItsBar()
             .startsWithItsHead()
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: lists.running.map(\.id))
-            .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: storedReminders)
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Cobros")
             .toolbar {
@@ -271,6 +278,8 @@ struct ChargesView: View {
         }
     }
 
+    private var cardOpacity: Double { answered == nil ? Theme.Opacity.visible : Theme.Opacity.hidden }
+
     private func suggestion(_ ids: [String]) -> some View {
         Section {
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
@@ -282,36 +291,50 @@ struct ChargesView: View {
             }
             .padding(.vertical, Theme.Space.s)
             .accessibilityElement(children: .combine)
-            Button { answer(ids, isOn: true) } label: { LinkActionLabel("Sí, avísame", alignment: .leading) }
+            .opacity(cardOpacity)
+            Button { answer(ids, wasAsked: true, isOn: true) } label: { LinkActionLabel("Sí, avísame", alignment: .leading) }
                 .buttonStyle(.borderless)
                 .evenRow()
+                .opacity(cardOpacity)
                 .accessibilityIdentifier("avisos-anuales-si")
-            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
+            Button { answer(ids, wasAsked: true, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
                 .buttonStyle(.borderless)
                 .evenRow()
+                .opacity(cardOpacity)
                 .accessibilityIdentifier("avisos-anuales-no")
         } header: {
-            Text("Avisos").ticketCaption()
+            Text("Avisos").ticketCaption().opacity(cardOpacity)
         }
-        .listRowBackground(Theme.surface)
+        .listRowBackground(Theme.surface.opacity(cardOpacity))
+        .listRowSeparator(answered == nil ? .automatic : .hidden)
     }
 
     private func silencedNote(_ ids: [String]) -> some View {
         Section {
-            NoticesOffText().padding(.vertical, Theme.Space.s).anchorsRowSeparator()
-            NoticesOffLink().evenRow()
-            Button { answer(ids, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
+            NoticesOffText().padding(.vertical, Theme.Space.s).anchorsRowSeparator().opacity(cardOpacity)
+            NoticesOffLink().evenRow().opacity(cardOpacity)
+            Button { answer(ids, wasAsked: false, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
                 .buttonStyle(.borderless)
                 .evenRow()
+                .opacity(cardOpacity)
                 .accessibilityIdentifier("avisos-anuales-no")
         } header: {
-            Text("Avisos").ticketCaption()
+            Text("Avisos").ticketCaption().opacity(cardOpacity)
         }
-        .listRowBackground(Theme.surface)
+        .listRowBackground(Theme.surface.opacity(cardOpacity))
+        .listRowSeparator(answered == nil ? .automatic : .hidden)
     }
 
-    private func answer(_ ids: [String], isOn: Bool) {
-        // Kept outside the view: `withAnimation` doesn't reach it, the list animates by its value.
+    private func answer(_ ids: [String], wasAsked: Bool, isOn: Bool) {
+        guard answered == nil else { return }
+        if !reduceMotion {
+            withAnimation(Theme.Motion.revealOut) { answered = Answered(ids: ids, wasAsked: wasAsked) }
+            Task {
+                try? await Task.sleep(for: .seconds(Theme.Motion.revealOutSeconds))
+                withAnimation(Theme.Motion.fold) { answered = nil }
+            }
+        }
+        // Said at once: what fades is only the card.
         for id in ids + [ReminderBook.suggestionID] { ReminderBook.set(id, to: isOn) }
         ChargeNotices.refresh()
         if isOn { Task { await ChargeNotices.ask() } }
