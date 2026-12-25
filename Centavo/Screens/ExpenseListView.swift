@@ -329,6 +329,9 @@ struct ExpenseListView: View {
                     } label: {
                         Label("Más", systemImage: "ellipsis")
                     }
+                    // With the largest type and the iPhone Duo open upright, the system's menu ran off
+                    // the left of the screen and cut its words (2026-12-25).
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 }
                 // Search and the brass «+» in the system's bottom bar, as Notes does.
                 DefaultToolbarItem(kind: .search, placement: .bottomBar)
