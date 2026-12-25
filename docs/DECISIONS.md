@@ -1191,7 +1191,7 @@ Había dos listas (gastos fijos y suscripciones), dos hojas y dos palabras para 
 - **Es un día y una hora, sin zona horaria:** al viajar suena a las 9 de donde se esté.
 - **Todos se vuelven a poner con cada cambio** (y al abrir la app): así uno pagado, detenido o cambiado nunca suena como era. iOS guarda 64 por app; caben los 50 más próximos y el siguiente de cada cobro va primero.
 - **Lo elegido vive aparte de los cobros** (`avisosDeCobro`, en los ajustes sincronizados y en el respaldo): una versión anterior abre los mismos cobros sin tocarlos, y no hay esquema de iCloud que publicar. Entre dos iPhone queda lo último que se dijo.
-- **Dos iPhone pueden sonar los dos.** Sin servidor no se puede saber si el otro ya avisó: se dice bajo el interruptor.
+- **Dos iPhone pueden sonar los dos.** Sin servidor no se puede saber si el otro ya avisó. No se dice en la app (2026-12-25): la frase salía en cada cobro y a casi nadie le toca.
 - **Al día no cancela la suscripción:** dice «Estás a tiempo de cancelar», no lo promete.
 - **Fuera:** avisos de presupuesto, resúmenes y recordatorios para abrir la app.
 

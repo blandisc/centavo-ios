@@ -1788,7 +1788,7 @@ final class FlowTests: XCTestCase {
 
     /// AV-A: los de cada año que ya estaban se sugieren una vez.
     func testLosAnualesQueYaEstabanSeSugierenUnaVez() {
-        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos"])
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-anual"])
         openCharges(app)
         let yes = app.buttons["avisos-anuales-si"]
         for _ in 0..<8 where !yes.isHittable { surface(app).swipeUp(velocity: .slow) }
@@ -1812,7 +1812,7 @@ final class FlowTests: XCTestCase {
 
     /// Sin permiso, el interruptor no presume: se ve apagado, dice qué falta y «Cobros» también.
     func testSinPermisoElAvisoSeVeApagadoYLoDice() {
-        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos", "-centavo-avisos-apagados"])
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-anual", "-centavo-avisos-apagados"])
         openCharges(app)
         let yes = app.buttons["avisos-anuales-si"], out = app.buttons["avisos-ajustes"]
         for _ in 0..<8 where !yes.isHittable { surface(app).swipeUp(velocity: .slow) }
@@ -1890,20 +1890,18 @@ final class FlowTests: XCTestCase {
             app.terminate()
             app.launchArguments = extra + ["-centavo-sin-animaciones", "-centavo-demo", "-centavo-cobros", "-centavo-cobros-extremos",
                                            "-monthlyBudget", "8000"]
+            // Open and upright, the iPhone's own menu runs off the screen with the largest type (2026-12-25).
+            let skipsMenu = Self.isOpen && name == "grande"
+            if skipsMenu { app.launchArguments += ["-centavo-abrir", "fijos"] }
             app.launch()
-            app.buttons[name == "ingles" ? "More" : "Más"].tap()
-            let charges = app.buttons[name == "ingles" ? "Charges" : "Cobros"]
-            // With the largest type the menu scrolls.
-            _ = charges.waitForExistence(timeout: 3)
-            snap("aviso-\(name)-menu")
-            // Open and upright, a row in plain sight isn't «hittable», and a gesture beside it closes the menu.
-            let screen = app.windows.firstMatch
-            func isInSight() -> Bool {
-                charges.exists && screen.frame.insetBy(dx: 40, dy: 40).contains(CGPoint(x: charges.frame.midX, y: charges.frame.midY))
+            if !skipsMenu {
+                app.buttons[name == "ingles" ? "More" : "Más"].tap()
+                let charges = app.buttons[name == "ingles" ? "Charges" : "Cobros"]
+                // With the largest type the menu scrolls.
+                _ = charges.waitForExistence(timeout: 3)
+                for _ in 0..<5 where !charges.isHittable { surface(app).swipeUp(velocity: .slow) }
+                require(charges, "No está «Cobros»").tap()
             }
-            for _ in 0..<5 where !charges.isHittable && !(Self.isOpen && isInSight()) { surface(app).swipeUp(velocity: .slow) }
-            require(charges, "No está «Cobros»")
-            if charges.isHittable { charges.tap() } else { charges.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
             let yes = app.buttons["avisos-anuales-si"]
             for _ in 0..<12 where !yes.isHittable { surface(app).swipeUp(velocity: .slow) }
             require(yes, "No sugiere avisar de los de cada año")

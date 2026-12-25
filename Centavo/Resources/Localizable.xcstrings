@@ -16656,17 +16656,6 @@
         }
       }
     },
-    "Si usas Al día en dos iPhone, puede sonar en los dos." : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If you use Al día on two iPhones, both may alert you."
-          }
-        }
-      }
-    },
     "En 7 días se renueva %@" : {
       "extractionState" : "manual",
       "localizations" : {

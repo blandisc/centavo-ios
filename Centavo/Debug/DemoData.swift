@@ -142,14 +142,14 @@ enum DemoData {
                 PlaceNote(expense: min(paid, now), reason: .denied, way: .wallet).keep()
             }
         }
-        if arguments.contains("-centavo-cobros") { seedCharges(context, extreme: arguments.contains("-centavo-cobros-extremos")) { at(day: $0, hour: $1, monthsAgo: $2) } }
+        if arguments.contains("-centavo-cobros") { seedCharges(context, extreme: arguments.contains("-centavo-cobros-extremos"), yearly: arguments.contains("-centavo-cobros-anual")) { at(day: $0, hour: $1, monthsAgo: $2) } }
         try context.save()
         return container
     }
 
     /// `-centavo-cobros`, with `-centavo-demo`: subscriptions of every kind (paid, to come, two the
     /// same day, dollars, estimated, one to check) and a payment that repeats without being one.
-    private static func seedCharges(_ context: ModelContext, extreme: Bool, at: (_ day: Int, _ hour: Int, _ monthsAgo: Int) -> Date?) {
+    private static func seedCharges(_ context: ModelContext, extreme: Bool, yearly: Bool, at: (_ day: Int, _ hour: Int, _ monthsAgo: Int) -> Date?) {
         // (name, icon, color, day, amount, currency, every N months, estimated)
         var all: [(String, String, Int, Int, Decimal, String, Int, Bool)] = [
             ("Gimnasio Roble", "dumbbell", 7, 1, 650, "MXN", 1, false),
@@ -161,12 +161,12 @@ enum DemoData {
             ("Lecturas", "book", 3, 28, 119, "MXN", 1, false),
             ("Luz", "bolt", 0, 28, 640, "MXN", 2, true),
         ]
+        // `-centavo-cobros-anual`: one from before the notices, that «Cobros» suggests.
+        if extreme || yearly { all.append(("Dominio web", "globe", 5, 20, 389, "MXN", 12, false)) }
         // `-centavo-cobros-extremos`: a long name with a long amount, and four charges the same day.
         if extreme {
             all += [("Colegiatura Instituto del Valle", "graduationcap", 2, 28, 128_450.90, "MXN", 1, false),
-                    ("Servidor en la nube", "cloud", 4, 28, 1_249.99, "USD", 1, true),
-                    // Yearly, from before the notices: «Cobros» suggests them.
-                    ("Dominio web", "globe", 5, 20, 389, "MXN", 12, false)]
+                    ("Servidor en la nube", "cloud", 4, 28, 1_249.99, "USD", 1, true)]
             // One the app writes down alone, and that Wallet brought too this month.
             if let first = at(10, 9, 1), let copied = at(10, 9, 0), let paid = at(11, 13, 0) {
                 let original = Expense(amount: 420, currencyMarker: "$", merchant: "Bodega", date: first, category: "Servicios")
