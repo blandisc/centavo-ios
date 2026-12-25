@@ -1959,7 +1959,12 @@ final class FlowTests: XCTestCase {
         app.textFields["fijo-nombre"].tap()
         app.textFields["fijo-nombre"].typeText("Limpieza")
         let week = app.segmentedControls["frecuencia"].buttons["Semana"]
-        for _ in 0..<8 where !isClear(week, app) { scrollForm(app) }
+        for _ in 0..<8 where !isClear(week, app) {
+            // Gone past it, it is above, and out of the tree once far enough.
+            let bar = app.navigationBars.firstMatch
+            let isPast = week.exists ? week.frame.midY <= bar.frame.maxY : !app.textFields["fijo-nombre"].exists
+            if isPast { scrollFormBack(app) } else { scrollForm(app) }
+        }
         week.tap()
         XCTAssertTrue(week.isSelected, "No quedó «Semana»")
         choose(app, "alone")
@@ -1998,9 +2003,10 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["folio"].exists || app.descendants(matching: .any)["folio"].exists,
                       "No está el folio")
         // Day 12, the demo's Cine: the middle of the 12th bar of the month's 31.
-        // Measured on the bars: the element spans the screen, the bars keep the list's margin.
+        // Measured on the bars: the element spans the content, the bars keep the list's margin. Not on
+        // the window: on the closed Duo the content leaves room for the buttons at its side.
         let left = app.buttons["Boleto"].frame.minX
-        let wide = app.windows.firstMatch.frame.width - 2 * left
+        let wide = code.frame.width - 2 * left
         let height = code.frame.minY + code.frame.height * 0.3
         func day(_ number: CGFloat) -> XCUICoordinate {
             app.coordinate(withNormalizedOffset: .zero)
