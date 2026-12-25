@@ -68,6 +68,36 @@ final class ScreenshotTests: XCTestCase {
         snap("32-ajustes-privacidad")
     }
 
+    /// «Algo no se anotó bien», junto a un pago pendiente y en Ajustes, con la letra normal y la más
+    /// grande. Sin la app Correo (el simulador) dice a dónde escribir.
+    func testReportarAlgo() {
+        for (size, name) in [([], "normal"),
+                             (["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], "grande")] as [([String], String)] {
+            let app = launch(["-centavo-pendientes"] + size)
+            let notice = app.descendants(matching: .any)["pagos-pendientes"].firstMatch
+            for _ in 0..<8 where !(notice.waitForExistence(timeout: 1) && notice.isHittable) { app.swipeUp(velocity: .slow) }
+            notice.tap()
+            let near = app.buttons["pendientes-reportar"]
+            for _ in 0..<8 where !(near.waitForExistence(timeout: 1) && near.isHittable) { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(near.isHittable, "No está junto a los pagos pendientes (\(name))")
+            snap("33-reportar-pendientes-\(name)")
+            near.tap()
+            XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "Sin correo, no dice a dónde escribir (\(name))")
+            snap("33-reportar-sin-correo-\(name)")
+            app.alerts.buttons.firstMatch.tap()
+            for _ in 0..<8 where !app.buttons["Más"].isHittable { app.swipeDown() }
+            app.buttons["Más"].tap()
+            XCTAssertTrue(app.buttons["Ajustes"].waitForExistence(timeout: 5))
+            snap("33-menu-\(name)")
+            app.buttons["Ajustes"].tap()
+            let row = app.descendants(matching: .any)["ajustes-reportar"].firstMatch
+            for _ in 0..<12 where !(row.waitForExistence(timeout: 1) && row.isHittable) { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(row.isHittable, "No está en Ajustes (\(name))")
+            snap("33-reportar-ajustes-\(name)")
+            app.terminate()
+        }
+    }
+
     func testRespaldo() {
         let app = launch()
         app.buttons["Más"].tap()

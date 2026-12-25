@@ -1239,8 +1239,11 @@ El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca co
 - **Por lo que dijo el otro iPhone solo se borra una copia tal como la app la anotó.** Lo corregido aquí y lo que llegó de Wallet se quedan siempre, y también el gasto mismo que se movió o se borró: su propio cambio viaja con él y puede llegar después (revisión independiente).
 - **Si hay dos iguales y se borra una, la otra es el cobro** y no se recuerda nada.
 - **Un respaldo manda:** lo que trae vuelve, aunque se hubiera borrado después.
+- **Borrado y cambiado de día son dos cosas** (25 dic, revisión independiente). La copia de este iPhone solo se quita si el gasto cambiado de día ya está aquí; si no, podía no quedar ninguno. Un respaldo de antes del cambio trae el cobro de vuelta.
+- **El precio de antes no es una corrección:** una copia que dice lo mismo que un cobro anterior no cambia a la que se queda.
+- **Entre repetir y perder un cobro, se repite:** repetido se ve y se borra.
 
 ## 2026-12-25 — «Privacidad» en Ajustes
 - **El último renglón de «Tus datos» abre la página de privacidad en Safari**, en el idioma de la app. La app no la descarga ni la consulta: sigue sin hacer llamadas por su cuenta.
 - La página vive en GitHub Pages de este repositorio (`/privacidad/` y `/privacy/`). Si el repositorio cambia de nombre, esa dirección deja de abrir en las versiones ya repartidas: antes hay que poner otra en la app.
-- **«Algo no se anotó bien»** (en Ajustes y en los pagos pendientes) abre un correo ya escrito: versión de la app, modelo de iPhone, iOS, idioma, moneda y cuántos pagos quedaron pendientes. Nunca montos, comercios, tarjetas ni el texto de un aviso (`ReportTests`). Lo manda la persona desde su app de correo; la app no envía nada. Falta el sí del dueño para instalarlo.
+- **«Algo no se anotó bien»** (en Ajustes y en los pagos pendientes) abre un correo ya escrito: versión de la app, modelo de iPhone, iOS, idioma, moneda y cuántos pagos quedaron pendientes. Nunca montos, comercios, tarjetas ni el texto de un aviso (`ReportTests`). Lo manda la persona desde su app de correo; la app no envía nada.
