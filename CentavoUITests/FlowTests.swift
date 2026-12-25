@@ -26,11 +26,15 @@ final class FlowTests: XCTestCase {
 
     // MARK: Helpers
 
-    /// The open iPhone Duo turned from outside leaves the gestures drawn for another side.
-    private func turnToMatch() {
-        guard let side = ProcessInfo.processInfo.environment["CENTAVO_GIRO"].flatMap(Int.init).flatMap(UIDeviceOrientation.init) else { return }
-        XCUIDevice.shared.orientation = side
-        sleep(3)
+    /// Open on its side, the iPhone Duo makes XCUITest measure the app turned: gestures on it move
+    /// nothing. On its window they do (2026-12-25, `scripts/duopose` of the house).
+    private static let isOpen = ProcessInfo.processInfo.environment["CENTAVO_ABIERTO"] != nil
+    private func surface(_ app: XCUIApplication) -> XCUIElement { Self.isOpen ? app.windows.firstMatch : app }
+
+    /// The switch itself, by name when a point of its row lands elsewhere.
+    private func press(_ toggle: XCUIElement) {
+        let knob = toggle.switches.firstMatch
+        if Self.isOpen, knob.exists { knob.tap() } else { toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
     }
 
     private func launch(demo: Bool = false, budget: Bool = false,
@@ -43,7 +47,6 @@ final class FlowTests: XCTestCase {
         app.launchArguments = arguments + extra
         // Another hour of the day, for what depends on it: `TEST_RUNNER_CENTAVO_ZONA=Asia/Tokyo`.
         if let zone = ProcessInfo.processInfo.environment["CENTAVO_ZONA"] { app.launchEnvironment["TZ"] = zone }
-        turnToMatch()
         app.launch()
         XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20),
                       "La pantalla principal no abrió")
@@ -68,7 +71,7 @@ final class FlowTests: XCTestCase {
 
     private func snap(_ name: String) {
         // The open iPhone Duo's screen is another one: its picture is taken from outside, meanwhile.
-        if ProcessInfo.processInfo.environment["CENTAVO_ABIERTO"] != nil {
+        if Self.isOpen {
             print("FOTO \(Int(Date().timeIntervalSince1970)) \(name)")
             sleep(4)
         }
@@ -82,7 +85,7 @@ final class FlowTests: XCTestCase {
     /// and the keyboard may still be settling, so it retries and checks.
     private func turnOn(_ toggle: XCUIElement, _ name: String) {
         for _ in 0..<4 where (toggle.value as? String) != "1" {
-            toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+            press(toggle)
             usleep(400_000)
         }
         XCTAssertEqual(toggle.value as? String, "1", "No se encendió «\(name)»")
@@ -981,7 +984,7 @@ final class FlowTests: XCTestCase {
             let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"]
                              + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
             func reach(_ element: XCUIElement, _ message: String) -> XCUIElement {
-                for _ in 0..<12 where !element.isHittable { app.swipeUp(velocity: .slow) }
+                for _ in 0..<12 where !element.isHittable { surface(app).swipeUp(velocity: .slow) }
                 return require(element, message)
             }
             reach(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
@@ -1011,10 +1014,10 @@ final class FlowTests: XCTestCase {
         for (size, name) in [("UICTContentSizeCategoryAccessibilityXXXL", "grande"), (nil, "normal")] as [(String?, String)] {
             let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos"]
                              + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
-            for _ in 0..<12 where !isClear(app.buttons["Calendario"], app) { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !isClear(app.buttons["Calendario"], app) { surface(app).swipeUp(velocity: .slow) }
             require(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
             let question = app.buttons["doble-Bodega"]
-            for _ in 0..<12 where !isClear(question, app) { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !isClear(question, app) { surface(app).swipeUp(velocity: .slow) }
             require(question, "No pregunta por el doble (\(name))")
             snap("doble-\(name)-aviso")
             question.tap()
@@ -1037,18 +1040,18 @@ final class FlowTests: XCTestCase {
         for (size, name) in [(nil, "normal"), ("UICTContentSizeCategoryAccessibilityXXXL", "grande")] as [(String?, String)] {
             let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"]
                              + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
-            for _ in 0..<12 where !app.buttons["ver-cuenta"].isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !app.buttons["ver-cuenta"].isHittable { surface(app).swipeUp(velocity: .slow) }
             require(app.buttons["ver-cuenta"], "No ofrece ver la cuenta (\(name))").tap()
             sleep(1)
             let sum = require(app.descendants(matching: .any)["la-cuenta"].firstMatch, "No abrió la cuenta (\(name))")
             XCTAssertTrue(sum.label.contains("Cobros"), "La cuenta no las nombra: \(sum.label)")
             snap("cuenta-\(name)")
-            for _ in 0..<3 { app.swipeUp(velocity: .slow) }
+            for _ in 0..<3 { surface(app).swipeUp(velocity: .slow) }
             snap("cuenta-\(name)-abajo")
             for _ in 0..<12 where !app.buttons["Calendario"].isHittable { app.swipeDown(velocity: .slow) }
             require(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
             sleep(1)
-            for _ in 0..<12 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !app.buttons["ver-cobros"].isHittable { surface(app).swipeUp(velocity: .slow) }
             require(app.staticTexts["ya-apartado"], "La sección no dice lo apartado (\(name))")
             snap("cuenta-\(name)-apartado")
             app.terminate()
@@ -1074,10 +1077,10 @@ final class FlowTests: XCTestCase {
         for (size, name) in [(nil, "normal"), ("UICTContentSizeCategoryAccessibilityXXXL", "grande")] as [(String?, String)] {
             let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos"]
                              + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
-            for _ in 0..<12 where !app.buttons["Calendario"].isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !app.buttons["Calendario"].isHittable { surface(app).swipeUp(velocity: .slow) }
             require(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
             sleep(1)
-            for _ in 0..<12 where !day(app, 28).isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !day(app, 28).isHittable { surface(app).swipeUp(velocity: .slow) }
             // With large type the cell can be half under the bar: a little more, and it is clear of it.
             let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
             for _ in 0..<6 where day(app, 28).frame.maxY > app.buttons["Anotar gasto"].frame.minY {
@@ -1094,7 +1097,7 @@ final class FlowTests: XCTestCase {
                 print("MEDIDA dia 28: termina en \(last.maxY), el límite es \(limit)")
                 XCTAssertLessThanOrEqual(last.maxY, limit, "El detalle del día 28 quedó tapado")
             }
-            for _ in 0..<12 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !app.buttons["ver-cobros"].isHittable { surface(app).swipeUp(velocity: .slow) }
             snap("extremos-\(name)-seccion")
             // Under the glass bar it is still «hittable», and the tap landed on the bar.
             bringClear(app.buttons["ver-cobros"], app)
@@ -1106,7 +1109,7 @@ final class FlowTests: XCTestCase {
             func inList(_ label: String) -> XCUIElement? {
                 let names = app.staticTexts.matching(NSPredicate(format: "label == %@", label))
                 func touchable() -> XCUIElement? { names.allElementsBoundByIndex.first { $0.isHittable } }
-                for _ in 0..<8 where touchable() == nil { app.swipeUp(velocity: .slow) }
+                for _ in 0..<8 where touchable() == nil { surface(app).swipeUp(velocity: .slow) }
                 guard let found = touchable() else { return nil }
                 bringClear(found, app)
                 // Found again: it goes by its place among them, and moving the list may change it.
@@ -1160,7 +1163,7 @@ final class FlowTests: XCTestCase {
         require(app.buttons["Calendar"], "No está el calendario en inglés", timeout: 20).tap()
         sleep(1)
         snap("cobros-en-calendario")
-        for _ in 0..<6 where !app.buttons["ver-cobros"].isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<6 where !app.buttons["ver-cobros"].isHittable { surface(app).swipeUp(velocity: .slow) }
         snap("cobros-en-seccion")
         require(app.buttons["revisar-Internet"], "No pregunta por el cobro").tap()
         sleep(1)
@@ -1173,7 +1176,7 @@ final class FlowTests: XCTestCase {
         require(app.buttons["ver-cobros"], "No está «See all»").tap()
         require(app.staticTexts["Trazo Pro"].firstMatch, "No abrió la lista")
         snap("cobros-en-todas")
-        for _ in 0..<6 where !app.staticTexts["Ondas"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<6 where !app.staticTexts["Ondas"].firstMatch.isHittable { surface(app).swipeUp(velocity: .slow) }
         require(app.staticTexts["Ondas"].firstMatch, "No está «Ondas»").tap()
         require(app.buttons["editar-suscripcion"], "No abrió el detalle")
         snap("cobros-en-detalle")
@@ -1321,7 +1324,7 @@ final class FlowTests: XCTestCase {
         require(app.buttons["Categorías"], "No está en «···»").tap()
         // A tile per category (2026-10-29); its menu hides it.
         let cafe = app.buttons["mostrar-Café"]
-        for _ in 0..<4 where !cafe.isHittable { app.swipeUp() }
+        for _ in 0..<4 where !cafe.isHittable { surface(app).swipeUp() }
         require(cafe, "No se pueden ocultar las categorías de siempre").tap()
         require(app.buttons["Ocultar al anotar"], "El menú no ofrece ocultarla").tap()
         snap("flujo-ocultar-categoria")
@@ -1366,9 +1369,9 @@ final class FlowTests: XCTestCase {
         require(app.textFields["presupuesto-monto"], "No abrió la hoja del presupuesto")
         // With the keyboard up it sits under «Guardar» and still reads as hittable: scroll once,
         // like a person would, which puts the keyboard away (`scrollDismissesKeyboard`).
-        app.swipeUp()
+        surface(app).swipeUp()
         for _ in 0..<3 where !remove.isHittable {
-            app.swipeUp()
+            surface(app).swipeUp()
         }
         XCTAssertEqual(app.keyboards.count, 0, "Al deslizar no se escondió el teclado")
         require(remove, "No ofrece quitar el presupuesto").tap()
@@ -1663,11 +1666,11 @@ final class FlowTests: XCTestCase {
                        "Con cobros, la explicación ya no hace falta")
         XCTAssertTrue((0..<32).contains(gap), "Entre la barra y «Cobros» hay \(gap) puntos")
         let row = app.buttons["renglon-Ondas"].firstMatch
-        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !row.isHittable { surface(app).swipeUp(velocity: .slow) }
         require(row, "No está «Ondas»").tap()
         require(app.buttons["editar-suscripcion"], "No abrió el cobro")
         snap("cobro-detalle-espera")
-        app.swipeUp()
+        surface(app).swipeUp()
         XCTAssertTrue(app.buttons["editar-suscripcion"].isHittable, "Al bajar se fue la barra del detalle")
         snap("cobro-detalle-abajo")
         app.buttons["editar-suscripcion"].tap()
@@ -1676,7 +1679,7 @@ final class FlowTests: XCTestCase {
         snap("cobro-editar-solo")
         app.buttons["hoja-guardar"].tap()
         XCTAssertTrue(app.buttons["editar-suscripcion"].waitForNonExistence(timeout: 8), "El detalle de lo que ya no espera se quedó abierto")
-        for _ in 0..<8 where !app.staticTexts["como-Ondas"].firstMatch.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !app.staticTexts["como-Ondas"].firstMatch.isHittable { surface(app).swipeUp(velocity: .slow) }
         XCTAssertEqual(require(app.staticTexts["como-Ondas"].firstMatch, "Se perdió el cobro").label, "Se anota solo")
         XCTAssertEqual(app.staticTexts.matching(identifier: "como-Ondas").count, 1, "Quedó dos veces")
         snap("cobros-ya-solo")
@@ -1735,7 +1738,7 @@ final class FlowTests: XCTestCase {
         let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
         openCharges(app)
         let row = app.buttons["renglon-Ondas"].firstMatch
-        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !row.isHittable { surface(app).swipeUp(velocity: .slow) }
         require(row, "No está «Ondas»").tap()
         let toggle = app.switches["avisarme-antes"]
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
@@ -1786,7 +1789,7 @@ final class FlowTests: XCTestCase {
         let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos"])
         openCharges(app)
         let yes = app.buttons["avisos-anuales-si"]
-        for _ in 0..<8 where !yes.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !yes.isHittable { surface(app).swipeUp(velocity: .slow) }
         require(yes, "No sugiere avisar de los de cada año")
         snap("aviso-sugerencia")
         yes.tap()
@@ -1797,7 +1800,7 @@ final class FlowTests: XCTestCase {
         require(app.buttons["hoja-listo"], "No volvió a abrir «Cobros»")
         XCTAssertFalse(yes.waitForExistence(timeout: 2), "Volvió a sugerirlo")
         let yearly = app.buttons["renglon-Dominio web"].firstMatch
-        for _ in 0..<8 where !yearly.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !yearly.isHittable { surface(app).swipeUp(velocity: .slow) }
         require(yearly, "No está el anual").tap()
         let toggle = app.switches["avisarme-antes"]
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
@@ -1810,21 +1813,21 @@ final class FlowTests: XCTestCase {
         let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-extremos", "-centavo-avisos-apagados"])
         openCharges(app)
         let yes = app.buttons["avisos-anuales-si"], out = app.buttons["avisos-ajustes"]
-        for _ in 0..<8 where !yes.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !yes.isHittable { surface(app).swipeUp(velocity: .slow) }
         require(yes, "No sugiere avisar de los de cada año").tap()
         require(out, "Dijo que sí y nada dice que no puede avisar")
         snap("aviso-sin-permiso-cobros")
         let yearly = app.buttons["renglon-Dominio web"].firstMatch
-        for _ in 0..<8 where !yearly.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !yearly.isHittable { surface(app).swipeUp(velocity: .slow) }
         require(yearly, "No está el anual").tap()
         let toggle = app.switches["avisarme-antes"]
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
         XCTAssertEqual(require(toggle, "No ofrece avisar").value as? String, "0", "Encendido sin poder avisar")
         XCTAssertTrue(out.exists, "No dice qué falta")
         snap("aviso-sin-permiso-ficha")
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        press(toggle)
         XCTAssertTrue(out.waitForNonExistence(timeout: 5), "Tocarlo otra vez no lo olvida")
-        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        press(toggle)
         require(out, "Al tocarlo sin permiso no explica nada")
         XCTAssertEqual(toggle.value as? String, "0")
     }
@@ -1836,7 +1839,7 @@ final class FlowTests: XCTestCase {
         let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
         openCharges(app)
         let row = app.buttons["renglon-Ondas"].firstMatch
-        for _ in 0..<8 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !row.isHittable { surface(app).swipeUp(velocity: .slow) }
         require(row, "No está «Ondas»").tap()
         let toggle = app.switches["avisarme-antes"]
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
@@ -1871,7 +1874,6 @@ final class FlowTests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments = extra + ["-centavo-sin-animaciones", "-centavo-demo", "-centavo-cobros", "-centavo-cobros-extremos",
                                            "-monthlyBudget", "8000", "-centavo-abrir", "anotar"]
-            turnToMatch()
             app.launch()
             let repeats = app.switches["se-repite"]
             for _ in 0..<14 where !isClear(repeats, app) { scrollForm(app) }
@@ -1891,10 +1893,10 @@ final class FlowTests: XCTestCase {
             let charges = app.buttons[name == "ingles" ? "Charges" : "Cobros"]
             // With the largest type the menu scrolls.
             _ = charges.waitForExistence(timeout: 3)
-            for _ in 0..<5 where !charges.isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<5 where !charges.isHittable { surface(app).swipeUp(velocity: .slow) }
             require(charges, "No está «Cobros»").tap()
             let yes = app.buttons["avisos-anuales-si"]
-            for _ in 0..<12 where !yes.isHittable { app.swipeUp(velocity: .slow) }
+            for _ in 0..<12 where !yes.isHittable { surface(app).swipeUp(velocity: .slow) }
             require(yes, "No sugiere avisar de los de cada año")
             snap("aviso-\(name)-sugerencia")
             app.terminate()
@@ -2004,7 +2006,7 @@ final class FlowTests: XCTestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let section = app.descendants(matching: .any)["en-que-se-va"]
-        for _ in 0..<6 where !section.isHittable { app.swipeUp() }
+        for _ in 0..<6 where !section.isHittable { surface(app).swipeUp() }
         require(section, "No aparece «En qué se va»")
         let lines = section.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'parte-'"))
@@ -2036,7 +2038,7 @@ final class FlowTests: XCTestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let section = app.descendants(matching: .any)["en-que-se-va"]
-        for _ in 0..<6 where !section.isHittable { app.swipeUp() }
+        for _ in 0..<6 where !section.isHittable { surface(app).swipeUp() }
         require(section, "No aparece «En qué se va»")
         let tiles = section.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'parte-'"))
@@ -2078,7 +2080,7 @@ final class FlowTests: XCTestCase {
             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
         ])
         let divider = app.descendants(matching: .any)["divisor-dia"].firstMatch
-        for _ in 0..<12 where !divider.isHittable { app.swipeUp() }
+        for _ in 0..<12 where !divider.isHittable { surface(app).swipeUp() }
         require(divider, "No aparece el divisor del día con letra grande")
         let window = app.windows.firstMatch.frame
         let dividers = app.descendants(matching: .any).matching(identifier: "divisor-dia")
@@ -2394,7 +2396,7 @@ final class FlowTests: XCTestCase {
 
         // Scroll the ledger a long way, then come back and use the app.
         let scrolled = Date()
-        for _ in 0..<6 { app.swipeUp(velocity: .fast) }
+        for _ in 0..<6 { surface(app).swipeUp(velocity: .fast) }
         let scrolling = Date().timeIntervalSince(scrolled)
 
         let editorStarted = Date()
@@ -2469,7 +2471,7 @@ final class FlowTests: XCTestCase {
         require(app.staticTexts["Al día no pudo abrir tus gastos"],
                 "No mostró la pantalla de error de la base")
         let copy = app.buttons["error-base-copia"]
-        for _ in 0..<12 where !copy.isHittable { app.swipeUp() }
+        for _ in 0..<12 where !copy.isHittable { surface(app).swipeUp() }
         XCTAssertTrue(copy.isHittable, "Con letra grande no se llega a «Guardar una copia de mis datos»")
         let window = app.windows.firstMatch.frame
         for element in [copy, app.buttons["error-base-reintentar"]] {
@@ -2499,15 +2501,15 @@ final class FlowTests: XCTestCase {
         // Over «Guardar»: with the largest type and the keyboard, its bar begins above the middle.
         let bar = app.staticTexts["resumen-guardar"], height = app.windows.firstMatch.frame.height
         let low = bar.exists && height > 0 ? min(0.42, (bar.frame.minY - 24) / height) : 0.42
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: low))
-        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
+        let start = surface(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: low))
+        start.press(forDuration: 0.05, thenDragTo: surface(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)))
     }
 
     /// The other way: the sheet's form back toward its top, slowly and held at the end so it
     /// does not coast, and from below the top bar so it does not pull the sheet down.
     private func scrollFormBack(_ app: XCUIApplication) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
-        start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)),
+        let start = surface(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25))
+        start.press(forDuration: 0.05, thenDragTo: surface(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)),
                     withVelocity: .slow, thenHoldForDuration: 0.3)
     }
 
@@ -2523,9 +2525,9 @@ final class FlowTests: XCTestCase {
             let frame = element.frame
             if element.isHittable, frame.minY >= top, frame.maxY <= bottom { return }
             let up = frame.maxY > bottom
-            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.6 : 0.4))
+            let from = surface(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.6 : 0.4))
             from.press(forDuration: 0.05,
-                       thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.42 : 0.58)),
+                       thenDragTo: surface(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.42 : 0.58)),
                        withVelocity: .slow, thenHoldForDuration: 0.3)
         }
     }
