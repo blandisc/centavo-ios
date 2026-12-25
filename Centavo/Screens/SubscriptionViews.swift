@@ -500,7 +500,7 @@ struct ChargeCheckView: View {
         let custom = UserCatalog.decode(UserDefaults.standard.string(forKey: UserCatalog.categoriesKey) ?? "")
         return ExpenseRowLayout(name: row.shownName, tile: CategoryIconTile(
             icon: category.isEmpty ? "tag" : CategoryStyle.icon(for: category, custom: custom),
-            color: category.isEmpty ? nil : colors.category(category), background: Theme.raised)) {
+            color: category.isEmpty ? nil : colors.category(category), background: Theme.raised), amountHasNote: true) {
             ExpenseMetaText(SubscriptionWords.day(row.date))
         } amount: {
             // The answer in words, in brass like the other two: a plain row read as a fact (2026-12-24).

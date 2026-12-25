@@ -116,7 +116,8 @@ struct ChargeRow: View {
 
     var body: some View {
         Button(action: open) {
-            ExpenseRowLayout(name: item.name, tile: CategoryIconTile(icon: item.icon, color: item.tint)) {
+            ExpenseRowLayout(name: item.name, tile: CategoryIconTile(icon: item.icon, color: item.tint),
+                             amountHasNote: item.statusText != nil) {
                 ExpenseMetaText(parts: metaParts)
             } amount: {
                 amount

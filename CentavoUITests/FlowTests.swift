@@ -750,6 +750,34 @@ final class FlowTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(renamed.count, 2, "Los otros gastos de Abarrotes no tomaron el nombre")
     }
 
+    /// A long category and card take one line, as the short ones do; with the largest type, a line
+    /// per fact and nothing cut (Torre de control, 2026-12-24, IN1).
+    func testUnGastoConCategoriaYTarjetaLargasMideLoMismo() {
+        for (name, extra) in [("normal", []), ("enorme", ["-UIPreferredContentSizeCategoryName",
+                                                           "UICTContentSizeCategoryAccessibilityXXXL"])] {
+            let app = launch(demo: true, budget: true, extra: extra)
+            var heights: [String: CGFloat] = [:]
+            // «No cuenta · Transporte · Banco morado», «Elegir categoría · Banco azul», «Salidas · Banco morado».
+            for merchant in ["Taxi", "Cine", "Videojuegos"] {
+                let one = require(row(app, containing: merchant), "No está \(merchant) (\(name))")
+                uncoverListRow(app, one)
+                heights[merchant] = one.frame.height
+                let window = app.windows.firstMatch.frame
+                XCTAssertGreaterThanOrEqual(one.frame.minX, window.minX - 0.5, "\(merchant) se sale (\(name))")
+                XCTAssertLessThanOrEqual(one.frame.maxX, window.maxX + 0.5, "\(merchant) se sale (\(name))")
+                snap("lista-\(name)-\(merchant)")
+            }
+            let long = heights["Taxi"] ?? 0, short = heights["Cine"] ?? 0
+            if extra.isEmpty {
+                XCTAssertEqual(long, short, accuracy: 1, "El texto largo se partió")
+                XCTAssertEqual(heights["Videojuegos"] ?? 0, short, accuracy: 1, "El texto largo se partió")
+            } else {
+                XCTAssertGreaterThan(long, short + 20, "Con letra muy grande el texto largo no baja de línea: se corta")
+            }
+            app.terminate()
+        }
+    }
+
     /// «Lo que recuerdo» with the largest text: each rule stacks and nothing leaves the screen.
     /// The rule is seeded by the demo (`-centavo-recuerdos`), which cleans it on every launch.
     func testLoQueRecuerdoConLetraDeAccesibilidadCabeCompleto() {

@@ -247,7 +247,8 @@ struct ChargesView: View {
     private func label(_ row: Row) -> some View {
         let facts = [row.day.map { SubscriptionWords.listDay($0) }, row.ruleText].compactMap { $0 }
         let status = row.asks ? String(localized: "Por verificar") : row.isEstimated && row.day != nil ? String(localized: "Estimado") : nil
-        return ExpenseRowLayout(name: row.name, tile: CategoryIconTile(icon: row.icon, color: row.color, background: Theme.raised)) {
+        return ExpenseRowLayout(name: row.name, tile: CategoryIconTile(icon: row.icon, color: row.color, background: Theme.raised),
+                                amountHasNote: status != nil) {
             VStack(alignment: .leading, spacing: Theme.Space.xxxs) {
                 ExpenseMetaText(parts: facts.map { Text($0) })
                 if let how = howText(row) {

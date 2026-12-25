@@ -1191,3 +1191,8 @@ El dueño eligió en el lienzo: «Yo creo que vamos con BN1, con tu sugerencia. 
 - **FE1, el día que traía el gasto tiene su botón** junto a «Ayer» y «Hoy»: se regresa con un toque. Cambiar el día conserva la hora, y nunca queda después de ahora. Si era de hoy o de ayer, quedan solo esos dos.
 - **LU1, un gasto sin mapa dice por qué** en su hoja, si «Guardar dónde pagas» está encendido y el iPhone lo apuntó (`PlaceNote`). En los anteriores no se dice nada: no se sabe.
 - **Los renglones de una línea miden todos 52** (medían 52, 74 u 80), en toda la app, y las categorías empiezan y terminan en la orilla de las tarjetas.
+
+## 2026-12-24 · Los gastos de la lista, siempre de dos líneas (IN1)
+- **La categoría y la tarjeta usan todo el ancho del renglón.** Antes le guardaban lugar al importe y «Elegir categoría · Banco azul» se partía. Con letra de accesibilidad sí ocupa más líneas, para no cortar nada. Lo decidió Torre de control: era un defecto.
+- **Los días siguen separados** (IN2, más juntos, se descartó: se leían peor).
+- **La nota del mes queda a la misma distancia de lo de arriba y de la lista** (estaba a 37 y a 22 puntos).

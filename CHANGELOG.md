@@ -13,6 +13,9 @@
 - Si un cobro no está claro, Al día pregunta: fue este pago, falta anotarlo, todavía no llega o esta vez no se cobró.
 - Lo que falta por cobrarse en el mes se aparta de «Hoy puedes gastar», una sola vez por cobro. La sección de cobros y «ver cuenta» dicen cuánto, y Siri también.
 
+### Changed
+- En la lista de Hoy, cada gasto ocupa dos líneas aunque su categoría y su tarjeta sean largas. La nota del mes queda a la misma distancia de lo de arriba y de la lista.
+
 ### Removed
 - «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.
 
