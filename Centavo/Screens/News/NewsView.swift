@@ -10,11 +10,24 @@ extension EnvironmentValues {
     @Entry var openNews: OpenNews?
 }
 
-/// The row of Settings. It needs nothing from there: only its place in the list.
+/// The two rows of Settings. They need nothing from there: only their section in the list.
 struct NewsSettingsRow: View {
     var body: some View {
         NavigationLink { NewsView() } label: { IconRow("Novedades", systemImage: "newspaper") }
+            .evenRow()
             .accessibilityIdentifier("ajustes-novedades")
+        EverythingLink(identifier: "ajustes-todo-lo-que-hace")
+    }
+}
+
+/// «Todo lo que hace Al día», from Settings and from «Novedades».
+private struct EverythingLink: View {
+    let identifier: String
+
+    var body: some View {
+        NavigationLink { EverythingView() } label: { IconRow("Todo lo que hace Al día", systemImage: "checklist") }
+            .evenRow()
+            .accessibilityIdentifier(identifier)
     }
 }
 
@@ -23,12 +36,7 @@ struct NewsView: View {
     var body: some View {
         Form {
             Section {
-                NavigationLink {
-                    EverythingView()
-                } label: {
-                    IconRow("Todo lo que hace Al día", systemImage: "list.bullet")
-                }
-                .accessibilityIdentifier("novedades-todo")
+                EverythingLink(identifier: "novedades-todo")
             }
             .listRowBackground(Theme.surface)
             ForEach(NewsBook.releases) { release in
@@ -67,7 +75,7 @@ struct EverythingView: View {
         }
         .ticketForm()
         .navigationBarTitleDisplayMode(.inline)
-        .ticketBarTitle("Todo lo que hace")
+        .ticketBarTitle("Todo lo que hace Al día")
     }
 }
 
@@ -100,7 +108,7 @@ struct NewsLink<Label: View>: View {
             // Its own arrow: the system's would be a second one.
             NavigationLink { Deferred { BackupSettingsView() } } label: { label }
                 .navigationLinkIndicatorVisibility(.hidden)
-        case .charges, .budget, .calendar, .categories, .expense, .wallet:
+        case .charges, .notice, .budget, .calendar, .categories, .expense, .wallet:
             Button { if let place = item.place { open(place) } } label: { label }
         case nil: label
         }

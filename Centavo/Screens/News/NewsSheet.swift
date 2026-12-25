@@ -28,8 +28,12 @@ struct NewsSheet: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         }
         .scrollBounceBehavior(.basedOnSize)
+        // The grabber's own strip: with the largest types the words passed under it.
+        .safeAreaInset(edge: .top, spacing: Theme.Space.none) {
+            Theme.background.frame(height: Theme.Space.xl)
+        }
         .bottomBar { actions }
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(height + Theme.Size.newsActions)])
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(height + Theme.Space.xl + Theme.Size.newsActions)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Theme.background)
         .presentationCornerRadius(Theme.Radius.sheet)
@@ -72,7 +76,6 @@ struct NewsSheet: View {
             }
         }
         .padding(.horizontal, Theme.Space.screen)
-        .padding(.top, Theme.Space.xl)
         .padding(.bottom, Theme.Space.s)
     }
 
@@ -96,7 +99,7 @@ struct NewsSheet: View {
                 .accessibilityLabel(Text("\(Text(item.verb)): \(Text(item.title))"))
                 .accessibilityIdentifier("probar-\(item.id)")
             }
-            if isOpen { gain(of: item).transition(isStill ? .identity : .unfold) }
+            if isOpen { gain(of: item).onTapGesture { play(number) }.transition(isStill ? .identity : .unfold) }
         }
         // The name, its symbol and «Pruébalo» travel together as a row opens over it.
         .geometryGroup()
@@ -114,7 +117,7 @@ struct NewsSheet: View {
             }
             Text(item.title)
                 .font(.ticket(.bodyStrong))
-                .foregroundStyle(isPlaying ? Theme.ink : Theme.muted)
+                .foregroundStyle(isPlaying || typeSize.isAccessibilitySize ? Theme.ink : Theme.muted)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
         }

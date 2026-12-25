@@ -11,6 +11,9 @@ final class NewsFlowTests: XCTestCase {
                                        : ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX"])
             + ["-centavo-demo", "-monthlyBudget", "8000"] + (still ? ["-centavo-sin-animaciones"] : []) + extra
         app.launch()
+        // The permission a freshly installed app may be asking for: under it, what is new waits.
+        let permission = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
+        if permission.exists { permission.tap() }
         return app
     }
 
@@ -48,6 +51,12 @@ final class NewsFlowTests: XCTestCase {
         charges.tap()
         XCTAssertTrue(app.buttons["hoja-listo"].waitForExistence(timeout: 10), "«Pruébalo» no abrió Cobros")
         snap("novedades-pruebalo")
+        app.terminate()
+
+        app = launch(["-centavo-novedades"])
+        app.buttons["probar-avisarme-antes"].firstMatch.tapWhenThere()
+        XCTAssertTrue(app.buttons["hoja-cancelar"].waitForExistence(timeout: 10), "No abrió un cobro nuevo, donde vive el aviso")
+        snap("novedades-pruebalo-aviso")
         app.terminate()
 
         app = launch(["-centavo-novedades"])

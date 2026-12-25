@@ -67,7 +67,7 @@ extension NewsItem {
         switch place {
         case nil: Text(verbatim: "")
         case .privacy: Text("Abre la página para leerla.")
-        case .charges, .budget, .calendar, .categories, .expense, .wallet, .backup, .report: Text("La abre para que la pruebes.")
+        case .charges, .notice, .budget, .calendar, .categories, .expense, .wallet, .backup, .report: Text("La abre para que la pruebes.")
         }
     }
 }

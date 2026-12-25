@@ -1821,6 +1821,9 @@ private extension ExpenseListView {
     private func openNews(_ place: NewsPlace) {
         switch place {
         case .charges: showingFixed = true
+        case .notice:
+            // The switch is in each charge: the first one there is, or a new one still to write.
+            subscriptionRoute = SubscriptionBook.saved.first { !$0.isCancelled(now: now) }.map { .detail($0.id) } ?? .add
         case .budget: showingBudget = true
         case .categories: showingCatalogs = true
         case .expense: adding = true

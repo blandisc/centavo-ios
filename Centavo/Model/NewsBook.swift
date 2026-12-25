@@ -27,7 +27,7 @@ enum NewsDemo { case charge, notice, report }
 
 /// What a row opens. Adding one makes the compiler ask how to open it, here and in Settings.
 enum NewsPlace: String, CaseIterable {
-    case charges, budget, calendar, categories, expense, wallet, backup, privacy, report
+    case charges, notice, budget, calendar, categories, expense, wallet, backup, privacy, report
 }
 
 /// A version and what it brought. One with only fixes is written too, with no items: it says that
@@ -74,7 +74,7 @@ enum NewsBook {
     static let notice = NewsItem(
         id: "avisarme-antes", icon: "bell.badge", title: "Avisarme antes",
         gain: "Tu iPhone te avisa un día antes del cobro que elijas. Si es de cada año, una semana antes.",
-        demo: .notice, place: .charges,
+        demo: .notice, place: .notice,
         isInUse: { ReminderChoice.decode(ReminderBook.stored).values.contains(where: \.isOn) })
 
     static let report = NewsItem(
@@ -104,7 +104,7 @@ enum NewsBook {
         id: "efectivo", icon: "banknote", title: "Lo que pagas en efectivo",
         gain: "Toca «+», pon el monto y listo.", place: .expense)
     private static let repeats = NewsItem(
-        id: "pagos-que-se-repiten", icon: "arrow.triangle.2.circlepath", title: "Pagos que se repiten",
+        id: "pagos-que-se-repiten", icon: "square.on.square", title: "Pagos que se repiten",
         gain: "Si un pago se repite, Al día te propone agregarlo a tus cobros. Lo encuentras en el calendario.", place: .calendar)
     private static let widgets = NewsItem(
         id: "widgets", icon: "plus.app", title: "Tu cifra en la pantalla de inicio",

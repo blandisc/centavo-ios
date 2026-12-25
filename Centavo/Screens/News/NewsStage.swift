@@ -40,14 +40,16 @@ private struct ExampleMark: View {
     var body: some View { Text("Ejemplo").foregroundStyle(Theme.ink).ticketCaption(strong: true) }
 }
 
-/// Plays the moments of an example one after the other.
+/// Plays the moments of an example one after the other. `flight`: the one that flies, and what it
+/// causes comes as it lands.
 @MainActor
-private func playMoments(_ moments: Int, still: Bool, _ show: (Int) -> Void) async -> Bool {
+private func playMoments(_ moments: Int, still: Bool, flight: Int? = nil, _ show: (Int) -> Void) async -> Bool {
     guard !still else { return false }
     guard await pause(Theme.Motion.News.start) else { return false }
     for moment in 1...moments {
         show(moment)
-        guard await pause(moment == moments ? Theme.Motion.News.rest : Theme.Motion.News.beat) else { return false }
+        guard await pause(moment == moments ? Theme.Motion.News.rest
+                          : moment == flight ? Theme.Motion.Onboarding.flight : Theme.Motion.News.beat) else { return false }
     }
     return true
 }
@@ -89,7 +91,7 @@ private struct ChargePlay: View {
                       chip: moment == 1 || moment == 2 ? String(localized: "Renta · \(NewsSample.money(NewsSample.rent))") : nil,
                       flies: moment == 2)
             .task {
-                let done = await playMoments(ChargeExample.last, still: isStill) { next in
+                let done = await playMoments(ChargeExample.last, still: isStill, flight: 2) { next in
                     withAnimation(next == 1 ? Theme.Motion.quick : next == 2 ? Theme.Motion.Onboarding.fly : Theme.Motion.Onboarding.land) {
                         moment = next
                     }

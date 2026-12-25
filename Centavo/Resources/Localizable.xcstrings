@@ -17201,18 +17201,6 @@
         }
       }
     },
-    "Todo lo que hace" : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Everything it does"
-          }
-        }
-      }
-    },
     "La abre para que la pruebes." : {
       "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
       "extractionState" : "manual",
