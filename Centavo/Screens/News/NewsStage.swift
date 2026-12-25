@@ -4,20 +4,18 @@ import SwiftUI
 /// a dashed ticket and with «Ejemplo» over it: nobody may take it for their own money.
 struct NewsStage: View {
     let demo: NewsDemo
+    /// Another number starts it over.
+    var take = 0
     /// The large types and «Reducir movimiento» see it at its end.
     let isStill: Bool
     /// It rests at its end: the next one may take its place.
     var ended: () -> Void = {}
 
-    @Environment(\.dynamicTypeSize) private var typeSize
-
     var body: some View {
         ZStack(alignment: .topLeading) {
             // The three take the room of the tallest: what is under them never moves.
-            if !typeSize.isAccessibilitySize {
-                ChargeExample(moment: ChargeExample.last, chip: nil, flies: false).hidden()
-                NoticeExample(isTold: true).hidden()
-            }
+            ChargeExample(moment: ChargeExample.last, chip: nil, flies: false).hidden()
+            NoticeExample(isTold: true).hidden()
             Group {
                 switch demo {
                 case .charge: ChargePlay(isStill: isStill, ended: ended)
@@ -25,9 +23,11 @@ struct NewsStage: View {
                 case .report: ReportPlay(isStill: isStill, ended: ended)
                 }
             }
-            .id(demo)
+            .id([take, demo.hashValue])
             .transition(isStill ? .identity : .storyChange)
         }
+        // A picture: past this its words broke in two. The rows under it grow all they need.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(Theme.Space.l)
         .ticketOutline(.emphasis)
         // The rows say it all.

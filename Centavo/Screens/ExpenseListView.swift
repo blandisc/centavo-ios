@@ -443,7 +443,8 @@ struct ExpenseListView: View {
                              opensRestore: $settingsOpensRestore)
                     .environment(\.openNews, OpenNews { place in afterSettings { openNews(place) } })
             }
-            .modifier(NewsWatch(isShown: $showingNews, isBusy: newsWaits, links: linksOpened, open: openNews))
+            .modifier(NewsWatch(isShown: $showingNews, isTaken: presentsSomething || searchOpen, waits: newsWaits,
+                                links: linksOpened, open: openNews))
             .onChange(of: storedPlans) { _, value in
                 if Store.syncsBudget { BudgetSync.push(value, for: FixedPlan.key) }
             }
@@ -1811,11 +1812,9 @@ private extension ExpenseListView {
         return covers || sheets || alerts
     }
 
-    /// What is new waits: something is up, the welcome may come, there is a search, or a payment is
-    /// waiting to be written down.
+    /// What is new waits: the welcome may come, or a payment is waiting to be written down.
     private var newsWaits: Bool {
-        presentsSomething || welcomeHides || !welcomeDecided || searchOpen
-            || !UnreadNotice.pending(stored: pendingStored, now: now).isEmpty
+        welcomeHides || !welcomeDecided || !UnreadNotice.pending(stored: pendingStored, now: now).isEmpty
     }
 
     /// «Pruébalo»: the real thing, ready to start. It writes nothing down by itself.

@@ -17405,18 +17405,6 @@
         }
       }
     },
-    "Tu presupuesto menos tus cobros, entre los días del mes. Lo que hoy no gastas, mañana lo tienes." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your budget minus your charges, split across the month. What you don’t spend today is there tomorrow."
-          }
-        }
-      }
-    },
     "Tu mes en calendario" : {
       "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
       "extractionState" : "manual",
@@ -17424,7 +17412,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your month on a calendar"
+            "value" : "Your month as a calendar"
           }
         }
       }
@@ -17436,7 +17424,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "What’s charged each day and how much is still to come."
+            "value" : "What gets charged each day and how much is still to come."
           }
         }
       }
@@ -17448,7 +17436,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Your spending by category. Al día remembers the one you choose for each merchant."
+            "value" : "Your spending by category. Al día remembers the one you pick for each store."
           }
         }
       }
@@ -17461,18 +17449,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Payments that log themselves"
-          }
-        }
-      }
-    },
-    "Conectas Wallet una vez y cada pago con Apple Pay llega con su comercio y su monto." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Connect Wallet once and every Apple Pay payment arrives with its merchant and amount."
           }
         }
       }
@@ -17496,31 +17472,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap “+”, enter the amount and you’re done."
-          }
-        }
-      }
-    },
-    "Pagos que vuelven" : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Payments that come back"
-          }
-        }
-      }
-    },
-    "Si uno se repite, Al día te ofrece juntarlo como cobro. Lo encuentras en el calendario." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If one repeats, Al día offers to group it as a charge. You’ll find it on the calendar."
+            "value" : "Tap “+”, enter the amount, done."
           }
         }
       }
@@ -17533,18 +17485,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Your number on the Home Screen"
-          }
-        }
-      }
-    },
-    "Mantén el dedo en ella, toca «Editar» y agrega el widget de Al día. También hay para la pantalla bloqueada." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touch and hold it, tap “Edit” and add the Al día widget. There’s one for the Lock Screen too."
           }
         }
       }
@@ -17568,55 +17508,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "“How much can I spend today in Al día.” Or say: “Log an expense in Al día.”"
-          }
-        }
-      }
-    },
-    "Una copia cada día, cerrada con tu contraseña." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A copy every day, locked with your password."
-          }
-        }
-      }
-    },
-    "Renta y suscripciones, apartadas antes de que lleguen." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rent and subscriptions, set aside before they arrive."
-          }
-        }
-      }
-    },
-    "Elige un cobro y tu iPhone te avisa antes de que llegue." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pick a charge and your iPhone reminds you before it arrives."
-          }
-        }
-      }
-    },
-    "Cuéntanos con un correo ya escrito, sin tus montos." : {
-      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tell us with an email that’s already written, without your amounts."
+            "value" : "“How much can I spend today in Al día”. Or say: “Log an expense in Al día”."
           }
         }
       }
@@ -17629,6 +17521,150 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "See all"
+          }
+        }
+      }
+    },
+    "La renta, el gimnasio y las suscripciones, en una lista. Al día aparta ese dinero antes de que se cobren." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rent, the gym and subscriptions in one list. Al día sets that money aside before it’s charged."
+          }
+        }
+      }
+    },
+    "Tu iPhone te avisa un día antes del cobro que elijas. Si es de cada año, una semana antes." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your iPhone reminds you a day before the charges you choose. For yearly ones, a week before."
+          }
+        }
+      }
+    },
+    "Cuéntanos con un correo ya escrito, sin montos, comercios ni tarjetas. Lo lees antes de mandarlo." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell us with an email that’s already written, with no amounts, stores or cards. You read it before sending."
+          }
+        }
+      }
+    },
+    "Tu presupuesto menos tus cobros, entre los días del mes. Lo que hoy no gastas se queda para los días que siguen." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your budget minus your charges, across the days of the month. What you don’t spend today stays for the days ahead."
+          }
+        }
+      }
+    },
+    "Conectas Wallet una vez y lo que pagas con Apple Pay se anota solo. Si falta alguno, agrégalo con «+»." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connect Wallet once and what you pay with Apple Pay logs itself. If one is missing, add it with “+”."
+          }
+        }
+      }
+    },
+    "Pagos que se repiten" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payments that repeat"
+          }
+        }
+      }
+    },
+    "Si un pago se repite, Al día te propone agregarlo a tus cobros. Lo encuentras en el calendario." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If a payment repeats, Al día offers to add it to your charges. You’ll find it in the calendar."
+          }
+        }
+      }
+    },
+    "Mantén el dedo en la pantalla de inicio, toca «Editar» y agrega el widget de Al día. También hay para la pantalla bloqueada." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold the Home Screen, tap “Edit” and add the Al día widget. There’s one for the Lock Screen too."
+          }
+        }
+      }
+    },
+    "Una copia cada día, protegida con tu contraseña. Se configura una vez, en Ajustes." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A copy every day, protected by your password. You set it up once, in Settings."
+          }
+        }
+      }
+    },
+    "Leer" : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Read"
+          }
+        }
+      }
+    },
+    "Abre la página para leerla." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the page to read it."
+          }
+        }
+      }
+    },
+    "Enseña un ejemplo arriba." : {
+      "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows an example above."
           }
         }
       }

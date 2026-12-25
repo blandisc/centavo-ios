@@ -33,7 +33,7 @@ struct NewsView: View {
             .listRowBackground(Theme.surface)
             ForEach(NewsBook.releases) { release in
                 Section {
-                    ForEach(release.items) { NewsLine(item: $0) }
+                    ForEach(release.items) { NewsLine(item: $0, saysTry: true) }
                     if release.items.isEmpty {
                         Text("Arreglos para que todo se anote bien.")
                             .font(.ticket(.footnote))
@@ -74,10 +74,11 @@ struct EverythingView: View {
 /// A row of either list.
 private struct NewsLine: View {
     let item: NewsItem
+    var saysTry = false
     @Environment(\.openNews) private var open
 
     var body: some View {
-        NewsLink(item: item) { open?($0) } label: { NewsRow(item: item) }
+        NewsLink(item: item) { open?($0) } label: { NewsRow(item: item, saysTry: saysTry) }
             .buttonStyle(.plain)
             .listRowInsets(.vertical, Theme.Space.m)
             .accessibilityIdentifier("funcion-\(item.id)")

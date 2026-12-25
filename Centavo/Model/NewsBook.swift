@@ -16,6 +16,8 @@ struct NewsItem: Identifiable {
     var demo: NewsDemo?
     /// Where «Pruébalo» goes; it only opens it. `nil`, the gain says how (a widget, Siri).
     var place: NewsPlace?
+    /// What its row says it does.
+    var verb: LocalizedStringResource = "Pruébalo"
     /// Whoever already uses it isn't told: for them it isn't new.
     var isInUse: @MainActor () -> Bool = { false }
 }
@@ -66,29 +68,29 @@ enum NewsBook {
 
     static let charges = NewsItem(
         id: "cobros", icon: "repeat", title: "Cobros",
-        gain: "Renta y suscripciones, apartadas antes de que lleguen.",
+        gain: "La renta, el gimnasio y las suscripciones, en una lista. Al día aparta ese dinero antes de que se cobren.",
         demo: .charge, place: .charges, isInUse: { !SubscriptionBook.saved.isEmpty })
 
     static let notice = NewsItem(
         id: "avisarme-antes", icon: "bell.badge", title: "Avisarme antes",
-        gain: "Elige un cobro y tu iPhone te avisa antes de que llegue.",
+        gain: "Tu iPhone te avisa un día antes del cobro que elijas. Si es de cada año, una semana antes.",
         demo: .notice, place: .charges,
         isInUse: { ReminderChoice.decode(ReminderBook.stored).values.contains(where: \.isOn) })
 
     static let report = NewsItem(
         id: "algo-no-se-anoto-bien", icon: "envelope", title: "Algo no se anotó bien",
-        gain: "Cuéntanos con un correo ya escrito, sin tus montos.",
+        gain: "Cuéntanos con un correo ya escrito, sin montos, comercios ni tarjetas. Lo lees antes de mandarlo.",
         demo: .report, place: .report)
 
     static let privacy = NewsItem(
         id: "privacidad", icon: "hand.raised", title: "Privacidad",
-        gain: "Qué se guarda y dónde, en una sola página.", place: .privacy)
+        gain: "Qué se guarda y dónde, en una sola página.", place: .privacy, verb: "Leer")
 
     // MARK: What was already there
 
     private static let today = NewsItem(
         id: "hoy-puedes-gastar", icon: "target", title: "Hoy puedes gastar",
-        gain: "Tu presupuesto menos tus cobros, entre los días del mes. Lo que hoy no gastas, mañana lo tienes.", place: .budget)
+        gain: "Tu presupuesto menos tus cobros, entre los días del mes. Lo que hoy no gastas se queda para los días que siguen.", place: .budget)
     private static let calendar = NewsItem(
         id: "calendario", icon: "calendar", title: "Tu mes en calendario",
         gain: "Qué se cobra cada día y cuánto falta por cobrarse.", place: .calendar)
@@ -97,22 +99,22 @@ enum NewsBook {
         gain: "Tu gasto por categoría. Al día recuerda la que eliges para cada comercio.", place: .categories)
     private static let wallet = NewsItem(
         id: "wallet", icon: "wallet.pass", title: "Pagos que se anotan solos",
-        gain: "Conectas Wallet una vez y cada pago con Apple Pay llega con su comercio y su monto.", place: .wallet)
+        gain: "Conectas Wallet una vez y lo que pagas con Apple Pay se anota solo. Si falta alguno, agrégalo con «+».", place: .wallet)
     private static let cash = NewsItem(
         id: "efectivo", icon: "banknote", title: "Lo que pagas en efectivo",
         gain: "Toca «+», pon el monto y listo.", place: .expense)
     private static let repeats = NewsItem(
-        id: "pagos-que-vuelven", icon: "arrow.triangle.2.circlepath", title: "Pagos que vuelven",
-        gain: "Si uno se repite, Al día te ofrece juntarlo como cobro. Lo encuentras en el calendario.", place: .calendar)
+        id: "pagos-que-se-repiten", icon: "arrow.triangle.2.circlepath", title: "Pagos que se repiten",
+        gain: "Si un pago se repite, Al día te propone agregarlo a tus cobros. Lo encuentras en el calendario.", place: .calendar)
     private static let widgets = NewsItem(
         id: "widgets", icon: "plus.app", title: "Tu cifra en la pantalla de inicio",
-        gain: "Mantén el dedo en ella, toca «Editar» y agrega el widget de Al día. También hay para la pantalla bloqueada.")
+        gain: "Mantén el dedo en la pantalla de inicio, toca «Editar» y agrega el widget de Al día. También hay para la pantalla bloqueada.")
     private static let siri = NewsItem(
         id: "siri", icon: "waveform", title: "Pregúntale a Siri",
         gain: "«Cuánto puedo gastar hoy en Al día». O dile: «Anota un gasto en Al día».")
     private static let backup = NewsItem(
         id: "respaldo", icon: "lock.doc", title: "Respaldo diario",
-        gain: "Una copia cada día, cerrada con tu contraseña.", place: .backup)
+        gain: "Una copia cada día, protegida con tu contraseña. Se configura una vez, en Ajustes.", place: .backup)
 
     /// Every news of every version, newest first.
     static var told: [NewsItem] { releases.flatMap(\.items) }

@@ -12,13 +12,15 @@ struct NewsSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @State private var playing = 0
+    /// Goes up with each tap on a row: its example starts over, and they stop taking turns.
+    @State private var taps = 0
     @State private var isPrinted = false
     @State private var showsAll = false
     @State private var height = Theme.Size.newsLeast
 
     private var isStill: Bool { MotionPolicy.isStill(reduceMotion: reduceMotion) }
     /// One after the other only for who watches it: the large types and VoiceOver keep the first.
-    private var takesTurns: Bool { !isStill && !voiceOver && !typeSize.isAccessibilitySize }
+    private var takesTurns: Bool { taps == 0 && !isStill && !voiceOver && !typeSize.isAccessibilitySize }
 
     var body: some View {
         ScrollView {
@@ -34,7 +36,11 @@ struct NewsSheet: View {
         .sheet(isPresented: $showsAll) {
             NavigationStack {
                 NewsView()
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Listo") { showsAll = false } } }
+                    .toolbar { ToolbarItem(placement: .confirmationAction) {
+                        Button("Listo") { showsAll = false }
+                            .font(.ticket(.footnoteStrong))
+                            .accessibilityIdentifier("hoja-listo")
+                    } }
             }
             // Both sheets go, and then it opens.
             .environment(\.openNews, OpenNews { open($0) })
@@ -57,7 +63,7 @@ struct NewsSheet: View {
                     .accessibilityIdentifier("novedades-ver-todo")
             }
             if let demo = items[playing].demo {
-                NewsStage(demo: demo, isStill: isStill || !takesTurns) { next() }
+                NewsStage(demo: demo, take: taps, isStill: isStill || typeSize.isAccessibilitySize) { next() }
             }
             VStack(spacing: Theme.Space.none) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
@@ -70,17 +76,69 @@ struct NewsSheet: View {
         .padding(.bottom, Theme.Space.s)
     }
 
+    /// The one whose example is playing says what the person gains; the others wait their turn.
     private func row(_ item: NewsItem, number: Int) -> some View {
-        NewsLink(item: item) { open($0) } label: {
-            NewsRow(item: item, isPlaying: number == playing, saysTry: true)
-                .padding(.vertical, Theme.Space.s)
+        let isOpen = number == playing || typeSize.isAccessibilitySize
+        return VStack(alignment: .leading, spacing: Theme.Space.none) {
+            AdaptiveStack(alignment: .center) {
+                Button { play(number) } label: { name(item, isPlaying: number == playing) }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(item.title))
+                    .accessibilityValue(Text(item.gain))
+                    .accessibilityHint("Enseña un ejemplo arriba.")
+                    .accessibilityIdentifier("novedad-\(item.id)")
+                NewsLink(item: item, open: open) {
+                    NewsVerb(item: item)
+                        .frame(minHeight: Theme.Size.tapTarget)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("\(Text(item.verb)): \(Text(item.title))"))
+                .accessibilityIdentifier("probar-\(item.id)")
+            }
+            if isOpen { gain(of: item).transition(isStill ? .identity : .unfold) }
         }
-        .buttonStyle(.plain)
+        // The name, its symbol and «Pruébalo» travel together as a row opens over it.
+        .geometryGroup()
         .overlay(alignment: .top) { Perforation() }
-        .opacity(isPrinted ? Theme.Opacity.visible : Theme.Opacity.hidden)
-        .offset(y: isPrinted ? Theme.Space.none : Theme.Size.newsRise)
+        .modifier(PrintedLine(isShown: isPrinted))
         .animation(isStill ? nil : Theme.Motion.News.line(number), value: isPrinted)
-        .accessibilityIdentifier("novedad-\(item.id)")
+    }
+
+    private func name(_ item: NewsItem, isPlaying: Bool) -> some View {
+        HStack(spacing: Theme.Space.m) {
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: item.icon)
+                    .foregroundStyle(isPlaying ? Theme.brass : Theme.muted)
+                    .frame(width: Theme.Size.newsIcon)
+            }
+            Text(item.title)
+                .font(.ticket(.bodyStrong))
+                .foregroundStyle(isPlaying ? Theme.ink : Theme.muted)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: Theme.Size.tapTarget, alignment: .leading)
+        .contentShape(Rectangle())
+    }
+
+    /// In the room of the longest: as they take turns, nothing under them moves.
+    private func gain(of item: NewsItem) -> some View {
+        ZStack(alignment: .topLeading) {
+            if !typeSize.isAccessibilitySize { ForEach(items) { NewsGain(item: $0).hidden() } }
+            NewsGain(item: item)
+        }
+        .padding(.leading, typeSize.isAccessibilitySize ? Theme.Space.none : Theme.Size.newsIcon + Theme.Space.m)
+        .padding(.bottom, Theme.Space.m)
+        // Said with the row's name.
+        .accessibilityHidden(true)
+    }
+
+    private func play(_ number: Int) {
+        withAnimation(isStill ? nil : Theme.Motion.News.turn) {
+            taps += 1
+            playing = number
+        }
     }
 
     private var actions: some View {

@@ -27,9 +27,10 @@ final class NewsFlowTests: XCTestCase {
     func testSeVeUnaVezYSeCierraDeslizando() {
         let app = launch(["-centavo-novedades"])
         XCTAssertTrue(title(app).waitForExistence(timeout: 20), "No se presentó lo nuevo")
-        XCTAssertTrue(app.staticTexts["Ejemplo"].exists || app.buttons["novedad-cobros"].exists)
+        XCTAssertTrue(app.buttons["probar-cobros"].exists)
         snap("novedades-hoja")
-        title(app).swipeDown(velocity: .fast)
+        let from = title(app).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 500)))
         XCTAssertTrue(title(app).waitForNonExistence(timeout: 5), "No se cerró deslizando")
         XCUIDevice.shared.press(.home)
         app.activate()
@@ -39,10 +40,13 @@ final class NewsFlowTests: XCTestCase {
     /// «Pruébalo» abre la función y no guarda nada; «Ver todo» lleva a Ajustes › Novedades.
     func testPruebaloAbreLaFuncionYVerTodoLleva() {
         var app = launch(["-centavo-novedades"])
-        let charges = app.buttons["novedad-cobros"]
+        app.buttons["novedad-avisarme-antes"].firstMatch.tapWhenThere()
+        XCTAssertTrue(title(app).exists, "Tocar un renglón enseña su ejemplo; no cierra")
+        snap("novedades-otro-renglon")
+        let charges = app.buttons["probar-cobros"]
         XCTAssertTrue(charges.waitForExistence(timeout: 20))
         charges.tap()
-        XCTAssertTrue(app.navigationBars["Cobros"].waitForExistence(timeout: 10), "«Pruébalo» no abrió Cobros")
+        XCTAssertTrue(app.buttons["hoja-listo"].waitForExistence(timeout: 10), "«Pruébalo» no abrió Cobros")
         snap("novedades-pruebalo")
         app.terminate()
 
@@ -59,7 +63,7 @@ final class NewsFlowTests: XCTestCase {
     /// Llegó por el «+» de un widget o por Siri: primero lo suyo, y lo nuevo espera.
     func testQuienLlegaPorAlgoNoSeInterrumpe() throws {
         let app = launch(["-centavo-novedades", "-centavo-abrir", "anotar"])
-        let close = app.buttons["Cerrar"].firstMatch
+        let close = app.buttons["hoja-cancelar"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 20), "No abrió «Anotar gasto»")
         close.tap()
         XCTAssertFalse(title(app).waitForExistence(timeout: 5), "Lo nuevo se metió en medio")
@@ -68,7 +72,7 @@ final class NewsFlowTests: XCTestCase {
         let second = launch(["-centavo-novedades"])
         XCTAssertTrue(title(second).waitForExistence(timeout: 20))
         XCUIDevice.shared.system.open(try XCTUnwrap(URL(string: "centavo://anotar")))
-        XCTAssertTrue(second.buttons["Cerrar"].firstMatch.waitForExistence(timeout: 10), "La hoja no dejó pasar al «+»")
+        XCTAssertTrue(second.buttons["hoja-cancelar"].firstMatch.waitForExistence(timeout: 10), "La hoja no dejó pasar al «+»")
         XCTAssertFalse(title(second).exists)
     }
 
@@ -84,10 +88,17 @@ final class NewsFlowTests: XCTestCase {
         let app = launch(["-centavo-novedades", "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"], english: true)
         XCTAssertTrue(title(app).waitForExistence(timeout: 20))
         snap("novedades-letra-maxima")
-        let last = app.buttons["novedad-algo-no-se-anoto-bien"]
+        let last = app.buttons["probar-algo-no-se-anoto-bien"]
         for _ in 0..<8 where !last.isHittable { app.swipeUp() }
         XCTAssertTrue(last.isHittable, "No se llega al último renglón")
         XCTAssertTrue(app.buttons["novedades-cerrar"].isHittable)
         snap("novedades-letra-maxima-final")
+    }
+}
+
+private extension XCUIElement {
+    @MainActor func tapWhenThere() {
+        XCTAssertTrue(waitForExistence(timeout: 20))
+        tap()
     }
 }

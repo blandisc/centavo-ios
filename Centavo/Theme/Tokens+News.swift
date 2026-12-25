@@ -8,6 +8,8 @@ extension Theme.Size {
     static let newsLeast: CGFloat = 560
     /// What its button takes under the ticket.
     static let newsActions: CGFloat = 72
+    /// The column of the symbols in the sheet.
+    static let newsIcon: CGFloat = 24
     /// How far down a line of the ticket starts as it prints.
     static let newsRise: CGFloat = 12
 }

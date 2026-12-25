@@ -3,8 +3,10 @@ import SwiftUI
 /// Brings up what is new over «Hoy», once, and only when nothing else is going on.
 struct NewsWatch: ViewModifier {
     @Binding var isShown: Bool
-    /// Something comes first: a sheet, the welcome, the search, a payment waiting to be written down.
-    let isBusy: Bool
+    /// The person is at something: a sheet, the welcome, the search.
+    let isTaken: Bool
+    /// Not yet: the welcome may come, or a payment waits to be written down.
+    let waits: Bool
     /// A link came in (a widget's «+», a charge's notification, Siri, Atajos): it goes up each time.
     let links: Int
     let open: (NewsPlace) -> Void
@@ -18,14 +20,15 @@ struct NewsWatch: ViewModifier {
 
     private struct Moment: Equatable {
         let isActive: Bool
-        let isBusy: Bool
+        let waits: Bool
         let isLetGo: Bool
     }
 
     func body(content: Content) -> some View {
         content
-            .task(id: Moment(isActive: scenePhase == .active, isBusy: isBusy, isLetGo: isLetGo)) { await tell() }
-            .onChange(of: isBusy) { _, busy in if busy { isLetGo = true } }
+            .task(id: Moment(isActive: scenePhase == .active, waits: waits, isLetGo: isLetGo)) { await tell() }
+            // From the first moment too: the app can open straight on «Anotar gasto».
+            .onChange(of: isTaken, initial: true) { _, taken in if taken { isLetGo = true } }
             .onChange(of: links) { isLetGo = true }
             .onChange(of: scenePhase) { _, phase in if phase == .background { isLetGo = false } }
             .sheet(isPresented: $isShown, onDismiss: goOn) {
@@ -34,7 +37,7 @@ struct NewsWatch: ViewModifier {
     }
 
     private func tell() async {
-        guard scenePhase == .active, !isBusy, !isLetGo, !isShown else { return }
+        guard scenePhase == .active, !waits, !isTaken, !isLetGo, !isShown else { return }
         let news = NewsShelf.presented()
         guard !news.isEmpty else { return }
         try? await Task.sleep(for: Theme.Motion.News.quiet)
