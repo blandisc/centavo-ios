@@ -1205,15 +1205,20 @@ final class FlowTests: XCTestCase {
                         withVelocity: 60, thenHoldForDuration: 0.3)
             sleep(1)
         }
+        // GitHub's machines take longer than a second to settle the page (failed there, 2026-12-25).
+        func isChosen(_ tab: XCUIElement) -> Bool {
+            let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: tab)
+            return XCTWaiter().wait(for: [chosen], timeout: 10) == .completed
+        }
         let onFigure = figure.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).withOffset(CGVector(dx: 120, dy: 0))
         drag(from: onFigure, by: -20)
         XCTAssertTrue(budget.isSelected, "Unos puntos cambiaron de página")
         drag(from: onFigure, by: -70)
-        XCTAssertTrue(calendar.isSelected, "Arrastrar 70 pt despacio no llevó al calendario")
+        XCTAssertTrue(isChosen(calendar), "Arrastrar 70 pt despacio no llevó al calendario")
         let day = require(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Día 12")).firstMatch,
                           "No se ve el calendario")
         drag(from: day.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)), by: 70)
-        XCTAssertTrue(budget.isSelected, "Arrastrar 70 pt despacio sobre el calendario no regresó")
+        XCTAssertTrue(isChosen(budget), "Arrastrar 70 pt despacio sobre el calendario no regresó")
     }
 
     /// Al pasar al calendario, este se ve completo, con su último día arriba de las pestañas, y la
