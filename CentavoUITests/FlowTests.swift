@@ -290,7 +290,14 @@ final class FlowTests: XCTestCase {
         app.buttons["fecha-calendario"].tap(); sleep(2)
         app.datePickers.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS '9 de dic'")).firstMatch.tap()
         sleep(2); snap("editar-otro-dia"); app.terminate()
-        let english = openCine(["-AppleLanguages", "(en)", "-AppleLocale", "en_US"])
+        let english = XCUIApplication()
+        english.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-centavo-sin-animaciones",
+                                   "-centavo-demo", "-monthlyBudget", "8000"]
+        english.launch()
+        XCTAssertTrue(english.buttons["Add expense"].waitForExistence(timeout: 20))
+        let paid = row(english, containing: "Cine")
+        uncoverListRow(english, paid); paid.tap()
+        require(english.buttons["hoja-guardar"], "No abrió en inglés")
         english.buttons["fecha-calendario"].tap(); sleep(2)
         english.datePickers.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS 'December 9'")).firstMatch.tap()
         sleep(2); snap("ingles-otro-dia"); english.terminate()
