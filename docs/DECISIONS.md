@@ -1223,7 +1223,7 @@ El dueño eligió: «Vamos con tu recomendación. […] que sea un poquito más 
 
 ## 2026-12-25 · «Al día» en todo lo que se lee
 El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca como al día».
-- **Ya lo decían** los textos en español e inglés, los permisos, los avisos, los widgets, Siri y Atajos, lo que se exporta, el respaldo y su carpeta en iCloud Drive. Faltaba el nombre corto (`CFBundleName`) de la app y de los widgets.
+- **Ya lo decían** los textos en español e inglés, los permisos, los avisos, los widgets, Siri y Atajos, lo que se exporta, el respaldo y su carpeta en iCloud Drive. Faltaba el nombre corto (`CFBundleName`) de la app y de los widgets. El de la app va por idioma (`InfoPlist.xcstrings`): Xcode escribe el del proyecto encima del de `Info.plist`.
 - **«Centavo» se queda por dentro:** identificadores, `centavo://`, el grupo compartido, el llavero, las carpetas y el nombre del programa. Cambiar uno pierde datos o rompe la automatización de Wallet.
 - **Donde todavía se alcanza a ver:** los informes de fallas del iPhone (Ajustes › Privacidad › Análisis) usan el nombre del programa. Se deja así.
 - Lo cuidan `Tools/check-nombre.py`, antes de cada compilación, y `AppNameTests`, sobre la app armada.
