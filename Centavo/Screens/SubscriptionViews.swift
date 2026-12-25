@@ -348,7 +348,7 @@ struct SubscriptionDetailView: View {
     private func noticeHint(_ one: Subscription) -> some View {
         let isOn = isNoticed(one)
         return NoticeHint(isOn: isOn, rule: one.current.repeatRule,
-                          day: isOn ? ChargeNotices.nextDay(of: one.id.uuidString, in: context) : nil)
+                          next: isOn ? ChargeNotices.next(of: one.id.uuidString, in: context) : nil)
     }
 
     /// The payments joined to it: a tap takes one apart.
@@ -777,7 +777,7 @@ struct SubscriptionEditorView: View {
         _icon = State(initialValue: editing?.icon ?? look.icon)
         _color = State(initialValue: editing?.color ?? look.color)
         _pickedLook = State(initialValue: editing != nil)
-        _notice = State(initialValue: editing.map { NoticeChoice(id: $0.id.uuidString, rule: $0.current.repeatRule) } ?? NoticeChoice())
+        _notice = State(initialValue: editing.map { NoticeChoice(id: $0.id.uuidString, rule: $0.current.repeatRule, anchor: next) } ?? NoticeChoice())
     }
 
     private var snapshot: [AnyHashable] { [amountText, currency, name, estimated, rule.stored ?? "", next, icon, color, how, notice.chosen] }
@@ -949,13 +949,13 @@ struct SubscriptionEditorView: View {
             } else {
                 SubscriptionBook.change(editing.id, edit)
             }
-            if !editing.isCancelled(now: now) { notice.settle(editing.id.uuidString, rule: rule) }
+            if !editing.isCancelled(now: now) { notice.settle(editing.id.uuidString, rule: rule, anchor: next) }
         } else {
             let terms = Subscription.Terms(from: Calendar.current.startOfDay(for: first), amount: amount, currency: currency,
                                            estimated: estimated, rule: rule, first: first, day: day)
             let made = Subscription(name: trimmed, icon: icon, color: color, terms: terms)
             SubscriptionBook.add(made)
-            notice.settle(made.id.uuidString, rule: rule)
+            notice.settle(made.id.uuidString, rule: rule, anchor: next)
         }
         dismiss()
     }

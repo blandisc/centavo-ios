@@ -17,8 +17,7 @@ struct NoticeToggle: View {
 struct NoticeHint: View {
     let isOn: Bool
     let rule: RepeatRule
-    /// The day of the next one.
-    let day: Date?
+    let next: ChargeNotices.Next?
     /// In a sheet still to be saved, the permission comes with «Guardar».
     var asksOnSave = false
 
@@ -56,16 +55,21 @@ struct NoticeHint: View {
 
     private var hint: String {
         let isYearly = ChargeReminders.isYearly(rule)
-        guard isOn, let day else {
+        guard isOn, let next else {
             return isYearly ? String(localized: "Te avisa una semana antes, a las 9 de la mañana.")
                 : String(localized: "Te avisa un día antes, a las 9 de la mañana.")
         }
         // Nearly a year away, «19 dic» read as the one that just went by.
+        let day = next.day
         let isFar = day.timeIntervalSince(AppClock.now) > Self.farAway
         let when = isFar ? day.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
             : SubscriptionWords.day(day)
-        let told = isYearly ? String(localized: "El próximo aviso llega una semana antes: \(when), 9 a. m.")
-            : String(localized: "El próximo aviso llega un día antes: \(when), 9 a. m.")
+        var told = switch next.lead {
+        case 0: String(localized: "El próximo aviso llega el mismo día: \(when), 9 a. m.")
+        case 1: String(localized: "El próximo aviso llega un día antes: \(when), 9 a. m.")
+        default: String(localized: "El próximo aviso llega una semana antes: \(when), 9 a. m.")
+        }
+        if isYearly, next.lead < ChargeReminders.lead(for: rule) { told += " " + String(localized: "Los siguientes, una semana antes.") }
         return told + " " + String(localized: "Si usas Al día en dos iPhone, puede sonar en los dos.")
     }
 }
@@ -86,7 +90,8 @@ struct NoticeSection: View {
                 if new { Task { await ChargeNotices.ask() } }
             }))
         } footer: {
-            NoticeHint(isOn: isOn, rule: rule, day: ChargeNotices.nextDay(rule: rule, from: anchor, day: day), asksOnSave: true)
+            let next = ChargeNotices.next(rule: rule, from: anchor, day: day, since: notice.since(rule, anchor: anchor))
+            NoticeHint(isOn: isOn, rule: rule, next: next, asksOnSave: true)
         }
         .listRowBackground(Theme.surface)
     }

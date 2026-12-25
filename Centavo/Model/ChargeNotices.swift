@@ -13,15 +13,19 @@ enum ReminderBook {
     /// What was said of a charge; `nil`, nothing yet.
     static func choice(_ id: String?) -> Bool? { id.flatMap { ReminderChoice.decode(stored)[$0]?.isOn } }
 
-    static func set(_ id: String, to isOn: Bool) {
-        PairedSave.write(ReminderChoice.setting(id, to: isOn, in: stored, now: AppClock.now), to: ReminderChoice.key,
+    /// When it was said; `nil`, nothing yet.
+    static func since(_ id: String) -> Date? { ReminderChoice.decode(stored)[id]?.at }
+
+    static func set(_ id: String, to isOn: Bool, at date: Date = AppClock.now) {
+        PairedSave.write(ReminderChoice.setting(id, to: isOn, in: stored, now: date), to: ReminderChoice.key,
                          in: SubscriptionBook.defaults)
     }
 
-    /// A charge that goes on under another id keeps what was said of it.
+    /// A charge that goes on under another id keeps what was said of it, and when: said again now, a
+    /// yearly one already told would sound twice.
     static func carry(from old: String?, to new: String) {
         guard let old, old != new, let isOn = choice(old), choice(new) == nil else { return }
-        set(new, to: isOn)
+        set(new, to: isOn, at: since(old) ?? AppClock.now)
     }
 }
 
@@ -33,13 +37,29 @@ struct NoticeChoice: Equatable {
     private let said: Bool?
     /// How it repeated when the sheet opened; `nil`, it is new.
     private let openedRule: RepeatRule?
+    /// The day it counted from then, and since when it was asked for.
+    private let openedAnchor: Date?
+    private let openedSince: Date?
 
-    init() { (chosen, said, openedRule) = (nil, nil, nil) }
+    init() { (chosen, said, openedRule, openedAnchor, openedSince) = (nil, nil, nil, nil, nil) }
 
-    init(id: String?, rule: RepeatRule) {
+    init(id: String?, rule: RepeatRule, anchor: Date) {
         said = ReminderBook.choice(id)
         chosen = said
         openedRule = rule
+        openedAnchor = anchor
+        openedSince = id.flatMap(ReminderBook.since)
+    }
+
+    /// Its days are others than when the sheet opened: what was told of the old ones doesn't count.
+    private func isMoved(_ rule: RepeatRule, _ anchor: Date) -> Bool {
+        rule != openedRule || openedAnchor.map { !Calendar.current.isDate($0, inSameDayAs: anchor) } ?? true
+    }
+
+    /// Since when it would be asked for if it were saved now.
+    func since(_ rule: RepeatRule, anchor: Date) -> Date {
+        guard let openedSince, said == true, !isMoved(rule, anchor) else { return AppClock.now }
+        return openedSince
     }
 
     func isOn(_ rule: RepeatRule) -> Bool { chosen ?? (ChargeReminders.isYearly(rule) && rule != openedRule) }
@@ -48,11 +68,12 @@ struct NoticeChoice: Equatable {
 
     /// Once the charge is saved, under the id it ended up with. The permission is asked here at the
     /// latest, and only if it is on.
-    @MainActor func settle(_ id: String?, rule: RepeatRule) {
+    @MainActor func settle(_ id: String?, rule: RepeatRule, anchor: Date) {
         guard let id else { return }
         let isOn = isOn(rule)
         let isNewYearly = ChargeReminders.isYearly(rule) && rule != openedRule
-        if isOn != (ReminderBook.choice(id) ?? false) || (isNewYearly && ReminderBook.choice(id) == nil) { ReminderBook.set(id, to: isOn) }
+        let isNews = isOn != (ReminderBook.choice(id) ?? false) || (isNewYearly && ReminderBook.choice(id) == nil)
+        if isNews || (isOn && isMoved(rule, anchor)) { ReminderBook.set(id, to: isOn) }
         ChargeNotices.refresh()
         if isOn { Task { await ChargeNotices.ask() } }
     }
@@ -98,31 +119,53 @@ enum ChargeNotices {
         return plan(charges, now: now).compactMap { reminder in
             let told = reminder.charges.compactMap { byID[$0] }
             guard let first = told.first else { return nil }
-            let isYearly = reminder.lead > 1
-            let words = told.count == 1 ? words(first, isYearly: isYearly) : words(told, isYearly: isYearly)
+            let words = told.count == 1 ? words(first, lead: reminder.lead) : words(told, lead: reminder.lead)
             return Notice(id: reminder.id, title: words.title, body: words.body, fires: reminder.fires,
                           link: told.count == 1 ? link(first.id) : link(nil))
         }
     }
 
-    /// The day the next one of a charge sounds, for «Te avisa el sáb 2 ene a las 9».
-    static func nextDay(of id: String, in context: ModelContext, now: Date = AppClock.now) -> Date? {
-        charges([id], in: context, now: now).flatMap { plan($0, now: now).first?.day.noon() }
+    /// The next time a charge is told: the day it sounds, and how many before the charge.
+    struct Next: Equatable {
+        let day: Date
+        let lead: Int
+    }
+
+    /// For «El próximo aviso llega…».
+    static func next(of id: String, in context: ModelContext, now: Date = AppClock.now) -> Next? {
+        charges([id], in: context, now: now).flatMap { next($0, now: now) }
     }
 
     /// The same of one still being written.
-    static func nextDay(rule: RepeatRule, from anchor: Date, day: Int?, now: Date = AppClock.now) -> Date? {
+    static func next(rule: RepeatRule, from anchor: Date, day: Int?, since: Date, now: Date = AppClock.now) -> Next? {
         let dues = [anchor].filter { $0 > now } + RecurringSchedule.upcoming(2, rule: rule, anchor: anchor, day: day, now: now)
-        return ChargeReminders.plan([.init(id: "", lead: ChargeReminders.lead(for: rule), dues: dues)], now: now).first?.day.noon()
+        return next(ChargeReminders.plan([.init(id: "", lead: ChargeReminders.lead(for: rule), dues: dues, since: since)], now: now))
+    }
+
+    private static func next(_ charges: [Charge], now: Date) -> Next? { next(plan(charges, now: now)) }
+
+    private static func next(_ reminders: [ChargeReminders.Reminder]) -> Next? {
+        guard let first = reminders.first, let day = first.day.noon() else { return nil }
+        return Next(day: day, lead: first.lead)
     }
 
     private static func plan(_ charges: [Charge], now: Date) -> [ChargeReminders.Reminder] {
-        ChargeReminders.plan(charges.map { .init(id: $0.id, lead: ChargeReminders.lead(for: $0.rule), dues: $0.dues) }, now: now)
+        ChargeReminders.plan(charges.map {
+            .init(id: $0.id, lead: ChargeReminders.lead(for: $0.rule), dues: $0.dues, since: ReminderBook.since($0.id) ?? .distantPast)
+        }, now: now)
     }
 
-    private static func words(_ one: Charge, isYearly: Bool) -> (title: String, body: String) {
-        let title = isYearly ? String(localized: "En 7 días se renueva \(one.name)") : String(localized: "Mañana se cobra \(one.name)")
-        if isYearly {
+    private static func words(_ one: Charge, lead: Int) -> (title: String, body: String) {
+        let title = switch lead {
+        case 0: String(localized: "Hoy se cobra \(one.name)")
+        case 1: String(localized: "Mañana se cobra \(one.name)")
+        default: String(localized: "En 7 días se renueva \(one.name)")
+        }
+        if ChargeReminders.isYearly(one.rule) {
+            // The same morning it may be charged already: nothing is promised.
+            if lead == 0 {
+                return (title, one.isEstimated ? String(localized: "Cerca de \(one.price) por un año.") : String(localized: "\(one.price) por un año."))
+            }
             return (title, one.isEstimated ? String(localized: "Cerca de \(one.price) por un año. Estás a tiempo de cancelar.")
                 : String(localized: "\(one.price) por un año. Estás a tiempo de cancelar."))
         }
@@ -131,10 +174,14 @@ enum ChargeNotices {
         return (title, "\(one.price), \(often.prefix(1).lowercased() + often.dropFirst()).")
     }
 
-    private static func words(_ several: [Charge], isYearly: Bool) -> (title: String, body: String) {
+    private static func words(_ several: [Charge], lead: Int) -> (title: String, body: String) {
         let names = several.map(\.name).formatted(.list(type: .and).locale(Locale.current))
-        return (isYearly ? String(localized: "En 7 días se renuevan \(several.count)") : String(localized: "Mañana se cobran \(several.count)"),
-                names + ".")
+        let title = switch lead {
+        case 0: String(localized: "Hoy se cobran \(several.count)")
+        case 1: String(localized: "Mañana se cobran \(several.count)")
+        default: String(localized: "En 7 días se renuevan \(several.count)")
+        }
+        return (title, names + ".")
     }
 
     /// The ones asked for that go on, of the three kinds, with the days still to come and not paid.

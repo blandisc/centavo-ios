@@ -57,7 +57,7 @@ struct NewChargeSheet: View {
     init(editing plan: FixedPlan) {
         initialName = plan.merchant
         editing = plan
-        _notice = State(initialValue: NoticeChoice(id: plan.id.uuidString, rule: plan.repeatRule))
+        _notice = State(initialValue: NoticeChoice(id: plan.id.uuidString, rule: plan.repeatRule, anchor: plan.firstDate))
         _how = State(initialValue: .alone)
         _currency = State(initialValue: plan.currency)
         _merchant = State(initialValue: plan.merchant)
@@ -368,7 +368,7 @@ struct NewChargeSheet: View {
         } else {
             FixedPlan.save(others + [plan])
         }
-        notice.settle(plan.id.uuidString, rule: rule)
+        notice.settle(plan.id.uuidString, rule: rule, anchor: firstDate)
         dismiss()
     }
     /// One that waits for its payment. A plan that changed to it is no longer a plan.
@@ -384,7 +384,7 @@ struct NewChargeSheet: View {
         SubscriptionBook.add(made)
         ReminderBook.carry(from: editing?.id.uuidString, to: made.id.uuidString)
         if let editing { FixedPlan.save(FixedPlan.saved.filter { $0.id != editing.id }) }
-        notice.settle(made.id.uuidString, rule: rule)
+        notice.settle(made.id.uuidString, rule: rule, anchor: firstDate)
         dismiss()
     }
 }

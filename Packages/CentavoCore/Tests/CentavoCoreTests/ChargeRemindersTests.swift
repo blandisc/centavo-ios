@@ -31,6 +31,33 @@ final class ChargeRemindersTests: XCTestCase {
         XCTAssertEqual(plan.map(\.day.text), ["2026-12-27"])
     }
 
+    /// Encendido con menos de una semana: avisa este año, y los que siguen, siete días antes.
+    func testAYearlyOneAskedForLateIsStillToldThisYear() {
+        let calendar = calendar()
+        let now = date(2026, 12, 24, 10, in: calendar)
+        func told(_ due: Date, since: Date, now: Date) -> [String] {
+            ChargeReminders.plan([.init(id: "a", lead: 7, dues: [due, calendar.date(byAdding: .year, value: 1, to: due)!], since: since)],
+                                 now: now, calendar: calendar).map { "\($0.day.text) \($0.lead)" }
+        }
+        XCTAssertEqual(told(date(2026, 12, 28, in: calendar), since: now, now: now), ["2026-12-27 1", "2027-12-21 7"])
+        XCTAssertEqual(told(date(2026, 12, 25, in: calendar), since: now, now: now), ["2026-12-25 0", "2027-12-18 7"], "Mañana, y hoy ya pasaron las 9")
+        let early = date(2026, 12, 24, 8, in: calendar)
+        XCTAssertEqual(told(date(2026, 12, 25, in: calendar), since: early, now: early).first, "2026-12-24 1", "Mañana, y todavía no son las 9")
+        XCTAssertEqual(told(date(2026, 12, 24, in: calendar), since: now, now: now), ["2027-12-17 7"], "Hoy, ya pasadas las 9")
+        XCTAssertEqual(told(date(2027, 1, 10, in: calendar), since: now, now: now).first, "2027-01-03 7", "Con tiempo, como siempre")
+    }
+
+    /// El de siete días ya sonó: abrir la app después no pone otro el día antes.
+    func testAYearlyOneAlreadyToldDoesNotSoundTwice() {
+        let calendar = calendar()
+        let charge = ChargeReminders.Charge(id: "a", lead: 7, dues: [date(2026, 12, 28, in: calendar)], since: date(2026, 12, 1, in: calendar))
+        for day in [21, 24, 27] {
+            XCTAssertEqual(ChargeReminders.plan([charge], now: date(2026, 12, day, 10, in: calendar), calendar: calendar), [], "El \(day)")
+        }
+        let late = ChargeReminders.Charge(id: "a", lead: 7, dues: charge.dues, since: date(2026, 12, 24, 10, in: calendar))
+        XCTAssertEqual(ChargeReminders.plan([late], now: date(2026, 12, 27, 10, in: calendar), calendar: calendar), [], "Ya sonó el 27: el 28 no")
+    }
+
     func testSeveralTheSameDayAreOne() {
         let calendar = calendar()
         let due = date(2026, 12, 28, in: calendar)

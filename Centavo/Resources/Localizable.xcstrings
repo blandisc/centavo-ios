@@ -16918,6 +16918,72 @@
           }
         }
       }
+    },
+    "Hoy se cobra %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ is charged today"
+          }
+        }
+      }
+    },
+    "Hoy se cobran %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld charges today"
+          }
+        }
+      }
+    },
+    "%@ por un año." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ for a year."
+          }
+        }
+      }
+    },
+    "Cerca de %@ por un año." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About %@ for a year."
+          }
+        }
+      }
+    },
+    "El próximo aviso llega el mismo día: %@, 9 a. m." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your next reminder comes the same day: %@, 9 AM."
+          }
+        }
+      }
+    },
+    "Los siguientes, una semana antes." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "After that, a week before."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

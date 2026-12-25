@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 ### Added
-- **«Avisarme antes» en cada cobro.** Tu iPhone te avisa un día antes, a las 9 de la mañana: «Mañana se cobra Música». En los de cada año, una semana antes y ya viene encendido. Tocas el aviso y llegas a ese cobro. Si ya tenías alguno de cada año, «Cobros» te lo sugiere una vez.
+- **«Avisarme antes» en cada cobro.** Tu iPhone te avisa un día antes, a las 9 de la mañana: «Mañana se cobra Música». En los de cada año, una semana antes y ya viene encendido; si le falta menos, un día antes o esa misma mañana. Tocas el aviso y llegas a ese cobro. Si ya tenías alguno de cada año, «Cobros» te lo sugiere una vez.
 - **El día del gasto, siempre a la vista en «Cuándo».** Si tocas «Hoy» o «Ayer», regresas al día que traía con un toque, y conserva su hora.
 - Un gasto que se quedó sin mapa dice por qué en su hoja.
 - **«Se repite» en la hoja del gasto, a la vista.** Dices cada cuándo y cómo se anota: cuando llegue tu pago de Wallet, o solo. Una línea te enseña los próximos cobros.

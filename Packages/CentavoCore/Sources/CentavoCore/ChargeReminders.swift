@@ -71,11 +71,15 @@ public enum ChargeReminders {
         public let id: String
         public let lead: Int
         public let dues: [Date]
+        /// When the notice was asked for, or its day last moved. A yearly one asked for with less than
+        /// its week left is told the day before, or that same morning (`plan`).
+        public let since: Date
 
-        public init(id: String, lead: Int, dues: [Date]) {
+        public init(id: String, lead: Int, dues: [Date], since: Date = .distantPast) {
             self.id = id
             self.lead = lead
             self.dues = dues
+            self.since = since
         }
     }
 
@@ -100,18 +104,28 @@ public enum ChargeReminders {
         }
     }
 
+    private static func morning(_ lead: Int, before due: Date, calendar: Calendar) -> Date? {
+        calendar.date(byAdding: .day, value: -lead, to: Subscription.noon(of: due, calendar: calendar))
+            .flatMap { calendar.date(bySettingHour: hour, minute: 0, second: 0, of: $0) }
+    }
+
     /// What is still to be told after `now`, the soonest first. Each charge's next one goes in before
     /// any charge's second: a weekly one never leaves a yearly one out.
+    ///
+    /// One told a week before is told later only if it was asked for once that morning had gone by:
+    /// told by when it was asked and not by `now`, or it would sound again the day before.
     public static func plan(_ charges: [Charge], now: Date, calendar: Calendar = .current) -> [Reminder] {
         struct Told { let charge: String, day: SavedDay, due: SavedDay, lead: Int, turn: Int }
         var told: [Told] = []
         for charge in charges {
             var turn = 0
             for due in charge.dues {
-                guard let day = calendar.date(byAdding: .day, value: -charge.lead, to: Subscription.noon(of: due, calendar: calendar)),
-                      let moment = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day), moment > now else { continue }
-                told.append(Told(charge: charge.id, day: SavedDay(day, calendar: calendar), due: SavedDay(due, calendar: calendar),
-                                 lead: charge.lead, turn: turn))
+                let leads = charge.lead > 1 ? [charge.lead, 1, 0] : [charge.lead]
+                let mornings = leads.compactMap { lead in morning(lead, before: due, calendar: calendar).map { (lead: lead, moment: $0) } }
+                guard let one = leads.count == 1 ? mornings.first : mornings.first(where: { $0.moment > charge.since }),
+                      one.moment > now else { continue }
+                told.append(Told(charge: charge.id, day: SavedDay(one.moment, calendar: calendar), due: SavedDay(due, calendar: calendar),
+                                 lead: one.lead, turn: turn))
                 turn += 1
             }
         }

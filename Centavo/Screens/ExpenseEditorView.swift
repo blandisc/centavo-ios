@@ -926,10 +926,14 @@ struct ExpenseEditorView: View {
         return .init(how: isRefund ? .alone : how, rule: rule, takesEarlier: takesEarlier && !earlierDays.isEmpty)
     }
 
+    private func openedNotice(_ expense: Expense) -> NoticeChoice {
+        NoticeChoice(id: RepeatSwitch.chargeID(of: expense, in: context), rule: rule, anchor: expense.date)
+    }
+
     /// Kept once the charge has its id.
     private func settleNotice(_ expense: Expense) {
         guard repeatsMonthly, !isRefund else { return }
-        notice.settle(RepeatSwitch.chargeID(of: expense, in: context), rule: rule)
+        notice.settle(RepeatSwitch.chargeID(of: expense, in: context), rule: rule, anchor: expense.date)
     }
 
     private var stopNote: String {
@@ -1464,7 +1468,7 @@ struct ExpenseEditorView: View {
             paidCharge = PaidCharge(due: due, day: terms?.day)
         }
         loadedRule = rule
-        if repeatState.how != nil { notice = NoticeChoice(id: RepeatSwitch.chargeID(of: expense, in: context), rule: rule) }
+        if repeatState.how != nil { notice = openedNotice(expense) }
         card = expense.card ?? ""
         category = expense.category ?? ""
         pinnedCategories = [category]

@@ -29,7 +29,7 @@ final class ChargeNoticesTests: XCTestCase {
                                terms: .init(from: calendar.startOfDay(for: first), amount: amount, currency: CurrencyPreference.current,
                                             estimated: estimated, rule: rule, first: first))
         SubscriptionBook.add(one)
-        if let notice { ReminderBook.set(one.id.uuidString, to: notice) }
+        if let notice { ReminderBook.set(one.id.uuidString, to: notice, at: now) }
         return one
     }
 
@@ -68,6 +68,48 @@ final class ChargeNoticesTests: XCTestCase {
     func testAYearlyOneIsToldAWeekBefore() throws {
         add("Trazo Pro", 960, first: at(1, 10, year: 2027), rule: .months(12))
         XCTAssertEqual(try notices().first?.fires, DateComponents(year: 2027, month: 1, day: 3, hour: 9))
+    }
+
+    private func addYearly(due: Date, since: Date) -> Subscription {
+        let one = add("Dominio", 960, first: due, rule: .months(12), notice: nil)
+        ReminderBook.set(one.id.uuidString, to: true, at: since)
+        return one
+    }
+
+    /// Guardado con menos de una semana, avisa este año; lo que dice cambia con el día.
+    func testAYearlyOneSavedLateIsToldThisYear() throws {
+        let price = SubscriptionWords.price(960, currency: CurrencyPreference.current, main: CurrencyPreference.current)
+        let near = addYearly(due: at(12, 28), since: now)
+        var told = try notices()
+        XCTAssertEqual(told.map(\.fires.day), [27, 21])
+        XCTAssertEqual(told.first?.title, "Mañana se cobra Dominio")
+        XCTAssertEqual(told.first?.body, "\(price) por un año. Estás a tiempo de cancelar.")
+        XCTAssertEqual(ChargeNotices.next(of: near.id.uuidString, in: context, now: now)?.lead, 1)
+        SubscriptionBook.remove(near.id)
+
+        let tomorrow = addYearly(due: at(12, 25), since: now)
+        told = try notices()
+        XCTAssertEqual(told.first?.fires, DateComponents(year: 2026, month: 12, day: 25, hour: 9))
+        XCTAssertEqual(told.first?.title, "Hoy se cobra Dominio")
+        XCTAssertEqual(told.first?.body, "\(price) por un año.", "Ese día ya no se promete que se pueda cancelar")
+        SubscriptionBook.remove(tomorrow.id)
+    }
+
+    /// Con otro identificador, el que ya sonó no vuelve a sonar.
+    func testOneAlreadyToldStaysToldUnderAnotherId() {
+        ReminderBook.set("viejo", to: true, at: at(12, 1))
+        ReminderBook.carry(from: "viejo", to: "nuevo")
+        XCTAssertEqual(ReminderBook.since("nuevo"), at(12, 1))
+    }
+
+    /// Cambiarle el día cuenta como pedirlo de nuevo; guardarlo sin tocar nada, no.
+    func testOnlyAnotherDayAsksForItAgain() throws {
+        ReminderBook.set("anual", to: true, at: at(12, 1, year: 2020))
+        let opened = NoticeChoice(id: "anual", rule: .months(12), anchor: at(12, 28))
+        opened.settle("anual", rule: .months(12), anchor: at(12, 28))
+        XCTAssertEqual(ReminderBook.since("anual"), at(12, 1, year: 2020))
+        opened.settle("anual", rule: .months(12), anchor: at(12, 30))
+        XCTAssertGreaterThan(try XCTUnwrap(ReminderBook.since("anual")), at(12, 1, year: 2020))
     }
 
     /// Nunca con el «≈» de la pantalla: en un aviso se dice con palabras.
@@ -117,6 +159,10 @@ final class ChargeNoticesTests: XCTestCase {
         XCTAssertEqual(say("Mañana se cobran %lld", 2), "2 charges tomorrow")
         XCTAssertEqual(say("En 7 días se renueva %@", "Dominio"), "Dominio renews in 7 days")
         XCTAssertEqual(say("En 7 días se renuevan %lld", 2), "2 charges renew in 7 days")
+        XCTAssertEqual(say("Hoy se cobra %@", "Dominio"), "Dominio is charged today")
+        XCTAssertEqual(say("Hoy se cobran %lld", 2), "2 charges today")
+        XCTAssertEqual(say("%@ por un año.", "$960"), "$960 for a year.")
+        XCTAssertEqual(say("Cerca de %@ por un año.", "$960"), "About $960 for a year.")
         XCTAssertEqual(say("Cerca de %@.", "$430"), "About $430.")
         XCTAssertEqual(say("%@ por un año. Estás a tiempo de cancelar.", "$960"), "$960 for a year. You still have time to cancel.")
         XCTAssertEqual(say("Cerca de %@ por un año. Estás a tiempo de cancelar.", "$960"), "About $960 for a year. You still have time to cancel.")
@@ -213,23 +259,23 @@ final class ChargeNoticesTests: XCTestCase {
     }
 
     func testOpeningAnOldYearlyOneDoesNotTurnItOn() {
-        let old = NoticeChoice(id: "anual", rule: .months(12))
+        let old = NoticeChoice(id: "anual", rule: .months(12), anchor: now)
         XCTAssertFalse(old.isOn(.months(12)))
-        old.settle("anual", rule: .months(12))
+        old.settle("anual", rule: .months(12), anchor: now)
         XCTAssertNil(ReminderBook.choice("anual"), "Sin decir nada: «Cobros» todavía lo sugiere")
-        XCTAssertTrue(NoticeChoice(id: "mensual", rule: .monthly).isOn(.months(12)), "Al volverse anual, sí")
+        XCTAssertTrue(NoticeChoice(id: "mensual", rule: .monthly, anchor: now).isOn(.months(12)), "Al volverse anual, sí")
     }
 
     /// Sin encender nada, nada queda escrito ni se pide el permiso (`settle` solo pide si está encendido).
     func testSavingAMonthlyOneSaysNothing() {
-        NoticeChoice().settle("mensual", rule: .monthly)
+        NoticeChoice().settle("mensual", rule: .monthly, anchor: now)
         XCTAssertEqual(ReminderBook.stored, "")
     }
 
     func testAYearlyOneTurnedOffIsNotSuggestedAgain() {
         var said = NoticeChoice()
         said.chosen = false
-        said.settle("anual", rule: .months(12))
+        said.settle("anual", rule: .months(12), anchor: now)
         XCTAssertEqual(ReminderBook.choice("anual"), false)
     }
 
