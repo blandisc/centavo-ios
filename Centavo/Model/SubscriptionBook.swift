@@ -311,11 +311,14 @@ enum SubscriptionWords {
         // With their year when they are the same date: «20 may y 20 may» said nothing.
         let isYearly = next.count == 2 && shortDay(next[0]) == shortDay(next[1])
         let texts = next.map { one in
-            isYearly ? one.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
-                : shortDay(one)
+            unbroken(isYearly ? one.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+                : shortDay(one))
         }
         return texts.formatted(.list(type: .and).locale(Locale.current))
     }
+
+    /// A date or an hour stays in one piece: «20 / oct 2029» was left in two lines.
+    static func unbroken(_ text: String) -> String { text.replacingOccurrences(of: " ", with: "\u{00A0}") }
 
     /// «Hoy», «Mañana», «28 dic»: in a list, without the weekday, or next to a long amount the line
     /// broke in two in some rows and not in others.

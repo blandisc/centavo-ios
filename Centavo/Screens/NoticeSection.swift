@@ -104,7 +104,7 @@ struct NoticeHint: View {
         let date = isFar ? day.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
             : SubscriptionWords.dayInSentence(day)
         // The day and the hour each in one piece: they broke across two lines.
-        let when = Self.unbroken(date) + ", " + Self.unbroken(String(localized: "9 a. m."))
+        let when = SubscriptionWords.unbroken(date) + ", " + SubscriptionWords.unbroken(String(localized: "9 a. m."))
         let told = switch next.lead {
         case 0: String(localized: "Próximo aviso: \(when), el mismo día.")
         case 1: String(localized: "Próximo aviso: \(when), un día antes.")
@@ -113,8 +113,6 @@ struct NoticeHint: View {
         guard isYearly, next.lead < ChargeReminders.lead(for: rule) else { return told }
         return told + " " + String(localized: "Los siguientes, una semana antes.")
     }
-
-    private static func unbroken(_ text: String) -> String { text.replacingOccurrences(of: " ", with: "\u{00A0}") }
 }
 
 /// Both, in a sheet that saves.

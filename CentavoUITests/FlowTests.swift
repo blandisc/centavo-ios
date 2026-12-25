@@ -26,6 +26,13 @@ final class FlowTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// The open iPhone Duo turned from outside leaves the gestures drawn for another side.
+    private func turnToMatch() {
+        guard let side = ProcessInfo.processInfo.environment["CENTAVO_GIRO"].flatMap(Int.init).flatMap(UIDeviceOrientation.init) else { return }
+        XCUIDevice.shared.orientation = side
+        sleep(3)
+    }
+
     private func launch(demo: Bool = false, budget: Bool = false,
                         extra: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
@@ -36,6 +43,7 @@ final class FlowTests: XCTestCase {
         app.launchArguments = arguments + extra
         // Another hour of the day, for what depends on it: `TEST_RUNNER_CENTAVO_ZONA=Asia/Tokyo`.
         if let zone = ProcessInfo.processInfo.environment["CENTAVO_ZONA"] { app.launchEnvironment["TZ"] = zone }
+        turnToMatch()
         app.launch()
         XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20),
                       "La pantalla principal no abrió")
@@ -1840,8 +1848,9 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20), "No volvió a abrir")
         let detail = app.navigationBars.buttons["Editar"]
         XCTAssertFalse(detail.exists, "Ya estaba en un cobro")
-        XCUIDevice.shared.press(.home)
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.state == .runningBackgroundSuspended, "La app no salió de la pantalla")
+        // Another app in front: the home button does nothing on the iPhone Duo's simulator.
+        XCUIApplication(bundleIdentifier: "com.apple.Preferences").launch()
+        XCTAssertNotEqual(app.state, .runningForeground, "La app no salió de la pantalla")
         let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let banner = phone.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Mañana se cobra Ondas")).firstMatch
@@ -1862,6 +1871,7 @@ final class FlowTests: XCTestCase {
             let app = XCUIApplication()
             app.launchArguments = extra + ["-centavo-sin-animaciones", "-centavo-demo", "-centavo-cobros", "-centavo-cobros-extremos",
                                            "-monthlyBudget", "8000", "-centavo-abrir", "anotar"]
+            turnToMatch()
             app.launch()
             let repeats = app.switches["se-repite"]
             for _ in 0..<14 where !isClear(repeats, app) { scrollForm(app) }
@@ -1878,7 +1888,11 @@ final class FlowTests: XCTestCase {
                                            "-monthlyBudget", "8000"]
             app.launch()
             app.buttons[name == "ingles" ? "More" : "Más"].tap()
-            require(app.buttons[name == "ingles" ? "Charges" : "Cobros"], "No está «Cobros»").tap()
+            let charges = app.buttons[name == "ingles" ? "Charges" : "Cobros"]
+            // With the largest type the menu scrolls.
+            _ = charges.waitForExistence(timeout: 3)
+            for _ in 0..<5 where !charges.isHittable { app.swipeUp(velocity: .slow) }
+            require(charges, "No está «Cobros»").tap()
             let yes = app.buttons["avisos-anuales-si"]
             for _ in 0..<12 where !yes.isHittable { app.swipeUp(velocity: .slow) }
             require(yes, "No sugiere avisar de los de cada año")

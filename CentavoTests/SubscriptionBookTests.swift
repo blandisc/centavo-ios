@@ -326,5 +326,6 @@ final class SubscriptionBookTests: XCTestCase {
         XCTAssertTrue(monthly.contains("28") && monthly.contains("31"), "El 31 no se queda en 28: \(monthly)")
         let yearly = SubscriptionWords.following(.months(12), anchor: day(5, 20), day: nil, after: day(5, 20))
         XCTAssertTrue(yearly.contains("2028") && yearly.contains("2029"), "La misma fecha dos veces: \(yearly)")
+        XCTAssertTrue(yearly.contains("may\u{00A0}2028") || yearly.contains("May\u{00A0}20"), "Una fecha puede partirse en dos renglones: \(yearly)")
     }
 }
