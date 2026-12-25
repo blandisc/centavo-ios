@@ -169,7 +169,7 @@ struct ChargesView: View {
                     ForEach(lists.running) { row in
                         Button { open(row) } label: { label(row) }
                             .buttonStyle(.plain)
-                            .snugRow()
+                            .evenRow()
                             // No role: a destructive swipe would take the row out before the question.
                             .swipeActions(edge: .trailing) { swipe(row) }
                     }
@@ -178,7 +178,7 @@ struct ChargesView: View {
                             // In line with the names above.
                             .padding(.leading, Theme.Space.s)
                     }
-                    .snugRow()
+                    .evenRow()
                     .accessibilityIdentifier("agregar-cobro")
                 } header: {
                     Text("Se repiten").ticketCaption()
@@ -194,7 +194,7 @@ struct ChargesView: View {
                 if !lists.stopped.isEmpty {
                     Section {
                         ForEach(lists.stopped) { row in
-                            Button { open(row) } label: { label(row) }.buttonStyle(.plain).snugRow()
+                            Button { open(row) } label: { label(row) }.buttonStyle(.plain).evenRow()
                         }
                     } header: {
                         Text("Ya no se cobran").ticketCaption()

@@ -1184,3 +1184,10 @@ El dueño: «antes aparecía el lugar en donde se hizo el gasto… y ya no apare
 - **Si a los 8 segundos no llegó una posición precisa, se toma la más reciente que tenga el iPhone,** con un tope de 1 km. Antes, a los 6 segundos, el gasto se quedaba sin lugar.
 - **Los gastos que quedaron sin lugar no se rellenan.**
 - Regla para cualquier permiso, en DESIGN_SYSTEM §5. La cuida `PaymentPlaceTests`.
+
+## 2026-12-24 · «Editar gasto» con más lugar (BN1, FE1, LU1)
+El dueño eligió en el lienzo: «Yo creo que vamos con BN1, con tu sugerencia. Sí, vamos con sugerencias».
+- **BN1, la barra de abajo mide 80 puntos y no 114.** Mismo botón y mismo resumen; baja hasta dejar libre la línea de inicio. Es una sola pieza (`.bottomBar`, que usa `.saveBar`) para todas las hojas y la bienvenida. Se descartó «Guardar» arriba (lejos del pulgar) y un botón flotante (tapaba los interruptores).
+- **FE1, el día que traía el gasto tiene su botón** junto a «Ayer» y «Hoy»: se regresa con un toque. Cambiar el día conserva la hora, y nunca queda después de ahora. Si era de hoy o de ayer, quedan solo esos dos.
+- **LU1, un gasto sin mapa dice por qué** en su hoja, si «Guardar dónde pagas» está encendido y el iPhone lo apuntó (`PlaceNote`). En los anteriores no se dice nada: no se sabe.
+- **Los renglones de una línea miden todos 52** (medían 52, 74 u 80), en toda la app, y las categorías empiezan y terminan en la orilla de las tarjetas.

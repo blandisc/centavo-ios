@@ -48,6 +48,20 @@ struct PlaceNote: Codable, Equatable {
         return (try? JSONDecoder().decode([PlaceNote].self, from: data)) ?? []
     }
 
+    /// Why the expense of that moment has no map, to say it on its sheet (owner, 2026-12-24, LU1).
+    /// `nil`: it has its place, nobody noted anything (an older one), or there is nothing to explain.
+    static func why(_ expense: Date, defaults: UserDefaults = .standard) -> LocalizedStringResource? {
+        // Within a millisecond: written and read back, a date may lose its last digits.
+        guard let note = all(defaults: defaults).last(where: { abs($0.expense.timeIntervalSince(expense)) < 0.001 }) else { return nil }
+        switch note.reason {
+        case .unasked, .denied: return "Sin lugar: faltaba el permiso de ubicación."
+        case .noFix: return "Sin lugar: tu iPhone no encontró dónde estabas."
+        case .notNow: return "Sin lugar: se anotó después del pago."
+        case .notSaved: return "Sin lugar: no se pudo guardar."
+        case .off, .gone, nil: return nil
+        }
+    }
+
     func keep(defaults: UserDefaults = .standard) {
         let notes = (Self.all(defaults: defaults) + [self]).suffix(Self.kept)
         guard let data = try? JSONEncoder().encode(Array(notes)) else { return }

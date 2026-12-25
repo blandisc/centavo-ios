@@ -26,11 +26,6 @@ private struct SaveBar: View {
             saveButton(stacked: stacked)
         }
         .cardMargins(startsWithText: true)
-        .padding(.vertical, Theme.Space.sm)
-        // The system's fade alone let the form show through the words, first with accessibility
-        // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
-        // them, and the fade only above.
-        .background { BottomBarBacking() }
     }
 
     @ViewBuilder private func summaryLine(stacked: Bool) -> some View {
@@ -85,9 +80,43 @@ private struct SaveBar: View {
     }
 }
 
+/// **The** bar at the bottom with the app's own buttons: its air and the solid paper under it (owner,
+/// 2026-12-24, BN1: it took 114 pt for a button of 48).
+private struct BottomBarRoom: ViewModifier {
+    let fades: Bool
+    /// What the system keeps under it: the home indicator's strip, or the whole keyboard.
+    @State private var below: CGFloat = Theme.Space.none
+
+    func body(content: Content) -> some View {
+        // Down into the home indicator's strip, leaving the line itself free, and never into the
+        // keyboard. With no strip, or a thin one (on its side), a little air of its own.
+        let isKeyboard = below >= Theme.Size.tapTarget
+        let sink = isKeyboard ? Theme.Space.none : max(below - Theme.Space.xl, Theme.Space.none)
+        content
+            .padding(.top, Theme.Space.s)
+            .padding(.bottom, sink > Theme.Space.none ? -sink : Theme.Space.s)
+            // The system's fade alone let the form show through the words, first with accessibility
+            // type and then with any («MÁS DETALLES» behind the summary, 2026-12-23): solid under
+            // them, and the fade only above.
+            .background { BottomBarBacking(fades: fades) }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { below = $0 }
+    }
+}
+
+extension View {
+    /// Puts a bar at the bottom of a sheet or a page. `saveBar` for «Guardar»; this one for other
+    /// buttons. The system's own effect is off: besides redundant, it went ahead of the bar while the
+    /// keyboard rose, a gray slab over the form (2026-12-23).
+    func bottomBar(fades: Bool = true, isShown: Bool = true, @ViewBuilder _ bar: () -> some View) -> some View {
+        let bar = bar()
+        return scrollEdgeEffectHidden(for: .bottom)
+            .safeAreaBar(edge: .bottom) { if isShown { bar.modifier(BottomBarRoom(fades: fades)) } }
+    }
+}
+
 /// Under a bar at the bottom: solid behind its words, and what scrolls beneath fades out above it.
-struct BottomBarBacking: View {
-    var fades = true
+private struct BottomBarBacking: View {
+    let fades: Bool
 
     var body: some View {
         VStack(spacing: Theme.Space.none) {
@@ -168,8 +197,7 @@ private struct SaveBarPlacement: ViewModifier {
         // printed over it, and the closed iPhone Duo hid it, with the first field cut in half.
         content
             .staysUnderItsBar()
-            .scrollEdgeEffectHidden(for: .bottom)
-            .safeAreaBar(edge: .bottom) { bar }
+            .bottomBar { bar }
     }
 }
 

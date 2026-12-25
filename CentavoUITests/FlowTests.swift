@@ -236,6 +236,93 @@ final class FlowTests: XCTestCase {
         snap("flujo-cuando-calendario")
     }
 
+    /// Opens «Cine», of the 12th, in the demo month.
+    private func openCine(_ extra: [String] = []) -> XCUIApplication {
+        let app = launch(demo: true, budget: true, extra: extra)
+        let paid = require(row(app, containing: "Cine"), "No está el gasto")
+        uncoverListRow(app, paid)
+        paid.tap()
+        require(app.buttons["hoja-guardar"], "No abrió «Editar gasto»")
+        return app
+    }
+
+    /// The day the expense had is always one tap away (owner, 2026-12-24, FE1).
+    func testElDiaDelGastoRegresaConUnToque() throws {
+        let app = openCine()
+        let own = app.buttons["fecha-propia"]
+        try XCTSkipUnless(own.waitForExistence(timeout: 5), "Antes del día 14, el 12 es hoy, ayer o no existe")
+        for _ in 0..<5 where !isClear(own, app) { scrollForm(app) }
+        XCTAssertTrue(own.isSelected, "El día del gasto no está marcado al abrir")
+        app.buttons["Hoy"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Hoy"].firstMatch.isSelected, "«Hoy» no quedó marcado")
+        XCTAssertTrue(own.exists, "Al tocar «Hoy» se perdió el día del gasto")
+        for _ in 0..<5 where !isClear(own, app) { scrollForm(app) }
+        own.tap()
+        XCTAssertTrue(own.isSelected, "El día del gasto no regresó")
+    }
+
+    /// One height for every one-line row, one edge for cards and tiles, one height for the bar
+    /// (owner, 2026-12-24: «tiene algunas líneas que son muy anchas, otras no tanto»).
+    func testLosRenglonesDeEditarGastoMidenLoMismo() {
+        let app = openCine()
+        let bar = app.buttons["hoja-guardar"].frame
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThan(screen.maxY - bar.minY, 90, "La barra de abajo creció")
+        let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'categoria-'")).allElementsBoundByIndex.map(\.frame)
+        let left = tiles.map(\.minX).min() ?? 0, right = tiles.map(\.maxX).max() ?? 0
+        for id in ["con-que", "no-cuenta", "se-repite", "mas-detalles", "borrar-gasto"] {
+            let one = app.descendants(matching: .any)[id].firstMatch
+            for _ in 0..<5 where !one.isHittable { scrollForm(app) }
+            // What is tapped may be the key inside the row; the row is its cell.
+            let cell = app.cells.containing(NSPredicate(format: "identifier == %@", id)).firstMatch
+            let row = cell.exists ? cell.frame : one.frame
+            print("RENGLON|\(id)|\(row)|orillas \(left) \(right)")
+            XCTAssertEqual(row.height, 52, accuracy: 1, "«\(id)» no mide como los demás")
+            XCTAssertEqual(row.minX, left, accuracy: 1, "Las categorías no empiezan donde «\(id)»")
+            XCTAssertEqual(row.maxX, right, accuracy: 1, "Las categorías no terminan donde «\(id)»")
+        }
+    }
+
+    // TEMPORAL-INICIO: solo para revisar; se quita antes de main.
+    func testTemporalLetras() {
+        let huge = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let large = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        let english = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        for (name, extra) in [("enorme", huge), ("grande", large), ("ingles", english)] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-AppleLanguages", "(es-MX)", "-AppleLocale", "es_MX", "-centavo-sin-animaciones",
+                                   "-centavo-demo", "-monthlyBudget", "8000", "-centavo-sin-lugar"] + extra
+            app.launch()
+            let paid = row(app, containing: "Cine")
+            for _ in 0..<14 where !(paid.exists && paid.isHittable) { app.swipeUp(velocity: .slow) }
+            paid.tap()
+            require(app.buttons["hoja-guardar"], "No abrió (\(name))")
+            for page in 0..<(name == "enorme" ? 9 : 3) { snap("letra-\(name)-\(page)"); scrollForm(app) }
+            app.terminate()
+        }
+    }
+
+    func testTemporalEditar() {
+        let app = openCine(["-centavo-sin-lugar"])
+        snap("editar-0")
+        scrollForm(app); sleep(1); snap("editar-1")
+        for _ in 0..<4 where !app.buttons["fecha-calendario"].isHittable { scrollFormBack(app) }
+        app.buttons["Hoy"].firstMatch.tap(); sleep(1); snap("editar-hoy")
+        app.buttons["fecha-calendario"].tap(); sleep(2); snap("editar-calendario")
+        app.datePickers.firstMatch.buttons.matching(NSPredicate(format: "label CONTAINS '9 de dic'")).firstMatch.tap()
+        sleep(2); snap("editar-otro-dia")
+        for page in 0..<3 { scrollForm(app); snap("editar-abajo-\(page)") }
+    }
+    // TEMPORAL-FIN
+
+    /// An expense left without its map says why (owner, 2026-12-24, LU1).
+    func testUnGastoSinLugarDicePorQue() {
+        let app = openCine(["-centavo-sin-lugar"])
+        let why = app.staticTexts["sin-lugar"]
+        for _ in 0..<6 where !why.isHittable { scrollForm(app) }
+        XCTAssertTrue(why.label.contains("permiso"), "No dice por qué: \(why.label)")
+    }
+
     /// «Mi dinero» out of the app (owner, 2026-12-22): no tabs, the «+» still at the bottom
     /// and opening the sheet, and the last row never stuck under it.
     func testSinMiDineroNoHayPestanas() {

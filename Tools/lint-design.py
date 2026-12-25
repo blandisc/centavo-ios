@@ -90,6 +90,8 @@ RULES = [
     ("system-keyboard-bar", re.compile(r"placement:\s*\.keyboard\b"),
      "barra de teclado del sistema (en iOS 26 flota sobre lo que se llena): usa .keyboardBar { … }",
      False),
+    ("hand-made-bottom-bar", re.compile(r"\.safeArea(?:Bar|Inset)\(\s*edge:\s*\.bottom\b"),
+     "barra de abajo a mano: usa .saveBar(…) o .bottomBar { … } (una sola altura en toda la app)", False),
     ("scaled-metric-number", re.compile(r"@ScaledMetric[^=]*=\s*-?\d"),
      "@ScaledMetric con número: usa un valor de Theme.Size como base", False),
     # One way to draw each shared piece (2026-11-16, design-system sweep): before, each was
@@ -111,6 +113,7 @@ RULE_EXEMPT = {
     "system-bordered": {APP / "Components" / "Buttons.swift"},
     "ticket-outline": {APP / "Components" / "TicketShapes.swift"},
     "ticket-panel": {APP / "Components" / "TicketShapes.swift"},
+    "hand-made-bottom-bar": {APP / "Components" / "SaveBar.swift", APP / "Components" / "KeyboardBar.swift"},
     "problem-alert": {APP / "Components" / "ProblemAlert.swift"},
 }
 

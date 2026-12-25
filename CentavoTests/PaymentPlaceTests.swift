@@ -84,6 +84,20 @@ final class PaymentPlaceTests: XCTestCase {
         XCTAssertNil(off.note, "Apagado no hay nada que explicar")
     }
 
+    /// The sheet says why only where something went wrong, and only of that expense (LU1).
+    func testTheSheetSaysWhyItHasNoPlace() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "lugares-prueba"))
+        defer { defaults.removePersistentDomain(forName: "lugares-prueba") }
+        let paid = Date(timeIntervalSince1970: 1_798_000_000.123456)
+        PlaceNote(expense: paid, reason: .denied, way: .wallet).keep(defaults: defaults)
+        PlaceNote(expense: paid.addingTimeInterval(60), way: .wallet).keep(defaults: defaults)
+        PlaceNote(expense: paid.addingTimeInterval(120), reason: .off, way: .hand).keep(defaults: defaults)
+        XCTAssertNotNil(PlaceNote.why(paid, defaults: defaults))
+        XCTAssertNil(PlaceNote.why(paid.addingTimeInterval(60), defaults: defaults), "Tiene lugar y dice que no")
+        XCTAssertNil(PlaceNote.why(paid.addingTimeInterval(120), defaults: defaults), "Apagado no se explica")
+        XCTAssertNil(PlaceNote.why(paid.addingTimeInterval(1), defaults: defaults), "Es de otro gasto")
+    }
+
     /// Nothing private in it: no place, shop or amount.
     func testTheNoteHoldsNoPlaceNorShop() throws {
         let data = try JSONEncoder().encode(PlaceNote(expense: .now, reason: .noFix, way: .hand))

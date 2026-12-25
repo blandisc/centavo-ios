@@ -132,14 +132,8 @@ private struct FactRow: View {
         }
         .frame(minHeight: Theme.Size.tapTarget)
         .accessibilityElement(children: .combine)
-        .snugRow()
+        .evenRow()
     }
-}
-
-extension View {
-    /// A row whose content is already as tall as a finger: the form's own air on top of it made it
-    /// half again as tall as the fields next to it.
-    func snugRow() -> some View { listRowInsets(.vertical, Theme.Space.xxs) }
 }
 
 /// The expenses near a subscription's charges, resolved. Read again on every change.
@@ -294,7 +288,7 @@ struct SubscriptionDetailView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .snugRow()
+                        .evenRow()
                     }
                 }
                 .listRowBackground(Theme.surface)
@@ -327,7 +321,7 @@ struct SubscriptionDetailView: View {
             }
             .listRowBackground(Color.clear)
             .listRowSeparator(.hidden)
-            .snugRow()
+            .evenRow()
         }
         .ticketForm()
         .staysUnderItsBar()
@@ -350,7 +344,7 @@ struct SubscriptionDetailView: View {
                         .contentShape(Rectangle())
                 }
                 .disabled(charge.payment == nil)
-                .snugRow()
+                .evenRow()
             }
         } header: {
             Text("Pagos").ticketCaption()
@@ -433,7 +427,7 @@ struct ChargeCheckView: View {
                         Button { join(payment) } label: { candidate(ledger.rows[payment.index], payment) }
                             .buttonStyle(.plain)
                             .accessibilityIdentifier("candidato-\(payment.index)")
-                            .snugRow()
+                            .evenRow()
                     }
                 } header: {
                     if likely.count == 1 { Text("¿Fue este pago?").ticketCaption() } else { Text("¿Fue uno de estos?").ticketCaption() }
@@ -458,7 +452,7 @@ struct ChargeCheckView: View {
                     } label: { LinkActionLabel("Todavía no llega", alignment: .leading) }
                         .buttonStyle(.borderless)
                         .accessibilityIdentifier("todavia-no-llega")
-                        .snugRow()
+                        .evenRow()
                 }
                 Button {
                     SubscriptionBook.change(id) { $0.skip(due) }
@@ -466,7 +460,7 @@ struct ChargeCheckView: View {
                 } label: { LinkActionLabel("Esta vez no se cobró", alignment: .leading) }
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("no-se-cobro")
-                    .snugRow()
+                    .evenRow()
             }
             .listRowBackground(Theme.surface)
         }
@@ -493,7 +487,7 @@ struct ChargeCheckView: View {
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("anotar-cobro")
-            .snugRow()
+            .evenRow()
         } header: {
             Text("Se cobró y no está anotado").ticketCaption()
         }
@@ -595,7 +589,7 @@ struct JoinPaymentsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Juntar pagos")
             .toolbar { CloseItem { dismiss() } }
-            .safeAreaBar(edge: .bottom) { answers }
+            .bottomBar { answers }
             .onAppear {
                 guard icon.isEmpty else { return }
                 (icon, color) = SubscriptionWords.look(for: found.name, among: SubscriptionBook.saved)
@@ -620,8 +614,6 @@ struct JoinPaymentsView: View {
             .multilineTextAlignment(.center)
         }
         .cardMargins()
-        .padding(.vertical, Theme.Space.s)
-        .background { BottomBarBacking() }
     }
 }
 
@@ -669,14 +661,7 @@ struct DoubledChargeView: View {
             .ticketBarTitle("¿El mismo pago?")
             .toolbar { CloseItem { dismiss() } }
             .problemAlert(problem: $problem)
-            .safeAreaBar(edge: .bottom) {
-                if !typeSize.isAccessibilitySize {
-                    answers
-                        .cardMargins()
-                        .padding(.vertical, Theme.Space.s)
-                        .background { BottomBarBacking() }
-                }
-            }
+            .bottomBar(isShown: !typeSize.isAccessibilitySize) { answers.cardMargins() }
         }
     }
 

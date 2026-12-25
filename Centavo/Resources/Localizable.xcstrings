@@ -16614,6 +16614,46 @@
           }
         }
       }
+    },
+    "Sin lugar: faltaba el permiso de ubicación." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No place: location permission was missing."
+          }
+        }
+      }
+    },
+    "Sin lugar: tu iPhone no encontró dónde estabas." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No place: your iPhone couldn’t find where you were."
+          }
+        }
+      }
+    },
+    "Sin lugar: se anotó después del pago." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No place: it was added after the payment."
+          }
+        }
+      }
+    },
+    "Sin lugar: no se pudo guardar." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No place: it couldn’t be saved."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 ### Added
+- **El día del gasto, siempre a la vista en «Cuándo».** Si tocas «Hoy» o «Ayer», regresas al día que traía con un toque, y conserva su hora.
+- Un gasto que se quedó sin mapa dice por qué en su hoja.
 - **«Se repite» en la hoja del gasto, a la vista.** Dices cada cuándo y cómo se anota: cuando llegue tu pago de Wallet, o solo. Una línea te enseña los próximos cobros.
 - **Una sola lista, «Cobros»,** en vez de «Gastos fijos» y suscripciones por separado. Cada uno dice «Se anota solo» o «Espera tu pago»; lo que ya tenías se queda como estaba. Al editar uno que espera, también puedes pedir que se anote solo.
 - Si un cobro se anotó solo y también llegó de Wallet, Al día pregunta si es el mismo pago.

@@ -84,7 +84,7 @@ Símbolos SF: `.font(Theme.Symbol.regular)` o `.font(Theme.Symbol.large)`.
 ### Ritmo (regla, 2026-11-05)
 
 Una sola altura de renglón, una sola separación entre secciones y una sola curva, repetidas en toda la app:
-- **Renglón:** `Theme.Size.tapTarget` (44); `tallRow` (52) solo si el renglón lleva dos líneas.
+- **Renglón:** en un formulario, todos los de una línea miden lo mismo, `tallRow` (52), lleven interruptor, menú, fecha o botón (`.evenRow()`; `TicketMenuPicker` y `DestructiveRowButton` ya lo traen). Fuera de un formulario, `tapTarget` (44), y `tallRow` si lleva dos líneas. Lo que no va en tarjeta (las categorías) empieza y termina en la orilla de las tarjetas.
 - **Separación entre bloques de una página:** `Theme.Space.xl` (24), siempre la misma.
 - **Curva:** 12 para todo lo que es tarjeta, campo, botón o ticket; 4 solo para barras y días; 28 para hojas.
 - **Escala de espacios: 4 · 8 · 16 · 24 · 32 · 48 · 64** (X3-B, 2026-11-20; el 12 pasó a 16). No se agregan pasos intermedios; el lint falla con un espacio de 12 o con un paso de `Theme.Space` fuera de la escala.
@@ -123,7 +123,7 @@ Una sola altura de renglón, una sola separación entre secciones y una sola cur
 | `tapTarget` | 44 | Altura mínima de todo lo que se toca |
 | `capsuleLabel` / `wideCapsuleLabel` | 34 / 36 | Alto de la etiqueta dentro de un botón cápsula |
 | `choiceTile` | 48 | Cuadro de elección en una cuadrícula |
-| `tallRow` | 52 | Fila de dos líneas; tarjeta seleccionable |
+| `tallRow` | 52 | Renglón de formulario; fila de dos líneas; tarjeta seleccionable |
 | `categoryTile` | 58 | Botón de categoría |
 | `iconColumn` / `iconColumnNarrow` / `iconColumnWide` | 28 / 22 / 32 | **Base de `@ScaledMetric`** para la columna del ícono |
 | `rowTile`, `rowTileSymbol`, `categorySymbol`, `glyph`, `stepNumber` | 32, 15, 22, 14, 16 | **Base de `@ScaledMetric`** |
@@ -158,6 +158,7 @@ Más tokens de gráficas por zona en `Theme/Tokens+Home.swift`, `Tokens+Editor.s
 | `Text(…).ticketCaption(strong:)` | Encabezado de `Section` y de cada bloque de la pantalla principal («En qué se va», «Cada día del mes»); `strong: true` solo sobre la cifra grande | `header: { Text("Formas de pago").ticketCaption() }` |
 | `Text(…).ticketKey(_:)` | Llave chica sobre una cifra dentro de un ticket («Llevas», «Nota») | `Text("Por venir").ticketKey()` |
 | `.saveBar(_:enabled:action:)` | «Guardar» de toda hoja que guarda (abajo, con resumen) | `.saveBar("$89 en Oxxo", enabled: ok, action: save)`. También deja fija la barra de arriba, del color de la hoja: nada pasa por debajo ni queda cortado. Una hoja de «Cobros» sin «Guardar» usa `.staysUnderItsBar()`: el título y la salida siempre a la vista |
+| `.bottomBar(fades:isShown:) { … }` | **La única** barra de abajo con botones de la app; `.saveBar` la usa. Mide lo que su botón más 8 de aire y baja hasta dejar libre la línea de inicio | `.bottomBar { answers.cardMargins() }` |
 | `.ticketProminent(_:)` | **El único** estilo de botón prominente (Liquid Glass en iOS 26) | `Button { … } label: { PrimaryButtonLabel("Listo") }.ticketProminent()` |
 | `PrimaryButtonLabel` | Etiqueta de la acción principal a todo lo ancho | `PrimaryButtonLabel("Configurar ahora", systemImage: "wallet.pass")` |
 | `SecondaryButton` | La alternativa callada («Después») | `SecondaryButton("Después") { … }` |
@@ -272,6 +273,7 @@ Para una pantalla que no es formulario (p. ej. una página de bienvenida): `Scro
 | ✗ Nunca | ✓ En su lugar |
 |---|---|
 | Un interruptor encendido que necesita un permiso del iPhone y no lo tiene (negado, o nunca preguntado en este iPhone) | Un interruptor encendido siempre funciona; si le falta un permiso, lo pide o se ve apagado (`PaymentPlace.works`, `PaymentPlaceTests`) |
+| `.safeAreaBar(edge: .bottom)` o `.safeAreaInset(edge: .bottom)` con botones propios (cada copia medía distinto) | `.saveBar(…)` o `.bottomBar { … }` |
 | `.padding(16)`, `spacing: 12`, `.frame(minHeight: 44)` | `Theme.Space.l`, `Theme.Space.m`, `Theme.Size.tapTarget` |
 | Un campo de `Components/` sin `.anchorsRowSeparator()` (la línea del renglón empieza en el siguiente texto y se ve cortada) | Todo campo de componente lleva `.anchorsRowSeparator()` |
 | Un selector de moneda con sus propias opciones («MXN», «Pesos (MXN)», «pesos») | `CurrencyOptions(codes:)` en el menú y `CurrencyPreference.flagged(_:)` en su renglón: «🇲🇽  Peso mexicano» en toda la app |

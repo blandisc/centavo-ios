@@ -273,6 +273,7 @@ struct DestructiveRowButton: View {
         }
         .buttonStyle(.borderless)
         .accessibilityIdentifier(identifier ?? "")
+        .evenRow()
     }
 }
 

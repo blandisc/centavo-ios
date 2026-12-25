@@ -64,6 +64,10 @@ struct ExpenseEditorView: View {
     @State private var dateChosen = false
     /// «Cuándo»'s calendar, for a day other than yesterday or today (owner, 2026-12-10).
     @State private var showsCalendar = false
+    /// Why this expense has no map, when the iPhone noted it (`PlaceNote`).
+    @State private var whyNoPlace: LocalizedStringResource?
+    /// The closed iPhone Duo keeps a column at the side for its camera, and the cards reach it.
+    @State private var hasSideColumn = false
     /// The date is only the one proposed for the month being browsed (its last second, from
     /// «+» in a past month), not picked: «Se repite» doesn't take its day and hour (2026-11-19).
     @State private var dateProposed = false
@@ -355,6 +359,10 @@ struct ExpenseEditorView: View {
                     .listSectionSpacing(isShort ? Theme.Space.none : Theme.Space.m)
                 categorySection
                     .listSectionMargins(.top, isShort ? Theme.Space.none : nil)
+                    // The tiles' edges on the cards' edges: the air their round corners need (`sides`)
+                    // left them 4 pt inside (2026-12-24).
+                    .listSectionMargins(.leading, Theme.Space.l - Theme.Space.xxs)
+                    .listSectionMargins(.trailing, (hasSideColumn ? Theme.Space.none : Theme.Space.l) - Theme.Space.xxs)
                 othersSection
                 howSection
                 repeatSection
@@ -369,6 +377,15 @@ struct ExpenseEditorView: View {
                         Text("Dónde").ticketCaption()
                     } footer: {
                         HintText("Dónde estaba tu iPhone al anotarse. En compras en línea es donde estabas tú.")
+                    }
+                    .listRowBackground(Theme.surface)
+                }
+
+                if let expense, expense.latitude == nil, let missing = whyNoPlace {
+                    Section {
+                        HintText(missing).accessibilityIdentifier("sin-lugar")
+                    } header: {
+                        Text("Dónde").ticketCaption()
                     }
                     .listRowBackground(Theme.surface)
                 }
@@ -480,6 +497,7 @@ struct ExpenseEditorView: View {
                 } action: { isShort = $0 }
                 .ignoresSafeArea(.keyboard)
         }
+        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
         .onAppear(perform: load)
         // After `load`, once the sheet is up: the rest of the history it suggests from.
         .task {
@@ -759,8 +777,12 @@ struct ExpenseEditorView: View {
     /// view (owner, 2026-12-09): it was behind «Más detalles».
     private var howSection: some View {
         Section {
-            whenRow
-            sourceRow
+            WhenRow(date: chosenDate, own: expense?.date, showsCalendar: $showsCalendar) {
+                amountFocused = false
+                merchantFocused = false
+            }
+            .evenRow()
+            sourceRow.evenRow()
             Toggle(isOn: uncounted.animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion))) {
                 SectionLabel("No cuenta")
             }
@@ -771,114 +793,6 @@ struct ExpenseEditorView: View {
         }
         .listRowBackground(Theme.surface)
     }
-
-    /// «Cuándo»: «Ayer» and «Hoy» in view, in the same card as «No cuenta» (owner, 2026-12-09, AY-B).
-    /// Another day still goes through «Fecha» in «Más detalles»; then neither is marked.
-    private var whenRow: some View {
-        let calendar = Calendar.current
-        let today = AppClock.now
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
-        let shown = shownDate
-        let day: Binding<QuickDay?> = Binding(get: {
-            calendar.isDate(shown, inSameDayAs: today) ? .today
-                : calendar.isDate(shown, inSameDayAs: yesterday) ? .yesterday : nil
-        }, set: { new in
-            switch new {
-            case .yesterday: chosenDate.wrappedValue = yesterday
-            case .today: chosenDate.wrappedValue = AppClock.now
-            case nil: break
-            }
-        })
-        return HStack(spacing: Theme.Space.m) {
-                SectionLabel("Cuándo")
-                Spacer(minLength: Theme.Space.s)
-                // Three keys in one strip, drawn like the category tiles (owner, 2026-12-10: the
-                // system's grey segmented control looked foreign): the chosen one in brass.
-                HStack(spacing: Theme.Space.none) {
-                    dayKey("Ayer", on: day.wrappedValue == .yesterday) { day.wrappedValue = .yesterday }
-                    dayKey("Hoy", on: day.wrappedValue == .today) { day.wrappedValue = .today }
-                    Button {
-                        // The keypad would leave the month no room (open Duo, 2026-12-10).
-                        amountFocused = false
-                        merchantFocused = false
-                        showsCalendar = true
-                    } label: {
-                        HStack(spacing: Theme.Space.xs) {
-                            Image(systemName: "calendar")
-                                .font(Theme.Symbol.regular)
-                            // Another day says which, so the empty «Ayer | Hoy» is not a mystery.
-                            if day.wrappedValue == nil {
-                                Text(shown.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)))
-                                    .font(.ticket(.detail))
-                            }
-                        }
-                        .foregroundStyle(day.wrappedValue == nil ? Theme.onBrass : Theme.brass)
-                        .padding(.horizontal, Theme.Space.m)
-                        .frame(minWidth: Theme.Size.tapTarget, minHeight: Theme.Size.tapTarget)
-                        .background(day.wrappedValue == nil ? Theme.brass : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: Theme.Radius.control))
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                .accessibilityLabel("Elegir otra fecha")
-                .accessibilityIdentifier("fecha-calendario")
-                // A card by the icon on wide screens (open Duo, iPad); on an iPhone, a sheet from below:
-                // a popover there squeezed the month into one column (2026-12-10).
-                .popover(isPresented: $showsCalendar) {
-                    VStack(alignment: .leading, spacing: Theme.Space.m) {
-                        SectionLabel("Fecha")
-                        DatePicker("Fecha", selection: Binding(get: { shownDate }, set: { new in
-                            chosenDate.wrappedValue = new
-                            showsCalendar = false
-                        }), in: ...AppClock.now, displayedComponents: .date)
-                        .datePickerStyle(.graphical)
-                        .labelsHidden()
-                        .tint(Theme.brass)
-                        .accessibilityIdentifier("fecha")
-                    }
-                    .padding(Theme.Space.screen)
-                    // As big as the month, no more (owner, 2026-12-10: on the open Duo a
-                    // large card held a small calendar): half the screen on an iPhone, a card
-                    // fitted to it on wider screens.
-                    .frame(idealWidth: Theme.Size.calendarCard, maxWidth: Theme.Size.calendarCard,
-                           minHeight: Theme.Size.calendarCardHeight)
-                    .presentationCompactAdaptation(.sheet)
-                    // The month whole: half of a small screen cut its last weeks.
-                    .presentationDetents([.height(Theme.Size.calendarCardHeight), .large])
-                    .presentationDragIndicator(.visible)
-                    .presentationBackground(Theme.background)
-                }
-                }
-                .padding(Theme.Space.xxs)
-                .background(Theme.raised, in: RoundedRectangle(cornerRadius: Theme.Radius.control + Theme.Space.xxs))
-                .fixedSize()
-                .accessibilityElement(children: .contain)
-                .accessibilityIdentifier("cuando")
-            }
-            .frame(minHeight: Theme.Size.tapTarget)
-    }
-
-    /// One key of «Cuándo»: its word in the ticket's letter, filled in brass when chosen.
-    /// It changes at once, with a light tap, like the category tiles.
-    private func dayKey(_ title: LocalizedStringResource, on: Bool, pick: @escaping () -> Void) -> some View {
-        Button(action: pick) {
-            Text(title)
-                .font(.ticket(.detail))
-                .lineLimit(1)
-                .fixedSize()
-                .foregroundStyle(on ? Theme.onBrass : Theme.ink)
-                .padding(.horizontal, Theme.Space.m)
-                .frame(minWidth: Theme.Size.tapTarget, minHeight: Theme.Size.tapTarget)
-                .background(on ? Theme.brass : Color.clear,
-                            in: RoundedRectangle(cornerRadius: Theme.Radius.control))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.tilePress)
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: on) { _, new in new }
-    }
-
-    private enum QuickDay: Hashable { case yesterday, today }
 
     /// «Tipo» and «Se repite»: closed until asked for, or open when they are set.
     private var detailsSection: some View {
@@ -906,6 +820,7 @@ struct ExpenseEditorView: View {
             .buttonStyle(.plain)
             .accessibilityValue(detailsValue)
             .accessibilityHint(detailsHint)
+            .evenRow()
             .accessibilityIdentifier("mas-detalles")
 
             if showsDetails {
@@ -1263,6 +1178,8 @@ struct ExpenseEditorView: View {
                     .imageScale(.small)
                     .foregroundStyle(Theme.faint)
             }
+            // Its words first: half the row for «Con qué» broke «Banco morado» in two lines.
+            .layoutPriority(1)
         }
     }
 
@@ -1543,6 +1460,7 @@ struct ExpenseEditorView: View {
         refreshMerchant(expense.merchant)
         // Anything set in «Más detalles» is shown, not hidden behind it.
         showsDetails = isRefund || (expense.latitude != nil && expense.longitude != nil)
+        if PaymentPlace.isOn { whyNoPlace = PlaceNote.why(expense.date) }
     }
 
     /// What a draft held, back in the fields (`keepDraft`).
