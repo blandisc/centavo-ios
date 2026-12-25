@@ -384,7 +384,8 @@ enum RecurringExpenses {
             expense = other ?? picked
             corrected = other?.fixedID.map(AnsweredCharges.corrected(answers).contains) == true && picked.isRepeat == true ? picked : nil
             (charge, row) = (onlyChargeID(expense, in: context), expense.fixedID)
-            original = expense.repeatsMonthly == true && !hasTwin(expense, in: context) ? expense.fixedID.map { ($0, expense.date) } : nil
+            let date = expense.date, isLast = expense.repeatsMonthly == true && !hasTwin(expense, in: context)
+            original = isLast ? expense.fixedID.map { ($0, date) } : nil
         }
 
         /// In the `settle` of its save: both or none.
