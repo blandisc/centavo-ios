@@ -260,7 +260,7 @@ enum ChargeNotices {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-centavo-avisos-apagados") { return .denied }
         #endif
-        switch await center.notificationSettings().authorizationStatus {
+        return switch await center.notificationSettings().authorizationStatus {
         case .notDetermined: .unasked
         case .denied: .denied
         default: .allowed
