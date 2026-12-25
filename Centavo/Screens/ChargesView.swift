@@ -157,7 +157,8 @@ struct ChargesView: View {
         let lists = read()
         let offered = suggestions(besides: lists.running.map(\.name))
         NavigationStack {
-            List {
+            // In two stages: as one chain the compiler took too long to check its types.
+            let list = List {
                 // Only while there is nothing: with charges, the list says it by itself (2026-12-24).
                 if lists.running.isEmpty, lists.stopped.isEmpty {
                     Section {
@@ -240,6 +241,7 @@ struct ChargesView: View {
                         .accessibilityIdentifier("hoja-listo")
                 }
             }
+            list
             .confirmsRemoval(of: $confirming, question: removalQuestion, onConfirm: stop)
             .problemAlert(problem: $saveProblem)
             .sheet(item: $adding) { NewChargeSheet(initialName: $0.name) }
