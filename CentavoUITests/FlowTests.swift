@@ -1,3 +1,4 @@
+import CoreLocation
 import XCTest
 
 /// Uses the app the way a person does and checks what comes out. Each test starts from a
@@ -299,6 +300,8 @@ final class FlowTests: XCTestCase {
     /// A new iPhone: «Guardar dónde pagas» came on with the settings and the permission didn't.
     /// Opening asks; allowed, the switch is on and the expense keeps its place (2026-12-24).
     func testElLugarSePideAlAbrirEnUnIPhoneNuevo() {
+        // Its own position: a simulator without one has no place to save.
+        XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 19.4326, longitude: -99.1332))
         XCUIApplication().resetAuthorizationStatus(for: .location)
         let app = launch(extra: ["-guardarUbicacion", "YES"])
         let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
@@ -325,7 +328,8 @@ final class FlowTests: XCTestCase {
     /// Said no: «Hoy» doesn't insist, and Ajustes shows it off with the way to allow it.
     func testSinPermisoElLugarNoSeVeEncendido() {
         XCUIApplication().resetAuthorizationStatus(for: .location)
-        let app = launch(extra: ["-guardarUbicacion", "YES"])
+        // With expenses: the empty ticket has nothing to warn about yet.
+        let app = launch(demo: true, budget: true, extra: ["-guardarUbicacion", "YES"])
         let question = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
         require(question, "No pidió la ubicación al abrir")
         question.buttons.element(boundBy: 2).tap()
