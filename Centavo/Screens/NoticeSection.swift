@@ -5,9 +5,17 @@ import UserNotifications
 /// «Avisarme antes», the row (AV-A, 2026-12-24).
 struct NoticeToggle: View {
     @Binding var isOn: Bool
+    /// Among the facts of a charge it is said as they are, not as a form's field.
+    var isFact = false
 
     var body: some View {
-        Toggle(isOn: $isOn) { SectionLabel("Avisarme antes") }
+        Toggle(isOn: $isOn) {
+            if isFact {
+                Text("Avisarme antes").font(.ticket(.body)).foregroundStyle(Theme.ink)
+            } else {
+                SectionLabel("Avisarme antes")
+            }
+        }
             .tint(Theme.brass)
             .accessibilityIdentifier("avisarme-antes")
     }
@@ -63,7 +71,7 @@ struct NoticeHint: View {
         let day = next.day
         let isFar = day.timeIntervalSince(AppClock.now) > Self.farAway
         let when = isFar ? day.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
-            : SubscriptionWords.day(day)
+            : SubscriptionWords.dayInSentence(day)
         var told = switch next.lead {
         case 0: String(localized: "El próximo aviso llega el mismo día: \(when), 9 a. m.")
         case 1: String(localized: "El próximo aviso llega un día antes: \(when), 9 a. m.")

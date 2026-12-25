@@ -304,7 +304,7 @@ struct SubscriptionDetailView: View {
                     FactRow(title: String(localized: "Siguen"),
                             value: SubscriptionWords.following(next.terms.repeatRule, anchor: next.terms.first, day: next.terms.day, after: next.date))
                 }
-                if !isCancelled { NoticeToggle(isOn: noticeChoice(one)) }
+                if !isCancelled { NoticeToggle(isOn: noticeChoice(one), isFact: true) }
             } header: {
                 if isCancelled { Text("Cancelado").ticketCaption() } else { Text("Próximo cobro").ticketCaption() }
             } footer: {

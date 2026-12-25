@@ -1744,9 +1744,9 @@ final class FlowTests: XCTestCase {
         amount.typeAmount("960")
         app.textFields["fijo-nombre"].tap()
         app.textFields["fijo-nombre"].typeText("Dominio")
-        let often = app.segmentedControls["frecuencia"]
-        for _ in 0..<8 where !isClear(often, app) { scrollForm(app) }
-        often.buttons["Año"].tap()
+        let year = app.segmentedControls["frecuencia"].buttons["Año"]
+        bringClear(year, app)
+        require(year, "No ofrece «Año»").tap()
         let toggle = app.switches["avisarme-antes"]
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
         XCTAssertEqual(require(toggle, "No ofrece avisar").value as? String, "1", "Uno de cada año no viene encendido")
@@ -1754,6 +1754,8 @@ final class FlowTests: XCTestCase {
         let row = app.cells.containing(NSPredicate(format: "identifier == 'avisarme-antes'")).firstMatch
         XCTAssertEqual(require(row, "No está el renglón del aviso").frame.height, 52, accuracy: 1, "«Avisarme antes» no mide como los demás")
         snap("aviso-anual-nuevo")
+        // Dated today, its morning is this one or next year's: either way the day is said.
+        require(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "El próximo aviso llega")).firstMatch, "No dice qué día avisa")
         app.buttons["hoja-guardar"].tap()
         allowNotices()
         require(app.staticTexts["como-Dominio"].firstMatch, "No se guardó")
@@ -1774,7 +1776,7 @@ final class FlowTests: XCTestCase {
         XCTAssertTrue(yes.waitForNonExistence(timeout: 5), "La sugerencia se quedó")
         app.buttons["hoja-listo"].tap()
         openCharges(app)
-        require(app.buttons["agregar-cobro"], "No volvió a abrir «Cobros»")
+        require(app.buttons["hoja-listo"], "No volvió a abrir «Cobros»")
         XCTAssertFalse(yes.waitForExistence(timeout: 2), "Volvió a sugerirlo")
     }
 

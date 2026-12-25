@@ -331,9 +331,19 @@ enum SubscriptionWords {
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
             return String(localized: "Mañana")
         }
-        let text = date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale.current))
-            .replacingOccurrences(of: ".", with: "").replacingOccurrences(of: " de ", with: " ")
+        let text = weekday(date)
         return text.prefix(1).uppercased() + text.dropFirst()
+    }
+
+    /// The same inside a sentence: «hoy», «mañana», «sáb 2 ene», each language with its own capitals.
+    static func dayInSentence(_ date: Date, now: Date = AppClock.now, calendar: Calendar = .current) -> String {
+        let said = day(date, now: now, calendar: calendar), full = weekday(date)
+        return said.lowercased() == full.lowercased() ? full : said.lowercased()
+    }
+
+    private static func weekday(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale.current))
+            .replacingOccurrences(of: ".", with: "").replacingOccurrences(of: " de ", with: " ")
     }
 
     /// «$499», «$2,399.50», «≈$640», «USD 16.00»: cents only when there are any, as a price is said.

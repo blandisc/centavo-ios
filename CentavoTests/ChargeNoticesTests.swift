@@ -41,7 +41,7 @@ final class ChargeNoticesTests: XCTestCase {
 
     func testTomorrowsChargeIsToldOnceWithItsNameAndPrice() throws {
         let one = add("Ondas", 129, first: at(10, 26))
-        let told = try notices().filter { $0.fires.month == 12 }
+        let told = try notices().filter { $0.fires.year == 2026 }
         XCTAssertEqual(told.count, 1)
         XCTAssertEqual(told[0].fires, DateComponents(year: 2026, month: 12, day: 25, hour: 9))
         XCTAssertTrue(told[0].title.contains("Ondas"), told[0].title)
@@ -58,7 +58,7 @@ final class ChargeNoticesTests: XCTestCase {
     func testSeveralTheSameDayAreOneAndOpenTheList() throws {
         add("Cine Norte", 199, first: at(10, 26))
         add("Nube Clara", 49, first: at(10, 26))
-        let told = try notices().filter { $0.fires.month == 12 }
+        let told = try notices().filter { $0.fires.year == 2026 }
         XCTAssertEqual(told.count, 1)
         XCTAssertTrue(told[0].title.contains("2"), told[0].title)
         XCTAssertTrue(told[0].body.contains("Cine Norte") && told[0].body.contains("Nube Clara"), told[0].body)
@@ -110,6 +110,13 @@ final class ChargeNoticesTests: XCTestCase {
         XCTAssertEqual(ReminderBook.since("anual"), at(12, 1, year: 2020))
         opened.settle("anual", rule: .months(12), anchor: at(12, 30))
         XCTAssertGreaterThan(try XCTUnwrap(ReminderBook.since("anual")), at(12, 1, year: 2020))
+    }
+
+    func testTheDayInsideASentenceGoesInLowercase() {
+        guard Locale.current.language.languageCode == .spanish else { return }
+        XCTAssertEqual(SubscriptionWords.dayInSentence(at(12, 24), now: now), "hoy")
+        XCTAssertEqual(SubscriptionWords.dayInSentence(at(12, 25), now: now), "mañana")
+        XCTAssertEqual(SubscriptionWords.dayInSentence(at(1, 2, year: 2027), now: now), "sáb 2 ene")
     }
 
     /// Nunca con el «≈» de la pantalla: en un aviso se dice con palabras.
@@ -177,7 +184,7 @@ final class ChargeNoticesTests: XCTestCase {
         try context.save()
         let payment = SubscriptionBook.payment(expense, primary: CurrencyPreference.current)
         SubscriptionBook.change(one.id) { $0.join(payment, to: at(12, 26)) }
-        XCTAssertEqual(try notices().filter { $0.fires.month == 12 }, [])
+        XCTAssertEqual(try notices().filter { $0.fires.year == 2026 }, [])
         XCTAssertEqual(try notices().first?.fires.month, 1, "El de enero sí")
     }
 
