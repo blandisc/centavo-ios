@@ -473,6 +473,39 @@ final class RecurringExpensesTests: XCTestCase {
         }
     }
 
+    /// Igual con el original: si se tomara por gemelo, se borraría el restaurado y luego llegaría el
+    /// borrado del viejo, y se perdería la serie completa.
+    func testARestoredOriginalRoundedByICloudIsNotATwin() throws {
+        for (apart, left) in [(0.000_000_2, 2), (0.000_1, 1)] {
+            try all().forEach(context.delete)
+            for more in [0, apart] {
+                let one = addNetflix()
+                (one.fixedID, one.date) = ("netflix", one.date.addingTimeInterval(more))
+                one.repeatsThrough = at(9, 1)
+            }
+            try context.save()
+            try RecurringExpenses.logDue(in: context, now: at(9, 2))
+            XCTAssertEqual(try all().count, left, "A \(apart) s")
+        }
+    }
+
+    /// Con tres copias, lo corregido que pasó a la que se queda no lo cambia la tercera.
+    func testTheCorrectionStaysWithThreeCopies() throws {
+        let netflix = addNetflix()
+        (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+        netflix.amount = 249
+        let was = RecurringExpenses.words(netflix)
+        netflix.amount = 219
+        RecurringExpenses.answer(original: netflix, gone: false, was: was)
+        _ = copy(of: netflix, at(9, 24), 219, id: "a")
+        let mine = copy(of: netflix, at(9, 24), 249, id: "b")
+        RecurringExpenses.answer(corrected: mine, was: RecurringExpenses.words(netflix))
+        _ = copy(of: netflix, at(9, 24), 219, id: "c")
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().map(\.amount), [219, 249])
+    }
+
     /// Subió por error a 249 y regresó a 219; después, solo octubre se corrigió a 249. Es una corrección,
     /// aunque 249 haya sido «el precio de antes».
     func testACorrectionThatSaysAnEarlierPriceStays() throws {

@@ -7,9 +7,14 @@ public enum FixedTwins {
     /// The one to keep, by date alone: the only earliest. `nil` when another has the same exact
     /// date: then what differs is likely an edit not yet synced (Netflix 299 → 329), and deciding
     /// by content would delete it; this device also can't know which one the other keeps. Both stay
-    /// (2026-11-02, independent review).
+    /// (2026-11-02, independent review). The same row restored counts as the same date, though iCloud
+    /// brings it back a little rounded: taken for a twin, the restored one went and its old self
+    /// followed (2026-12-25, independent review).
     public static func keeper(_ dates: [Date]) -> Int? {
         guard let earliest = dates.indices.min(by: { dates[$0] < dates[$1] }) else { return nil }
-        return dates.filter { $0 == dates[earliest] }.count == 1 ? earliest : nil
+        return dates.filter { isSame($0, dates[earliest]) }.count == 1 ? earliest : nil
     }
+
+    /// The same moment, but for what iCloud may round. Two devices' own are farther apart.
+    public static func isSame(_ one: Date, _ other: Date) -> Bool { abs(one.timeIntervalSince(other)) < 0.000_000_3 }
 }

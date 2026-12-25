@@ -303,5 +303,8 @@ struct SecondAuditDataTests {
         // the content never decides; neither is deleted.
         #expect(FixedTwins.keeper([first, first]) == nil)
         #expect(FixedTwins.keeper([first, first, later]) == nil)
+        // La misma fila, redondeada por iCloud al restaurar; y dos de verdad, lo más cerca que nacen.
+        #expect(FixedTwins.keeper([first, first.addingTimeInterval(0.000_000_2)]) == nil)
+        #expect(FixedTwins.keeper([first.addingTimeInterval(0.000_001), first]) == 1)
     }
 }

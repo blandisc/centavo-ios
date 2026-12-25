@@ -43,7 +43,8 @@ enum RecurringExpenses {
         let rows = Set((originals + copies).compactMap(\.fixedID))
         // What each original said before it was corrected, and its earlier charges as they are before
         // anything here changes one (`isOutdated`).
-        let was = AnsweredCharges.earlierWords(answers), corrected = AnsweredCharges.corrected(answers)
+        let was = AnsweredCharges.earlierWords(answers)
+        var corrected = AnsweredCharges.corrected(answers)
         var carried: [Expense] = []
         let charges = Dictionary(grouping: copies.filter { $0.fixedOf != nil }, by: { $0.fixedOf ?? "" }).mapValues { $0.map(Said.init) }
         var existing = Set<String>()
@@ -91,7 +92,10 @@ enum RecurringExpenses {
             // go by itself. Two phones that each wrote it down differ in a fraction of a second.
             if copy.cameFromWallet || (copy.fixedID != nil && copy.fixedID == stays.fixedID && isSame(copy.date, stays.date)) { continue }
             // What was corrected on the one that goes stays on the one that is kept.
-            if let original, carryCorrection(from: copy, to: stays, of: original, after: before) { carried.append(stays) }
+            if let original, carryCorrection(from: copy, to: stays, of: original, after: before) {
+                carried.append(stays)
+                if let row = stays.fixedID { corrected.insert(row) }
+            }
             // Of something stopped, only what is surely the same: nothing is said in two places.
             if isStopped, says(copy) != says(stays), original.map({ isAsWritten(copy, of: $0, after: before) }) != true { continue }
             context.delete(copy)
@@ -350,7 +354,7 @@ enum RecurringExpenses {
     }
 
     /// Two phones' originals of one plan are told apart by less than a millisecond (`tieBreakRange`).
-    private static func isSame(_ one: Date, _ other: Date) -> Bool { abs(one.timeIntervalSince(other)) < 0.000_000_3 }
+    private static func isSame(_ one: Date, _ other: Date) -> Bool { FixedTwins.isSame(one, other) }
 
     /// The first charge of a plan both phones started, deleted on the other one: this phone's goes too,
     /// or the whole series would come back. Never the very one that was deleted, which may have been
