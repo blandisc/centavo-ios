@@ -158,6 +158,8 @@ enum DemoData {
     /// `-centavo-portada`: every day of the month and of the one before, and five charges. No real brands.
     private static func seedCover(_ context: ModelContext, at: (_ day: Int, _ hour: Int, _ monthsAgo: Int) -> Date?) {
         let isEnglish = Bundle.main.preferredLocalizations.first?.hasPrefix("en") == true
+        // Wallet already connected: without it, its notice covers part of the picture.
+        UserDefaults.standard.set(AppClock.now.timeIntervalSinceReferenceDate, forKey: WalletWatch.lastArrivalKey)
         // (Spanish, English, category, pesos, dollars)
         let shops: [(String, String, String, Decimal, Decimal)] = [
             ("Cafetería La Esquina", "Corner Coffee", "Café", 78, 6.50),

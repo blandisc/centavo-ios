@@ -71,12 +71,12 @@ final class ScreenshotTests: XCTestCase {
     /// Las de la página web y la tienda, en los dos idiomas. Solo a mano: `CENTAVO_PORTADA=1`.
     func testPortada() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["CENTAVO_PORTADA"] != nil, "Solo a mano, para la página y la tienda")
-        for (language, region, budget) in [("es-MX", "es_MX", "16000"), ("en-US", "en_US", "3000")] {
+        for (language, region, budget, currency) in [("es-MX", "es_MX", "16000", "MXN"), ("en-US", "en_US", "2400", "USD")] {
             func open(_ extra: [String] = []) -> XCUIApplication {
                 let app = XCUIApplication()
                 XCUIDevice.shared.appearance = .dark
                 app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", region, "-centavo-demo", "-centavo-portada",
-                                       "-monthlyBudget", budget] + extra
+                                       "-monthlyBudget", budget, "-primaryCurrency", currency] + extra
                 app.launch()
                 sleep(5)
                 return app
