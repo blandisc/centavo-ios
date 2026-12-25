@@ -10,14 +10,15 @@ final class PaymentPlaceTests: XCTestCase {
     func testNeverAskedIsNotOn() {
         let access = PaymentPlace.Access(.notDetermined)
         XCTAssertFalse(PaymentPlace.works(isOn: true, access: access), "Se ve encendido sin permiso")
-        XCTAssertTrue(PaymentPlace.asksOnOpening(isOn: true, access: access), "No lo pide al abrir")
+        XCTAssertTrue(PaymentPlace.asksOnOpening(isOn: true, access: access, hasAsked: false), "No lo pide al abrir")
+        XCTAssertFalse(PaymentPlace.asksOnOpening(isOn: true, access: access, hasAsked: true), "Pregunta una y otra vez")
     }
 
     func testDeniedSaysSoAndDoesNotAsk() {
         for status in [CLAuthorizationStatus.denied, .restricted] {
             let access = PaymentPlace.Access(status)
             XCTAssertFalse(PaymentPlace.works(isOn: true, access: access))
-            XCTAssertFalse(PaymentPlace.asksOnOpening(isOn: true, access: access))
+            XCTAssertFalse(PaymentPlace.asksOnOpening(isOn: true, access: access, hasAsked: false))
             XCTAssertNotNil(PaymentPlace.warning(isOn: true, access: access), "Falló en silencio")
         }
     }
@@ -26,7 +27,7 @@ final class PaymentPlaceTests: XCTestCase {
         for status in [CLAuthorizationStatus.authorizedWhenInUse, .authorizedAlways] {
             let access = PaymentPlace.Access(status)
             XCTAssertTrue(PaymentPlace.works(isOn: true, access: access))
-            XCTAssertFalse(PaymentPlace.asksOnOpening(isOn: true, access: access))
+            XCTAssertFalse(PaymentPlace.asksOnOpening(isOn: true, access: access, hasAsked: false))
             XCTAssertNil(PaymentPlace.warning(isOn: true, access: access))
         }
     }
@@ -34,7 +35,7 @@ final class PaymentPlaceTests: XCTestCase {
     func testOffAsksAndSaysNothing() {
         for access in [PaymentPlace.Access.allowed, .unasked, .denied] {
             XCTAssertFalse(PaymentPlace.works(isOn: false, access: access))
-            XCTAssertFalse(PaymentPlace.asksOnOpening(isOn: false, access: access))
+            XCTAssertFalse(PaymentPlace.asksOnOpening(isOn: false, access: access, hasAsked: false))
             XCTAssertNil(PaymentPlace.warning(isOn: false, access: access))
         }
     }

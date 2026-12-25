@@ -35,8 +35,15 @@ enum PaymentPlace {
     /// Whether the place really gets saved: what the switch in Ajustes shows, never the wish alone.
     static func works(isOn: Bool, access: Access) -> Bool { isOn && access == .allowed }
 
-    /// On, and this iPhone was never asked: opening the app asks.
-    static func asksOnOpening(isOn: Bool, access: Access) -> Bool { isOn && access == .unasked }
+    /// On, and this iPhone was never asked: opening the app asks, once. When iOS takes the question
+    /// away unanswered the app comes back to the front, and asking again right there never ended:
+    /// question after question, with the app stuck (2026-12-24).
+    static func asksOnOpening(isOn: Bool, access: Access, hasAsked: Bool) -> Bool {
+        isOn && access == .unasked && !hasAsked
+    }
+
+    /// Already asked since the app opened.
+    private(set) static var hasAsked = false
 
     /// What «Hoy» says while it is on and nothing is saved; `nil` when there is nothing to say.
     static func warning(isOn: Bool, access: Access) -> String? {
@@ -71,6 +78,7 @@ enum PaymentPlace {
 
     /// Asks for the permission, from the switch in Ajustes or on opening.
     static func requestPermission() {
+        hasAsked = true
         Permission.shared.request()
     }
 

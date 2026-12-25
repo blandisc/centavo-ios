@@ -17,7 +17,7 @@
 - «Dilo en una frase» ya no está al anotar un gasto. Decirle un gasto a Siri o a Atajos («Anotar en una frase») sigue igual.
 
 ### Fixed
-- **El lugar de cada gasto:** si falta el permiso de ubicación, Al día lo pide al abrirse y lo dice; «Guardar dónde pagas» ya no se ve encendido sin funcionar. También acepta una ubicación menos exacta en vez de quedarse sin ninguna. Los que ya estaban sin lugar se quedan así: no se inventa ninguno.
+- **El lugar de cada gasto:** si falta el permiso de ubicación, Al día lo pide al abrirse y lo dice; «Guardar dónde pagas» ya no se ve encendido sin funcionar. También acepta una ubicación menos exacta en vez de quedarse sin ninguna. Los que ya estaban sin lugar se quedan así: no se inventa ninguno. La pregunta sale una sola vez cada que abres la app: si se cerraba sin respuesta, volvía a salir sin parar y la app se atoraba.
 - Al elegir el comercio en «Nuevo gasto», el monto vuelve a verse completo: antes se quedaba a medias o borroso detrás del título.
 - En iPhone chicos, los nombres de las categorías se leen completos sobre el teclado.
 - En la bienvenida, el aviso de ejemplo ya no se queda encima del título al avanzar rápido.

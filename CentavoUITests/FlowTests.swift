@@ -284,7 +284,10 @@ final class FlowTests: XCTestCase {
 
     /// An expense left without its map says why (owner, 2026-12-24, LU1).
     func testUnGastoSinLugarDicePorQue() {
+        let start = Date()
         let app = openCine(["-centavo-sin-lugar", "-guardarUbicacion", "YES"])
+        // Asking for the location again and again kept the app busy for over a minute (2026-12-24).
+        XCTAssertLessThan(Date().timeIntervalSince(start), 60, "La app se atoró al abrir")
         let why = app.staticTexts["sin-lugar"]
         for _ in 0..<6 where !why.isHittable { scrollForm(app) }
         XCTAssertTrue(why.label.contains("permiso"), "No dice por qué: \(why.label)")

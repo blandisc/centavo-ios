@@ -631,7 +631,8 @@ private struct PlaceWatch: ViewModifier {
         let access = PaymentPlace.access
         warning = PaymentPlace.warning(isOn: savesPlace, access: access)
         // Only in front: iOS drops the question of an app in the background.
-        guard !waits, scenePhase == .active, PaymentPlace.asksOnOpening(isOn: savesPlace, access: access) else { return }
+        guard !waits, scenePhase == .active, PaymentPlace.asksOnOpening(isOn: savesPlace, access: access,
+                                                                               hasAsked: PaymentPlace.hasAsked) else { return }
         PaymentPlace.requestPermission()
     }
 
