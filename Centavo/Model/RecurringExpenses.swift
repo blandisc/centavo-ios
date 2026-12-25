@@ -43,7 +43,8 @@ enum RecurringExpenses {
         let rows = Set((originals + copies).compactMap(\.fixedID))
         // What each original said before it was corrected, and its earlier charges as they are before
         // anything here changes one (`isOutdated`).
-        let was = AnsweredCharges.earlierWords(answers)
+        let was = AnsweredCharges.earlierWords(answers), corrected = AnsweredCharges.corrected(answers)
+        var carried: [Expense] = []
         let charges = Dictionary(grouping: copies.filter { $0.fixedOf != nil }, by: { $0.fixedOf ?? "" }).mapValues { $0.map(Said.init) }
         var existing = Set<String>()
         var kept: [String: Expense] = [:]
@@ -73,7 +74,7 @@ enum RecurringExpenses {
                 original = originals.first { $0.fixedID == id }
             }
             // One from Wallet is a payment that was made: never deleted as a repeat.
-            let same = key(of, copy.date), before = Earlier(words: was[of] ?? [], charges: charges[of] ?? [])
+            let same = key(of, copy.date), before = Earlier(words: was[of] ?? [], charges: charges[of] ?? [], corrected: corrected)
             // Moved, and the one that moved is not here (the other phone took it for a repeat, or it is
             // still on its way): this is the only one there is.
             if let row = taken[same], !moved.contains(same) || row.map(rows.contains) == true {
@@ -86,11 +87,11 @@ enum RecurringExpenses {
                 continue
             }
             guard let stays = kept[same] else { kept[same] = copy; existing.insert(same); continue }
-            // The same row twice, to the exact moment, is one being restored: its old self is about to
+            // The same row twice, at the same moment (iCloud may round it a little), is one being restored: its old self is about to
             // go by itself. Two phones that each wrote it down differ in a fraction of a second.
-            if copy.cameFromWallet || (copy.fixedID != nil && copy.fixedID == stays.fixedID && copy.date == stays.date) { continue }
+            if copy.cameFromWallet || (copy.fixedID != nil && copy.fixedID == stays.fixedID && isSame(copy.date, stays.date)) { continue }
             // What was corrected on the one that goes stays on the one that is kept.
-            if let original { carryCorrection(from: copy, to: stays, of: original, after: before) }
+            if let original, carryCorrection(from: copy, to: stays, of: original, after: before) { carried.append(stays) }
             // Of something stopped, only what is surely the same: nothing is said in two places.
             if isStopped, says(copy) != says(stays), original.map({ isAsWritten(copy, of: $0, after: before) }) != true { continue }
             context.delete(copy)
@@ -149,6 +150,7 @@ enum RecurringExpenses {
         if logged > 0 || changed {
             do { try context.save() } catch { context.rollback(); throw error }
         }
+        carried.forEach(noteCorrection)
         // Only once its first charge is saved does a plan leave the settings (2026-11-02, second
         // audit): before, a failed save lost the fixed expense for good.
         if !startedPlans.isEmpty {
@@ -158,8 +160,8 @@ enum RecurringExpenses {
     }
 
     private static func says(_ one: Expense) -> [String?] {
-        [one.amount.description, one.currencyMarker, one.merchant, one.displayName, one.card, one.category,
-         one.countedAmount?.description, one.uncountedReason]
+        [PairedSave.Row.text(one.amount), one.currencyMarker, one.merchant, one.displayName, one.card, one.category,
+         one.countedAmount.map(PairedSave.Row.text), one.uncountedReason]
     }
 
     /// What a charge said, and when.
@@ -174,6 +176,8 @@ enum RecurringExpenses {
     private struct Earlier {
         let words: Set<String>
         let charges: [Said]
+        /// The ones corrected by hand, by their own id.
+        let corrected: Set<String>
     }
 
     /// What a charge says, in one text, to know later what its original said (`answer(original:)`).
@@ -185,11 +189,10 @@ enum RecurringExpenses {
     /// was corrected stays.
     private static func isOutdated(_ copy: Expense, of original: Expense, after before: Earlier) -> Bool {
         let said = says(copy)
-        guard said != says(original) else { return false }
+        guard said != says(original), copy.fixedID.map(before.corrected.contains) != true else { return false }
         if before.words.contains(words(copy)) { return true }
-        return copy.amount == original.amount && copy.currencyMarker == original.currencyMarker
-            && copy.countedAmount == original.countedAmount
-            && before.charges.contains { $0.date < copy.date && $0.words == said }
+        let now = says(original), sameAmount = said[0] == now[0] && said[1] == now[1] && said[6] == now[6]
+        return sameAmount && before.charges.contains { $0.date < copy.date && $0.words == said }
     }
 
     private static func isAsWritten(_ copy: Expense, of original: Expense, after before: Earlier) -> Bool {
@@ -237,6 +240,19 @@ enum RecurringExpenses {
         noteOriginal(id, at: original.date, gone: gone, was: was == words(original) ? nil : was)
     }
 
+    /// A charge the app wrote down was corrected by hand (`isOutdated`). `was`: its `words` before.
+    /// In the `settle` of its save.
+    static func answer(corrected copy: Expense, was: String) {
+        guard chargeID(copy) != nil, was != words(copy) else { return }
+        noteCorrection(copy)
+    }
+
+    private static func noteCorrection(_ copy: Expense) {
+        guard let row = copy.fixedID, !AnsweredCharges.corrected(answers).contains(row) else { return }
+        PairedSave.write(AnsweredCharges.setting(AnsweredCharges.correction(row), gone: false, in: answers, now: .now),
+                         to: AnsweredCharges.key, in: .standard)
+    }
+
     /// The day a charge can be moved to: a second off the ones there already, also the deleted ones.
     /// On the very same moment it would be taken for that one written twice, and go.
     static func freeDate(_ date: Date, for row: Expense, in context: ModelContext, calendar: Calendar = .current) -> Date {
@@ -281,10 +297,12 @@ enum RecurringExpenses {
     /// Only when the other is as the app wrote it: with both changed, the one that stays rules.
     /// One with the price of before (`isOutdated`) is not corrected: the new price on the original,
     /// written down here, came back to the old one from the phone that had yet to hear of it.
-    private static func carryCorrection(from gone: Expense, to stays: Expense, of original: Expense, after before: Earlier) {
+    /// Whether what stays says now something of its own.
+    private static func carryCorrection(from gone: Expense, to stays: Expense, of original: Expense, after before: Earlier) -> Bool {
         guard !stays.cameFromWallet, says(gone) != says(stays), isAsWritten(stays, of: original, after: before),
-              says(gone) == says(original) || !isOutdated(gone, of: original, after: before) else { return }
+              says(gone) == says(original) || !isOutdated(gone, of: original, after: before) else { return false }
         copyWords(from: gone, to: stays)
+        return says(gone) != says(original)
     }
 
     private static func copyWords(from gone: Expense, to stays: Expense) {

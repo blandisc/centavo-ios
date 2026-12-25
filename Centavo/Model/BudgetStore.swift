@@ -134,6 +134,8 @@ enum BudgetSync {
 
     /// Every change on this phone, including clearing it.
     static func push(_ value: String, for key: String = BudgetStore.key) {
+        // Kept some other way by a newer version (`adoptCloud`): not written over.
+        if key == AnsweredCharges.key || key == ReminderChoice.key, let there = cloud.string(forKey: key), !LenientList.isList(there) { return }
         cloud.set(value, forKey: key)
     }
 

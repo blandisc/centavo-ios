@@ -37,7 +37,7 @@ enum PairedSave {
         }
 
         /// Without what the store may add to the cents when it reads them back.
-        private static func text(_ amount: Decimal) -> String {
+        static func text(_ amount: Decimal) -> String {
             var amount = amount, rounded = Decimal()
             NSDecimalRound(&rounded, &amount, 4, .plain)
             return "\(rounded)"

@@ -458,6 +458,48 @@ final class RecurringExpensesTests: XCTestCase {
         XCTAssertEqual(try all().count, 3, "Se borró lo corregido a mano")
     }
 
+    /// La misma fila, que iCloud devolvió con la fecha redondeada mientras se restauraba: no es otra.
+    /// La que cada iPhone anotó por su lado sí, aunque la diferencia sea de décimas de milésima.
+    func testTheSameRowRoundedByICloudIsNotATwin() throws {
+        for (apart, left) in [(0.000_000_2, 3), (0.000_1, 2)] {
+            try all().forEach(context.delete)
+            let netflix = addNetflix()
+            (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+            _ = copy(of: netflix, at(9, 24), 219, id: "a")
+            _ = copy(of: netflix, at(9, 24).addingTimeInterval(apart), 219, id: "a")
+            try context.save()
+            try RecurringExpenses.logDue(in: context, now: at(9, 30))
+            XCTAssertEqual(try all().count, left, "A \(apart) s")
+        }
+    }
+
+    /// Subió por error a 249 y regresó a 219; después, solo octubre se corrigió a 249. Es una corrección,
+    /// aunque 249 haya sido «el precio de antes».
+    func testACorrectionThatSaysAnEarlierPriceStays() throws {
+        for corrected in ["a", "b"] {
+            try all().forEach(context.delete)
+            UserDefaults.standard.removeObject(forKey: AnsweredCharges.key)
+            let netflix = addNetflix()
+            (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(10, 24))
+            for price in [249, 219] as [Decimal] {
+                let was = RecurringExpenses.words(netflix)
+                netflix.amount = price
+                RecurringExpenses.answer(original: netflix, gone: false, was: was)
+            }
+            let twins = ["b", "a"].map { copy(of: netflix, at(10, 24), 219, id: $0) }
+            let mine = try XCTUnwrap(twins.first { $0.fixedID == corrected }), was = RecurringExpenses.words(mine)
+            mine.amount = 249
+            RecurringExpenses.answer(corrected: mine, was: was)
+            try context.save()
+            try RecurringExpenses.logDue(in: context, now: at(10, 30))
+            XCTAssertEqual(try all().map(\.amount), [219, 249], "Se perdió la corrección de «\(corrected)»")
+            // Y si después llega que el otro iPhone quitó el suyo, tampoco se borra.
+            RecurringExpenses.answer(RecurringExpenses.chargeID(try XCTUnwrap(all().last)), row: "la-del-otro", gone: true)
+            try RecurringExpenses.logDue(in: context, now: at(10, 30))
+            XCTAssertEqual(try all().count, 2, "Se borró lo corregido a mano")
+        }
+    }
+
     /// Cambiado al mismo momento de otro cobro, o de uno ya quitado: los dos siguen.
     func testAChargeMovedOntoAnotherStays() throws {
         let netflix = addNetflix()

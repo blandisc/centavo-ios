@@ -1795,6 +1795,7 @@ struct ExpenseEditorView: View {
             let settleAll: @MainActor () -> Void = {
                 settle()
                 RecurringExpenses.answer(original: expense, gone: false, was: said)
+                RecurringExpenses.answer(corrected: expense, was: said)
                 guard moved != written else { return }
                 RecurringExpenses.answer(written, row: expense.fixedID, gone: true, moved: true)
                 RecurringExpenses.answer(moved, row: expense.fixedID, gone: false)

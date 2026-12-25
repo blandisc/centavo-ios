@@ -57,6 +57,13 @@ public enum AnsweredCharges {
         }
     }
 
+    /// A charge corrected by hand, by its own id: whatever it says, it is no price of before.
+    public static func correction(_ row: String) -> String { "\(row)|corregido" }
+
+    public static func corrected(_ stored: String) -> Set<String> {
+        Set(answers(stored).keys.filter { $0.hasSuffix("|corregido") }.map { String($0.dropLast("|corregido".count)) })
+    }
+
     /// Whether the charge of a day was taken away. Near enough too: from another time zone it is
     /// worked out an hour or two apart.
     public static func isGone(of: String, date: Date, in gone: some Sequence<String>) -> Bool {

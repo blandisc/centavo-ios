@@ -19,6 +19,15 @@ import Testing
         }
     }
 
+    /// Un cobro corregido a mano se recuerda aparte: no es uno quitado, ni el original de una serie.
+    @Test func aCorrectedOneIsRememberedAndNothingElse() {
+        let note = AnsweredCharges.setting(AnsweredCharges.correction("fila"), gone: false, in: "", now: now)
+        #expect(AnsweredCharges.corrected(AnsweredCharges.join(note, "")) == ["fila"])
+        #expect(AnsweredCharges.gone(note).isEmpty)
+        #expect(AnsweredCharges.originals(note).isEmpty)
+        #expect(AnsweredCharges.corrected(AnsweredCharges.restoring([], over: note, with: "", now: now)) == ["fila"])
+    }
+
     @Test func theLastThingSaidRules() {
         let gone = AnsweredCharges.setting("a|1", gone: true, in: "", now: now)
         #expect(Set(AnsweredCharges.gone(gone).keys) == ["a|1"])
