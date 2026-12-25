@@ -1,4 +1,5 @@
 import CentavoCore
+import SwiftData
 import XCTest
 @testable import Centavo
 
@@ -91,6 +92,17 @@ final class NewsTests: XCTestCase {
         SubscriptionBook.defaults.set(Subscription.encode([saved], keepingUnreadFrom: ""), forKey: Subscription.key)
         NewsShelf.start(in: defaults, isNewPerson: false)
         XCTAssertFalse(NewsShelf.presented(in: defaults).contains { $0.id == "cobros" })
+    }
+
+    /// Las que Al día anota solas también son «Cobros».
+    func testAChargeTheAppWritesDownIsInUseToo() throws {
+        let context = ModelContext(try ModelContainer(for: Expense.self, configurations: .init(isStoredInMemoryOnly: true, cloudKitDatabase: .none)))
+        XCTAssertNil(NewsCharges.first(in: context))
+        let rent = Expense(amount: 9_000, currencyMarker: "MXN", merchant: "Renta", card: nil, date: .now)
+        rent.repeatsMonthly = true
+        context.insert(rent)
+        try context.save()
+        XCTAssertEqual(NewsCharges.first(in: context), .expense(rent.persistentModelID))
     }
 
     func testThreeAtTheMost() {

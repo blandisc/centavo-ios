@@ -85,6 +85,24 @@ final class NewsFlowTests: XCTestCase {
         XCTAssertFalse(title(second).exists)
     }
 
+    /// Un pago por anotar va primero.
+    func testConUnPagoPendienteEspera() {
+        let app = launch(["-centavo-novedades", "-centavo-pendientes"])
+        XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20))
+        XCTAssertFalse(title(app).waitForExistence(timeout: 6), "Tapó un pago pendiente")
+    }
+
+    /// A quien ya tiene cobros no se le anuncian, y «Avisarme antes» abre uno suyo.
+    func testQuienYaTieneCobrosVeLoDemas() {
+        let app = launch(["-centavo-novedades", "-centavo-cobros"])
+        let notice = app.buttons["probar-avisarme-antes"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["probar-cobros"].exists, "Le anunció lo que ya usa")
+        notice.tap()
+        XCTAssertTrue(app.switches["avisarme-antes"].waitForExistence(timeout: 10), "No abrió su cobro")
+        snap("novedades-aviso-de-su-cobro")
+    }
+
     /// Sin nada nuevo no aparece.
     func testSinNovedadesNoAparece() {
         let app = launch()

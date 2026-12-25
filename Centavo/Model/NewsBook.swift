@@ -1,5 +1,6 @@
 import CentavoCore
 import Foundation
+import SwiftData
 import UIKit
 
 /// **The one place where what the app does is written down** (2026-12-25). To tell something new:
@@ -69,7 +70,7 @@ enum NewsBook {
     static let charges = NewsItem(
         id: "cobros", icon: "repeat", title: "Cobros",
         gain: "La renta, el gimnasio y las suscripciones, en una lista. Al día aparta ese dinero antes de que se cobren.",
-        demo: .charge, place: .charges, isInUse: { !SubscriptionBook.saved.isEmpty })
+        demo: .charge, place: .charges, isInUse: { NewsCharges.first() != nil })
 
     static let notice = NewsItem(
         id: "avisarme-antes", icon: "bell.badge", title: "Avisarme antes",
@@ -118,6 +119,19 @@ enum NewsBook {
 
     /// Every news of every version, newest first.
     static var told: [NewsItem] { releases.flatMap(\.items) }
+}
+
+/// The charges somebody has, of the three kinds «Cobros» puts together: the ones that wait for their
+/// payment, the ones Al día writes down and the ones still to start.
+@MainActor
+enum NewsCharges {
+    /// One to open. `nil`: there is none.
+    static func first(in context: ModelContext? = (try? Store.container)?.mainContext, now: Date = AppClock.now) -> SubscriptionRoute? {
+        if let one = SubscriptionBook.saved.first(where: { !$0.isCancelled(now: now) }) { return .detail(one.id) }
+        let originals = FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true })
+        if let one = (try? context?.fetch(originals))?.first(where: { $0.amount > 0 }) { return .expense(one.persistentModelID) }
+        return FixedPlan.saved.first.map { .plan($0.id) }
+    }
 }
 
 /// What this iPhone was told already.

@@ -8,6 +8,8 @@ struct OpenNews {
 
 extension EnvironmentValues {
     @Entry var openNews: OpenNews?
+    /// A new charge opens with «Avisarme antes» in view, and no keyboard over it.
+    @Entry var opensAtNotice = false
 }
 
 /// The two rows of Settings. They need nothing from there: only their section in the list.

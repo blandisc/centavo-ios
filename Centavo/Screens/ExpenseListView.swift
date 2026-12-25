@@ -129,6 +129,8 @@ struct ExpenseListView: View {
     /// What is new, and the links that came in (`NewsWatch`).
     @State private var showingNews = false
     @State private var linksOpened = 0
+    /// «Avisarme antes» › «Pruébalo»: the charge opens at its switch.
+    @State private var noticeIsAsked = false
     /// Ajustes opens on «Respaldo», straight into restoring: the welcome's «Restaurar un respaldo».
     @State private var settingsOpensRestore = false
     /// The launch already decided whether the welcome shows (`.task`).
@@ -429,7 +431,9 @@ struct ExpenseListView: View {
             withSheets
             .modifier(CatalogsSheet(isPresented: $showingCatalogs))
             .sheet(isPresented: $showingFixed) { ChargesView() }
-            .sheet(item: $subscriptionRoute) { SubscriptionSheet(route: $0) }
+            .sheet(item: $subscriptionRoute, onDismiss: { noticeIsAsked = false }) {
+                SubscriptionSheet(route: $0).environment(\.opensAtNotice, noticeIsAsked)
+            }
             .modifier(PlaceWatch(warning: $placeWarning, waits: welcomeHides || showingOnboarding))
             .modifier(BackupWatch(warning: $backupWarning, now: now, settingsShown: showingSettings))
             .sheet(isPresented: $showingSettings, onDismiss: {
@@ -1823,7 +1827,8 @@ private extension ExpenseListView {
         case .charges: showingFixed = true
         case .notice:
             // The switch is in each charge: the first one there is, or a new one still to write.
-            subscriptionRoute = SubscriptionBook.saved.first { !$0.isCancelled(now: now) }.map { .detail($0.id) } ?? .add
+            noticeIsAsked = true
+            subscriptionRoute = NewsCharges.first(in: context, now: now) ?? .add
         case .budget: showingBudget = true
         case .categories: showingCatalogs = true
         case .expense: adding = true
