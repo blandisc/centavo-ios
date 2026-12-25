@@ -108,7 +108,7 @@ struct NoticeHint: View {
         }
         // Nearly a year away, «19 dic» read as the one that just went by.
         let day = next.day
-        let isFar = day.timeIntervalSince(AppClock.now) > Self.farAway || SubscriptionWords.saysYear(day, rule: rule)
+        let isFar = day.timeIntervalSince(AppClock.now) > Self.farAway
         let date = isFar ? SubscriptionWords.yearDay(day) : SubscriptionWords.dayInSentence(day)
         // The day and the hour each in one piece: they broke across two lines.
         let when = SubscriptionWords.unbroken(date) + ", " + SubscriptionWords.unbroken(String(localized: "9 a. m."))

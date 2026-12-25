@@ -103,7 +103,7 @@ struct HowNotedSection: View {
                 HintText(hint)
                 if let first = facts.firstCharge, facts.isRefund || how == .alone {
                     // The original is the first charge too: its amount is that charge's.
-                    let day = first.formatted(.dateTime.day().month(.wide).locale(Locale.current))
+                    let day = first.formatted(.dateTime.day().month(.wide).locale(Locale.current).sayingYear(of: first))
                     HintText("Cambiar el monto cambia también el primer cobro, del \(day). Para un aumento, deja de repetir este y agrega uno nuevo.")
                 }
             }

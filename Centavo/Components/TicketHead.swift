@@ -41,7 +41,7 @@ struct TicketHead: View {
     /// «jue 29 de oct», as every ticket head writes a day (uppercased by the head itself), in
     /// the person's language («thu, oct 29» in English).
     static func day(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale.current))
+        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale.current)) // ds-allow: always today
             .replacingOccurrences(of: ".", with: "")
     }
 

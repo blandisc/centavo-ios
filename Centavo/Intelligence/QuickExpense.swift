@@ -16,7 +16,7 @@ enum QuickExpense {
             return String(localized: "ayer", comment: "Siri: the day of an expense, after a comma")
         }
         // In the iPhone's language: it is only said, never read back.
-        let shown = date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(.current))
+        let shown = date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(.current).sayingYear(of: date, now: now, calendar: calendar))
         return String(localized: "el \(shown)", comment: "Siri: the day of an expense, e.g. «el viernes 16 de oct.»")
     }
 }

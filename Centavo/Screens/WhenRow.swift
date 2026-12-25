@@ -139,6 +139,7 @@ struct WhenRow: View {
 
     /// «12 dic». Without the period some languages put after the month: it read as the end of a phrase.
     private static func name(_ day: Date) -> String {
-        day.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+        day.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current).sayingYear(of: day))
+            .replacingOccurrences(of: ".", with: "")
     }
 }

@@ -254,7 +254,7 @@ struct SampleDay: View {
 
     var body: some View {
         let total = payments.reduce(Decimal(0)) { $0 + $1.amount }
-        let date = AppClock.now.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current))
+        let date = AppClock.now.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)) // ds-allow: always today
         HStack(spacing: Theme.Space.s) {
             DayWords(String(localized: "Hoy · \(date)")).lineLimit(1).layoutPriority(1)
             Rectangle().fill(Theme.dimmed).frame(height: Theme.Stroke.hairline)

@@ -292,7 +292,7 @@ struct SubscriptionDetailView: View {
                                  price: price(terms.value, terms.currency, estimated: terms.estimated),
                                  detail: when.prefix(1).uppercased() + when.dropFirst(),
                                  how: isCancelled ? nil : String(localized: "Se anota cuando llega tu pago"),
-                                 status: isCancelled ? nil : status(asks: asks, lastPaid: paid.first, next: next?.date, rule: terms.repeatRule),
+                                 status: isCancelled ? nil : status(asks: asks, lastPaid: paid.first, next: next?.date),
                                  needsLook: !asks.isEmpty, isOver: isCancelled)
             }
             if !asks.isEmpty {
@@ -313,8 +313,7 @@ struct SubscriptionDetailView: View {
                     FactRow(title: one.until.map { String(localized: "Ya no se cobra desde el \(shortDay($0))") }
                         ?? String(localized: "Ya no se cobra"), value: "")
                 } else if let next {
-                    FactRow(title: SubscriptionWords.saysYear(next.date, rule: next.terms.repeatRule)
-                                ? SubscriptionWords.yearDay(next.date) : SubscriptionWords.day(next.date),
+                    FactRow(title: SubscriptionWords.day(next.date),
                             value: price(next.terms.value, next.terms.currency, estimated: next.terms.estimated))
                     FactRow(title: String(localized: "Siguen"),
                             value: SubscriptionWords.following(next.terms.repeatRule, anchor: next.terms.first, day: next.terms.day, after: next.date))
@@ -396,15 +395,12 @@ struct SubscriptionDetailView: View {
     private func shortDay(_ date: Date) -> String { SubscriptionWords.shortDay(date) }
 
     /// Where it stands: what needs a look, or this month's payment, or when it comes.
-    private func status(asks: [SubscriptionCharge], lastPaid: SubscriptionCharge?, next: Date?, rule: RepeatRule) -> String? {
+    private func status(asks: [SubscriptionCharge], lastPaid: SubscriptionCharge?, next: Date?) -> String? {
         if !asks.isEmpty { return String(localized: "Por verificar") }
         if let lastPaid, MonthNavigator.isSameMonth(lastPaid.date, as: AppClock.now) {
             return String(localized: "Pagado el \(shortDay(lastPaid.date))")
         }
-        return next.map { date in
-            let day = SubscriptionWords.saysYear(date, rule: rule) ? SubscriptionWords.yearDay(date) : shortDay(date)
-            return String(localized: "Próximo el \(day)")
-        }
+        return next.map { String(localized: "Próximo el \(shortDay($0))") }
     }
 
     /// As in the rest of the sheets; the year only when it isn't this one.

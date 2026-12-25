@@ -300,31 +300,33 @@ enum SubscriptionWords {
         }
     }
 
-    /// «15 dic», inside a sentence.
-    static func shortDay(_ date: Date) -> String {
-        date.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+    /// «15 dic», inside a sentence; «3 ene 2027» when it is another year's.
+    static func shortDay(_ date: Date, now: Date = AppClock.now) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current).sayingYear(of: date, now: now))
+            .replacingOccurrences(of: ".", with: "")
     }
 
-    /// «20 oct 2027».
+    /// «20 oct 2027», always with it.
     static func yearDay(_ date: Date) -> String {
         date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
     }
 
-    /// A yearly charge that comes another year says which (2026-12-25): the one just paid and the
-    /// next read the same, «Mar 20 oct» and «Mié 20 oct». The others say it by their month.
-    static func saysYear(_ date: Date, rule: RepeatRule, now: Date = AppClock.now, calendar: Calendar = .current) -> Bool {
-        guard ChargeReminders.isYearly(rule), !calendar.isDate(date, equalTo: now, toGranularity: .year) else { return false }
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now)
-        return tomorrow.map { !calendar.isDate(date, inSameDayAs: $0) } ?? true
+    /// Without it, under a title that already says the year.
+    private static func bareDay(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)) // ds-allow: the year is said beside it
+            .replacingOccurrences(of: ".", with: "")
     }
 
-    /// The two charges after the one that is shown: «26 feb y 26 mar».
-    static func following(_ rule: RepeatRule, anchor: Date, day: Int?, after date: Date, calendar: Calendar = .current) -> String {
+    /// The two charges after the one that is shown: «26 feb y 26 mar». Two of the same other year say
+    /// it once, at the end: «26 feb y 26 mar 2027».
+    static func following(_ rule: RepeatRule, anchor: Date, day: Int?, after date: Date, now: Date = AppClock.now,
+                          calendar: Calendar = .current) -> String {
         let next = RecurringSchedule.upcoming(2, rule: rule, anchor: anchor, day: day, now: date, calendar: calendar)
-        // With their year when they are the same date: «20 may y 20 may» said nothing.
-        let isYearly = next.count == 2 && shortDay(next[0]) == shortDay(next[1])
-        let texts = next.map { one in
-            unbroken(isYearly ? yearDay(one) : shortDay(one))
+        let isYearly = ChargeReminders.isYearly(rule)
+        let texts = next.enumerated().map { index, one in
+            let isSaidLater = index + 1 < next.count && calendar.isDate(one, equalTo: next[index + 1], toGranularity: .year)
+            let text = isYearly ? yearDay(one) : isSaidLater ? bareDay(one) : shortDay(one, now: now)
+            return unbroken(text)
         }
         return texts.formatted(.list(type: .and).locale(Locale.current))
     }
@@ -334,10 +336,11 @@ enum SubscriptionWords {
 
     /// «Hoy», «Mañana», «28 dic»: in a list, without the weekday, or next to a long amount the line
     /// broke in two in some rows and not in others.
-    static func listDay(_ date: Date, now: Date = AppClock.now) -> String {
+    /// `underItsMonth`: the title of the list already says the month and its year.
+    static func listDay(_ date: Date, now: Date = AppClock.now, underItsMonth: Bool = false) -> String {
         let isNear = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: now),
                                                      to: Calendar.current.startOfDay(for: date)).day.map { (0...1).contains($0) }
-        return isNear == true ? day(date, now: now) : shortDay(date)
+        return isNear == true ? day(date, now: now) : underItsMonth ? bareDay(date) : shortDay(date, now: now)
     }
 
     /// «Hoy», «Mañana», «vie 28 dic».
@@ -346,19 +349,21 @@ enum SubscriptionWords {
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {
             return String(localized: "Mañana")
         }
-        let text = weekday(date)
+        let text = weekday(date, now: now)
         return text.prefix(1).uppercased() + text.dropFirst()
     }
 
     /// The same inside a sentence: «hoy», «mañana», «sáb 2 ene», each language with its own capitals.
     static func dayInSentence(_ date: Date, now: Date = AppClock.now, calendar: Calendar = .current) -> String {
-        let said = day(date, now: now, calendar: calendar), full = weekday(date)
+        let said = day(date, now: now, calendar: calendar), full = weekday(date, now: now)
         return said.lowercased() == full.lowercased() ? full : said.lowercased()
     }
 
-    private static func weekday(_ date: Date) -> String {
-        date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale.current))
-            .replacingOccurrences(of: ".", with: "").replacingOccurrences(of: " de ", with: " ")
+    private static func weekday(_ date: Date, now: Date) -> String {
+        let style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale.current).sayingYear(of: date, now: now)
+        let text = date.formatted(style).replacingOccurrences(of: ".", with: "").replacingOccurrences(of: " de ", with: " ")
+        // With the year, Spanish puts a comma after the weekday: «dom, 3 ene 2027».
+        return Locale.current.language.languageCode == .spanish ? text.replacingOccurrences(of: ",", with: "") : text
     }
 
     /// «$499», «$2,399.50», «≈$640», «USD 16.00»: cents only when there are any, as a price is said.

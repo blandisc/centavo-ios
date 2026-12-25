@@ -972,7 +972,7 @@ struct ExpenseEditorView: View {
     /// «28 oct 14:32», the day in the iPhone's language and the time on the iPhone's own clock:
     /// a 24-hour one forced «14:32» on a 12-hour iPhone, as if it were wrong (2026-11-18).
     static func stamp(_ date: Date, locale: Locale = .current) -> String {
-        let day = date.formatted(.dateTime.day().month(.abbreviated).locale(locale))
+        let day = date.formatted(.dateTime.day().month(.abbreviated).locale(locale).sayingYear(of: date))
         let time = date.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
         return "\(day) \(time)"
     }

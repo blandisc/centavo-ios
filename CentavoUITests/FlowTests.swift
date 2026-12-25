@@ -1810,6 +1810,20 @@ final class FlowTests: XCTestCase {
         snap("aviso-anual-ficha")
     }
 
+    /// La ficha de uno anual con la letra más grande: sus fechas, con su año, no se parten.
+    func testLaFichaAnualConLaLetraMasGrande() {
+        let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-anual", "-centavo-abrir", "fijos",
+                                                           "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        let yearly = app.buttons["renglon-Dominio web"].firstMatch
+        for _ in 0..<14 where !yearly.isHittable { surface(app).swipeUp(velocity: .slow) }
+        require(yearly, "No está el anual").tap()
+        let next = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Siguen'")).firstMatch
+        for _ in 0..<8 where !next.isHittable { scrollForm(app) }
+        let years = require(next, "No dice las que siguen").label.components(separatedBy: "20").count
+        XCTAssertGreaterThanOrEqual(years, 3, "Las que siguen no dicen su año: \(next.label)")
+        snap("ficha-anual-grande")
+    }
+
     /// Sin permiso, el interruptor no presume: se ve apagado, dice qué falta y «Cobros» también.
     func testSinPermisoElAvisoSeVeApagadoYLoDice() {
         let app = launch(demo: true, budget: true, extra: ["-centavo-cobros", "-centavo-cobros-anual", "-centavo-avisos-apagados"])

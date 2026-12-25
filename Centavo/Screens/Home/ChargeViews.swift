@@ -102,7 +102,7 @@ struct ChargeRow: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var metaParts: [Text] {
-        saysDay ? [Text(SubscriptionWords.listDay(item.date)), Text(item.ruleText)] : [Text(item.ruleText)]
+        saysDay ? [Text(SubscriptionWords.listDay(item.date, underItsMonth: true)), Text(item.ruleText)] : [Text(item.ruleText)]
     }
 
     private var amount: some View {

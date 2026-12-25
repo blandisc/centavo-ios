@@ -486,6 +486,12 @@ def lint_file(path: Path):
             found.append(("saved-animation",
                           "withAnimation alrededor de algo que se guarda no anima nada: la pantalla brinca. "
                           "Usa .animation(…, value:) con lo guardado, en la lista"))
+        # A day of another year says which: «Mié 20 oct», next, was 2027 and «Mar 20 oct», paid, 2026.
+        said = " ".join(codes[n - 1:n + 2])
+        if re.search(r"\.day\(", code) and re.search(r"\.month\(\.(?:abbreviated|wide)", code) \
+                and not re.search(r"\.year\(|\.sayingYear\(|FormatStyle\.dateTime.*\.sayingYear", said):
+            found.append(("date-without-year",
+                          "una fecha que puede ser de otro año se escribe con .sayingYear(of:); si nunca lo es, dilo"))
         # Every currency menu lists its options with `CurrencyOptions` (flag and name), the
         # same in every screen; before, one said «MXN», another «Pesos (MXN)», another «pesos».
         if re.search(r"(?:Ticket)?(?:Menu)?Picker\(\s*\"Moneda", raw) \

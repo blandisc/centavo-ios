@@ -3015,7 +3015,7 @@ private struct DayDivider: View {
 
     /// «23 oct», after «Hoy» or «Ayer».
     private var shortDate: String {
-        day.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current))
+        day.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)) // ds-allow: only today or yesterday
     }
 
     private var label: String {
@@ -3024,11 +3024,10 @@ private struct DayDivider: View {
         if calendar.isDate(day, inSameDayAs: now) { return String(localized: "Hoy · \(date)") }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
            calendar.isDate(day, inSameDayAs: yesterday) { return String(localized: "Ayer · \(date)") }
-        let style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
-            .locale(Locale.current)
         // Another year says which (a search over every month, 2026-11-18): two «vie 17 oct»
         // could be years apart.
-        guard calendar.isDate(day, equalTo: now, toGranularity: .year) else { return day.formatted(style.year()) }
+        let style = Date.FormatStyle.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+            .locale(Locale.current).sayingYear(of: day, now: now, calendar: calendar)
         return day.formatted(style)
     }
 

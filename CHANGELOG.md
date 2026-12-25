@@ -28,7 +28,8 @@
 ### Fixed
 - Con la letra más grande, el total de «Cobros» ya no se parte en dos renglones.
 - Un cobro anual dice su fecha («cada 24 de diciembre»), y las hojas de un cobro dicen lo mismo con las mismas palabras.
-- Si un cobro anual toca el año que entra, su próxima fecha y su próximo aviso dicen el año, y las dos fechas que siguen caben en un renglón.
+- Una fecha que no es de este año dice su año, en los cobros, sus avisos y tus gastos. Antes, el próximo cobro anual y el ya pagado se leían igual.
+- Las dos fechas que siguen de un cobro caben en un renglón.
 - **El lugar de cada gasto:** si falta el permiso de ubicación, Al día lo pide al abrirse y lo dice; «Guardar dónde pagas» ya no se ve encendido sin funcionar. También acepta una ubicación menos exacta en vez de quedarse sin ninguna. Los que ya estaban sin lugar se quedan así: no se inventa ninguno. La pregunta sale una sola vez cada que abres la app: si se cerraba sin respuesta, volvía a salir sin parar y la app se atoraba.
 - Al elegir el comercio en «Nuevo gasto», el monto vuelve a verse completo: antes se quedaba a medias o borroso detrás del título.
 - Con el iPhone Duo abierto, el resumen junto a «Guardar» empieza en la misma línea que los títulos de la hoja.

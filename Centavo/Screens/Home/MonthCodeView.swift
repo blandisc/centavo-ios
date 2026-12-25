@@ -225,7 +225,7 @@ struct MonthCodeView: View {
         var parts = Calendar.current.dateComponents([.year, .month], from: month)
         parts.day = number
         let date = Calendar.current.date(from: parts) ?? month
-        let text = date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)
+        let text = date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated) // ds-allow: the month on top says its year
             .locale(Locale.current))
             .replacingOccurrences(of: ".", with: "")
         guard code.days[number - 1].kind == .today else { return text }

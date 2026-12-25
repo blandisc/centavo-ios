@@ -41,3 +41,11 @@ enum AppClock {
     /// The demo's day of the month: late enough for every sample day (the 12th is the latest).
     static let demoDay = 20
 }
+
+extension Date.FormatStyle {
+    /// A date of another year says which (2026-12-25): the charge just paid and the next one, a year
+    /// apart, read the same. Every day the app writes goes through here.
+    func sayingYear(of date: Date, now: Date = AppClock.now, calendar: Calendar = .current) -> Self {
+        calendar.isDate(date, equalTo: now, toGranularity: .year) ? self : year()
+    }
+}

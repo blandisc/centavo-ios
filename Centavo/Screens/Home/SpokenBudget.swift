@@ -68,7 +68,7 @@ struct SpokenBudget {
             parts.append(String(localized: "Ya se apartaron \(reserved) para cobros."))
         }
         if let start = pace.countsFrom {
-            let day = start.formatted(.dateTime.day().month(.wide).locale(Locale.current))
+            let day = start.formatted(.dateTime.day().month(.wide).locale(Locale.current).sayingYear(of: start))
             parts.append(String(localized: "Tu presupuesto cuenta desde el \(day)."))
         }
         if pace.rhythm != nil, case let rhythm = pace.gapShown, rhythm != 0 {

@@ -118,7 +118,7 @@ struct MonthSum: View {
 
     /// «14 nov»: the day this month's budget counts from, when it began after the 1st.
     private var startText: String? {
-        pace.countsFrom?.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current))
+        pace.countsFrom?.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)) // ds-allow: the month on top says its year
     }
 
     // The sum's labels that depend on the month, each a whole line for the catalog.

@@ -64,7 +64,8 @@ struct DeleteLastExpenseIntent: AppIntent {
                           comment: "Siri: the expense to delete, from yesterday, e.g. «$89.00 en Oxxo, de ayer»")
         }
         // In the iPhone's language, as `QuickExpense.spokenDay` says it: it is only said.
-        let day = expense.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(.current))
+        let day = expense.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(.current)
+            .sayingYear(of: expense.date, now: now))
         return String(localized: "\(money) en \(name), del \(day)",
                       comment: "Siri: the expense to delete, from an earlier day, e.g. «$89.00 en Oxxo, del viernes 16 de oct.»")
     }

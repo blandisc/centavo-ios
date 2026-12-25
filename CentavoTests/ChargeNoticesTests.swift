@@ -116,16 +116,32 @@ final class ChargeNoticesTests: XCTestCase {
         guard Locale.current.language.languageCode == .spanish else { return }
         XCTAssertEqual(SubscriptionWords.dayInSentence(at(12, 24), now: now), "hoy")
         XCTAssertEqual(SubscriptionWords.dayInSentence(at(12, 25), now: now), "mañana")
-        XCTAssertEqual(SubscriptionWords.dayInSentence(at(1, 2, year: 2027), now: now), "sáb 2 ene")
+        XCTAssertEqual(SubscriptionWords.dayInSentence(at(1, 2, year: 2027), now: now), "sáb 2 ene 2027")
     }
 
-    /// El de cada año que ya toca el año que entra dice cuál; el de cada mes, no.
-    func testAYearlyChargeOfAnotherYearSaysWhich() {
-        XCTAssertTrue(SubscriptionWords.saysYear(at(10, 20, year: 2027), rule: .months(12), now: now))
-        XCTAssertFalse(SubscriptionWords.saysYear(at(12, 30), rule: .months(12), now: now), "Este año")
-        XCTAssertFalse(SubscriptionWords.saysYear(at(1, 3, year: 2027), rule: .monthly, now: now), "De cada mes")
-        XCTAssertFalse(SubscriptionWords.saysYear(at(1, 1, year: 2027), rule: .months(12), now: at(12, 31)), "Es mañana")
-        XCTAssertTrue(SubscriptionWords.yearDay(at(10, 20, year: 2027)).contains("2027"))
+    /// Una fecha de otro año dice cuál, en cualquier cobro; las de este año, no.
+    func testADateOfAnotherYearSaysWhich() {
+        let next = at(10, 20, year: 2027), soon = at(12, 30)
+        for text in [SubscriptionWords.day(next, now: now), SubscriptionWords.shortDay(next, now: now),
+                     SubscriptionWords.listDay(next, now: now), SubscriptionWords.dayInSentence(next, now: now)] {
+            XCTAssertTrue(text.contains("2027"), text)
+            XCTAssertFalse(text.contains(".") , text)
+        }
+        for text in [SubscriptionWords.day(soon, now: now), SubscriptionWords.shortDay(soon, now: now), SubscriptionWords.listDay(soon, now: now)] {
+            XCTAssertFalse(text.contains("20"), text)
+        }
+        XCTAssertFalse(SubscriptionWords.day(at(1, 1, year: 2027), now: at(12, 31)).contains("2027"), "Es mañana")
+        XCTAssertFalse(SubscriptionWords.listDay(next, now: now, underItsMonth: true).contains("2027"), "Ya lo dice el título")
+    }
+
+    /// Dos del mismo año lo dicen una vez; si cambian de año, cada uno el suyo.
+    func testTheTwoThatFollowSayTheirYearOnce() {
+        let both = SubscriptionWords.following(.monthly, anchor: at(12, 26), day: nil, after: at(12, 26), now: now)
+        XCTAssertEqual(both.components(separatedBy: "2027").count, 2, both)
+        let across = SubscriptionWords.following(.monthly, anchor: at(11, 28), day: nil, after: at(11, 28), now: now)
+        XCTAssertEqual(across.components(separatedBy: "2027").count, 2, across)
+        let yearly = SubscriptionWords.following(.months(12), anchor: at(10, 20), day: nil, after: at(10, 20), now: now)
+        XCTAssertTrue(yearly.contains("2027") && yearly.contains("2028"), yearly)
     }
 
     /// Encendido siempre quiere decir que va a sonar.
