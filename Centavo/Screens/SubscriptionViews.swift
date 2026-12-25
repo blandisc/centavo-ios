@@ -194,6 +194,7 @@ struct SubscriptionDetailView: View {
     @AppStorage(Subscription.key, store: SubscriptionBook.defaults) private var stored = ""
     @AppStorage(CurrencyPreference.key) private var storedCurrency = ""
     @AppStorage(ReminderChoice.key, store: SubscriptionBook.defaults) private var storedReminders = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var editing = false
     @State private var checking: CheckedDue?
     @State private var removal: Removal?
@@ -332,6 +333,7 @@ struct SubscriptionDetailView: View {
         .ticketForm()
         .staysUnderItsBar()
         .startsWithItsHead()
+        .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: storedReminders)
     }
 
     private func isNoticed(_ one: Subscription) -> Bool { ReminderChoice.decode(storedReminders)[one.id.uuidString]?.isOn == true }
@@ -850,6 +852,7 @@ struct SubscriptionEditorView: View {
             .saveBar(saveSummary, enabled: amount != nil && !trimmed.isEmpty && !savedOnce, next: nextField, action: save)
             .problemAlert(problem: $problem)
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: how)
+            .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: notice)
             .onAppear {
                 guard opened.isEmpty else { return }
                 opened = snapshot

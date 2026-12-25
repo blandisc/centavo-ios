@@ -982,7 +982,7 @@ struct ExpenseEditorView: View {
     /// What comes and goes in the form by itself or with a tap: what is under it eases (2026-12-23).
     private var rowsShown: [Bool] {
         [showsMerchants, removesPlace, expense?.maybeRepeated == true,
-         rememberedCategory == nil, suggestedCategory == nil]
+         rememberedCategory == nil, suggestedCategory == nil, notice.isOn(rule)]
     }
 
     /// Places already paid at, one tap away while the name is typed.

@@ -247,6 +247,7 @@ struct NewChargeSheet: View {
             .onAppear(perform: load)
             .problemAlert(problem: $problem)
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: how)
+            .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: notice)
             .task(id: name) {
                 try? await Task.sleep(for: Self.typingSettles)
                 guard !Task.isCancelled else { return }

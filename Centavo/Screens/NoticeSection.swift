@@ -93,8 +93,13 @@ struct NoticeHint: View {
             } else {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     HintText(hint)
-                    if isOn { HintText("Si usas Al día en dos iPhone, puede sonar en los dos.") }
+                    if isOn {
+                        HintText("Si usas Al día en dos iPhone, puede sonar en los dos.")
+                            .movesAsOne()
+                            .transition(.unfold)
+                    }
                 }
+                .movesAsOne()
             }
         }
         .tracksNoticeAccess($access)

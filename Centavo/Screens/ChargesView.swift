@@ -223,6 +223,7 @@ struct ChargesView: View {
             .staysUnderItsBar()
             .startsWithItsHead()
             .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: lists.running.map(\.id))
+            .animation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion), value: storedReminders)
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle("Cobros")
             .toolbar {
@@ -310,9 +311,8 @@ struct ChargesView: View {
     }
 
     private func answer(_ ids: [String], isOn: Bool) {
-        withAnimation(Theme.Motion.animation(Theme.Motion.fold, reduceMotion: reduceMotion)) {
-            for id in ids + [ReminderBook.suggestionID] { ReminderBook.set(id, to: isOn) }
-        }
+        // Kept outside the view: `withAnimation` doesn't reach it, the list animates by its value.
+        for id in ids + [ReminderBook.suggestionID] { ReminderBook.set(id, to: isOn) }
         ChargeNotices.refresh()
         if isOn { Task { await ChargeNotices.ask() } }
     }

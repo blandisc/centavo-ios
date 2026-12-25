@@ -468,6 +468,13 @@ def lint_file(path: Path):
             found.append(("field-separator",
                           "un campo de componente sin .anchorsRowSeparator(): la línea de su "
                           "renglón empezaría en otro texto y se vería cortada"))
+        # What is saved reaches the screen on its own (`@AppStorage`), without the animation that
+        # wrapped the tap: the yearly notices' card went away in one frame (2026-12-25).
+        if re.search(r"(?<![\w.])withAnimation\(", code) \
+                and any(re.search(r"\w+Book\.(?:set|change)\(|UserDefaults\.standard\.set\(", c) for c in codes[n - 1:n + 4]):
+            found.append(("saved-animation",
+                          "withAnimation alrededor de algo que se guarda no anima nada: la pantalla brinca. "
+                          "Usa .animation(…, value:) con lo guardado, en la lista"))
         # Every currency menu lists its options with `CurrencyOptions` (flag and name), the
         # same in every screen; before, one said «MXN», another «Pesos (MXN)», another «pesos».
         if re.search(r"(?:Ticket)?(?:Menu)?Picker\(\s*\"Moneda", raw) \
