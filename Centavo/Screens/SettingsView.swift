@@ -36,6 +36,11 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
+                    NewsSettingsRow()
+                }
+                .listRowBackground(Theme.surface)
+
+                Section {
                     TicketMenuPicker("Moneda principal", selection: Binding(get: { currency }, set: { setCurrency($0) }),
                                      value: CurrencyPreference.short(currency)) {
                         CurrencyOptions(codes: CurrencyPreference.offered)

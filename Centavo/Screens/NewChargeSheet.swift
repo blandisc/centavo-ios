@@ -37,6 +37,8 @@ struct NewChargeSheet: View {
     @State private var knownCategories: [String] = []
     @State private var knownCards: [String] = []
     @FocusState private var amountFocused: Bool
+    /// From «Novedades»: «Avisarme antes» in view, and no keyboard.
+    @Environment(\.opensAtNotice) private var opensAtNotice
     /// The decimal pad has no return key: «Siguiente» beside the amount comes here (2026-11-18).
     @FocusState private var nameFocused: Bool
 
@@ -167,6 +169,7 @@ struct NewChargeSheet: View {
 
     var body: some View {
         NavigationStack {
+            ScrollViewReader { proxy in
             Form {
                 Section {
                     AmountInputField("Monto", text: $amountText, prompt: "0.00", identifier: "fijo-monto",
@@ -219,6 +222,7 @@ struct NewChargeSheet: View {
                 HowNotedSection(how: $how, takesEarlier: .constant(false), rule: rule,
                                 facts: .init(date: firstDate, day: askedDay))
                 NoticeSection(notice: $notice, rule: rule, anchor: firstDate, day: askedDay)
+                    .id("aviso")
 
                 if how == .alone {
                     optionalSection
@@ -234,6 +238,8 @@ struct NewChargeSheet: View {
                 }
             }
             .ticketForm()
+            .onAppear { if opensAtNotice { proxy.scrollTo("aviso", anchor: .center) } }
+            }
             .scrollDismissesKeyboard(.immediately)
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle(barTitle)
@@ -309,7 +315,7 @@ struct NewChargeSheet: View {
         pastExpenses = history.map(\.categorized)
         knownCategories = CategoryMemory.known(in: pastExpenses)
         knownCards = PaymentChoices.mostUsedCards(history.prefix(300).map(\.card))
-        amountFocused = editing == nil
+        amountFocused = editing == nil && !opensAtNotice
     }
 
     private func save() {

@@ -406,29 +406,39 @@ private struct LandingFlight<Item, Card: View>: ViewModifier {
     }
 }
 
-/// Drawn as the iPhone draws a notice (O9, 2026-12-23): its own letter and greys, Wallet's icon,
-/// the shop, and the amount with the card. Not the ticket's: it is the phone's, not the app's.
 private struct WalletNoticeCard: View {
     let payment: SamplePayment
     let currency: String
-    @ScaledMetric(relativeTo: .body) private var icon = Theme.Size.noticeIcon
 
     var body: some View {
         let amount = payment.money(currency)
         let bank = payment.bank
+        PhoneNoticeCard(title: payment.merchant, words: String(localized: "\(amount) con \(bank)")) { WalletGlyph() }
+    }
+}
+
+/// Drawn as the iPhone draws a notice (O9, 2026-12-23): its own letter and greys, the icon of the app
+/// it comes from and what it says. Not the ticket's: it is the phone's, not the app's.
+struct PhoneNoticeCard<Icon: View>: View {
+    let title: String
+    let words: String
+    @ViewBuilder let glyph: Icon
+    @ScaledMetric(relativeTo: .body) private var icon = Theme.Size.noticeIcon
+
+    var body: some View {
         HStack(spacing: Theme.Space.sm) {
-            WalletGlyph()
+            glyph
                 .frame(width: icon, height: icon)
             VStack(alignment: .leading, spacing: Theme.Space.none) {
                 HStack(alignment: .firstTextBaseline, spacing: Theme.Space.s) {
-                    Text(payment.merchant)
+                    Text(title)
                         .font(.subheadline.weight(.semibold)) // ds-allow: la letra de los avisos del iPhone
                     Spacer(minLength: Theme.Space.none)
                     Text("ahora")
                         .font(.footnote) // ds-allow: la letra de los avisos del iPhone
                         .foregroundStyle(Theme.Shortcuts.secondary)
                 }
-                Text("\(amount) con \(bank)")
+                Text(words)
                     .font(.subheadline) // ds-allow: la letra de los avisos del iPhone
                     .fixedSize(horizontal: false, vertical: true)
             }

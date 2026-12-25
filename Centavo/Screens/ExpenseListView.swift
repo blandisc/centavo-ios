@@ -126,6 +126,11 @@ struct ExpenseListView: View {
     @AppStorage(Subscription.dismissedKey, store: SubscriptionBook.defaults) private var storedDismissed = ""
     @State private var subscriptionRoute: SubscriptionRoute?
     @State private var showingSettings = false
+    /// What is new, and the links that came in (`NewsWatch`).
+    @State private var showingNews = false
+    @State private var linksOpened = 0
+    /// «Avisarme antes» › «Pruébalo»: the charge opens at its switch.
+    @State private var noticeIsAsked = false
     /// Ajustes opens on «Respaldo», straight into restoring: the welcome's «Restaurar un respaldo».
     @State private var settingsOpensRestore = false
     /// The launch already decided whether the welcome shows (`.task`).
@@ -426,7 +431,9 @@ struct ExpenseListView: View {
             withSheets
             .modifier(CatalogsSheet(isPresented: $showingCatalogs))
             .sheet(isPresented: $showingFixed) { ChargesView() }
-            .sheet(item: $subscriptionRoute) { SubscriptionSheet(route: $0) }
+            .sheet(item: $subscriptionRoute, onDismiss: { noticeIsAsked = false }) {
+                SubscriptionSheet(route: $0).environment(\.opensAtNotice, noticeIsAsked)
+            }
             .modifier(PlaceWatch(warning: $placeWarning, waits: welcomeHides || showingOnboarding))
             .modifier(BackupWatch(warning: $backupWarning, now: now, settingsShown: showingSettings))
             .sheet(isPresented: $showingSettings, onDismiss: {
@@ -438,7 +445,10 @@ struct ExpenseListView: View {
                              openGuide: { afterSettings { showingSetup = true } },
                              importCSV: { afterSettings(startImport) },
                              opensRestore: $settingsOpensRestore)
+                    .environment(\.openNews, OpenNews { place in afterSettings { openNews(place) } })
             }
+            .modifier(NewsWatch(isShown: $showingNews, isTaken: presentsSomething || searchOpen, waits: newsWaits,
+                                links: linksOpened, open: openNews))
             .onChange(of: storedPlans) { _, value in
                 if Store.syncsBudget { BudgetSync.push(value, for: FixedPlan.key) }
             }
@@ -1800,16 +1810,48 @@ private extension ExpenseListView {
     private var presentsSomething: Bool {
         let covers = showingOnboarding || showingTutorial
         let sheets = adding || editing != nil || showingSettings || showingSetup || showingBudget
-            || showingFixed || showingCatalogs || importing || pendingDelete != nil || subscriptionRoute != nil
+            || showingFixed || showingCatalogs || importing || pendingDelete != nil || subscriptionRoute != nil || showingNews
         let alerts = importMessage != nil || pendingImport != nil || importTooSoon || saveProblem != nil || currencyChanged
             || showingICloudNotice
         return covers || sheets || alerts
+    }
+
+    /// What is new waits: the welcome may come, or a payment is waiting to be written down.
+    private var newsWaits: Bool {
+        welcomeHides || !welcomeDecided || !UnreadNotice.pending(stored: pendingStored, now: now).isEmpty
+    }
+
+    /// «Pruébalo»: the real thing, ready to start. It writes nothing down by itself.
+    private func openNews(_ place: NewsPlace) {
+        switch place {
+        case .charges: showingFixed = true
+        case .notice:
+            // The switch is in each charge: the first one there is, or a new one still to write.
+            noticeIsAsked = true
+            subscriptionRoute = NewsCharges.first(in: context, now: now) ?? .add
+        case .budget: showingBudget = true
+        case .categories: showingCatalogs = true
+        case .expense: adding = true
+        case .wallet: showingSetup = true
+        case .calendar:
+            goToMonth(0)
+            model.carousel.go(to: CarouselMotion.pageCount - 1, reduceMotion: reduceMotion)
+        // They open where they are read (`NewsLine`); from the sheet, the mail and the page do too.
+        case .backup, .privacy, .report: break
+        }
     }
 
     /// The widgets' «+» and «Fijar presupuesto». Only over a bare «Hoy» (2026-11-18): over
     /// another sheet SwiftUI can't show a second one, the flag stayed on and the sheet came up by
     /// itself later, once the person had closed theirs. What they had open stays as it was.
     private func openLink(_ url: URL) {
+        linksOpened += 1
+        // What is new gives way: whoever taps «+» or a notification came for that.
+        if showingNews {
+            showingNews = false
+            Task { try? await Task.sleep(for: Theme.Motion.News.handoff); openLink(url) }
+            return
+        }
         guard url.scheme == "centavo", !presentsSomething else { return }
         switch url.host() {
         case "anotar": adding = true

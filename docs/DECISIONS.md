@@ -1247,3 +1247,9 @@ El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca co
 - **El último renglón de «Tus datos» abre la página de privacidad en Safari**, en el idioma de la app. La app no la descarga ni la consulta: sigue sin hacer llamadas por su cuenta.
 - La página vive en GitHub Pages de este repositorio (`/privacidad/` y `/privacy/`). Si el repositorio cambia de nombre, esa dirección deja de abrir en las versiones ya repartidas: antes hay que poner otra en la app.
 - **«Algo no se anotó bien»** (en Ajustes y en los pagos pendientes) abre un correo ya escrito: versión de la app, modelo de iPhone, iOS, idioma, moneda y cuántos pagos quedaron pendientes. Nunca montos, comercios, tarjetas ni el texto de un aviso (`ReportTests`). Lo manda la persona desde su app de correo; la app no envía nada.
+
+## 2026-12-25 — «Novedades» (ND-A, aprobada por el dueño)
+El dueño: «ya tiene que llevar la pantalla con las novedades… para que si le mandamos algo nuevo, lo mande para allá. Se presente ahí».
+- **Sale sola una vez, solo con lo nuevo,** y nunca a quien la instala por primera vez, encima de otra cosa, con un pago pendiente ni a quien llegó por un enlace, un aviso o Siri. Tres como máximo; lo demás está en «Ver todo».
+- **Se recuerda qué novedades se contaron, no solo la versión:** quien se saltó dos las ve juntas. Lo que la persona ya usa no se le anuncia.
+- **La demostración siempre dice «Ejemplo»** y va en un boleto punteado: no puede parecer que cambió su dinero. «Pruébalo» solo abre; no crea ni guarda nada.

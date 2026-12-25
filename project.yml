@@ -14,7 +14,9 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "6.0"
-    MARKETING_VERSION: "0.1.0"
+    # Goes up with each version people get, with its news in `NewsBook` (2026-12-25): `NewsTests`
+    # fails without them.
+    MARKETING_VERSION: "0.2.0"
     # The build number and the commit shown in «Ajustes» come in as build settings
     # (`Tools/instalar.sh` passes the real ones). They used to be written into the built
     # Info.plist by a script after the build: its place among Xcode's steps was left to chance,

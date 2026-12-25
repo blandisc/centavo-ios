@@ -339,3 +339,10 @@ Lo que el lint no ve pero también está prohibido: colores con opacidad para te
 1. Si el valor se repite o tiene un rol, va en `Theme/Tokens.swift` (o en `Tokens+<zona>.swift` si es geometría de una sola gráfica) con un comentario de dónde se usa.
 2. Si un patrón aparece en dos pantallas, se vuelve componente en `Components/` con `#Preview` y se agrega al catálogo y a la tabla de arriba.
 3. `Tools/lint-design.sh` debe pasar; `Tools/verify.sh` lo corre.
+
+## 8. Cómo agregar una novedad (2026-12-25)
+1. Escribe su `NewsItem` en `Centavo/Model/NewsBook.swift`: ícono, título, una frase con lo que la persona gana y a dónde lleva «Pruébalo» (`NewsPlace`). Solo lo que ya funciona; un arreglo interno no se anuncia.
+2. Ponla en `releases`, en su versión (la misma de `MARKETING_VERSION`, en `project.yml`), y en `everything` si se queda. Una versión solo de arreglos va sin novedades.
+3. Pon su inglés en `Localizable.xcstrings`.
+4. Con `demo` sale en la hoja al actualizar (tres como máximo). Elige uno de los ejemplos de `NewsStage` o agrega el suyo, siempre con piezas de «Hoy» y con «Ejemplo» a la vista.
+5. Mírala con `-centavo-demo -centavo-novedades` y corre `NewsTests`: falla si a la versión le falta su novedad, si falta un idioma o si un símbolo no existe. Un destino que no abre nada no compila.
