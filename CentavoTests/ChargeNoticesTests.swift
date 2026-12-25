@@ -119,6 +119,15 @@ final class ChargeNoticesTests: XCTestCase {
         XCTAssertEqual(SubscriptionWords.dayInSentence(at(1, 2, year: 2027), now: now), "sáb 2 ene")
     }
 
+    /// El de cada año que ya toca el año que entra dice cuál; el de cada mes, no.
+    func testAYearlyChargeOfAnotherYearSaysWhich() {
+        XCTAssertTrue(SubscriptionWords.saysYear(at(10, 20, year: 2027), rule: .months(12), now: now))
+        XCTAssertFalse(SubscriptionWords.saysYear(at(12, 30), rule: .months(12), now: now), "Este año")
+        XCTAssertFalse(SubscriptionWords.saysYear(at(1, 3, year: 2027), rule: .monthly, now: now), "De cada mes")
+        XCTAssertFalse(SubscriptionWords.saysYear(at(1, 1, year: 2027), rule: .months(12), now: at(12, 31)), "Es mañana")
+        XCTAssertTrue(SubscriptionWords.yearDay(at(10, 20, year: 2027)).contains("2027"))
+    }
+
     /// Encendido siempre quiere decir que va a sonar.
     func testWithoutPermissionItIsNeverShownOn() {
         XCTAssertFalse(ChargeNotices.works(isOn: true, access: .denied))

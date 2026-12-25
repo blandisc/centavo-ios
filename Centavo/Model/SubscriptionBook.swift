@@ -305,14 +305,26 @@ enum SubscriptionWords {
         date.formatted(.dateTime.day().month(.abbreviated).locale(Locale.current)).replacingOccurrences(of: ".", with: "")
     }
 
+    /// «20 oct 2027».
+    static func yearDay(_ date: Date) -> String {
+        date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+    }
+
+    /// A yearly charge that comes another year says which (2026-12-25): the one just paid and the
+    /// next read the same, «Mar 20 oct» and «Mié 20 oct». The others say it by their month.
+    static func saysYear(_ date: Date, rule: RepeatRule, now: Date = AppClock.now, calendar: Calendar = .current) -> Bool {
+        guard ChargeReminders.isYearly(rule), !calendar.isDate(date, equalTo: now, toGranularity: .year) else { return false }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: now)
+        return tomorrow.map { !calendar.isDate(date, inSameDayAs: $0) } ?? true
+    }
+
     /// The two charges after the one that is shown: «26 feb y 26 mar».
     static func following(_ rule: RepeatRule, anchor: Date, day: Int?, after date: Date, calendar: Calendar = .current) -> String {
         let next = RecurringSchedule.upcoming(2, rule: rule, anchor: anchor, day: day, now: date, calendar: calendar)
         // With their year when they are the same date: «20 may y 20 may» said nothing.
         let isYearly = next.count == 2 && shortDay(next[0]) == shortDay(next[1])
         let texts = next.map { one in
-            unbroken(isYearly ? one.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
-                : shortDay(one))
+            unbroken(isYearly ? yearDay(one) : shortDay(one))
         }
         return texts.formatted(.list(type: .and).locale(Locale.current))
     }

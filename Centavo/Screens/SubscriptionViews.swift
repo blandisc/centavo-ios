@@ -119,16 +119,29 @@ private struct SubscriptionHead: View {
 private struct FactRow: View {
     let title: String
     let value: String
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var name: some View { Text(title).font(.ticket(.body)).foregroundStyle(Theme.ink) }
+    private var fact: some View { Text(value).font(.ticket(.callout)).foregroundStyle(Theme.muted) }
 
     var body: some View {
-        AdaptiveStack(spacing: Theme.Space.s) {
-            Text(title)
-                .font(.ticket(.body))
-                .foregroundStyle(Theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(value)
-                .font(.ticket(.callout))
-                .foregroundStyle(Theme.muted)
+        Group {
+            if typeSize.isAccessibilitySize {
+                AdaptiveStack(spacing: Theme.Space.s) { name; fact }
+            } else {
+                // Half and half, two dates broke in two lines with room to spare (2026-12-25).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Theme.Space.s) {
+                        name
+                        Spacer(minLength: Theme.Space.none)
+                        fact
+                    }
+                    HStack(spacing: Theme.Space.s) {
+                        name.frame(maxWidth: .infinity, alignment: .leading)
+                        fact.multilineTextAlignment(.trailing)
+                    }
+                }
+            }
         }
         .frame(minHeight: Theme.Size.tapTarget)
         .accessibilityElement(children: .combine)
@@ -279,7 +292,7 @@ struct SubscriptionDetailView: View {
                                  price: price(terms.value, terms.currency, estimated: terms.estimated),
                                  detail: when.prefix(1).uppercased() + when.dropFirst(),
                                  how: isCancelled ? nil : String(localized: "Se anota cuando llega tu pago"),
-                                 status: isCancelled ? nil : status(asks: asks, lastPaid: paid.first, next: next?.date),
+                                 status: isCancelled ? nil : status(asks: asks, lastPaid: paid.first, next: next?.date, rule: terms.repeatRule),
                                  needsLook: !asks.isEmpty, isOver: isCancelled)
             }
             if !asks.isEmpty {
@@ -300,7 +313,8 @@ struct SubscriptionDetailView: View {
                     FactRow(title: one.until.map { String(localized: "Ya no se cobra desde el \(shortDay($0))") }
                         ?? String(localized: "Ya no se cobra"), value: "")
                 } else if let next {
-                    FactRow(title: SubscriptionWords.day(next.date),
+                    FactRow(title: SubscriptionWords.saysYear(next.date, rule: next.terms.repeatRule)
+                                ? SubscriptionWords.yearDay(next.date) : SubscriptionWords.day(next.date),
                             value: price(next.terms.value, next.terms.currency, estimated: next.terms.estimated))
                     FactRow(title: String(localized: "Siguen"),
                             value: SubscriptionWords.following(next.terms.repeatRule, anchor: next.terms.first, day: next.terms.day, after: next.date))
@@ -382,18 +396,21 @@ struct SubscriptionDetailView: View {
     private func shortDay(_ date: Date) -> String { SubscriptionWords.shortDay(date) }
 
     /// Where it stands: what needs a look, or this month's payment, or when it comes.
-    private func status(asks: [SubscriptionCharge], lastPaid: SubscriptionCharge?, next: Date?) -> String? {
+    private func status(asks: [SubscriptionCharge], lastPaid: SubscriptionCharge?, next: Date?, rule: RepeatRule) -> String? {
         if !asks.isEmpty { return String(localized: "Por verificar") }
         if let lastPaid, MonthNavigator.isSameMonth(lastPaid.date, as: AppClock.now) {
             return String(localized: "Pagado el \(shortDay(lastPaid.date))")
         }
-        return next.map { String(localized: "Próximo el \(shortDay($0))") }
+        return next.map { date in
+            let day = SubscriptionWords.saysYear(date, rule: rule) ? SubscriptionWords.yearDay(date) : shortDay(date)
+            return String(localized: "Próximo el \(day)")
+        }
     }
 
     /// As in the rest of the sheets; the year only when it isn't this one.
     private func paidDay(_ date: Date) -> String {
         if Calendar.current.isDate(date, equalTo: AppClock.now, toGranularity: .year) { return SubscriptionWords.day(date) }
-        return date.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale.current)).replacingOccurrences(of: ".", with: "")
+        return SubscriptionWords.yearDay(date)
     }
 }
 
