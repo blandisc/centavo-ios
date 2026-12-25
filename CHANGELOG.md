@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 ### Added
+- **«Algo no se anotó bien»,** en Ajustes y junto a un pago pendiente. Abre un correo ya escrito para avisarnos, sin montos, comercios ni tarjetas. Lo lees antes de mandarlo.
 - **«Privacidad» en Ajustes.** Al final de «Tus datos»: abre en Safari la página que dice qué se guarda y dónde.
 - **«Avisarme antes» en cada cobro.** Tu iPhone te avisa un día antes, a las 9 de la mañana: «Mañana se cobra Música». En los de cada año, una semana antes y ya viene encendido; si le falta menos, un día antes o esa misma mañana. Tocas el aviso y llegas a ese cobro. Si ya tenías alguno de cada año, «Cobros» te lo sugiere una vez.
 - **El día del gasto, siempre a la vista en «Cuándo».** Si tocas «Hoy» o «Ayer», regresas al día que traía con un toque, y conserva su hora.

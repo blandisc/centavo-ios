@@ -1243,3 +1243,4 @@ El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca co
 ## 2026-12-25 — «Privacidad» en Ajustes
 - **El último renglón de «Tus datos» abre la página de privacidad en Safari**, en el idioma de la app. La app no la descarga ni la consulta: sigue sin hacer llamadas por su cuenta.
 - La página vive en GitHub Pages de este repositorio (`/privacidad/` y `/privacy/`). Si el repositorio cambia de nombre, esa dirección deja de abrir en las versiones ya repartidas: antes hay que poner otra en la app.
+- **«Algo no se anotó bien»** (en Ajustes y en los pagos pendientes) abre un correo ya escrito: versión de la app, modelo de iPhone, iOS, idioma, moneda y cuántos pagos quedaron pendientes. Nunca montos, comercios, tarjetas ni el texto de un aviso (`ReportTests`). Lo manda la persona desde su app de correo; la app no envía nada. Falta el sí del dueño para instalarlo.

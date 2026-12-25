@@ -266,6 +266,7 @@ struct PendingPaymentsPanel: View {
             if showsList {
                 ForEach(pending) { row($0).movesAsOne().transition(.unfold) }
                 if hasUnread || folds { footer.movesAsOne().transition(.unfold) }
+                report.movesAsOne().transition(.unfold)
             }
         }
         .padding(.horizontal, Theme.Space.m)
@@ -374,6 +375,15 @@ struct PendingPaymentsPanel: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .overlay(alignment: .top) { Perforation() }
+    }
+
+    private var report: some View {
+        ReportButton(identifier: "pendientes-reportar") {
+            LinkActionLabel("Algo no se anotó bien", systemImage: "envelope", alignment: .leading, fillsWidth: false)
+        }
+        .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
         .overlay(alignment: .top) { Perforation() }
     }

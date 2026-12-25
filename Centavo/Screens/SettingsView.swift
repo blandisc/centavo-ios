@@ -77,6 +77,9 @@ struct SettingsView: View {
                     .disabled(location == .denied)
                     .accessibilityIdentifier("ajustes-ubicacion")
                     if location == .denied { locationWayOut }
+                    ReportButton(identifier: "ajustes-reportar") {
+                        IconRow("Algo no se anotó bien", systemImage: "envelope") { EmptyView() }
+                    }
                 } header: {
                     Text("Wallet").ticketCaption()
                 } footer: {

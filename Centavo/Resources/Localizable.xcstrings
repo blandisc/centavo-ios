@@ -10751,6 +10751,138 @@
         }
       }
     },
+    "Algo no se anotó bien" : {
+      "comment" : "Row in Settings and under the pending payments: opens a mail to the developer.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Something wasn’t logged right"
+          }
+        }
+      }
+    },
+    "Al día: algo no se anotó bien" : {
+      "comment" : "Subject of that mail.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al día: something wasn’t logged right"
+          }
+        }
+      }
+    },
+    "Cuéntanos qué pasó. No hace falta que escribas montos ni comercios:" : {
+      "comment" : "First line of that mail; the person writes under it.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tell us what happened. No need to write amounts or stores:"
+          }
+        }
+      }
+    },
+    "Esto nos ayuda a encontrar la falla. Borra lo que no quieras mandar:" : {
+      "comment" : "In that mail, over the app and iPhone details.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This helps us find the problem. Delete anything you’d rather not send:"
+          }
+        }
+      }
+    },
+    "Idioma y región: %@" : {
+      "comment" : "In that mail.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Language and region: %@"
+          }
+        }
+      }
+    },
+    "Moneda: %@" : {
+      "comment" : "In that mail: the main currency’s code.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currency: %@"
+          }
+        }
+      }
+    },
+    "Avisos de Wallet sin monto: %lld" : {
+      "comment" : "In that mail: how many are pending.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wallet notifications with no amount: %lld"
+          }
+        }
+      }
+    },
+    "Pagos que no se pudieron guardar: %lld" : {
+      "comment" : "In that mail: how many are pending.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Payments that couldn’t be saved: %lld"
+          }
+        }
+      }
+    },
+    "Abre un correo ya escrito. Lo lees antes de mandarlo." : {
+      "comment" : "VoiceOver hint.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens an email that’s already written. You read it before sending."
+          }
+        }
+      }
+    },
+    "No se pudo abrir el correo" : {
+      "comment" : "Alert title.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mail couldn’t be opened"
+          }
+        }
+      }
+    },
+    "Escríbenos a %@ y cuéntanos qué pasó." : {
+      "comment" : "Alert detail; the variable is an email address.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Write to us at %@ and tell us what happened."
+          }
+        }
+      }
+    },
     "Privacidad" : {
       "comment" : "Settings, last row of “Your data”: opens the privacy policy in Safari.",
       "extractionState" : "manual",
