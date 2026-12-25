@@ -91,6 +91,6 @@ The entitlement override applies to the app and widget targets, which share the 
 | `docs/` | Product decisions, design and research |
 | `project.yml` | XcodeGen configuration |
 
-The product is called **Al día**. The repository and Xcode targets retain the internal name **Centavo**.
+The product is called **Al día**. The repository and Xcode targets retain the internal name `Centavo`.
 
 <p align="center"><sub>Built for everyday life.</sub></p>

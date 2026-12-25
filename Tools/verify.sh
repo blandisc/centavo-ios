@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 mode="${1:-all}"
 # Design-system lint first: it takes a second and catches raw values before a long build.
 Tools/lint-design.sh --quiet
+# «Al día» in everything a person reads, never the internal name.
+python3 Tools/check-nombre.py
 if [[ "$mode" == all || "$mode" == package ]]; then
   (cd Packages/CentavoCore && swift test)
   # Again on GitHub's clock: at seven in the evening in Mexico it is already tomorrow there, and two

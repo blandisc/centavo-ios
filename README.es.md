@@ -91,6 +91,6 @@ Ese cambio de permisos aplica a la app y al widget, que comparten el llavero. La
 | `docs/` | Decisiones de producto, diseño e investigación |
 | `project.yml` | Configuración de XcodeGen |
 
-El producto se llama **Al día**. El repositorio y el proyecto de Xcode conservan su nombre interno, **Centavo**.
+El producto se llama **Al día**. El repositorio y el proyecto de Xcode conservan su nombre interno, `Centavo`.
 
 <p align="center"><sub>Hecha para todos los días.</sub></p>

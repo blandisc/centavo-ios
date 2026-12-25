@@ -1220,3 +1220,10 @@ El dueño eligió: «Vamos con tu recomendación. […] que sea un poquito más 
 - **La categoría y la tarjeta usan todo el ancho del renglón.** Antes le guardaban lugar al importe y «Elegir categoría · Banco azul» se partía. Con letra de accesibilidad sí ocupa más líneas, para no cortar nada. Lo decidió Torre de control: era un defecto.
 - **Los días siguen separados** (IN2, más juntos, se descartó: se leían peor).
 - **La nota del mes queda a la misma distancia de lo de arriba y de la lista** (estaba a 37 y a 22 puntos).
+
+## 2026-12-25 · «Al día» en todo lo que se lee
+El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca como al día».
+- **Ya lo decían** los textos en español e inglés, los permisos, los avisos, los widgets, Siri y Atajos, lo que se exporta, el respaldo y su carpeta en iCloud Drive. Faltaba el nombre corto (`CFBundleName`) de la app y de los widgets.
+- **«Centavo» se queda por dentro:** identificadores, `centavo://`, el grupo compartido, el llavero, las carpetas y el nombre del programa. Cambiar uno pierde datos o rompe la automatización de Wallet.
+- **Donde todavía se alcanza a ver:** los informes de fallas del iPhone (Ajustes › Privacidad › Análisis) usan el nombre del programa. Se deja así.
+- Lo cuidan `Tools/check-nombre.py`, antes de cada compilación, y `AppNameTests`, sobre la app armada.

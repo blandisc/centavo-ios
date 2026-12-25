@@ -65,7 +65,8 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: "Al día"
         INFOPLIST_KEY_NSFaceIDUsageDescription: "Para confirmar que eres tú antes de mostrar o cambiar la contraseña del respaldo, restaurarlo o copiar tus datos."
         INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Para guardar dónde pagaste cada gasto, como lo muestra Wallet. Solo si enciendes «Guardar dónde pagas»."
-        # Merged with the generated keys: only the launch screen lives there.
+        # Merged with the generated keys. `CFBundleName` is there because the generated one is the
+        # target's, «Centavo», and iOS shows it where the display name doesn't reach (2026-12-25).
         INFOPLIST_FILE: Centavo/Info.plist
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UIUserInterfaceStyle: Dark
@@ -93,6 +94,7 @@ targets:
       path: CentavoWidgets/Info.plist
       properties:
         CFBundleDisplayName: Al día
+        CFBundleName: Al día
         # Spanish first; English from CentavoWidgets/Localizable.xcstrings (2026-11-18).
         CFBundleLocalizations: [es, en]
         CFBundleShortVersionString: $(MARKETING_VERSION)
