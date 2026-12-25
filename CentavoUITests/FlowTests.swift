@@ -1959,12 +1959,8 @@ final class FlowTests: XCTestCase {
         app.textFields["fijo-nombre"].tap()
         app.textFields["fijo-nombre"].typeText("Limpieza")
         let week = app.segmentedControls["frecuencia"].buttons["Semana"]
-        for _ in 0..<8 where !isClear(week, app) {
-            // Gone past it, it is above, and out of the tree once far enough.
-            let bar = app.navigationBars.firstMatch
-            let isPast = week.exists ? week.frame.midY <= bar.frame.maxY : !app.textFields["fijo-nombre"].exists
-            if isPast { scrollFormBack(app) } else { scrollForm(app) }
-        }
+        // In short, held drags: a fling on the closed Duo went past it.
+        bringClear(week, app)
         week.tap()
         XCTAssertTrue(week.isSelected, "No quedó «Semana»")
         choose(app, "alone")
