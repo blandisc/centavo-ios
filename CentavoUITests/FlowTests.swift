@@ -1838,20 +1838,39 @@ final class FlowTests: XCTestCase {
     /// (`simctl push`), con `TEST_RUNNER_CENTAVO_AVISO=1`.
     func testTocarElAvisoAbreSuCobro() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["CENTAVO_AVISO"] != nil, "Necesita un aviso mandado desde fuera")
+        try waitForNotice(of: "Ondas", timeout: 90)
+    }
+
+    /// El aviso de verdad: lo programa la app y lo entrega el iPhone solo, sin que nadie lo mande.
+    /// Pide que en el simulador falte poco para las 9 (`TEST_RUNNER_CENTAVO_NUEVE=1`).
+    func testElAvisoLlegaSoloALasNueve() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["CENTAVO_NUEVE"] != nil, "Necesita un simulador que vaya a dar las 9")
+        // Due on the 26th: told on the 25th.
+        try waitForNotice(of: "Trazo Pro", timeout: 45 * 60, reopens: false)
+    }
+
+    private func waitForNotice(of name: String, timeout: TimeInterval, reopens: Bool = true) throws {
         let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"])
         openCharges(app)
-        let row = app.buttons["renglon-Ondas"].firstMatch
+        let row = app.buttons["renglon-\(name)"].firstMatch
         for _ in 0..<8 where !row.isHittable { surface(app).swipeUp(velocity: .slow) }
-        require(row, "No está «Ondas»").tap()
+        require(row, "No está «\(name)»").tap()
         let toggle = app.switches["avisarme-antes"]
         for _ in 0..<8 where !isClear(toggle, app) { scrollForm(app) }
         turnOn(toggle, "Avisarme antes")
         allowNotices()
-        // Opened again with nothing on top: a sheet left open stays, and has the same switch.
-        app.terminate()
-        app.launch()
-        XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20), "No volvió a abrir")
+        // Nothing on top: a sheet left open stays, and has the same switch. The demo forgets what was
+        // turned on when it opens again, and the iPhone would no longer have what to tell.
         let detail = app.navigationBars.buttons["Editar"]
+        if reopens {
+            app.terminate()
+            app.launch()
+        } else {
+            app.buttons["hoja-cancelar"].firstMatch.tap()
+            XCTAssertTrue(detail.waitForNonExistence(timeout: 10), "No cerró la ficha")
+            require(app.buttons["hoja-listo"], "No está «Listo»").tap()
+        }
+        XCTAssertTrue(app.buttons["Anotar gasto"].waitForExistence(timeout: 20), "No volvió a abrir")
         XCTAssertFalse(detail.exists, "Ya estaba en un cobro")
         // Another app in front: the home button does nothing on the iPhone Duo's simulator.
         XCUIApplication(bundleIdentifier: "com.apple.Preferences").launch()
@@ -1862,14 +1881,15 @@ final class FlowTests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 20), .completed, "La app no salió de la pantalla")
         let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let banner = phone.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "Mañana se cobra Ondas")).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 90), "No llegó el aviso")
+            .matching(NSPredicate(format: "label CONTAINS %@", "Mañana se cobra \(name)")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: timeout), "No llegó el aviso")
+        print("AVISO \(Int(Date().timeIntervalSince1970))")
         snap("aviso-llega")
         banner.tap()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "No abrió la app")
         require(detail, "No abrió la ficha del cobro")
         require(app.switches["avisarme-antes"], "No es la ficha del cobro")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Ondas")).firstMatch.exists, "Abrió otro cobro")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", name)).firstMatch.exists, "Abrió otro cobro")
         snap("aviso-tocado")
     }
 
