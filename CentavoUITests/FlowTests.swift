@@ -268,6 +268,9 @@ final class FlowTests: XCTestCase {
         let bar = app.buttons["hoja-guardar"].frame
         let screen = app.windows.firstMatch.frame
         XCTAssertLessThan(screen.maxY - bar.minY, 90, "La barra de abajo creció")
+        let title = require(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Cuándo'")).firstMatch, "No está «Cuándo»")
+        let summary = app.descendants(matching: .any)["resumen-guardar"].firstMatch
+        XCTAssertEqual(summary.frame.minX, title.frame.minX, accuracy: 1, "El resumen no empieza donde los títulos")
         let tiles = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'categoria-'")).allElementsBoundByIndex.map(\.frame)
         let left = tiles.map(\.minX).min() ?? 0, right = tiles.map(\.maxX).max() ?? 0
         for id in ["con-que", "no-cuenta", "se-repite", "mas-detalles", "borrar-gasto"] {

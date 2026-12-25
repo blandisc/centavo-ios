@@ -13,11 +13,12 @@ private struct SaveBar: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// On the closed iPhone Duo the words inside a card start a little further in; the button doesn't.
-    @State private var hasSideColumn = false
+    /// On the iPhone Duo, closed (its column at the side) or open (a wide sheet), the words inside a
+    /// card start a little further in; the button doesn't.
+    @State private var startsFurtherIn = false
 
     /// On the line of the sections' text (card 16 + row 16).
-    private var textInset: CGFloat { hasSideColumn ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l }
+    private var textInset: CGFloat { startsFurtherIn ? Theme.Space.l + Theme.Space.xxs : Theme.Space.l }
 
     var body: some View {
         // With accessibility type, side by side left the summary three letters wide: «Falt…»,
@@ -31,7 +32,9 @@ private struct SaveBar: View {
             saveButton(stacked: stacked)
         }
         .cardMargins()
-        .onGeometryChange(for: Bool.self) { $0.safeAreaInsets.trailing > 0 } action: { hasSideColumn = $0 }
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.safeAreaInsets.trailing > 0 || proxy.size.width >= Theme.Size.wideSheet
+        } action: { startsFurtherIn = $0 }
     }
 
     @ViewBuilder private func summaryLine(stacked: Bool) -> some View {
