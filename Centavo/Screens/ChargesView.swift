@@ -292,37 +292,37 @@ struct ChargesView: View {
             .padding(.vertical, Theme.Space.s)
             .accessibilityElement(children: .combine)
             .opacity(cardOpacity)
+            .fadingRow(isGone: answered != nil)
             Button { answer(ids, wasAsked: true, isOn: true) } label: { LinkActionLabel("Sí, avísame", alignment: .leading) }
                 .buttonStyle(.borderless)
                 .evenRow()
                 .opacity(cardOpacity)
+                .fadingRow(isGone: answered != nil)
                 .accessibilityIdentifier("avisos-anuales-si")
             Button { answer(ids, wasAsked: true, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
                 .buttonStyle(.borderless)
                 .evenRow()
                 .opacity(cardOpacity)
+                .fadingRow(isGone: answered != nil, isLast: true)
                 .accessibilityIdentifier("avisos-anuales-no")
         } header: {
             Text("Avisos").ticketCaption().opacity(cardOpacity)
         }
-        .listRowBackground(Theme.surface.opacity(cardOpacity))
-        .listRowSeparator(answered == nil ? .automatic : .hidden)
     }
 
     private func silencedNote(_ ids: [String]) -> some View {
         Section {
-            NoticesOffText().padding(.vertical, Theme.Space.s).anchorsRowSeparator().opacity(cardOpacity)
-            NoticesOffLink().evenRow().opacity(cardOpacity)
+            NoticesOffText().padding(.vertical, Theme.Space.s).opacity(cardOpacity).fadingRow(isGone: answered != nil)
+            NoticesOffLink().evenRow().opacity(cardOpacity).fadingRow(isGone: answered != nil)
             Button { answer(ids, wasAsked: false, isOn: false) } label: { LinkActionLabel("No avisarme", alignment: .leading, isQuiet: true) }
                 .buttonStyle(.borderless)
                 .evenRow()
                 .opacity(cardOpacity)
+                .fadingRow(isGone: answered != nil, isLast: true)
                 .accessibilityIdentifier("avisos-anuales-no")
         } header: {
             Text("Avisos").ticketCaption().opacity(cardOpacity)
         }
-        .listRowBackground(Theme.surface.opacity(cardOpacity))
-        .listRowSeparator(answered == nil ? .automatic : .hidden)
     }
 
     private func answer(_ ids: [String], wasAsked: Bool, isOn: Bool) {

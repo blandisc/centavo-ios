@@ -242,6 +242,33 @@ extension View {
     /// The form's own air around a key of 44 made them 52, 74 and 80 (2026-12-24).
     /// `TicketMenuPicker` and `DestructiveRowButton` bring it; the system's switch already measures it.
     func evenRow() -> some View { modifier(EvenRow()) }
+
+    /// A row of a card that fades before its room closes. The list swaps its own background and
+    /// separators at once or late (2026-12-25), so both are drawn here and leave with the text.
+    func fadingRow(isGone: Bool, isLast: Bool = false) -> some View {
+        listRowSeparator(.hidden)
+            .listRowBackground(FadingRowBackground(isGone: isGone, isLast: isLast))
+    }
+}
+
+private struct FadingRowBackground: View {
+    let isGone: Bool
+    let isLast: Bool
+
+    var body: some View {
+        Theme.surface
+            .overlay(alignment: .bottom) {
+                if !isLast {
+                    Rectangle()
+                        .fill(Color(.separator))
+                        .frame(height: Theme.Stroke.hairline)
+                        .padding(.horizontal, Theme.Size.rowInset)
+                }
+            }
+            .opacity(isGone ? Theme.Opacity.hidden : Theme.Opacity.visible)
+            // The list hosts it apart: the animation of the tap doesn't reach it.
+            .animation(Theme.Motion.revealOut, value: isGone)
+    }
 }
 
 private struct EvenRow: ViewModifier {

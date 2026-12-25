@@ -1855,7 +1855,11 @@ final class FlowTests: XCTestCase {
         XCTAssertFalse(detail.exists, "Ya estaba en un cobro")
         // Another app in front: the home button does nothing on the iPhone Duo's simulator.
         XCUIApplication(bundleIdentifier: "com.apple.Preferences").launch()
-        XCTAssertNotEqual(app.state, .runningForeground, "La app no salió de la pantalla")
+        // Asked right away it may still say it is in front, with the Mac busy.
+        let left = XCTNSPredicateExpectation(predicate: NSPredicate { app, _ in
+            (app as? XCUIApplication)?.state != .runningForeground
+        }, object: app)
+        XCTAssertEqual(XCTWaiter().wait(for: [left], timeout: 20), .completed, "La app no salió de la pantalla")
         let phone = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let banner = phone.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", "Mañana se cobra Ondas")).firstMatch

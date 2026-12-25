@@ -77,6 +77,8 @@ extension Theme {
     /// Fixed sizes. The ones marked «scaled» are base values for an `@ScaledMetric`, never a
     /// plain `frame`: they must grow with the text next to them.
     enum Size {
+        /// 20 pt: how far from the edge of its card the list writes a row and draws its separator.
+        static let rowInset: CGFloat = 20
         /// 44 pt: Apple's minimum tap target. Every button and tappable row is at least this.
         static let tapTarget: CGFloat = 44
         /// 34 pt: label height inside a capsule button (the capsule adds the rest to 44).
