@@ -44,7 +44,7 @@ func main() throws {
 
 @MainActor
 func split(from: UInt64, total: UInt64) throws {
-    let start = Date(), parts = 4
+    let start = Date(), parts = Int(option("--procesos") ?? 4)
     let running = try (0..<parts).map { part in
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])

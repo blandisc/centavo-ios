@@ -431,7 +431,8 @@ final class Story {
     private func tell(_ phone: Phone) {
         print("\niPhone \(phone.name) al final:")
         for one in phone.sorted {
-            let how = one.repeatsMonthly == true ? "se repite" : one.isRepeat == true ? "cobro \(one.fixedID?.prefix(5) ?? "")" : ""
+            let apart = String(format: "%.7f", one.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1))
+            let how = one.repeatsMonthly == true ? "se repite (\(apart))" : one.isRepeat == true ? "cobro \(one.fixedID?.prefix(5) ?? "")" : ""
             print("  \(Self.show(one.date))  \(one.merchant)  \(one.amount)  \(how)")
         }
         #if !SIN_APARTADO
