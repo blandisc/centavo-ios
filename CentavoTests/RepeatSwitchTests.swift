@@ -163,6 +163,49 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertEqual(other.repeatsMonthly, true)
     }
 
+    /// Lo que escribió uno que se detuvo sigue siendo suyo: el otro lo tomaba como su pago y perdía el propio.
+    func testWhatOneThatStoppedWroteIsStillItsOwn() throws {
+        let one = spend(3000, "Colegiatura", at(2, 10)), other = spend(3000, "Colegiatura", at(2, 10))
+        try context.save()
+        try choose(.alone, one, at(2, 17))
+        try choose(.alone, other, at(2, 17))
+        _ = try RecurringExpenses.logDue(in: context, now: at(3, 17))
+        let id = try XCTUnwrap(one.fixedID)
+        SubscriptionBook.choose(.none, for: id, like: one, now: at(3, 17))
+        _ = try RecurringExpenses.logDue(in: context, now: at(3, 17))
+        let all = try rows(), mine = all.indices.filter { all[$0].fixedID == id || all[$0].fixedOf == id }
+        XCTAssertEqual(mine.count, 2)
+        let payments = SubscriptionBook.payments(all, primary: "MXN")
+        XCTAssertTrue(mine.allSatisfy { payments[$0].isKept })
+    }
+
+    /// El otro iPhone lo empezó solo a las 9:00 y aquí ya estaba, más tarde ese día: es el mismo cobro.
+    func testOneStartedAloneOnTheOtherIPhoneIsTheSameCharge() throws {
+        let rent = spend(100, "Renta", at(3, 10, hour: 12))
+        try choose(.alone, rent, at(3, 11))
+        let id = try XCTUnwrap(rent.fixedID), nine = at(3, 10, hour: 9)
+        let theirs = spend(100, "Renta", nine.addingTimeInterval(0.000_2))
+        theirs.category = SubscriptionBook.category
+        (theirs.isRepeat, theirs.fixedOf) = (true, id)
+        theirs.fixedID = ChargeName(due: nine, own: "\(UUID().uuidString)~\(id)", calendar: .current).id
+        try context.save()
+        _ = try RecurringExpenses.logDue(in: context, now: at(3, 11))
+        XCTAssertEqual(try rows().map(\.fixedID), [id])
+        _ = try RecurringExpenses.logDue(in: context, now: at(3, 14))
+        XCTAssertEqual(try rows().count, 1, "Lo que se apartó no vuelve")
+    }
+
+    /// Dos hijos en la misma escuela, con colegiatura distinta: los dos se ven, aunque el gasto de uno venga en camino.
+    func testTwoOfOneShopWithTheirOwnPriceAreBothShown() throws {
+        let now = at(3, 17), one = spend(3000, "Colegiatura", at(3, 10)), other = spend(3500, "Colegiatura", at(3, 10))
+        try choose(.alone, one, now)
+        try choose(.alone, other, now)
+        let its = try XCTUnwrap(other.fixedID)
+        context.delete(other)
+        try context.save()
+        XCTAssertEqual(ChargeWays.onTheirWay(originals: [one], plans: [], now: now).map(\.id.uuidString), [its])
+    }
+
     /// Visto en la 454 (26 dic 2026): cada semana, con uno sin pagar; se cambia a cada mes y luego a «Solo», y el
     /// gasto del día 1 salía dos veces.
     func testFromWeeksToMonthsAndByItselfWritesNothingTwice() throws {
