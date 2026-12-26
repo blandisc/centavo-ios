@@ -33,7 +33,9 @@ private struct SaveBar: View {
         }
         .cardMargins()
         .onGeometryChange(for: Bool.self) { proxy in
+            #if compiler(>=6.4)
             if #available(iOS 27, *) { return true }
+            #endif
             return proxy.safeAreaInsets.trailing > 0 || proxy.size.width >= Theme.Size.wideSheet
         } action: { startsFurtherIn = $0 }
     }
