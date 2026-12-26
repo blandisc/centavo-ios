@@ -412,13 +412,15 @@ private struct KeepsNameInView: ViewModifier {
     let isFocused: Bool
     let isEmpty: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// With the other sizes the name is never under the bar, and the form stays still.
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private struct Moment: Hashable { let isFocused: Bool, isEmpty: Bool }
 
     func body(content: Content) -> some View {
         ScrollViewReader { form in
             content.task(id: Moment(isFocused: isFocused, isEmpty: isEmpty)) {
-                guard isFocused else { return }
+                guard isFocused, typeSize.isAccessibilitySize else { return }
                 try? await Task.sleep(for: Self.settles)
                 guard !Task.isCancelled else { return }
                 withAnimation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion)) {
