@@ -27,6 +27,13 @@ enum ReminderBook {
         guard let old, old != new, let isOn = choice(old), choice(new) == nil else { return }
         set(new, to: isOn, at: since(old) ?? AppClock.now)
     }
+
+    /// Noted by itself again, it is the one it was (`Subscription.series`), with what was last said of it.
+    static func carryBack(from one: Subscription) {
+        let id = one.id.uuidString, series = one.seriesID.uuidString
+        guard id != series, let isOn = choice(id), choice(series) != isOn else { return }
+        set(series, to: isOn)
+    }
 }
 
 /// «Avisarme antes» in a sheet, until it is saved. A yearly charge comes with it on: those are the

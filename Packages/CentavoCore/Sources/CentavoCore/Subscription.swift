@@ -30,6 +30,9 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     /// `false`: marked from an expense that doesn't count (work pays it back), so nothing is set
     /// apart for it. `nil` is the usual one.
     public var counts: Bool?
+    /// The fixed expense it was before it waited for its payment, when it has another id than that one: noted by
+    /// itself again, it is that one and not a new one, on every iPhone (2026-12-25). Optional: from before it decode.
+    public var series: UUID?
 
     public struct Terms: Codable, Hashable, Sendable {
         /// The day these terms begin to rule.
@@ -136,12 +139,31 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         settled = try values.decodeIfPresent(Date.self, forKey: .settled)
         deleted = try values.decodeIfPresent(Bool.self, forKey: .deleted)
         counts = try values.decodeIfPresent(Bool.self, forKey: .counts)
+        series = try values.decodeIfPresent(UUID.self, forKey: .series)
         guard !terms.isEmpty, terms.allSatisfy({ $0.repeatRule.stored == $0.rule }) else {
             throw DecodingError.dataCorruptedError(forKey: .terms, in: values, debugDescription: "No terms this version knows")
         }
     }
 
     public var until: Date? { untilDay?.start() }
+
+    /// The id it has when the app notes it by itself.
+    public var seriesID: UUID { series ?? id }
+
+    /// `series` waits for its payment from now on. What was deleted never returns under its id, so each time it takes
+    /// the next one, the same on two iPhones without a network: with one at random they were two, and everything
+    /// was noted twice (2026-12-25). `stored`: the saved list, with the deleted ones.
+    public mutating func wait(as series: UUID, first: UUID? = nil, stored: String) {
+        let known = Set(Self.everyone(stored).map(\.id))
+        let later = (1...UInt8.max).lazy.map { turn in
+            var bytes = series.uuid
+            bytes.14 ^= turn
+            return UUID(uuid: bytes)
+        }
+        guard let next = ([first ?? series] + later).first(where: { !known.contains($0) }) else { return }
+        id = next
+        self.series = next == series ? nil : series
+    }
 
     /// What rules now.
     public var current: Terms {
@@ -164,7 +186,11 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     /// The symbol and color picked for the ones that no longer wait, by id: written down by the app
     /// under that same id, they still look like themselves.
     public static func looks(_ stored: String) -> [String: (icon: String, color: Int)] {
-        everyone(stored).filter { $0.deleted == true }.reduce(into: [:]) { $0[$1.id.uuidString] = ($1.icon, $1.color) }
+        everyone(stored).filter { $0.deleted == true }.sorted { $0.changed ?? .distantPast < $1.changed ?? .distantPast }
+            .reduce(into: [:]) {
+                $0[$1.id.uuidString] = ($1.icon, $1.color)
+                $0[$1.seriesID.uuidString] = ($1.icon, $1.color)
+            }
     }
 
     private static func everyone(_ stored: String) -> [Subscription] {

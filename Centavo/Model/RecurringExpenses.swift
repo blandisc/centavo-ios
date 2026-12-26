@@ -39,6 +39,8 @@ enum RecurringExpenses {
         let ids = Set(originals.compactMap(\.fixedID) + FixedPlan.saved.map(\.id.uuidString))
         var copies = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.isRepeat == true },
                                                                 sortBy: [SortDescriptor(\.date)]))
+        // What two iPhones said of one row came mixed: one that repeats is the first, never a copy of itself.
+        copies.removeAll { $0.repeatsMonthly == true }
         // Stopped here and deleted there: deleted.
         var ended = dropDeleted(copies.filter(isStopped), in: context)
         copies.removeAll { ended.contains(ObjectIdentifier($0)) }
