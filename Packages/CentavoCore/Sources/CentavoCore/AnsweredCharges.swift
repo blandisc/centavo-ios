@@ -36,6 +36,11 @@ public enum AnsweredCharges {
         Set(answers(stored).filter { $0.value.isGone && $0.value.moved == true }.keys)
     }
 
+    /// Every day something was said of, taken away or put back, and the expense it was.
+    public static func days(_ stored: String) -> [String: String] {
+        answers(stored).filter { isDay($0.key) }.compactMapValues(\.row)
+    }
+
     /// The expense a series starts from: what was last said of it, and the very date it has.
     public static func original(_ fixedID: String) -> String { "\(fixedID)|original" }
 

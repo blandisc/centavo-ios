@@ -912,4 +912,47 @@ final class RecurringExpensesTests: XCTestCase {
         try RecurringExpenses.logDue(in: context, now: at(9, 30))
         XCTAssertEqual(try all().last?.amount, 186)
     }
+
+    /// Cambiado dos veces, o borrado en el día del siguiente: el siguiente se anota igual.
+    func testMovingOneThroughTheDayOfTheNextDoesNotSkipIt() throws {
+        for isDeleted in [false, true] {
+            forgetWhatWasSaid()
+            defer { forgetWhatWasSaid() }
+            try all().forEach(context.delete)
+            _ = addNetflix()
+            try RecurringExpenses.logDue(in: context, now: at(9, 30))
+            let one = try XCTUnwrap(all().last)
+            // A mano, a otra hora del día en que toca el siguiente.
+            for day in [at(10, 24).addingTimeInterval(3_600), at(10, 26)] {
+                let before = one.date
+                one.date = RecurringExpenses.freeDate(day, for: one, in: context)
+                try context.save()
+                RecurringExpenses.answer(moved: one, from: before)
+                if isDeleted { break }
+            }
+            if isDeleted {
+                let taken = RecurringExpenses.Deletion(one, in: context)
+                context.delete(taken.expense)
+                try context.save()
+                taken.settle()
+            }
+            XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(10, 30)), 1)
+            XCTAssertTrue(try all().contains { $0.date == at(10, 24) })
+            XCTAssertFalse(try all().contains { $0.date == at(9, 24) })
+        }
+    }
+
+    /// Al día del primero tampoco: al dejar de repetir serían el mismo.
+    func testMovingOneToTheDayOfTheFirstKeepsBoth() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        let one = try XCTUnwrap(all().last)
+        one.date = RecurringExpenses.freeDate(at(8, 24), for: one, in: context)
+        RecurringExpenses.stopRepeating(netflix)
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().count, 2)
+    }
 }

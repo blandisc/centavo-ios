@@ -66,7 +66,7 @@ enum RecurringExpenses {
             context.delete(one.gone)
             changed = true
         }
-        let rows = Set((originals + copies).compactMap(\.fixedID))
+        var rows = Set((originals + copies).compactMap(\.fixedID))
         let movedFrom = moved.reduce(into: [String: Set<String>]()) { all, charge in
             if let row = taken[charge] ?? nil { all[row, default: []].insert(charge) }
         }
@@ -157,6 +157,7 @@ enum RecurringExpenses {
         // One that was moved and isn't on its new day either (a backup took it away) is to be written down
         // again (2026-12-25, independent review).
         let answeredHere = taken.filter { charge, row in !moved.contains(charge) || row.map(rows.contains) != false }.map(\.key)
+        let said = AnsweredCharges.days(answers)
         // Two originals nothing tells apart (made before the tie-break) are both kept, and log once.
         var seenIDs = Set<String>()
         for original in originals.sorted(by: { ($0.fixedID ?? "") < ($1.fixedID ?? "") }) {
@@ -171,7 +172,9 @@ enum RecurringExpenses {
             let dates = RecurringSchedule.dates(rule: rule, anchor: original.date, day: original.repeatDay,
                                                 after: original.repeatsThrough ?? original.date,
                                                 through: now, calendar: calendar)
-            for date in dates where !AnsweredCharges.isGone(of: id, date: date, in: answeredHere) {
+            let days = answeredHere.isEmpty || dates.isEmpty ? [] : Set(([original.date] + RecurringSchedule.dates(
+                rule: rule, anchor: original.date, day: original.repeatDay, after: original.date, through: now, calendar: calendar)).map { key(id, $0) })
+            for date in dates where !isAnswered(key(id, date), of: id, on: date, by: answeredHere, days: days, said: said) {
                 guard !existing.contains(key(id, date)), !takeLegacy(original, date, byDay: byDay) else { continue }
                 existing.insert(key(id, date))
                 let copy = Expense(amount: original.amount, currencyMarker: original.currencyMarker,
@@ -185,6 +188,8 @@ enum RecurringExpenses {
                 if let before = retired[key(id, date)], !rows.contains(before.row) {
                     copy.fixedID = before.row
                     copy.date = before.date ?? date
+                    // One id is one charge: moved, it was the one of two days.
+                    rows.insert(before.row)
                 }
                 copy.displayName = original.displayName
                 copy.categorySource = original.categorySource
@@ -217,6 +222,18 @@ enum RecurringExpenses {
             FixedPlan.save(FixedPlan.saved.filter { !startedPlans.contains($0.id) })
         }
         return logged
+    }
+
+    /// Whether the charge of a day was taken away. From another time zone it is worked out some hours apart,
+    /// so near is enough; but not when what was taken away is the charge of another day, that was on this one
+    /// for a while: moved twice, or deleted there, it took this one with it (2026-12-25).
+    private static func isAnswered(_ charge: String, of id: String, on date: Date, by gone: [String], days: Set<String>, said: [String: String]) -> Bool {
+        if gone.contains(charge) { return true }
+        return gone.contains { one in
+            guard AnsweredCharges.isGone(of: id, date: date, in: [one]) else { return false }
+            guard let row = said[one] else { return true }
+            return !said.contains { $0.value == row && $0.key != charge && days.contains($0.key) }
+        }
     }
 
     /// Which of several alike stays: the lowest. The one a stopped series is known by is never the one to go.
@@ -519,7 +536,7 @@ enum RecurringExpenses {
         if let original = original(of: row, in: context) {
             let dates = RecurringSchedule.dates(rule: original.rule, anchor: original.date, day: original.repeatDay, after: original.date,
                                                 through: date.addingTimeInterval(86_400), calendar: calendar)
-            for charge in dates.map({ key(of, $0) }) where (taken[charge] ?? nil) != row.fixedID && charge != chargeID(row) { used.insert(charge) }
+            for charge in ([original.date] + dates).map({ key(of, $0) }) where (taken[charge] ?? nil) != row.fixedID && charge != chargeID(row) { used.insert(charge) }
         }
         // Never into the next day.
         let step: TimeInterval = calendar.isDate(date, inSameDayAs: date.addingTimeInterval(60)) ? 1 : -1

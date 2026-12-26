@@ -326,6 +326,8 @@ final class Story {
         case .restore:
             guard let backup, restores < 3 else { return nil }
             restores += 1
+            // «Deshacer» dura unos segundos en Hoy: después de restaurar ya no está.
+            undoable[step.phone] = nil
             // Sin haber recibido todo, lo del respaldo puede quedar junto a lo que venía: la app avisa antes.
             if !isAlone, !phones.allSatisfy(\.isCaughtUp) { restoredEarly = true }
             try restore(backup.rows, backup.settings, in: phone)
