@@ -197,7 +197,7 @@ final class RepeatSwitchTests: XCTestCase {
 
     /// Dos hijos en la misma escuela, con colegiatura distinta: los dos se ven, aunque el gasto de uno venga en camino.
     func testTwoOfOneShopWithTheirOwnPriceAreBothShown() throws {
-        let now = at(3, 17), one = spend(3000, "Colegiatura", at(3, 10)), other = spend(3500, "Colegiatura", at(3, 10))
+        let now = at(3, 17), one = spend(3000, "Colegiatura", at(3, 10)), other = spend(3500, "Colegiatura", at(3, 10).addingTimeInterval(60))
         try choose(.alone, one, now)
         try choose(.alone, other, now)
         let its = try XCTUnwrap(other.fixedID)
