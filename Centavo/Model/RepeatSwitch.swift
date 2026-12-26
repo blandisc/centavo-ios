@@ -583,9 +583,10 @@ enum RepeatSwitch {
         let gone = PairedSave.Row(copy), taken = RecurringExpenses.Deletion(copy, in: context)
         func saveOrBack(_ settle: @MainActor () -> Void = {}) throws {
             do {
+                // First what goes with the copy, and last that it goes on waiting: the last choice rules.
                 try PairedSave.save(context, gone: gone) {
-                    settle()
                     taken.settle()
+                    settle()
                 }
             } catch {
                 context.rollback()

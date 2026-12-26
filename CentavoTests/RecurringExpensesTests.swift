@@ -334,17 +334,17 @@ final class RecurringExpensesTests: XCTestCase {
         XCTAssertEqual(try all().filter { $0.fixedOf == schools[1].fixedID }.map(\.date), [at(9, 5), at(10, 5)])
     }
 
-    /// A copy whose id no original here has (two devices each gave the same old original an id,
-    /// and the other's won) still counts: the charge isn't logged a second time.
-    func testACopyWithAnIDNobodyHereKnowsStillCounts() throws {
+    /// A copy of a series that isn't here stands in for nothing: another one with the same name and amount
+    /// skipped its own charge (2026-12-25). Better twice than lost.
+    func testACopyOfASeriesThatIsNotHereDoesNotTakeAnothersPlace() throws {
         _ = addNetflix()
         let orphan = Expense(amount: 219, currencyMarker: "MXN", merchant: "Netflix", date: at(9, 24))
         orphan.isRepeat = true
         orphan.fixedOf = "el-id-que-perdio"
         orphan.fixedID = "copia"
         context.insert(orphan)
-        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(10, 30)), 1, "Solo octubre")
-        XCTAssertEqual(try all().filter { $0.isRepeat == true }.map(\.date), [at(9, 24), at(10, 24)])
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(10, 30)), 2, "Septiembre y octubre")
+        XCTAssertEqual(try all().filter { $0.isRepeat == true }.map(\.date), [at(9, 24), at(9, 24), at(10, 24)])
     }
 
     /// A plan two devices started is one fixed expense: the same id, one copy a month.
@@ -710,8 +710,8 @@ final class RecurringExpensesTests: XCTestCase {
         XCTAssertEqual(netflix.repeatsThrough, at(9, 24))
     }
 
-    /// Al restaurar un respaldo anterior al último cobro, el que se vuelve a anotar es el mismo de antes:
-    /// el otro iPhone, que aún tiene el viejo, no borra ninguno.
+    /// Al restaurar un respaldo anterior al último cobro, el que se vuelve a anotar es el del mismo día y le gana
+    /// al viejo: en el otro iPhone, que aún lo tiene, queda uno, el nuevo (`ChargeName.again`).
     func testAChargeWrittenAgainAfterABackupIsTheSameOne() throws {
         defer { UserDefaults.standard.removeObject(forKey: RecurringExpenses.retiredKey) }
         let netflix = addNetflix()
@@ -723,12 +723,14 @@ final class RecurringExpensesTests: XCTestCase {
         netflix.repeatsThrough = at(8, 24)
         try context.save()
         try RecurringExpenses.logDue(in: context, now: at(9, 30))
-        XCTAssertEqual(try all().last?.fixedID, id)
+        let again = try XCTUnwrap(ChargeName(all().last?.fixedID)), first = try XCTUnwrap(ChargeName(id))
+        XCTAssertEqual(again.day, first.day)
+        XCTAssertLessThan(again.id, first.id)
         // Allá: el viejo y el nuevo juntos, hasta que el viejo se va solo.
         _ = copy(of: netflix, at(9, 24), 219, id: id ?? "")
         try context.save()
         try RecurringExpenses.logDue(in: context, now: at(9, 30))
-        XCTAssertEqual(try all().count, 3)
+        XCTAssertEqual(try all().map(\.fixedID), ["netflix", again.id])
     }
 
     /// Dos pagos distintos del mismo monto, a un mes: los dos se quedan y solo uno se repite.

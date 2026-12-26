@@ -57,7 +57,7 @@ public enum SubscriptionMerge {
         let kept = Set(back.compactMap { ($0 as? Item)?["id"] as? String })
         let gone = elements(previous).compactMap { element -> Any? in
             guard let item = element as? Item, let id = item["id"] as? String, !kept.contains(id) else { return nil }
-            return staying && item["way"] == nil ? item : chosen(item, id: id, in: staying)
+            return staying && !alone.contains(id) ? item : chosen(item, id: id, in: staying)
         }
         return text(back + gone)
     }

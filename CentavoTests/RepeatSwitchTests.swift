@@ -100,7 +100,7 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertTrue(try rows().isEmpty, "Puede venir en camino")
         XCTAssertEqual(ChargeWays.onTheirWay(originals: [], plans: [], now: now).map(\.merchant), ["Renta"])
         _ = try RecurringExpenses.logDue(in: context, now: at(3, 19))
-        XCTAssertEqual(FixedPlan.saved.count, 1)
+        XCTAssertEqual(try rows().count, 1)
         _ = try RecurringExpenses.logDue(in: context, now: at(3, 26))
         XCTAssertEqual(try rows().map(\.date).map { calendar.component(.day, from: $0) }, [18, 25], "Lo de antes no se anota otra vez")
     }

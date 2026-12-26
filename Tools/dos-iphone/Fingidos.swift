@@ -86,7 +86,7 @@ enum UserCatalog {
     static func same(_ left: String, _ right: String) -> Bool { left.lowercased() == right.lowercased() }
 }
 enum SubscriptionWords { static func look(for name: String, among: [Subscription]) -> (icon: String, color: Int) { ("tag", 0) } }
-enum ReminderBook { static func carry(from old: String?, to new: String) {} }
+enum ReminderBook { static func carry(from old: String?, to new: String) {}; static func carryBack(from one: Subscription) {} }
 @MainActor enum HomeModel { static var originals: FetchDescriptor<Expense> { FetchDescriptor(predicate: #Predicate { $0.repeatsMonthly == true }) } }
 enum ReminderChoice {
     static let key = "l"

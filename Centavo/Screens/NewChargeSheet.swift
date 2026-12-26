@@ -198,6 +198,7 @@ struct NewChargeSheet: View {
                         .focused($nameFocused)
                         .submitLabel(.done)
                         .accessibilityIdentifier("fijo-nombre")
+                        .id(KeepsNameInView.row)
                 } header: {
                     Text("Qué es").ticketCaption()
                 } footer: {
@@ -244,6 +245,7 @@ struct NewChargeSheet: View {
             }
             .ticketForm()
             .modifier(ShowsNotice())
+            .modifier(KeepsNameInView(isFocused: nameFocused, isEmpty: name.isEmpty))
             .scrollDismissesKeyboard(.immediately)
             .navigationBarTitleDisplayMode(.inline)
             .ticketBarTitle(barTitle)
@@ -398,5 +400,31 @@ struct NewChargeSheet: View {
         if let editing { FixedPlan.save(FixedPlan.saved.filter { $0.id != editing.id }) }
         notice.settle(made.id.uuidString, rule: rule, anchor: firstDate)
         dismiss()
+    }
+}
+
+/// With the largest text, the first letter made the save bar grow from one line to three, over the name being
+/// typed (2026-12-25): the form takes it to the top, as the expense's sheet does with «Comercio».
+private struct KeepsNameInView: ViewModifier {
+    static let row = "cobro-nombre-renglon"
+    /// Once the keyboard is up and the bar has grown, or the system's own scroll undoes it.
+    private static let settles = Duration.milliseconds(350)
+    let isFocused: Bool
+    let isEmpty: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private struct Moment: Hashable { let isFocused: Bool, isEmpty: Bool }
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { form in
+            content.task(id: Moment(isFocused: isFocused, isEmpty: isEmpty)) {
+                guard isFocused else { return }
+                try? await Task.sleep(for: Self.settles)
+                guard !Task.isCancelled else { return }
+                withAnimation(Theme.Motion.animation(Theme.Motion.quick, reduceMotion: reduceMotion)) {
+                    form.scrollTo(Self.row, anchor: .top)
+                }
+            }
+        }
     }
 }
