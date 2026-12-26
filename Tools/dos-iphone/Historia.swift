@@ -36,6 +36,8 @@ final class Story {
     private let phones: [Phone]
     private var now = calendar.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: 10))!
     private let tells: Bool
+    /// Un solo iPhone (`--uno`): lo que vive casi toda la gente. Aquí nada se acepta «aparte».
+    private var isAlone: Bool { phones.count == 1 }
 
     private struct Series {
         let rule: RepeatRule, first: Date, day: Int?
@@ -50,6 +52,8 @@ final class Story {
     private var plain: [String: Bool] = [:]
     private var changedBy: [String: Set<Int>] = [:]
     private var movedBy: [String: [(Int, Date)]] = [:], corrections: [String: [Decimal]] = [:]
+    /// En un solo iPhone nunca se ven dos del mismo cobro.
+    private var sawTwo: String?
     private var restores = 0, restoredEarly = false
     private var restored: Bool { restores > 0 }
     /// Cuántas veces la app quitó un renglón por su cuenta: hubo choque.
@@ -64,11 +68,18 @@ final class Story {
         azar = Azar(seed: seed ^ 0xABCD)
         Azar.app = Azar(seed: seed)
         self.tells = tells
-        phones = ["A", "B"].enumerated().map { [cloud] in Phone($1, container: containers[$0], cloud: cloud) }
+        phones = ["A", "B"].prefix(containers.count).enumerated().map { [cloud] in Phone($1, container: containers[$0], cloud: cloud) }
         for phone in phones {
             phone.all.forEach(phone.context.delete)
             try phone.context.save()
         }
+    }
+
+    /// Con un solo iPhone no hay nada que mandar ni recibir: esos pasos son de abrir la app, dejar pasar días y cambiar cobros.
+    static func steps(seed: UInt64, isAlone: Bool) -> [Step] {
+        guard isAlone else { return steps(seed: seed) }
+        let instead: [Kind: Kind] = [.up: .open, .down: .wait, .keys: .move]
+        return steps(seed: seed).map { Step(kind: instead[$0.kind] ?? $0.kind, phone: 0, a: $0.a, b: $0.b) }
     }
 
     static func steps(seed: UInt64) -> [Step] {
@@ -148,7 +159,7 @@ final class Story {
 
     /// Veía dos del mismo cobro y cambió uno: son dos cambios distintos, y quedan los dos.
     private func touchedOne(of named: String, on phone: Phone) {
-        if phone.all.filter({ name($0) == named }).count > 1 { changedBy[named] = [0, 1] }
+        if phone.all.filter({ name($0) == named }).count > 1 { changedBy[named] = [0, 1]; if isAlone { sawTwo = named } }
     }
 
     private func perform(_ step: Step) throws -> String? {
@@ -195,7 +206,9 @@ final class Story {
             return " «serie \(names)», \(rule == .monthly ? "cada mes" : "cada semana") desde \(Self.show(first))"
         case .move:
             guard let one = pick(phone.sorted.filter { $0.isRepeat == true && $0.fixedOf != $0.fixedID }), let named = name(one) else { return nil }
-            let days = [-4, -3, -2, -1, 1, 2, 3, 4][Int(step.b % 8)], from = one.date
+            // Con uno solo, también al día exacto del cobro de antes o del que sigue.
+            let choices = [-4, -3, -2, -1, 1, 2, 3, 4] + (isAlone ? [-7, 7, 7] : [])
+            let days = choices[Int(step.b % UInt64(choices.count))], from = one.date
             let to = Self.calendar.date(byAdding: .day, value: days, to: from)!
             guard to <= now else { return nil }
             touchedOne(of: named, on: phone)
@@ -314,7 +327,7 @@ final class Story {
             guard let backup, restores < 3 else { return nil }
             restores += 1
             // Sin haber recibido todo, lo del respaldo puede quedar junto a lo que venía: la app avisa antes.
-            if !phones.allSatisfy(\.isCaughtUp) { restoredEarly = true }
+            if !isAlone, !phones.allSatisfy(\.isCaughtUp) { restoredEarly = true }
             try restore(backup.rows, backup.settings, in: phone)
             #if !SIN_APARTADO
             try open(phone)
@@ -406,7 +419,7 @@ final class Story {
 
     private func check() -> Failure? {
         let seen = phones.map { phone in phone.sorted.map { Fields($0).values.map { $0.map { "\($0)" } ?? "·" }.joined(separator: " ") } }
-        if seen[0].sorted() != seen[1].sorted() {
+        if !isAlone, seen[0].sorted() != seen[1].sorted() {
             let one = Set(seen[0]).symmetricDifference(seen[1]).sorted().first ?? "uno está dos veces en uno solo"
             return Failure(what: "QUEDAN DISTINTOS", detail: one)
         }
@@ -416,6 +429,7 @@ final class Story {
             if count == 0, !deleted.contains(text) { return Failure(what: "SE PERDIÓ un gasto", detail: text) }
             if count > 1, undoneBy[text]?.count != 2, !restoredEarly { return Failure(what: "REPETIDO un gasto", detail: text) }
         }
+        if let sawTwo { return Failure(what: "REPETIDO un cobro", detail: sawTwo) }
         var accepted: Failure?
         for (id, one) in series.sorted(by: { $0.key < $1.key }) {
             let dates = RecurringSchedule.dates(rule: one.rule, anchor: one.first, day: one.day, after: one.first, through: now, calendar: Self.calendar)

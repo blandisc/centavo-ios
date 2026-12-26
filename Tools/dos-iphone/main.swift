@@ -8,14 +8,15 @@ func option(_ name: String) -> UInt64? {
 
 @MainActor
 func main() throws {
-    let containers = try (0..<2).map { _ in
+    let isAlone = CommandLine.arguments.contains("--uno")
+    let containers = try (0..<(isAlone ? 1 : 2)).map { _ in
         try ModelContainer(for: Expense.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
     func fails(_ seed: UInt64, _ steps: [Step], tells: Bool = false) throws -> Failure? {
         try Story(seed: seed, containers: containers, tells: tells).run(steps)
     }
     if let seed = option("--semilla") {
-        var steps = Story.steps(seed: seed)
+        var steps = Story.steps(seed: seed, isAlone: isAlone)
         guard let first = try fails(seed, steps) else { return print("La \(seed) sale bien.") }
         // Quita pasos mientras siga fallando de lo mismo.
         var shrank = true
@@ -36,7 +37,7 @@ func main() throws {
     guard let part = option("--parte") else { return try split(from: from, total: total) }
     let parts = option("--partes") ?? 1
     for seed in from..<(from + total) where seed % parts == part {
-        let story = try Story(seed: seed, containers: containers, tells: false), failure = try story.run(Story.steps(seed: seed))
+        let story = try Story(seed: seed, containers: containers, tells: false), failure = try story.run(Story.steps(seed: seed, isAlone: isAlone))
         if story.clashes > 0 { print("choca\t\(seed)\t") }
         if let failure { print("\(failure.what)\t\(seed)\t\(failure.detail)") }
     }
@@ -49,7 +50,7 @@ func split(from: UInt64, total: UInt64) throws {
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
         process.arguments = ["--parte", "\(part)", "--partes", "\(parts)", "--desde", "\(from)", "--historias", "\(total)"]
-            + CommandLine.arguments.filter { ["--sin-apartado", "--restaurar-como-antes"].contains($0) }
+            + CommandLine.arguments.filter { ["--sin-apartado", "--restaurar-como-antes", "--uno"].contains($0) }
         process.standardOutput = pipe
         try process.run()
         return (process, pipe)
@@ -68,7 +69,7 @@ func split(from: UInt64, total: UInt64) throws {
     let clashed = found.removeValue(forKey: "choca")?.count ?? 0
     let apart = found.filter { $0.key.hasPrefix("aparte") }.values.map(\.count).reduce(0, +)
     let bad = found.values.map(\.count).reduce(0, +) - apart
-    print("dos-iphone: \(total) historias en \(Int(Date().timeIntervalSince(start))) s, \(clashed) con choque, \(bad) mal, \(apart) aparte")
+    print("dos-iphone: \(total) historias\(CommandLine.arguments.contains("--uno") ? " de un solo iPhone" : "") en \(Int(Date().timeIntervalSince(start))) s, \(clashed) con choque, \(bad) mal, \(apart) aparte")
     for (what, all) in found.sorted(by: { $0.value.count > $1.value.count }) {
         let few = all.sorted { $0.seed < $1.seed }.prefix(4).map { "\($0.seed)" }.joined(separator: ", ")
         print("  \(what): \(all.count) (semillas \(few))")

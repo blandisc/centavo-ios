@@ -117,4 +117,43 @@ import Testing
         #expect(AnsweredCharges.originals(AnsweredCharges.join(after, later))["a"]?.date == Date(timeIntervalSinceReferenceDate: 2))
         #expect(AnsweredCharges.remembering(["200"], of: "b", in: before) == before)
     }
+
+    /// Cuenta lo que dos iPhone se mandan hasta quedar iguales, y falla si no se callan: se contestaban sin parar
+    /// por una nota que decían los dos en el mismo momento, distinta en un solo dato (25 dic).
+    @Test func twoPhonesStopAnsweringEachOther() {
+        let ids = ["a|1", "a|2", "a|original", "a|parado", "r|corregido"], rows: [String?] = [nil, "r", "s", "3.5"]
+        var options: [String] = []
+        for id in ids {
+            for row in rows {
+                for (gone, moved) in [(false, false), (true, false), (true, true)] {
+                    for was in [nil, "100"] as [String?] {
+                        options.append(AnsweredCharges.setting(id, row: row, gone: gone, moved: moved, was: was, in: "", now: now))
+                    }
+                }
+            }
+        }
+        for first in options {
+            for second in options {
+                var phones = [first, second], cloud = first, sent = 1, quiet = 0
+                // Cada uno junta lo que hay con lo suyo, y solo si cambió lo manda.
+                while quiet < 2, sent < 10 {
+                    for index in phones.indices {
+                        let both = AnsweredCharges.join(phones[index], cloud)
+                        phones[index] = both
+                        if both == cloud { quiet += 1 } else { (cloud, sent, quiet) = (both, sent + 1, 0) }
+                    }
+                }
+                #expect(sent <= 3, "No se callan: \(first) y \(second)")
+                #expect(phones[0] == phones[1])
+            }
+        }
+    }
+
+    /// Lo que se dice de una serie entera no se toca al mover uno de sus días.
+    @Test func movingADayLeavesTheStopAlone() {
+        let stopped = AnsweredCharges.setting(AnsweredCharges.stopped("a"), row: "3.5", gone: true, in: "", now: now)
+        let after = AnsweredCharges.setting(AnsweredCharges.original("a"), row: "3.5", gone: false, in: stopped, now: now)
+        #expect(AnsweredCharges.moved(after).isEmpty)
+        #expect(AnsweredCharges.stops(after).count == 1)
+    }
 }
