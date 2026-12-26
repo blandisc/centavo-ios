@@ -227,6 +227,7 @@ final class Story {
             changedBy[named, default: []].insert(step.phone)
             // El que se movió es el que se quitó: el otro se queda en su día.
             movedBy[named]?.removeAll { $0.0 == step.phone }
+            corrections[named] = nil
             if alike == 1 { deleted.insert(named) }
             if alike == 1, wasOriginal, let id = one.fixedID { series[id]?.isOver = true }
             try phone.use {
@@ -433,6 +434,14 @@ final class Story {
             let how = one.repeatsMonthly == true ? "se repite" : one.isRepeat == true ? "cobro \(one.fixedID?.prefix(5) ?? "")" : ""
             print("  \(Self.show(one.date))  \(one.merchant)  \(one.amount)  \(how)")
         }
+        #if !SIN_APARTADO
+        if CommandLine.arguments.contains("--detalle") {
+            phone.use {
+                for one in SetAside.entries { print("  apartado \(one.row.fixedID?.prefix(5) ?? "")  \(Self.show(one.row.date))  \(one.row.amount)  \(one.byHand ? "a mano" : "")  falta desde \(one.missedSince.map(Self.show) ?? "—")") }
+                print("  corregidos " + AnsweredCharges.corrected(UserDefaults.standard.string(forKey: AnsweredCharges.key) ?? "").map { String($0.prefix(5)) }.sorted().joined(separator: " "))
+            }
+        }
+        #endif
     }
 
     private static func show(_ date: Date) -> String {
