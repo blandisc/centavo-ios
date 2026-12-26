@@ -115,6 +115,45 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertEqual(try rows().count, 1)
     }
 
+    /// Dos colegiaturas iguales, del mismo día y monto, son dos cobros; el mismo gasto en dos iPhone es uno.
+    func testTwoAlikeAreTwoCharges() throws {
+        for how in [HowNoted.alone, .payment] {
+            SubscriptionBook.save([])
+            UserDefaults.standard.removeObject(forKey: Subscription.key)
+            try rows().forEach(context.delete)
+            let now = at(3, 17), one = spend(3000, "Colegiatura", at(2, 10)), other = spend(3000, "Colegiatura", at(2, 10))
+            XCTAssertEqual(ChargeWays.id(from: one, in: context), ChargeWays.id(from: other, in: context), "Sin encender ninguno")
+            try choose(how, one, now)
+            let first = how == .alone ? try XCTUnwrap(one.fixedID) : try XCTUnwrap(SubscriptionBook.saved.first).id.uuidString
+            XCTAssertNotEqual(ChargeWays.id(from: other, in: context), first)
+            guard how == .alone else { continue }
+            try choose(how, other, now)
+            _ = try RecurringExpenses.logDue(in: context, now: now)
+            XCTAssertEqual(try rows().filter { $0.isRepeat == true }.count, 2, "Una de cada una en marzo")
+            try choose(nil, other, now)
+            _ = try RecurringExpenses.logDue(in: context, now: at(4, 14))
+            XCTAssertEqual(one.repeatsMonthly, true, "Parar una no para la otra")
+            XCTAssertEqual(try rows().filter { $0.isRepeat == true && $0.fixedOf == first }.count, 2)
+        }
+        context.rollback()
+        try rows().forEach(context.delete)
+        let alone = spend(90, "Cine", at(2, 10)), id = ChargeWays.id(from: alone, in: context)
+        SubscriptionBook.choose(.alone, for: id, like: alone, now: at(3, 1))
+        XCTAssertEqual(ChargeWays.id(from: alone, in: context), id, "Encendido en el otro iPhone, es el mismo")
+    }
+
+    /// Corregir el monto aquí no deshace lo que el otro iPhone eligió; lo que se guarda de él sí se pone al día.
+    func testCorrectingItChoosesNothing() throws {
+        let now = at(3, 17), rent = spend(100, "Renta", at(3, 4))
+        try choose(.alone, rent, now)
+        let before = try XCTUnwrap(Subscription.everyone(SubscriptionBook.stored).first)
+        rent.amount = 120
+        try choose(.alone, rent, at(3, 18))
+        let after = try XCTUnwrap(Subscription.everyone(SubscriptionBook.stored).first)
+        XCTAssertEqual(after.chosen, before.chosen)
+        XCTAssertEqual(after.current.value, 120)
+    }
+
     // MARK: Encenderlo
 
     func testAPaymentThatRepeatsWaitsForTheNext() throws {

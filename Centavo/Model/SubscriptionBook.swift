@@ -40,6 +40,8 @@ enum SubscriptionBook {
         }
         new.choose(way, now: now)
         new.stamp(since: old, now: now)
+        // It waits from now on, whatever day the other iPhone stopped it before.
+        if way == .payment { new.settled = max(new.settled ?? .distantPast, new.chosen ?? now) }
         save(all.filter { $0.id != one.id } + [new])
         // A version that knows of no way goes by «it stopped»: said of before, it turned this one off every day.
         if way == .alone { RecurringExpenses.withdrawStop(one.id.uuidString) }
@@ -50,7 +52,7 @@ enum SubscriptionBook {
         guard let id = id.flatMap(UUID.init(uuidString:)) else { return }
         if var one = Subscription.everyone(stored).first(where: { $0.id == id }) {
             // Written down by itself, it goes by its expense: its price there is the last one.
-            if way == .alone { one.terms = [terms(of: expense)] }
+            if way == .alone { (one.terms, one.name) = ([terms(of: expense)], expense.shownName) }
             return put(one, way, now: now)
         }
         put(Subscription(id: id, name: expense.shownName, merchants: [expense.merchant], icon: "", color: 0, terms: terms(of: expense)), way, now: now)
@@ -58,14 +60,38 @@ enum SubscriptionBook {
 
     /// The same of one still to start.
     static func choose(_ way: Subscription.Way, for plan: FixedPlan, now: Date = AppClock.now) {
-        let terms = Subscription.Terms(from: Calendar.current.startOfDay(for: plan.firstDate), amount: plan.value, currency: plan.currency,
-                                       rule: plan.repeatRule, first: plan.firstDate, day: plan.day)
+        let terms = terms(of: plan)
         var one = Subscription.everyone(stored).first { $0.id == plan.id }
         if way == .alone {
             one?.terms = [terms]
             one?.name = plan.merchant
         }
         put(one ?? Subscription(id: plan.id, name: plan.merchant, icon: "", color: 0, terms: terms), way, now: now)
+    }
+
+    /// One the app writes down, corrected: its price, days and name as they are now, for the day its expense goes
+    /// missing. It chooses nothing: correcting it here took back what was chosen for it on the other iPhone (2026-12-26).
+    static func describe(_ id: String?, like expense: Expense, now: Date = AppClock.now) {
+        describe(id.flatMap(UUID.init(uuidString:)), name: expense.shownName, terms: terms(of: expense), now: now)
+    }
+
+    static func describe(_ plan: FixedPlan, now: Date = AppClock.now) {
+        describe(plan.id, name: plan.merchant, terms: terms(of: plan), now: now)
+    }
+
+    private static func describe(_ id: UUID?, name: String, terms: Subscription.Terms, now: Date) {
+        let all = Subscription.everyone(stored)
+        guard let old = all.first(where: { $0.id == id }), old.way == .alone else { return }
+        var new = old
+        (new.name, new.terms) = (name, [terms])
+        guard new != old else { return }
+        new.stamp(since: old, now: now)
+        save(all.filter { $0.id != old.id } + [new])
+    }
+
+    private static func terms(of plan: FixedPlan) -> Subscription.Terms {
+        Subscription.Terms(from: Calendar.current.startOfDay(for: plan.firstDate), amount: plan.value, currency: plan.currency,
+                           rule: plan.repeatRule, first: plan.firstDate, day: plan.day)
     }
 
     private static func terms(of one: Expense) -> Subscription.Terms {

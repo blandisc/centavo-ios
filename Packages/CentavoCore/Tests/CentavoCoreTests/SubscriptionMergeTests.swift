@@ -65,11 +65,29 @@ import Testing
         let one = sub("Cine")
         let gone = edited(one, at(10)) { $0.delete() }
         #expect(both([gone], [edited(one, at(15)) { $0.rename(to: "Cine Norte") }]).isEmpty)
-        #expect(both([gone], [edited(one, at(15)) { $0.cancel(now: at(15)) }]).isEmpty)
+        // «Dejar de repetir», said after it on the other phone, is the last word: it is shown as stopped (2026-12-26).
+        #expect(both([gone], [edited(one, at(15)) { $0.cancel(now: at(15)) }]).allSatisfy { $0.isCancelled(now: at(16)) })
         // Saving the rest keeps it deleted.
         let saved = Subscription.encode([sub("Nube")], keepingUnreadFrom: Subscription.encode([gone]))
         #expect(Subscription.decode(saved).map(\.name) == ["Nube"])
         #expect(Subscription.decode(SubscriptionMerge.merge(saved, Subscription.encode([one]))).map(\.name) == ["Nube"])
+    }
+
+    /// «Solo» on one phone and, after it, «Dejar de repetir» on the other: it went on being written down.
+    @Test func stoppedAfterAnotherWayWasChosenItStops() {
+        let one = edited(sub("Cine"), at(5)) { $0.choose(.payment, now: at(5)) }
+        let alone = edited(one, at(10)) { $0.choose(.alone, now: at(10)) }
+        let stopped = both([alone], [edited(one, at(11)) { $0.cancel(now: at(11)) }])
+        #expect(stopped.map { $0.isCancelled(now: at(12)) } == [true])
+        #expect(both([alone], [edited(one, at(9)) { $0.cancel(now: at(9)) }]).isEmpty, "Elegido después, se anota solo")
+    }
+
+    /// Its expense was on its way when the backup was made; and one older than all this takes away what it doesn't bring.
+    @Test func aBackupSaysWhatGoesOnByItself() {
+        let alone = edited(sub("Renta"), at(5)) { $0.choose(.alone, now: at(5)) }, waiting = sub("Cine")
+        func ways(_ text: String) -> [Subscription.Way?] { Subscription.everyone(text).sorted { $0.name < $1.name }.map(\.way) }
+        #expect(ways(SubscriptionMerge.restoring(Subscription.encode([alone]), over: "[]", now: at(20))) == [.alone])
+        #expect(ways(SubscriptionMerge.restoring("", over: Subscription.encode([alone, waiting]), staying: true, now: at(20))) == [nil, Subscription.Way.none])
     }
 
     @Test func whatWasSaidOfEachChargeStaysFromBoth() {

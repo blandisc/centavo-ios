@@ -1690,7 +1690,7 @@ private struct KeepsTime: ViewModifier {
     /// The next fixed expense still to come (a running one's next charge, or a plan's first).
     private func nextCharge() -> Date? {
         let originals = (try? context.fetch(HomeModel.originals)) ?? []
-        let items = FixedOutlook.items(originals: originals, plans: FixedPlan.saved, now: now)
+        let items = FixedOutlook.items(originals: originals, plans: ChargeWays.plans(besides: originals, now: now), now: now)
         return FixedWake.next(items.map(\.next), after: now)
     }
 

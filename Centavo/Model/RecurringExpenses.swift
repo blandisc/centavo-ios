@@ -191,6 +191,7 @@ enum RecurringExpenses {
         let said = AnsweredCharges.days(answers)
         // Two originals nothing tells apart (made before the tie-break) are both kept, and log once.
         var seenIDs = Set<String>()
+        let chosen = ChargeWays.chosen
         for original in originals.sorted(by: { ($0.fixedID ?? "") < ($1.fixedID ?? "") }) {
             guard let id = original.fixedID else { continue }
             guard seenIDs.insert(id).inserted else {
@@ -208,7 +209,7 @@ enum RecurringExpenses {
             var waits: Date?
             for date in dates {
                 // Paid while it waited for its payment: not written down as well.
-                let paid = ChargeWays.paid(id, on: date, in: context, now: now, calendar: calendar)
+                let paid = ChargeWays.paid(chosen[id], on: date, in: context, now: now, calendar: calendar)
                 if paid == .onItsWay { waits = date; break }
                 if paid == .here { continue }
                 var its = ChargeName(due: date, own: UUID().uuidString, calendar: calendar)

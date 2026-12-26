@@ -329,7 +329,7 @@ struct NewChargeSheet: View {
         guard let amount, !savedOnce else { return }
         // Started meanwhile (its day came, or another device started it): it is no longer a
         // plan, and saving would make a second one (independent review, 2026-11-02).
-        if let editing, !FixedPlan.saved.contains(where: { $0.id == editing.id }), !ChargeWays.isOnItsWay(editing.id, in: context) {
+        if let editing, ChargeWays.plan(editing.id, in: context) == nil {
             problem = SaveProblem(title: "No se guardó el cobro",
                                   detail: String(localized: "Ya empezó mientras lo cambiabas. Ciérralo y ábrelo otra vez en «Cobros» para cambiarlo."),
                                   retry: nil)
@@ -379,8 +379,7 @@ struct NewChargeSheet: View {
         } else {
             FixedPlan.save(others + [plan])
         }
-        // Its price and days as they are now: one with a way chosen goes on from them if the plan goes missing.
-        if SubscriptionBook.ways[plan.id.uuidString] != nil { SubscriptionBook.choose(.alone, for: plan) }
+        SubscriptionBook.describe(plan)
         notice.settle(plan.id.uuidString, rule: rule, anchor: firstDate)
         dismiss()
     }

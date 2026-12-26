@@ -137,13 +137,14 @@ enum RepeatSwitch {
         case (.off, nil):
             return {}
         case (.off, .alone), (.alone, .alone), (.alone, nil):
-            let begins = state == .off ? ChargeWays.id(from: expense) : nil
+            let begins = state == .off ? ChargeWays.id(from: expense, in: context) : nil
             ExpenseEditorView.setRepeats(expense, repeats: how != nil, rule: choice.rule, date: expense.date,
                                          dateUnchanged: dateUnchanged, now: now)
             guard how != nil || state == .alone else { return {} }
             // Its own from the start: what is said about it is remembered by it.
             if let begins { expense.fixedID = begins }
             let id = expense.fixedID
+            if state == .alone, how != nil { return { SubscriptionBook.describe(id, like: expense, now: now) } }
             return { SubscriptionBook.choose(how == nil ? .none : .alone, for: id, like: expense, now: now) }
         case (.off, .payment):
             return { wait(for: expense, rule: choice.rule, takesEarlier: choice.takesEarlier, sent: sent, in: context,
@@ -206,7 +207,7 @@ enum RepeatSwitch {
         let near = rows(from: start, to: max(now, expense.date).addingTimeInterval(1), in: context)
         let all = SubscriptionBook.saved
         let look = SubscriptionWords.look(for: expense.shownName, among: all)
-        let id = ChargeWays.id(from: expense)
+        let id = ChargeWays.id(from: expense, in: context)
         var made = Subscription.marking(SubscriptionBook.payment(expense, primary: primary), name: expense.shownName, icon: look.icon,
                                         color: look.color, rule: rule, counts: !expense.isUncounted, earlier: earlier,
                                         payments: SubscriptionBook.payments(near, primary: primary), now: now)
@@ -542,9 +543,12 @@ enum RepeatSwitch {
         let next = RecurringSchedule.upcoming(done.count + 1, rule: rule, anchor: anchor, day: day, now: now)
         let starts = [missing].compactMap { $0 } + [anchor].filter { $0 > now } + next
         if let first = starts.first(where: { !done.contains(Subscription.dueKey($0)) }) {
-            FixedPlan.save(FixedPlan.saved.filter { $0.id != one.id } + [FixedPlan(id: one.id, merchant: one.name, amount: "\(amount)", currency: terms.currency,
-                                                       category: SubscriptionBook.category, rule: rule.stored, firstDate: morning(of: first),
-                                                       day: day, counts: one.counts)])
+            let plan = FixedPlan(id: one.id, merchant: one.name, amount: "\(amount)", currency: terms.currency,
+                                 category: SubscriptionBook.category, rule: rule.stored, firstDate: morning(of: first),
+                                 day: day, counts: one.counts)
+            FixedPlan.save(FixedPlan.saved.filter { $0.id != one.id } + [plan])
+            SubscriptionBook.put(one, .alone, now: now)
+            return SubscriptionBook.describe(plan, now: now)
         }
         // With no day left to start on, it doesn't go on: nobody would be waiting for it.
         SubscriptionBook.put(one, .alone, now: now)

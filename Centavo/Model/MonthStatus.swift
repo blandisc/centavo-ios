@@ -22,7 +22,7 @@ enum MonthStatus {
         let rows = try monthRows(in: context, now: now)
         let summary = MonthSummarizer.summarize(rows.map(\.asAmount), inMonthOf: now, primary: primary)
         let originals = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true }))
-        guard let pace = TodayBudget.pace(budget: budget, rows: rows, originals: originals, plans: FixedPlan.saved,
+        guard let pace = TodayBudget.pace(budget: budget, rows: rows, originals: originals, plans: ChargeWays.plans(besides: originals, now: now),
                                           primary: primary, month: now, now: now, in: context) else {
             return nil
         }
@@ -78,7 +78,7 @@ enum MonthStatus {
         let rows = try monthRows(in: context, now: now)
         let summary = MonthSummarizer.summarize(rows.map(\.asAmount), inMonthOf: now, primary: primary)
         let originals = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true }))
-        guard let pace = TodayBudget.pace(budget: budget, rows: rows, originals: originals, plans: FixedPlan.saved,
+        guard let pace = TodayBudget.pace(budget: budget, rows: rows, originals: originals, plans: ChargeWays.plans(besides: originals, now: now),
                                           primary: primary, month: now, now: now, in: context) else {
             return String(localized: "Aún no tienes presupuesto. Fíjalo en Al día para saber cuánto puedes gastar cada día.")
         }
@@ -156,7 +156,7 @@ enum MonthStatus {
         guard budget != nil else { return nil }
         let originals = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true }))
         return TodayBudget.pace(budget: budget, rows: try monthRows(in: context, now: now), originals: originals,
-                                plans: FixedPlan.saved, primary: primary, month: now, now: now, in: context)
+                                plans: ChargeWays.plans(besides: originals, now: now), primary: primary, month: now, now: now, in: context)
     }
 
     private static func monthRows(in context: ModelContext, now: Date) throws -> [Expense] {

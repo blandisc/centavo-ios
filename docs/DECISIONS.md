@@ -1271,5 +1271,7 @@ El dueño: «ya tiene que llevar la pantalla con las novedades… para que si le
 - **Qué pasaba.** «Solo» vivía en el gasto y «Cuando llegue mi pago» en los ajustes. Llegan por caminos distintos, y al ir y venir un cobro quedaba sin anotarse o de las dos maneras, también con un solo iPhone.
 - **Regla:** cada cobro vivo tiene exactamente una forma, la última que eligió la persona, y los dos iPhone la obedecen. Si falta el gasto que la lleva, «Cobros» lo muestra y al día siguiente sigue solo; nunca se apaga en silencio.
 - Elegida por la Torre de control (regla 12) entre cuatro caminos. El detalle, en `docs/una-decision-por-cobro.md`; el código, en `ChargeWays`.
+- **La fecha de la elección solo cambia cuando la persona elige** (26 dic, revisión independiente): «Solo», «Cuando llegue mi pago», «Dejar de repetir», reanudar o borrar. Corregir el monto, el nombre o cada cuándo no elige nada. La última palabra manda: si en un iPhone se borró y después en el otro se tocó «Dejar de repetir», queda como cancelado.
+- **Dos gastos iguales en todo son dos cobros** (dos hijos, la misma colegiatura): cada uno lleva su identificador.
 - **Riesgo aceptado:** con un iPhone en la 454 y otro actualizado, un cambio hecho en la 454 puede deshacerse o verse doble. Se actualizan los dos.
 - **Prueba:** `Tools/dos-iphone.sh --cambia`, `--cortas` y `Tools/dos-iphone/fijas.sh`.

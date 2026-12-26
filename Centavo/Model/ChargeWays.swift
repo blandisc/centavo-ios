@@ -95,20 +95,30 @@ enum ChargeWays {
             .compactMap { plan(for: $0, after: now, calendar: .current) }
     }
 
-    @MainActor static func isOnItsWay(_ id: UUID, in context: ModelContext) -> Bool {
-        onTheirWay(originals: (try? context.fetch(HomeModel.originals)) ?? [], plans: FixedPlan.saved, now: AppClock.now).contains { $0.id == id }
+    /// The ones still to start as every screen shows and sets them apart: the saved ones and those on their way.
+    static func plans(besides originals: [Expense], now: Date) -> [FixedPlan] {
+        let saved = FixedPlan.saved
+        return saved + onTheirWay(originals: originals, plans: saved, now: now)
+    }
+
+    @MainActor static func plan(_ id: UUID, in context: ModelContext) -> FixedPlan? {
+        plans(besides: (try? context.fetch(HomeModel.originals)) ?? [], now: AppClock.now).first { $0.id == id }
+    }
+
+    /// What was chosen, by the id of the charge.
+    static var chosen: [String: Subscription] {
+        Subscription.everyone(SubscriptionBook.stored).reduce(into: [:]) { if $1.way != nil { $0[$1.id.uuidString] = $1 } }
     }
 
     enum Paid { case no, here, onItsWay }
 
     /// Whether the charge of a day was already paid, as was said while it waited for its payment. With the payment
     /// not here, it is waited for a day, and then the charge is noted: better twice than lost.
-    static func paid(_ id: String, on day: Date, in context: ModelContext, now: Date, calendar: Calendar) -> Paid {
-        guard let one = Subscription.everyone(SubscriptionBook.stored).first(where: { $0.id.uuidString == id && $0.way != nil }),
-              let mark = one.marks[Subscription.dueKey(day, calendar: calendar)] else { return .no }
+    static func paid(_ one: Subscription?, on day: Date, in context: ModelContext, now: Date, calendar: Calendar) -> Paid {
+        guard let one, let mark = one.marks[Subscription.dueKey(day, calendar: calendar)] else { return .no }
         if mark.skipped == true { return .here }
         guard let payment = mark.payment else { return .no }
-        let from = payment.date.addingTimeInterval(-1), to = payment.date.addingTimeInterval(1), name = "\(id)|\(Subscription.dueKey(day, calendar: calendar))"
+        let from = payment.date.addingTimeInterval(-1), to = payment.date.addingTimeInterval(1), name = "\(one.id.uuidString)|\(Subscription.dueKey(day, calendar: calendar))"
         let isHere = ((try? context.fetchCount(FetchDescriptor<Expense>(predicate: #Predicate { $0.date > from && $0.date < to }))) ?? 0) > 0
         var all = missing
         if isHere { all[name] = nil; note(all); return .here }
@@ -119,11 +129,27 @@ enum ChargeWays {
     }
 
     /// The id of a series that begins on an expense: the same on two iPhones that turn it on without a network.
-    static func id(from expense: Expense) -> String {
+    ///
+    /// Two expenses alike in everything (two children, the same school) are two charges: the second takes another
+    /// number, or only one of them was noted each month and stopping one stopped both (2026-12-26, independent review).
+    static func id(from expense: Expense, in context: ModelContext) -> String {
+        let all = Subscription.everyone(SubscriptionBook.stored)
         // Of one that stopped, it goes on being that one.
         if let own = expense.fixedID, RecurringExpenses.isStopped(expense) || expense.fixedOf == nil, let id = UUID(uuidString: own),
-           !SubscriptionBook.saved.contains(where: { $0.id == id }) { return own }
-        let second = Int(expense.date.timeIntervalSinceReferenceDate.rounded(.down))
-        return StableID.uuid(of: "\(second)|\(expense.merchant)|\(expense.amount)").uuidString
+           !all.contains(where: { $0.id == id && $0.isWaiting }) { return own }
+        let second = expense.date.timeIntervalSinceReferenceDate.rounded(.down), amount = PairedSave.Row.text(expense.amount)
+        let from = Date(timeIntervalSinceReferenceDate: second - 1), to = Date(timeIntervalSinceReferenceDate: second + 2)
+        let near = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.date > from && $0.date < to }))) ?? []
+        let alike = near.filter {
+            $0 !== expense && $0.merchant == expense.merchant && PairedSave.Row.text($0.amount) == amount
+                && $0.date.timeIntervalSinceReferenceDate.rounded(.down) == second
+        }
+        let used = Set(alike.compactMap(\.fixedID)), living = Set(all.filter { $0.way == .alone || $0.isWaiting }.map(\.id.uuidString))
+        let text = "\(Int(second))|\(expense.merchant)|\(amount)"
+        let names = (1...alike.count + 1).map { StableID.uuid(of: $0 == 1 ? text : "\(text)|\($0)").uuidString }
+        // One that is living with nobody alike here is this very one, turned on there: its news came first.
+        return names.enumerated().first { place, name in
+            !used.contains(name) && (!living.contains(name) || alike.count <= place)
+        }?.element ?? UUID().uuidString
     }
 }

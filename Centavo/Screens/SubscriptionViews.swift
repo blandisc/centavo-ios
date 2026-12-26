@@ -5,6 +5,7 @@ import SwiftUI
 /// The subscriptions' sheet, at whatever it was opened for (SU2, 2026-12-24).
 struct SubscriptionSheet: View {
     let route: SubscriptionRoute
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         switch route {
@@ -15,7 +16,7 @@ struct SubscriptionSheet: View {
         case .doubled(let item): DoubledChargeView(item: item)
         case .expense(let id): WrittenChargeView(id: id)
         case .plan(let id):
-            if let plan = FixedPlan.saved.first(where: { $0.id == id }) { NewChargeSheet(editing: plan) } else { ChargesView() }
+            if let plan = ChargeWays.plan(id, in: context) { NewChargeSheet(editing: plan) } else { ChargesView() }
         case .all: ChargesView()
         }
     }

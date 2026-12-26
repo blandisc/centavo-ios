@@ -98,7 +98,7 @@ func split(from: UInt64, total: UInt64) throws {
     let heard = Heard(), queue = OperationQueue()
     queue.maxConcurrentOperationCount = parts
     let options = (option("--cortas").map { ["--cortas", "\($0)"] } ?? [])
-        + CommandLine.arguments.filter { ["--sin-apartado", "--restaurar-como-antes", "--uno", "--zonas", "--con-454", "--cambia"].contains($0) }
+        + CommandLine.arguments.filter { ["--sin-apartado", "--restaurar-como-antes", "--uno", "--zonas", "--con-454", "--cambia", "--detiene"].contains($0) }
     for first in stride(from: from, to: from + total, by: UInt64.Stride(each)) {
         let count = min(each, from + total - first)
         queue.addOperation {

@@ -69,7 +69,8 @@ struct ChargesView: View {
 
     private func read() -> Lists {
         let now = AppClock.now
-        let plans = FixedPlan.decode(storedPlans)
+        let saved = FixedPlan.decode(storedPlans)
+        let plans = saved + ChargeWays.onTheirWay(originals: originals, plans: saved, now: now)
         let subscriptions = Subscription.decode(storedSubscriptions)
         var lists = Lists()
         lists.running = FixedOutlook.items(originals: originals, plans: plans, now: now).map(alone)

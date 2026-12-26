@@ -44,7 +44,9 @@ public enum SubscriptionMerge {
             func later(_ key: String) -> Double {
                 max(now.timeIntervalSinceReferenceDate, known.compactMap { ($0[key] as? NSNumber)?.doubleValue }.max().map { $0 + 1 } ?? 0)
             }
-            let way = alone.contains(id) ? "alone" : backup && isWaiting(item) ? "payment" : "none"
+            // On its way when the backup was made, its expense isn't in it: it goes on being on its way.
+            let wasAlone = backup && item["way"] as? String == "alone"
+            let way = alone.contains(id) || wasAlone ? "alone" : backup && isWaiting(item) ? "payment" : "none"
             (item["way"], item["chosen"]) = (way, later("chosen"))
             if way != "payment" || known.contains(where: { $0["deleted"] as? Bool == true }) { item["deleted"] = true }
             if backup { (item["changed"], item["settled"]) = (later("changed"), later("settled")) }
@@ -57,7 +59,9 @@ public enum SubscriptionMerge {
         let kept = Set(back.compactMap { ($0 as? Item)?["id"] as? String })
         let gone = elements(previous).compactMap { element -> Any? in
             guard let item = element as? Item, let id = item["id"] as? String, !kept.contains(id) else { return nil }
-            return staying && !alone.contains(id) ? item : chosen(item, id: id, in: staying)
+            // Written down by the app and not in the backup, it went with its expense.
+            let stays = staying && !alone.contains(id) && item["way"] as? String != "alone"
+            return stays ? item : chosen(item, id: id, in: staying && alone.contains(id))
         }
         return text(back + gone)
     }

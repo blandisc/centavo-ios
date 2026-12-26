@@ -346,12 +346,15 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
             if let payment = charge.payment { join(payment, to: charge.due, calendar: calendar) }
         }
         untilDay = SavedDay(now, calendar: calendar)
+        // Said after the other iPhone chose «Solo», it is what was said last (2026-12-26).
+        choose(.payment, now: now)
     }
 
     /// It comes again from today on; what fell while it was cancelled was never charged.
     public mutating func resume(now: Date, calendar: Calendar = .current) {
         guard let stopped = untilDay?.start(in: calendar) else { return }
         untilDay = nil
+        choose(.payment, now: now)
         let today = calendar.startOfDay(for: now)
         guard stopped < today else { return }
         for due in dues(in: DateInterval(start: stopped, end: today), calendar: calendar)
