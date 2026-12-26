@@ -1,0 +1,239 @@
+import CentavoCore
+import SwiftData
+import XCTest
+@testable import Centavo
+
+/// Prueba temporal, sin commit: dos cobros iguales en todo, contra lo que haría la app con cada uno por separado.
+/// Se copia a CentavoTests/, `xcodegen generate`, y corre con -only-testing:CentavoTests/PruebaDosIguales.
+/// TEST_RUNNER_PARES=0,1,2 elige qué pares (`pairs`); sin ella, todos. El resultado sale en renglones «IGU|» y «TRZ|».
+/// Hecha para 93459be: en la 454 no existen AnsweredCharges, ChargeWays, SetAside ni Deletion.
+@MainActor
+final class PruebaDosIguales: XCTestCase {
+    let cal = Calendar.current
+    let keys = [Subscription.key, Subscription.dismissedKey, FixedPlan.key, FixedPlan.removedKey, PairedSave.journalKey,
+                AnsweredCharges.key, ChargeWays.key, RecurringExpenses.retiredKey, SetAside.key]
+    struct Pair { let name: String, gap: TimeInterval, hair: Bool, wallet: Bool, old: Bool }
+    /// `hair`: con la fracción que la app pone hoy a lo escrito a mano. `old`: guardado por la 454, sin forma elegida.
+    let pairs = [Pair(name: "hoy exacta", gap: 0, hair: true, wallet: false, old: false),
+                 Pair(name: "hoy 20 s", gap: 20, hair: true, wallet: false, old: false),
+                 Pair(name: "hoy 1 h", gap: 3600, hair: true, wallet: false, old: false),
+                 Pair(name: "Wallet 20 s", gap: 20, hair: false, wallet: true, old: false),
+                 Pair(name: "sin fracción exacta", gap: 0, hair: false, wallet: false, old: false),
+                 Pair(name: "sin fracción 20 s", gap: 20, hair: false, wallet: false, old: false),
+                 Pair(name: "sin fracción 1 h", gap: 3600, hair: false, wallet: false, old: false),
+                 Pair(name: "de la 454 exacta", gap: 0, hair: false, wallet: false, old: true),
+                 Pair(name: "de la 454 20 s", gap: 20, hair: false, wallet: false, old: true),
+                 Pair(name: "de la 454 1 h", gap: 3600, hair: false, wallet: false, old: true),
+                 Pair(name: "de la 454 Wallet 20 s", gap: 20, hair: false, wallet: true, old: true)]
+    func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 10, s: Int = 0) -> Date { cal.date(from: DateComponents(year: y, month: m, day: d, hour: h, second: s))! }
+
+    struct Out { var days: [String: Int] = [:]; var solos = 0, esperan = 0, paid = 0, asks = 0; var sheets: [String] = []; var trace: [String] = [] }
+
+    /// `who`: qué series existen. `ops`: «x pago», «y solo»…
+    func world(_ who: [String], _ ops: [String], weekly: Bool, kind: Pair, start how: HowNoted) throws -> Out {
+        for key in keys { UserDefaults.standard.removeObject(forKey: key) }
+        let box = try ModelContainer(for: Expense.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+        let ctx = box.mainContext, rule: RepeatRule = weekly ? .weeks(1) : .monthly
+        let first = weekly ? at(2026, 11, 27) : at(2026, 9, 12)
+        var out = Out(), now = first.addingTimeInterval(86_400 * 3)
+        func all() throws -> [Expense] { try ctx.fetch(FetchDescriptor<Expense>(sortBy: [SortDescriptor(\.date)])) }
+        func state(_ e: Expense) -> RepeatSwitch.State { RepeatSwitch.state(of: e, in: ctx, primary: "MXN", now: now) }
+        func apply(_ e: Expense, _ how: HowNoted?, fresh: Bool = false) throws {
+            let said = RecurringExpenses.words(e), day = e.date
+            let settle = RepeatSwitch.apply(.init(how: how, rule: rule), to: e, from: fresh ? .off : state(e), dateUnchanged: !fresh, in: ctx, primary: "MXN", now: now)
+            // Lo mismo que hace «Guardar» en la hoja (`ExpenseEditorView.save`).
+            try PairedSave.save(ctx, after: e, settle: {
+                settle()
+                guard !fresh else { return }
+                RecurringExpenses.answer(original: e, gone: false, was: said)
+                RecurringExpenses.answer(corrected: e, was: said)
+                RecurringExpenses.answer(stopped: e)
+                RecurringExpenses.answer(moved: e, from: day)
+            })
+        }
+        func new(_ who: String, _ date: Date) -> Expense {
+            let its = who == "y" ? date.addingTimeInterval(kind.gap) : date
+            let e = Expense(amount: 650, currencyMarker: "MXN", merchant: "Gimnasio", date: kind.hair ? ChargeWays.moment(its) : its,
+                            category: "Servicios", rawAmount: kind.wallet ? "$650.00" : nil)
+            ctx.insert(e); return e
+        }
+        var mine: [String: [Expense]] = [:]
+        if kind.old, how == .alone {
+            // Como los dejó la 454: su propio id, copias sin nombre de día y ninguna forma elegida.
+            for w in who {
+                let o = new(w, first), id = UUID().uuidString
+                (o.repeatsMonthly, o.fixedID, o.repeatRule, o.repeatDay) = (true, id, rule.stored, weekly ? nil : cal.component(.day, from: first))
+                mine[w] = [o]
+                for n in 1...3 {
+                    var day = weekly ? cal.date(byAdding: .day, value: 7 * n, to: o.date)! : cal.date(byAdding: .month, value: n, to: o.date)!
+                    if !weekly { day = cal.date(bySettingHour: cal.component(.hour, from: day), minute: cal.component(.minute, from: day), second: 0, of: day)! }
+                    let c = Expense(amount: 650, currencyMarker: "MXN", merchant: "Gimnasio", date: day, category: "Servicios")
+                    (c.isRepeat, c.fixedOf, c.fixedID) = (true, id, UUID().uuidString)
+                    ctx.insert(c); mine[w]!.append(c); o.repeatsThrough = day
+                }
+            }
+            try ctx.save()
+        } else {
+            if kind.wallet { for w in who { mine[w] = [new(w, first)] }; try ctx.save() }
+            for w in who { now.addTimeInterval(60); if !kind.wallet { mine[w] = [new(w, first)] }; try apply(mine[w]![0], how, fresh: !kind.wallet) }
+        }
+        // Vive hasta el 20 dic, abriendo la app cada día.
+        let base = at(2026, 12, 20)
+        var gone = Set<String>()
+        func pay() {   // llega el pago de cada uno que espera
+            guard how == .payment, let last = [now].first else { return }
+            let due = weekly ? cal.component(.weekday, from: last) == cal.component(.weekday, from: first) : cal.component(.day, from: last) == 12
+            guard due, last > first.addingTimeInterval(86_400) else { return }
+            for w in who where !gone.contains(w) { mine[w]!.append(new(w, cal.date(bySettingHour: 9, minute: 0, second: 0, of: last)!)) }
+        }
+        func live(to end: Date) throws {
+            while now < end { now = min(end, cal.date(bySettingHour: 11, minute: 0, second: 0, of: now.addingTimeInterval(86_400))!); pay(); try ctx.save(); try RecurringExpenses.logDue(in: ctx, now: now) }
+        }
+        if kind.old, how == .alone { now = base; try RecurringExpenses.logDue(in: ctx, now: now); try RecurringExpenses.logDue(in: ctx, now: now) } else { try live(to: base) }
+        if kind.old, how == .payment {
+            // La 454 no guardaba la forma, y el id era uno cualquiera.
+            let old = SubscriptionBook.saved.map { one in var one = one; one.id = UUID(); (one.way, one.chosen, one.settled) = (nil, nil, nil); return one }
+            UserDefaults.standard.set(Subscription.encode(old), forKey: Subscription.key)
+            try RecurringExpenses.logDue(in: ctx, now: now)
+        }
+        if how == .alone, !kind.old { for w in who { let o = mine[w]![0]; mine[w]! += try all().filter { $0 !== o && $0.fixedOf == o.fixedID && $0.isRepeat == true } } }
+        func dump(_ title: String) throws {
+            let f = Date.FormatStyle(date: .numeric, time: .standard, locale: Locale(identifier: "es_MX"))
+            out.trace.append("  · \(title)")
+            for r in try all() {
+                let owner = who.first { w in mine[w]!.contains { $0 === r } } ?? "?"
+                out.trace.append("      \(r.date.formatted(f)) era de \(owner) serie=\(r.repeatsMonthly == true) copia=\(r.isRepeat == true) id=\(r.fixedID?.prefix(4) ?? "-") de=\(r.fixedOf?.prefix(4) ?? "-") hasta=\(r.repeatsThrough?.formatted(f) ?? "-") hoja=\(state(r).how.map { "\($0)" } ?? "off")")
+            }
+            out.trace.append("      esperan=\(SubscriptionBook.saved.map { "\($0.id.uuidString.prefix(4)) marcas \($0.marks.keys.sorted())" }) planes=\(FixedPlan.saved.map { "\($0.id.uuidString.prefix(4)) \($0.firstDate.formatted(f))" })")
+        }
+        try dump("20 dic, antes")
+        // Lo del que no se toca: sus renglones y de qué serie es cada uno.
+        let still = who.first { w in who.count == 2 && !ops.contains { $0.hasPrefix(w) } }
+        let before = still.map { mine[$0]!.map { ($0, $0.fixedOf ?? $0.fixedID) } } ?? []
+        for op in ops {
+            let part = op.split(separator: " ").map(String.init)
+            if part[0] == "pasan" { try live(to: now.addingTimeInterval(86_400 * Double(part[1])!)); continue }
+            guard who.contains(part[0]) else { now.addTimeInterval(60); continue }
+            now.addTimeInterval(60)
+            let w = part[0], rows = mine[w]!.filter { !$0.isDeleted && $0.modelContext != nil }
+            func delete(_ e: Expense) throws {
+                // Como la lista (`ExpenseListView.delete`).
+                let taken = RecurringExpenses.Deletion(e, in: ctx), row = taken.expense
+                let alone = RepeatSwitch.onlyPaid(by: row, in: ctx, primary: "MXN", now: now), gone = PairedSave.Row(row)
+                ctx.delete(row)
+                try PairedSave.save(ctx, gone: gone, settle: { if let alone { SubscriptionBook.remove(alone.id) }; taken.settle() })
+                if row !== e { out.sheets.append("al borrar, canje con otro renglón igual") }
+                for one in who { mine[one] = mine[one]!.compactMap { $0 === row ? (one == w ? nil : e) : (row !== e && $0 === e ? nil : $0) } }
+            }
+            func its() -> Subscription? {
+                if case .waiting(let id, _)? = rows.first.map(state), let one = SubscriptionBook.saved.first(where: { $0.id == id }) { return one }
+                return SubscriptionBook.saved.first { !$0.isCancelled(now: now) }
+            }
+            switch part[1] {
+            case "borra-último": try delete(rows.last!)
+            case "borra-medio": try delete(rows[rows.count / 2])
+            case "borra-primero": try delete(rows[0])
+            case "pago", "solo":
+                let waits = part[1] == "solo"
+                var sheet = rows[0]
+                if waits, state(sheet).how != .payment {
+                    let other = try rows.first { state($0).how == .payment } ?? (all().first { state($0).how == .payment })
+                    out.sheets.append("la hoja del primero de \(w) no dice «Pago» (\(state(sheet).how.map { "\($0)" } ?? "off"))")
+                    guard let other else { out.sheets.append("ninguna hoja dice «Pago»"); break }
+                    sheet = other
+                }
+                try apply(sheet, waits ? .alone : .payment)
+            case "solo-cobros":
+                guard let one = its() else { out.sheets.append("ninguno espera en Cobros"); break }
+                let next = one.nextDue(from: now.addingTimeInterval(86_400))!.date
+                try RepeatSwitch.turnAlone(one.id, from: next, in: ctx, primary: "MXN", now: now) { _ in }
+            case "para-hoja": try apply(rows[0], nil); gone.insert(w)
+            case "para-cobros":
+                if how == .payment { if let one = its() { RepeatSwitch.cancel(one.id, in: ctx, primary: "MXN", now: now) } }
+                else {
+                    let o = rows[0]
+                    RecurringExpenses.stopRepeating(o)
+                    try PairedSave.save(ctx, after: o, settle: { SubscriptionBook.choose(.none, for: o.fixedID, like: o); RecurringExpenses.answer(stopped: o) })
+                }
+                gone.insert(w)
+            case "sin-pagos": gone.insert(w)
+            default: XCTFail(op)
+            }
+            try RecurringExpenses.logDue(in: ctx, now: now)
+            if who.count == 2 {
+                let kept = who.first { $0 != w }!
+                if let o = mine[kept]!.first, !o.isDeleted, !ops.contains(where: { $0.hasPrefix(kept) }), how == .alone, state(o).how != .alone {
+                    out.sheets.append("tras «\(op)», la hoja del otro dice \(state(o).how.map { "\($0)" } ?? "off")")
+                }
+            }
+            try dump(op)
+        }
+        try live(to: at(2027, 2, 20))
+        if let still {
+            let here = try all()
+            let lost = before.filter { row in !mine[still]!.contains { $0 === row.0 } && !here.contains { $0 === row.0 } }.count
+            let taken = how == .payment ? 0 : before.filter { row in here.contains { $0 === row.0 } && (row.0.fixedOf ?? row.0.fixedID) != row.1 }.count
+            if lost > 0 { out.sheets.append("al otro le faltan \(lost) suyos") }
+            if taken > 0 { out.sheets.append("\(taken) del otro pasaron a otra serie") }
+        }
+        try dump("20 feb, después")
+        for r in try all() { out.days[r.date.formatted(.iso8601.year().month().day()), default: 0] += 1 }
+        out.solos = try ctx.fetch(HomeModel.originals).filter { $0.repeatsMonthly == true }.count + FixedPlan.saved.count
+        let subs = SubscriptionBook.saved
+        out.esperan = subs.filter { !$0.isCancelled(now: now) }.count
+        let whole = DateInterval(start: at(2026, 1, 1), end: now), rows = try all()
+        let ch = SubscriptionCharges.resolve(subs, payments: SubscriptionBook.payments(rows, primary: "MXN"), covering: whole, in: whole, now: now)
+        out.paid = ch.filter(\.isPaid).count; out.asks = ch.filter(\.isAsk).count
+        return out
+    }
+
+    func testIguales() async throws {
+        let alone: [(String, [String])] = [
+            ("0 nada", []),
+            ("1 borrar el último anotado", ["x borra-último"]), ("1 borrar uno de en medio", ["x borra-medio"]),
+            ("2 borrar el primero", ["x borra-primero"]),
+            ("3.0 Pago y Solo sin borrar", ["x pago", "x solo"]),
+            ("3 Pago, borrar último, Solo", ["x pago", "x borra-último", "x solo"]),
+            ("3 Pago, borrar en medio, Solo", ["x pago", "x borra-medio", "x solo"]),
+            ("3 Pago, borrar primero, Solo", ["x pago", "x borra-primero", "x solo"]),
+            ("3 Pago, borrar último, Solo desde Cobros", ["x pago", "x borra-último", "x solo-cobros"]),
+            ("3 Pago, borrar en medio, Solo desde Cobros", ["x pago", "x borra-medio", "x solo-cobros"]),
+            ("3c Pago, Solo desde Cobros, sin borrar", ["x pago", "x solo-cobros"]),
+            ("3.1 se queda en Pago", ["x pago"]), ("3.1 Pago y borrar último", ["x pago", "x borra-último"]),
+            ("4 dejar de repetir, hoja", ["x para-hoja"]), ("4 dejar de repetir, Cobros", ["x para-cobros"]),
+            ("5b los dos de Solo a Pago", ["x pago", "y pago"]), ("5b y borrar primero de uno", ["x pago", "y pago", "x borra-primero"]),
+            ("5b y vuelven a Solo", ["x pago", "y pago", "x solo", "y solo"]),
+            ("6 borrar primero de uno, el otro Pago y Solo", ["x borra-primero", "y pago", "y solo"]),
+            ("6 borrar último de uno, el otro Pago y Solo", ["x borra-último", "y pago", "y solo"])]
+        let pay: [(String, [String])] = [
+            ("5 nada", []), ("5 borrar último pago de uno", ["x borra-último"]), ("5 borrar primer pago de uno", ["x borra-primero"]),
+            ("5 cancelar uno, hoja", ["x para-hoja"]), ("5 cancelar uno, Cobros", ["x para-cobros"]), ("5 uno pasa a Solo", ["x solo", "x sin-pagos"]),
+            ("5 borrar último de uno y pasarlo a Solo", ["x borra-último", "x solo", "x sin-pagos"])]
+        let wanted = ProcessInfo.processInfo.environment["PARES"].map { $0.split(separator: ",").compactMap { Int($0) } } ?? Array(pairs.indices)
+        for index in wanted { let kind = pairs[index]; for (how, list) in [(HowNoted.alone, alone), (.payment, pay)] {
+            for (label, ops) in list { for weekly in [false, true] { for target in ["primero", "segundo"] {
+                var tally: [String: Int] = [:], sample: [String: [String]] = [:]
+                // «y» siempre se escribe después; al revés se cambia cuál se toca.
+                let these = target == "primero" ? ops : ops.map { $0.hasPrefix("x") ? "y" + $0.dropFirst() : $0.hasPrefix("y") ? "x" + $0.dropFirst() : $0 }
+                let a = try world(["x"], these, weekly: weekly, kind: kind, start: how), b = try world(["y"], these, weekly: weekly, kind: kind, start: how)
+                let want = a.days.merging(b.days, uniquingKeysWith: +)
+                for _ in 0..<8 {
+                    try await Task.sleep(for: .milliseconds(5))
+                    let got = try world(["x", "y"], these, weekly: weekly, kind: kind, start: how)
+                    var bad: [String] = []
+                    for day in Set(want.keys).union(got.days.keys).sorted() where want[day, default: 0] != got.days[day, default: 0] { bad.append("\(day): \(got.days[day, default: 0]) de \(want[day, default: 0])") }
+                    if got.solos != a.solos + b.solos { bad.append("series solas \(got.solos) de \(a.solos + b.solos)") }
+                    if got.esperan != a.esperan + b.esperan { bad.append("esperan \(got.esperan) de \(a.esperan + b.esperan)") }
+                    if got.paid != a.paid + b.paid { bad.append("pagados \(got.paid) de \(a.paid + b.paid)") }
+                    if got.asks != a.asks + b.asks { bad.append("por verificar \(got.asks) de \(a.asks + b.asks)") }
+                    let key = (bad.isEmpty ? "BIEN" : bad.joined(separator: ", ")) + (got.sheets.isEmpty ? "" : " // " + got.sheets.joined(separator: "; ")) + " [total \(got.days.values.reduce(0, +)) de \(want.values.reduce(0, +))]"
+                    tally[key, default: 0] += 1; if sample[key] == nil { sample[key] = got.trace }
+                }
+                for (key, n) in tally.sorted(by: { $0.key < $1.key }) {
+                    print("IGU|\(label)|\(weekly ? "semanal" : "mensual")|\(kind.name)|se toca el \(target)|\(n)/8|\(key)")
+                    if !key.hasPrefix("BIEN [") { for l in sample[key]! { print("TRZ|\(label)|\(kind.name)|\(weekly ? "semanal" : "mensual")|\(target)|\(l)") } }
+                }
+            } } } }
+        }
+    }
+}

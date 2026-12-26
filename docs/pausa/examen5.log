@@ -1,0 +1,40 @@
+93459be Un cobro detenido en un iPhone y seguido en el otro vuelve a quedar una sola vez
+## fijas
+fijas: todas bien
+sale 0
+## --cortas 2
+dos-iphone: 648 historias en 24 s, 372 con choque, 0 mal, 0 aparte
+sale 0 · 02:09
+System-wide memory free percentage: 51%
+## --cortas 3
+dos-iphone: 11664 historias en 111 s, 5229 con choque, 0 mal, 0 aparte
+sale 0 · 02:11
+System-wide memory free percentage: 51%
+## --uno --cortas 5
+dos-iphone: 32768 historias de un solo iPhone en 110 s, 0 con choque, 0 mal, 0 aparte
+sale 0 · 02:13
+System-wide memory free percentage: 55%
+## --cambia --detiene --uno --historias 8000 --desde 1200001
+dos-iphone: 8000 historias de un solo iPhone en 141 s, 5 con choque, 1 mal, 0 aparte
+  REPETIDO un cobro: 1 (semillas 1203501)
+sale 1 · 02:15
+System-wide memory free percentage: 57%
+## --iguales --uno --historias 8000 --desde 1300001
+dos-iphone: 8000 historias de un solo iPhone en 253 s, 7 con choque, 0 mal, 0 aparte
+sale 0 · 02:20
+System-wide memory free percentage: 56%
+## --cambia --detiene --historias 16000 --desde 1220001
+dos-iphone: 16000 historias en 583 s, 15042 con choque, 54 mal, 5 aparte
+  REPETIDO un cobro: 54 (semillas 1220110, 1220488, 1221682, 1221854)
+  aparte: repetido, la misma fracción de segundo: 5 (semillas 1221864, 1223472, 1223479, 1235716)
+sale 1 · 02:30
+System-wide memory free percentage: 58%
+## --iguales --historias 16000 --desde 1320001
+dos-iphone: 16000 historias en 781 s, 13013 con choque, 96 mal, 1 aparte
+  IGUALES: repetido: 94 (semillas 1320058, 1320336, 1320502, 1320605)
+  aparte: repetido, la misma fracción de segundo: 1 (semillas 1324808)
+  REPETIDO un cobro: 1 (semillas 1333094)
+  IGUALES: aparece otro cobro: 1 (semillas 1334238)
+sale 1 · 02:43
+System-wide memory free percentage: 81%
+## --cambia --detiene --zonas --historias 8000 --desde 1240001
