@@ -5,7 +5,7 @@ import Foundation
 /// known if the person says so. This writes the mail for them; they read it whole and send it.
 /// Never an amount, a shop, a card or a notice's text.
 enum Report {
-    static let address = "blandisc@yahoo.com.mx"
+    static let address = "hello@nearmorning.com"
 
     static func url(pending: [PendingPayment]) -> URL? {
         ReportMail.url(to: address, subject: String(localized: "Al día: algo no se anotó bien"), body: body(pending: pending))

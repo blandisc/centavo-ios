@@ -139,6 +139,12 @@ import Testing
         }
         #expect(found([mine, its], [paid(0, other), paid(1, one)]) == [one: 1, other: 0])
         #expect(found([mine], [paid(0, other)]).isEmpty)
+        // Con los ajustes del otro cobro todavía en camino, lo suyo tampoco se toma.
+        let stray = SubscriptionPayment(index: 0, date: at(2), amount: 100, currency: "MXN", merchant: "Cine", isFixed: true, series: other.uuidString)
+        let own = SubscriptionPayment(index: 1, date: at(1), amount: 100, currency: "MXN", merchant: "Cine", isFixed: true, series: one.uuidString)
+        #expect(found([mine], [stray, own]).isEmpty)
+        // Uno de la 454 guardado con otro identificador que sus gastos sigue pagado.
+        #expect(found([mine], [stray]) == [one: 0])
     }
 
     @Test func whatWasSaidOfEachChargeStaysFromBoth() {

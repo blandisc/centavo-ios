@@ -392,7 +392,7 @@ public struct SubscriptionPayment: Hashable, Sendable {
     public let isFixed: Bool
     /// The id of what it is a charge of, if the app wrote it down or keeps it as one.
     public let series: String?
-    /// That one goes on: its charge never pays another's, however alike.
+    /// That one is a charge of its own, going on or stopped: what it wrote never pays another's, however alike.
     public let isKept: Bool
 
     public init(index: Int, date: Date, amount: Decimal, currency: String, merchant: String, isSubscription: Bool = false,

@@ -20,6 +20,15 @@ done <<'LISTA'
 701720
 704120
 724028 --zonas
+2022 --iguales --uno
+2668 --iguales --uno
+2968 --iguales --uno
+3272 --iguales --uno
+5638 --iguales --uno
+2069 --iguales
+4610 --iguales
+4712 --iguales
+5006 --iguales
 LISTA
 [ $bad = 0 ] && echo "fijas: todas bien"
 exit $bad

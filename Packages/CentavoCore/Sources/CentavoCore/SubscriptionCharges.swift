@@ -95,16 +95,26 @@ public enum SubscriptionCharges {
         // Each its very own first: of two alike, the first one found was the other's, and what was asked of one was
         // done to both, or to the other when only that one was here (2026-12-26). What the app writes down comes at the
         // same second for both, and there only its series tells. Then the ones changed since.
+        // One from before may be known by another id than what the app wrote for it: only then does it look among
+        // another's, and never with some of its own here.
+        let written = Set(joinable.compactMap(\.series))
+        // The day first: comparing the amounts of years of expenses for each charge froze «Cobros» (2026-12-26).
+        let alike = dues.map { due -> [SubscriptionPayment] in
+            guard let said = due.mark?.payment else { return [] }
+            return joinable.filter {
+                abs($0.date.timeIntervalSince(said.date)) < 2 * 86_400 && said.isSame(as: $0, calendar: calendar) && !areTwo(said.date, $0.date)
+            }
+        }
         for (isOwn, isExact) in [(true, true), (true, false), (false, true), (false, false)] {
             for index in dues.indices where dues[index].state == nil {
                 guard let said = dues[index].mark?.payment else { continue }
                 let id = dues[index].subscription.id.uuidString
                 func apart(_ payment: SubscriptionPayment) -> TimeInterval { abs(payment.date.timeIntervalSince(said.date)) }
-                let near = joinable.filter {
-                    !used.contains($0.index) && said.isSame(as: $0, calendar: calendar) && !areTwo(said.date, $0.date)
-                        && ($0.series == id || !isOwn && !$0.isKept) && (!isExact || apart($0) < exact)
+                let near = alike[index].filter {
+                    !used.contains($0.index)
+                        && ($0.series == id || !isOwn && ($0.series == nil || !$0.isKept && !written.contains(id))) && (!isExact || apart($0) < exact)
                 }
-                // One of another series, only with no other, and never of one that goes on: with its own deleted, the
+                // One of another series, only with no other, and never of one known by itself: with its own deleted, the
                 // charge took its twin's, and that one lost it.
                 func rank(_ payment: SubscriptionPayment) -> (Int, Int, TimeInterval) {
                     (payment.series == nil ? 0 : 1, payment.isFixed ? 1 : 0, apart(payment))

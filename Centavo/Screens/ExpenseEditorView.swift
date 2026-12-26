@@ -1866,7 +1866,7 @@ struct ExpenseEditorView: View {
                     await ExpenseRecorder.addPlace(to: new, by: .hand, in: context)
                 }
             } else if PaymentPlace.isOn {
-                PlaceNote(expense: date, reason: .notNow, way: .hand).keep()
+                PlaceNote(expense: new.date, reason: .notNow, way: .hand).keep()
             }
         }
         dismiss()

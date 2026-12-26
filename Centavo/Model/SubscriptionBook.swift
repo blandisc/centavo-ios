@@ -162,16 +162,18 @@ enum SubscriptionBook {
     /// charge only when it was said so. Left out altogether, one that was both stayed unpaid and was
     /// set apart a second time (2026-12-24).
     static func payments(_ rows: [Expense], primary: String) -> [SubscriptionPayment] {
-        let live = Set(ways.filter { $0.value != .none }.keys)
-        return rows.enumerated().map { payment($1, index: $0, primary: primary, live: live) }
+        // Its expense may get here before what was chosen for it.
+        let repeating = (try? rows.first?.modelContext?.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true }))) ?? []
+        let known = Set(ways.keys).union(repeating.compactMap(\.fixedID))
+        return rows.enumerated().map { payment($1, index: $0, primary: primary, known: known) }
     }
 
-    static func payment(_ row: Expense, index: Int = 0, primary: String, live: Set<String> = []) -> SubscriptionPayment {
+    static func payment(_ row: Expense, index: Int = 0, primary: String, known: Set<String> = []) -> SubscriptionPayment {
         let series = row.fixedOf ?? row.fixedID
         return SubscriptionPayment(index: index, date: row.date, amount: row.amount,
                             currency: CurrencyResolver.isoCode(for: row.currencyMarker, primary: primary) ?? primary,
                             merchant: row.merchant, isSubscription: UserCatalog.same(row.category ?? "", category),
-                            isFixed: row.isFixed, series: series, isKept: series.map(live.contains) == true)
+                            isFixed: row.isFixed, series: series, isKept: series.map(known.contains) == true)
     }
 
     /// The app's own category, as stored.

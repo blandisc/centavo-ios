@@ -117,7 +117,10 @@ extension RecurringExpenses {
                     // The series goes on from another of its charges (`RepeatSwitch`), and the one of this day is
                     // nowhere: it comes back as that charge, never as a second start (2026-12-25).
                     let day = AnsweredCharges.id(of: id, date: one.date)
+                    // Started by itself, it is the first of the series on that day, whatever its hour (2026-12-26).
+                    let itself = ChargeName(asCharge(one))?.day
                     isMissed = !entry.byHand && gone[day] == nil
+                        && !there.contains { itself == ChargeName.day(of: $0.date, calendar: .current) }
                         && !all.contains { ($0.fixedID == id || $0.fixedOf == id) && (AnsweredCharges.id(of: id, date: $0.date) == day || named($0).map { AnsweredCharges.id(of: id, date: $0.due) } == day) }
                     if isMissed {
                         stopRepeating(one)
@@ -131,8 +134,17 @@ extension RecurringExpenses {
                 let isHere = charges.contains(entry.charge) || all.contains { isOne($0, one, loosely: true) } || mover.map(rows.contains) == true
                 let isSaid = all.contains { isOne($0, one, loosely: true) && words($0) == words(one) && (named(one) == nil || abs($0.date.timeIntervalSince(one.date)) < 2) }
                 // Its own row is now the one the series goes on from (`RepeatSwitch`), with an id that isn't its own.
-                let isFirst = all.contains { $0.fixedID == of && abs($0.date.timeIntervalSince(one.date)) < 1 }
-                isMissed = !rows.contains(id) && !isFirst && (originals[of]?.isGone != true || series.contains(of) || plans.contains(of) || all.contains { $0.fixedOf == of }) && (entry.byHand ? !isSaid : !isHere)
+                // One started by itself went for the first of its series on that day, whatever its hour (2026-12-26).
+                let startedOn = seriesOnceIts(id) == of ? ChargeName(id)?.day : nil
+                let isFirst = all.contains {
+                    $0.fixedID == of && (abs($0.date.timeIntervalSince(one.date)) < 1 || startedOn == ChargeName.day(of: $0.date, calendar: .current))
+                }
+                // Corrected again since, once it was known by another id: that is what it says now (2026-12-26).
+                let isOld = entry.byHand && entries.contains {
+                    $0.byHand && $0.at > entry.at && $0.row.fixedOf == of && abs($0.row.date.timeIntervalSince(one.date)) < 1
+                        && $0.row.fixedID.map(rows.contains) == true
+                }
+                isMissed = !rows.contains(id) && !isFirst && !isOld && (originals[of]?.isGone != true || series.contains(of) || plans.contains(of) || all.contains { $0.fixedOf == of }) && (entry.byHand ? !isSaid : !isHere)
             }
             var entry = entry
             guard isMissed else { entry.missedSince = nil; left.append(entry); continue }

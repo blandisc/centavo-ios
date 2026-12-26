@@ -418,7 +418,7 @@ final class Story {
                 let one = Expense(amount: 3_000, currencyMarker: "MXN", merchant: Self.twin, date: home.use { ChargeWays.moment(Self.twinDay(now: now)) })
                 home.context.insert(one)
                 made.append(one)
-                if when == 0 { try turnOn(one, hows[place], rule, on: home) } else { try home.context.save() }
+                if when == 0 { try turnOn(one, hows[place], rule, on: home) } else { try home.use { try home.context.save() } }
             }
             if when == 2, !isAlone {
                 for phone in phones { phone.upload(.max) }

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """El correo de contacto vive en una sola línea (Report.address). Falla si hay otro correo escrito en la app, en
-español o en inglés. Con --final (lo corre testflight.sh) falla también si todavía es el provisional de Yahoo."""
+español o en inglés."""
 import re
 import sys
 from pathlib import Path
@@ -18,8 +18,6 @@ for root in ROOTS:
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if path != HOME and MAIL.search(line):
                 bad.append(f"{path}:{number}: hay un correo escrito aquí; usa Report.address")
-            if "--final" in sys.argv and "yahoo" in line.lower():
-                bad.append(f"{path}:{number}: sigue el correo provisional de Yahoo")
 if len(MAIL.findall(HOME.read_text(encoding="utf-8"))) != 1:
     bad.append(f"{HOME}: el correo de contacto debe estar una sola vez")
 print("\n".join(bad) if bad else "check-correo: OK")

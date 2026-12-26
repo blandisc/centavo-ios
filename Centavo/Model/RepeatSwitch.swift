@@ -360,14 +360,14 @@ enum RepeatSwitch {
             let of: String? = old
             for copy in (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedOf == of }))) ?? [] {
                 copy.fixedOf = newID
-                if copy.fixedID == old { copy.fixedID = RecurringExpenses.noLongerFirst(of: newID) }
+                if copy.fixedID == old { copy.fixedID = RecurringExpenses.asCharge(copy, of: newID) }
             }
         }
         for (_, row) in paid where row !== original {
             // The other iPhone's own of the first one may still repeat here: two of them, and each took the other for its copy.
             if row.repeatsMonthly == true {
                 RecurringExpenses.stopRepeating(row)
-                row.fixedID = RecurringExpenses.noLongerFirst(of: newID)
+                row.fixedID = RecurringExpenses.asCharge(row, of: newID)
             }
             row.isRepeat = true
             row.fixedOf = newID
@@ -375,7 +375,7 @@ enum RepeatSwitch {
         }
         // Each iPhone wrote its own down at the same second, and as the first one it no longer says which is which:
         // with its own hair of a second both keep the same (2026-12-25).
-        if ChargeName(original.fixedID) != nil, !original.cameFromWallet, original.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1) == 0 {
+        if original.isRepeat == true, !original.cameFromWallet, original.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1) == 0 {
             original.date.addTimeInterval(Double.random(in: RecurringExpenses.tieBreakRange))
         }
         original.isRepeat = nil

@@ -65,10 +65,14 @@ enum ChargeWays {
         let id: String? = one.id.uuidString
         let rows = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedOf == id }))
         guard let last = rows.max(by: { ($0.date, $0.fixedID ?? "") < ($1.date, $1.fixedID ?? "") }) else { return false }
-        for row in rows where row !== last && row.fixedID == id { row.fixedID = RecurringExpenses.noLongerFirst(of: one.id.uuidString) }
+        for row in rows where row !== last && row.fixedID == id { row.fixedID = RecurringExpenses.asCharge(row, of: one.id.uuidString) }
         let rule = one.current.repeatRule
         let day = rule.kind == .months ? one.current.day ?? calendar.component(.day, from: last.date) : nil
         RecurringExpenses.noteTakenUp(last, as: one.id.uuidString)
+        // As in `RepeatSwitch.writeAlone`: each iPhone's own, at the same second, is told apart by its hair.
+        if !last.cameFromWallet, last.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1) == 0 {
+            last.date.addTimeInterval(Double.random(in: RecurringExpenses.tieBreakRange))
+        }
         (last.isRepeat, last.fixedOf, last.fixedID) = (nil, nil, id)
         (last.repeatsMonthly, last.repeatRule, last.repeatDay) = (true, rule.stored, day)
         last.repeatsThrough = max(last.date, RecurringSchedule.lastCharge(rule: rule, anchor: last.date, day: day, through: since, calendar: calendar))
@@ -76,13 +80,14 @@ enum ChargeWays {
     }
 
     /// Turned on with one price here and another there, one expense left two choices, and it repeats by one of them:
-    /// the other is no charge. Two alike cost the same, and there each one is its own (2026-12-26).
+    /// the other is no charge. Only when it began on that very expense, which its id tells: two of one shop and day
+    /// with a price each are two charges, and one was never shown nor noted (2026-12-26, independent review).
     private static func isAnother(_ one: Subscription, originals: [Expense], plans: [FixedPlan]) -> Bool {
         let terms = one.current
-        func isIt(_ merchant: String, _ amount: Decimal, _ first: Date) -> Bool {
-            amount != terms.value && Calendar.current.isDate(first, inSameDayAs: terms.first) && one.recognizes(merchant)
+        if originals.contains(where: { $0.amount != terms.value && stableID($0.date, $0.merchant, terms.value) == one.id.uuidString }) { return true }
+        return plans.contains {
+            $0.value != terms.value && Calendar.current.isDate($0.firstDate, inSameDayAs: terms.first) && one.recognizes($0.merchant)
         }
-        return originals.contains { isIt($0.merchant, $0.amount, $0.date) } || plans.contains { isIt($0.merchant, $0.value, $0.firstDate) }
     }
 
     /// With no expense of it left, from its next day on.
@@ -148,7 +153,6 @@ enum ChargeWays {
         // Of one that stopped, it goes on being that one.
         if let own = expense.fixedID, RecurringExpenses.isStopped(expense) || expense.fixedOf == nil, let id = UUID(uuidString: own),
            !SubscriptionBook.saved.contains(where: { $0.id == id }) { return own }
-        func thousandth(_ date: Date) -> Int { Int((date.timeIntervalSinceReferenceDate * 1_000).rounded(.down)) }
         let second = expense.date.timeIntervalSinceReferenceDate.rounded(.down)
         let amount = PairedSave.Row.text(expense.amount)
         let from = Date(timeIntervalSinceReferenceDate: second - 1), to = Date(timeIntervalSinceReferenceDate: second + 2)
@@ -157,10 +161,16 @@ enum ChargeWays {
             $0 !== expense && $0.merchant == expense.merchant && PairedSave.Row.text($0.amount) == amount
                 && thousandth($0.date) == thousandth(expense.date)
         }
-        let id = StableID.uuid(of: "\(thousandth(expense.date))|\(expense.merchant)|\(amount)").uuidString
+        let id = stableID(expense.date, expense.merchant, expense.amount)
         let same: String? = id
         let holders = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedID == same || $0.fixedOf == same }))) ?? []
         return isAlone && !holders.contains { $0 !== expense } ? id : UUID().uuidString
+    }
+
+    private static func thousandth(_ date: Date) -> Int { Int((date.timeIntervalSinceReferenceDate * 1_000).rounded(.down)) }
+
+    private static func stableID(_ date: Date, _ merchant: String, _ amount: Decimal) -> String {
+        StableID.uuid(of: "\(thousandth(date))|\(merchant)|\(PairedSave.Row.text(amount))").uuidString
     }
 
     /// The moment of an expense written by hand. One picked in the calendar is on the exact minute: written on each

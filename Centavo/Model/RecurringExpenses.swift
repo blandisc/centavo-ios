@@ -58,10 +58,20 @@ enum RecurringExpenses {
         if !ended.isEmpty { changed = true }
         // One iPhone changed how it is noted, and the series now goes on from another of its charges: the other's
         // own of that very one goes (2026-12-25).
-        for copy in copies where !copy.cameFromWallet {
-            guard let original = originals.first(where: { $0.fixedID == copy.fixedOf && $0.fixedID != nil }),
-                  second(copy) == second(original), named(copy).map({ Double($0.second) == second(original) }) != false,
-                  says(copy) == says(original), let of = copy.fixedOf else { continue }
+        let byHand = AnsweredCharges.corrected(answers), firsts = AnsweredCharges.originals(answers)
+        // One the other iPhone started by itself is that charge too, whatever its category says, its hour or what it cost
+        // then, unless it was corrected by hand (2026-12-26).
+        func isAsStarted(_ copy: Expense, _ original: Expense) -> Bool {
+            guard ChargeName(copy.fixedID)?.day == ChargeName.day(of: original.date, calendar: calendar), let of = seriesOnceIts(copy.fixedID), of == copy.fixedOf else { return false }
+            return copy.fixedID.map(byHand.contains) != true && firsts[of].map { FixedTwins.isSame($0.date, copy.date) } != true
+        }
+        // Also when that first one stopped since.
+        let stoppedFirsts = copies.filter { $0.fixedID != nil && $0.fixedID == $0.fixedOf }
+        for copy in copies where !copy.cameFromWallet && !stoppedFirsts.contains(where: { $0 === copy }) {
+            guard let original = originals.first(where: { $0.fixedID == copy.fixedOf && $0.fixedID != nil })
+                    ?? (isStopped(copy) ? nil : stoppedFirsts.first { $0.fixedID == copy.fixedOf }),
+                  isAsStarted(copy, original) || (second(copy) == second(original) && says(copy) == says(original)
+                      && named(copy).map({ Double($0.second) == second(original) }) != false), let of = copy.fixedOf else { continue }
             aside.append(SetAside.entry(copy, charge: isStopped(copy) ? AnsweredCharges.original(of) : key(of, copy.date)))
             context.delete(copy)
             copies.removeAll { $0 === copy }
@@ -1135,15 +1145,15 @@ enum RecurringExpenses {
 
     /// The same of one that started a series by itself while its first expense was on its way: it is the charge of that
     /// day, and with the other iPhone's own of it only one stays (2026-12-26).
-    private static func asCharge(_ one: Expense) -> String {
+    static func asCharge(_ one: Expense, of series: String? = nil) -> String {
         let nine = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: one.date) ?? one.date
-        guard !one.cameFromWallet, let of = one.fixedID, tieBreakRange.contains(one.date.timeIntervalSince(nine)) else {
-            return noLongerFirst(of: one.fixedID)
+        guard !one.cameFromWallet, let of = series ?? one.fixedID, tieBreakRange.contains(one.date.timeIntervalSince(nine)) else {
+            return noLongerFirst(of: series ?? one.fixedID)
         }
         return ChargeName(due: one.date, own: "\(UUID().uuidString)~\(of)", calendar: .current).id
     }
 
-    private static func seriesOnceIts(_ id: String?) -> String? {
+    static func seriesOnceIts(_ id: String?) -> String? {
         guard let id, let end = id.firstIndex(of: "~") else { return nil }
         return ChargeName(id) == nil ? String(id[..<end]) : String(id[id.index(after: end)...])
     }

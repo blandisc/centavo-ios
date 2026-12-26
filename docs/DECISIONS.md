@@ -1252,7 +1252,7 @@ El dueño (23 dic): «si lo conocemos como al día, en todos lados se conozca co
 - **Un cobro es el del día en que tocaba,** no el del día en que está. Solo ese día se anota al moverlo, borrarlo o deshacerlo; una parada de en medio no cuenta. Dicho del día en que estaba, se llevaba el de otro.
 - **«Deshacer» no es corregir a mano:** no le gana a una corrección.
 - **Las copias de una serie borrada no cubren el cobro de otra igual** (mismo comercio y monto), como ya pasaba con las detenidas.
-- **El correo de contacto vive en una sola línea** (`Report.address`); `Tools/check-correo.py` falla si hay otro, y `Tools/testflight.sh` no sigue mientras sea el provisional.
+- **El correo de contacto vive en una sola línea** (`Report.address`); `Tools/check-correo.py` falla si hay otro. Desde el 26 dic es hello@nearmorning.com, confirmado por el dueño.
 - **Las reglas se prueban con historias al azar** (`Tools/dos-iphone.sh`): 4,000 historias de dos iPhone, y otras tantas de uno solo (`--uno`), con el código de verdad. La versión 454 pierde cobros en ellas; cualquier cambio a estas reglas las corre completas, sin nada mal.
 
 ## 2026-12-25 — «Privacidad» en Ajustes
