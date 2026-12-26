@@ -17597,14 +17597,14 @@
         }
       }
     },
-    "Una copia cada día, protegida con tu contraseña. Se configura una vez, en Ajustes." : {
+    "Una copia cada día, protegida con tu contraseña. Se configura una vez, en Ajustes y en la app Atajos." : {
       "comment" : "Novedades (lo nuevo y todo lo que hace la app)",
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A copy every day, protected by your password. You set it up once, in Settings."
+            "value" : "A copy every day, protected by your password. You set it up once, in Settings and the Shortcuts app."
           }
         }
       }

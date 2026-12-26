@@ -115,7 +115,7 @@ enum NewsBook {
         gain: "«Cuánto puedo gastar hoy en Al día». O dile: «Anota un gasto en Al día».")
     private static let backup = NewsItem(
         id: "respaldo", icon: "lock.doc", title: "Respaldo diario",
-        gain: "Una copia cada día, protegida con tu contraseña. Se configura una vez, en Ajustes.", place: .backup)
+        gain: "Una copia cada día, protegida con tu contraseña. Se configura una vez, en Ajustes y en la app Atajos.", place: .backup)
 
     /// Every news of every version, newest first.
     static var told: [NewsItem] { releases.flatMap(\.items) }
