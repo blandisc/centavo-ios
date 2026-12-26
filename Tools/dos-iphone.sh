@@ -11,7 +11,7 @@ while [ $# -gt 0 ]; do
 done
 DIR="${CENTAVO_DOS_IPHONE:-/tmp/dd-centavo/dos-iphone}/${REF:-actual}"
 mkdir -p "$DIR/Sources/DosIPhone"
-FILES="RecurringExpenses Expense FixedExpenses PairedSave CurrencyPreference BudgetStore ExpenseRow SetAside RepeatSwitch"
+FILES="RecurringExpenses Expense FixedExpenses PairedSave CurrencyPreference BudgetStore ExpenseRow SetAside RepeatSwitch ChargeWays"
 traer() { if [ -n "$REF" ]; then git show "$REF:$1"; else cat "$1"; fi; }
 poner() { local t="$DIR/.nuevo"; cat > "$t"; if ! cmp -s "$t" "$1" 2>/dev/null; then mv "$t" "$1"; else rm "$t"; fi; }
 for f in $FILES; do
@@ -38,6 +38,7 @@ FLAGS=""
 [ -f "$DIR/CentavoCore/Sources/CentavoCore/AnsweredCharges.swift" ] || FLAGS="$FLAGS .define(\"SIN_AVISOS\"),"
 [ -f "$DIR/Sources/DosIPhone/SetAside.swift" ] || FLAGS="$FLAGS .define(\"SIN_APARTADO\"),"
 [ ! -f "$DIR/CentavoCore/Sources/CentavoCore/ChargeName.swift" ] || FLAGS="$FLAGS .define(\"CON_NOMBRE\"),"
+[ ! -f "$DIR/Sources/DosIPhone/ChargeWays.swift" ] || FLAGS="$FLAGS .define(\"CON_FORMA\"),"
 poner "$DIR/Package.swift" <<P
 // swift-tools-version: 6.0
 import PackageDescription

@@ -215,8 +215,13 @@ final class HomeModel {
                 viewed: inputs.viewed, now: inputs.now, subscriptions: Subscription.decode(inputs.subscriptions),
                 dismissed: SubscriptionBook.dismissed(dismissed), rows: (try? context.fetch(near)) ?? [],
                 covering: DateInterval(start: start, end: end), originals: originals,
-                plans: FixedPlan.decode(inputs.plans), primary: inputs.currency, catalog: catalog)
+                plans: Self.withOnTheirWay(FixedPlan.decode(inputs.plans), originals: originals, now: inputs.now),
+                primary: inputs.currency, catalog: catalog)
         }
+    }
+
+    private static func withOnTheirWay(_ plans: [FixedPlan], originals: [Expense], now: Date) -> [FixedPlan] {
+        plans + ChargeWays.onTheirWay(originals: originals, plans: plans, now: now)
     }
 
     // MARK: The month's barcode

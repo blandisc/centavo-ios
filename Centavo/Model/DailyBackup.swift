@@ -1000,15 +1000,13 @@ enum DailyBackup {
                 case .date(let date): defaults.set(date, forKey: key)
                 }
             }
+            // What the backup brings written down by the app: chosen again, or another iPhone's last choice would undo it.
+            let alone = fixed.union(FixedPlan.saved.map(\.id.uuidString))
             if !keepsSubscriptions {
                 // The ones there were go everywhere, not only here (`SubscriptionMerge`).
                 if !LenientList.isList(subscriptions) { defaults.set(subscriptions, forKey: SubscriptionBook.unreadableKey) }
                 if LenientList.isList(SubscriptionBook.stored), !(subscriptions + SubscriptionBook.stored).isEmpty {
-                    var renamed: [(old: String, new: String)] = []
-                    let back = SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions) { renamed.append(($0, $1)) }
-                    defaults.set(back, forKey: Subscription.key)
-                    // They come in under new ids: without this, «Avisarme antes» was off in all of them.
-                    for one in renamed { ReminderBook.carry(from: one.old, to: one.new) }
+                    defaults.set(SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions, alone: alone), forKey: Subscription.key)
                 }
             }
             // The same with the ones about to start: one the backup doesn't have came back from the
@@ -1021,8 +1019,10 @@ enum DailyBackup {
             if keepsSubscriptions {
                 // It brings back as fixed one that now waits for its payment (it kept the id): the
                 // two would be set apart. As it was in the backup, it stays.
-                let back = fixed.union(FixedPlan.saved.map(\.id.uuidString))
-                for one in SubscriptionBook.saved where back.contains(one.id.uuidString) { SubscriptionBook.remove(one.id) }
+                for one in SubscriptionBook.saved where alone.contains(one.id.uuidString) && one.way == nil { SubscriptionBook.remove(one.id) }
+                if LenientList.isList(subscriptions), !subscriptions.isEmpty {
+                    defaults.set(SubscriptionMerge.restoring("", over: SubscriptionBook.stored, alone: alone, staying: true), forKey: Subscription.key)
+                }
             }
             // A charge the backup brings, deleted since: without this, the other iPhone took it away again.
             // The ones about to start too: with their first one deleted since, the whole series was lost.

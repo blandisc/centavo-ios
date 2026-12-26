@@ -109,12 +109,31 @@ import Testing
         #expect(Subscription.decode(SubscriptionMerge.restoring("", over: Subscription.encode([now]))).isEmpty)
     }
 
-    /// Quien restaura sabe con qué id quedó cada uno: lo dicho en «Avisarme antes» va con él.
-    @Test func aRestoredOneSaysItsNewID() {
+    /// Conserva su id, y con él lo dicho en «Avisarme antes». Borrado antes en los dos iPhone, vuelve en los dos.
+    @Test func aRestoredOneKeepsItsIDAndWinsOverWhatWasSaidBefore() {
         let one = sub("Nube")
-        var renamed: [String: String] = [:]
-        let restored = SubscriptionMerge.restoring(Subscription.encode([one]), over: "") { renamed[$0] = $1 }
-        #expect(renamed[one.id.uuidString] == Subscription.decode(restored).first?.id.uuidString)
+        let gone = edited(one, at(10)) { $0.choose(.none, now: at(10)) }
+        for there in ["", Subscription.encode([one]), Subscription.encode([gone])] {
+            let restored = SubscriptionMerge.restoring(Subscription.encode([one]), over: there, now: at(20))
+            #expect(Subscription.decode(SubscriptionMerge.merge(restored, there)).map(\.id) == [one.id])
+            #expect(Subscription.decode(SubscriptionMerge.merge(there, restored)).map(\.id) == [one.id])
+        }
+    }
+
+    /// Una sola elección, la última, aunque el reloj de un iPhone esté mal y aunque el otro corrija el precio después.
+    @Test func theLastWayChosenRulesOnBothPhones() {
+        let one = sub("Nube")
+        var alone = one
+        alone.choose(.alone, now: at(10))
+        var waiting = alone
+        waiting.choose(.payment, now: at(5))
+        #expect(waiting.isWaiting)
+        #expect(!alone.isWaiting)
+        let price = edited(alone, at(30)) { $0.rename(to: "Nube Plus") }
+        #expect(both([waiting], [price]).map(\.name) == ["Nube Plus"])
+        // From before there was a way: whoever chose rules.
+        #expect(both([one], [waiting]).map(\.id) == [one.id])
+        #expect(both([one], [alone]).isEmpty)
     }
 
     /// Turned to «Solo», a charge is deleted from here and its symbol and color are read from what is left.

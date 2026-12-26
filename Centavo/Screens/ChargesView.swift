@@ -524,12 +524,16 @@ struct ChargesView: View {
         case .alone(let item):
             if let original = item.original {
                 RecurringExpenses.stopRepeating(original)
-                do { try PairedSave.save(context, after: original) { RecurringExpenses.answer(stopped: original) } } catch {
+                do { try PairedSave.save(context, after: original) {
+                    SubscriptionBook.choose(.none, for: original.fixedID, like: original)
+                    RecurringExpenses.answer(stopped: original)
+                } } catch {
                     context.rollback()
                     saveProblem = SaveProblem(title: "No se dejó de repetir", retry: { stop(row) })
                 }
             } else if let plan = item.plan {
                 FixedPlan.save(FixedPlan.decode(storedPlans).filter { $0.id != plan.id })
+                SubscriptionBook.choose(.none, for: plan)
             }
         }
     }

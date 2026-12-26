@@ -327,7 +327,7 @@ struct NewChargeSheet: View {
         guard let amount, !savedOnce else { return }
         // Started meanwhile (its day came, or another device started it): it is no longer a
         // plan, and saving would make a second one (independent review, 2026-11-02).
-        if let editing, !FixedPlan.saved.contains(where: { $0.id == editing.id }) {
+        if let editing, !FixedPlan.saved.contains(where: { $0.id == editing.id }), !ChargeWays.isOnItsWay(editing.id, in: context) {
             problem = SaveProblem(title: "No se guardó el cobro",
                                   detail: String(localized: "Ya empezó mientras lo cambiabas. Ciérralo y ábrelo otra vez en «Cobros» para cambiarlo."),
                                   retry: nil)
@@ -374,8 +374,8 @@ struct NewChargeSheet: View {
             // It started: it is no longer a plan.
             if editing != nil { FixedPlan.save(others) }
             _ = try? RecurringExpenses.logDue(in: context)
-        } else if let editing {
-            FixedPlan.save(FixedPlan.saved.map { $0.id == editing.id ? plan : $0 })
+        } else if editing != nil {
+            FixedPlan.save(others + [plan])
         } else {
             FixedPlan.save(others + [plan])
         }
@@ -392,8 +392,9 @@ struct NewChargeSheet: View {
                                        day: askedDay ?? Calendar.current.component(.day, from: first))
         var made = Subscription(name: name, icon: look.icon, color: look.color, terms: terms)
         made.counts = editing?.counts
+        // The same charge, noted another way.
+        if let editing { made.id = editing.id }
         SubscriptionBook.add(made)
-        ReminderBook.carry(from: editing?.id.uuidString, to: made.id.uuidString)
         if let editing { FixedPlan.save(FixedPlan.saved.filter { $0.id != editing.id }) }
         notice.settle(made.id.uuidString, rule: rule, anchor: firstDate)
         dismiss()

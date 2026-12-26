@@ -1229,9 +1229,13 @@ struct ExpenseEditorView: View {
         if let original {
             // The original keeps counting as the fixed charge it was (`RecurringExpenses.stopRepeating`).
             RecurringExpenses.stopRepeating(original)
-            guard persist(after: original, settle: { RecurringExpenses.answer(stopped: original) }, retry: stopRepeating) else { return }
+            guard persist(after: original, settle: {
+                SubscriptionBook.choose(.none, for: original.fixedID, like: original)
+                RecurringExpenses.answer(stopped: original)
+            }, retry: stopRepeating) else { return }
         } else if let followingPlan {
             FixedPlan.save(FixedPlan.saved.filter { $0.id != followingPlan.id })
+            SubscriptionBook.choose(.none, for: followingPlan)
         } else {
             return
         }
@@ -1727,7 +1731,7 @@ struct ExpenseEditorView: View {
         if expense.repeatsMonthly != true, expense.fixedOf != nil {
             // It was a charge of another that stopped: from now on it is a first one, of its own.
             (expense.isRepeat, expense.fixedOf) = (nil, nil)
-            if ChargeName(expense.fixedID) != nil { expense.fixedID = UUID().uuidString }
+            if ChargeName(expense.fixedID) != nil { expense.fixedID = nil }
         }
         expense.repeatsMonthly = true
         expense.repeatRule = rule.stored

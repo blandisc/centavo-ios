@@ -30,9 +30,20 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     /// `false`: marked from an expense that doesn't count (work pays it back), so nothing is set
     /// apart for it. `nil` is the usual one.
     public var counts: Bool?
-    /// The fixed expense it was before it waited for its payment, when it has another id than that one: noted by
-    /// itself again, it is that one and not a new one, on every iPhone (2026-12-25). Optional: from before it decode.
-    public var series: UUID?
+    /// Which of its ways the person chose, and when (2026-12-25, `docs/una-decision-por-cobro.md`). Both ways read it
+    /// from here: kept apart, one on the expense and one in this list, each picked its own winner between two phones,
+    /// and a charge ended with none or with both. `nil`: from before this, `deleted` says it.
+    public var way: Way?
+    public var chosen: Date?
+
+    public enum Way: String, Codable, Hashable, Sendable {
+        /// It waits for its payment.
+        case payment
+        /// The app writes it down on its day.
+        case alone
+        /// It no longer repeats.
+        case none
+    }
 
     public struct Terms: Codable, Hashable, Sendable {
         /// The day these terms begin to rule.
@@ -139,7 +150,8 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
         settled = try values.decodeIfPresent(Date.self, forKey: .settled)
         deleted = try values.decodeIfPresent(Bool.self, forKey: .deleted)
         counts = try values.decodeIfPresent(Bool.self, forKey: .counts)
-        series = try values.decodeIfPresent(UUID.self, forKey: .series)
+        way = try values.decodeIfPresent(Way.self, forKey: .way)
+        chosen = try values.decodeIfPresent(Date.self, forKey: .chosen)
         guard !terms.isEmpty, terms.allSatisfy({ $0.repeatRule.stored == $0.rule }) else {
             throw DecodingError.dataCorruptedError(forKey: .terms, in: values, debugDescription: "No terms this version knows")
         }
@@ -147,22 +159,15 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
 
     public var until: Date? { untilDay?.start() }
 
-    /// The id it has when the app notes it by itself.
-    public var seriesID: UUID { series ?? id }
+    /// Whether it waits for its payment.
+    public var isWaiting: Bool { way.map { $0 == .payment } ?? (deleted != true) }
 
-    /// `series` waits for its payment from now on. What was deleted never returns under its id, so each time it takes
-    /// the next one, the same on two iPhones without a network: with one at random they were two, and everything
-    /// was noted twice (2026-12-25). `stored`: the saved list, with the deleted ones.
-    public mutating func wait(as series: UUID, first: UUID? = nil, stored: String) {
-        let known = Set(Self.everyone(stored).map(\.id))
-        let later = (1...UInt8.max).lazy.map { turn in
-            var bytes = series.uuid
-            bytes.14 ^= turn
-            return UUID(uuid: bytes)
-        }
-        guard let next = ([first ?? series] + later).first(where: { !known.contains($0) }) else { return }
-        id = next
-        self.series = next == series ? nil : series
+    /// What the person chose. Always after the last choice known here, whatever the clock. A version from before this
+    /// reads `deleted`, which is for good there: it is never taken back, only not listened to.
+    public mutating func choose(_ way: Way, now: Date) {
+        self.way = way
+        chosen = max(now, (chosen ?? .distantPast).addingTimeInterval(1))
+        if way != .payment { deleted = true }
     }
 
     /// What rules now.
@@ -180,32 +185,35 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
 
     /// One at a time (`LenientList`): one that doesn't read never empties the rest.
     public static func decode(_ stored: String) -> [Subscription] {
-        everyone(stored).filter { $0.deleted != true }
+        everyone(stored).filter(\.isWaiting)
     }
 
     /// The symbol and color picked for the ones that no longer wait, by id: written down by the app
     /// under that same id, they still look like themselves.
     public static func looks(_ stored: String) -> [String: (icon: String, color: Int)] {
-        everyone(stored).filter { $0.deleted == true }.sorted { $0.changed ?? .distantPast < $1.changed ?? .distantPast }
-            .reduce(into: [:]) {
-                $0[$1.id.uuidString] = ($1.icon, $1.color)
-                $0[$1.seriesID.uuidString] = ($1.icon, $1.color)
-            }
+        // One noted only for its choice (`icon` empty) keeps looking as its expense does.
+        everyone(stored).filter { !$0.isWaiting && !$0.icon.isEmpty }.sorted { $0.changed ?? .distantPast < $1.changed ?? .distantPast }
+            .reduce(into: [:]) { $0[$1.id.uuidString] = ($1.icon, $1.color) }
     }
 
-    private static func everyone(_ stored: String) -> [Subscription] {
+    /// The ones that no longer wait too.
+    public static func everyone(_ stored: String) -> [Subscription] {
         LenientList.decode(Subscription.self, from: stored).items
     }
 
     public static func encode(_ list: [Subscription], keepingUnreadFrom stored: String = "") -> String {
-        let gone = everyone(stored).filter { $0.deleted == true }
-        return LenientList.encode(list.filter { $0.deleted != true } + (gone + list.filter { $0.deleted == true }),
+        let ids = Set(list.map(\.id))
+        let gone = everyone(stored).filter { !$0.isWaiting && !ids.contains($0.id) }
+        return LenientList.encode(list.filter(\.isWaiting) + (gone + list.filter { !$0.isWaiting }),
                                   keepingUnreadFrom: stored)
     }
 
     /// Dates what `old` went through to become this. Never before its last date, whatever the clock.
     public mutating func stamp(since old: Subscription?, now: Date) {
-        guard self != old else { return }
+        // Another way is no other price nor name: told by its own date, it doesn't win over a correction.
+        var twin = self
+        (twin.way, twin.chosen, twin.deleted) = (old?.way, old?.chosen, old?.deleted)
+        guard twin != old || (way == nil && self != old) else { return }
         let moment = max(now, (old?.changed ?? .distantPast).addingTimeInterval(1))
         changed = moment
         if let old, old.untilDay != untilDay { settled = max(now, (old.settled ?? .distantPast).addingTimeInterval(1)) }

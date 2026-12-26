@@ -26,20 +26,62 @@ enum SubscriptionBook {
     }
 
     static func add(_ subscription: Subscription) {
-        var new = subscription
-        new.stamp(since: nil, now: AppClock.now)
-        save(saved + [new])
+        put(subscription, .payment)
     }
 
-    /// One removed a moment ago, back as a new one: what is deleted never returns under its id.
-    static func restore(_ subscription: Subscription) {
-        var again = subscription
-        again.id = UUID()
-        ReminderBook.carry(from: subscription.id.uuidString, to: again.id.uuidString)
-        add(again)
+    /// One and the way the person chose for it, in place of what there was under its id: a charge keeps its id
+    /// whichever way it goes (`Subscription.way`), with what was said of each of its days.
+    static func put(_ one: Subscription, _ way: Subscription.Way, now: Date = AppClock.now) {
+        let all = Subscription.everyone(stored), old = all.first { $0.id == one.id }
+        var new = one
+        if let old {
+            new.marks = old.marks.merging(one.marks) { _, its in its }
+            (new.way, new.chosen, new.deleted, new.settled, new.changed) = (old.way, old.chosen, old.deleted, old.settled, old.changed)
+        }
+        new.choose(way, now: now)
+        new.stamp(since: old, now: now)
+        save(all.filter { $0.id != one.id } + [new])
     }
 
-    static func remove(_ id: UUID) { change(id) { $0.delete() } }
+    /// The same of one that may have nothing here yet: written down by the app since always, its expense says what it is.
+    static func choose(_ way: Subscription.Way, for id: String?, like expense: Expense, now: Date = AppClock.now) {
+        guard let id = id.flatMap(UUID.init(uuidString:)) else { return }
+        if var one = Subscription.everyone(stored).first(where: { $0.id == id }) {
+            // Written down by itself, it goes by its expense: its price there is the last one.
+            if way == .alone { one.terms = [terms(of: expense)] }
+            return put(one, way, now: now)
+        }
+        put(Subscription(id: id, name: expense.shownName, merchants: [expense.merchant], icon: "", color: 0, terms: terms(of: expense)), way, now: now)
+    }
+
+    /// The same of one still to start.
+    static func choose(_ way: Subscription.Way, for plan: FixedPlan, now: Date = AppClock.now) {
+        let terms = Subscription.Terms(from: Calendar.current.startOfDay(for: plan.firstDate), amount: plan.value, currency: plan.currency,
+                                       rule: plan.repeatRule, first: plan.firstDate, day: plan.day)
+        let one = Subscription.everyone(stored).first { $0.id == plan.id }
+        put(one ?? Subscription(id: plan.id, name: plan.merchant, icon: "", color: 0, terms: terms), way, now: now)
+    }
+
+    private static func terms(of one: Expense) -> Subscription.Terms {
+        let rule = one.rule, primary = CurrencyPreference.current
+        return Subscription.Terms(from: Calendar.current.startOfDay(for: one.date), amount: one.amount,
+                                  currency: CurrencyResolver.isoCode(for: one.currencyMarker, primary: primary) ?? primary,
+                                  rule: rule, first: one.date,
+                                  day: rule.kind == .months ? one.repeatDay ?? Calendar.current.component(.day, from: one.date) : nil)
+    }
+
+    /// Back after «Deshacer», the same one.
+    static func restore(_ subscription: Subscription) { put(subscription, .payment) }
+
+    static func remove(_ id: UUID) {
+        guard let one = saved.first(where: { $0.id == id }) else { return }
+        put(one, .none)
+    }
+
+    /// The way last chosen of each charge, by its id.
+    static var ways: [String: Subscription.Way] {
+        Subscription.everyone(stored).reduce(into: [:]) { all, one in if let way = one.way { all[one.id.uuidString] = way } }
+    }
 
     static func change(_ id: UUID, _ edit: (inout Subscription) -> Void) {
         save(saved.map { one in

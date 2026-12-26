@@ -13,11 +13,13 @@ enum RecurringExpenses {
         // What goes here as a repeat is set aside once this is saved (`SetAside`).
         var aside: [SetAside.Entry] = []
         var saidBefore: [String: Set<String>] = [:]
+        // Before anything: which way each charge is noted is what the person chose (`ChargeWays`).
+        let obeyed = try ChargeWays.carryOut(in: context, now: now, calendar: calendar)
         let (started, startedPlans) = try start(dueBy: now, in: context, calendar: calendar)
         var originals = try context.fetch(FetchDescriptor<Expense>(
             predicate: #Predicate { $0.repeatsMonthly == true }
         ))
-        var changed = false
+        var changed = obeyed
         // iCloud mixes what two iPhones said of one row, field by field: noted by itself again on one, and as a
         // charge of the other one's first on the other. It repeats, so it is the first of that series (2026-12-25).
         for original in originals {
@@ -203,7 +205,12 @@ enum RecurringExpenses {
                                                 through: now, calendar: calendar)
             let days = answeredHere.isEmpty || dates.isEmpty ? [] : Set(([original.date] + RecurringSchedule.dates(
                 rule: rule, anchor: original.date, day: original.repeatDay, after: original.date, through: now, calendar: calendar)).map { key(id, $0) })
+            var waits: Date?
             for date in dates {
+                // Paid while it waited for its payment: not written down as well.
+                let paid = ChargeWays.paid(id, on: date, in: context, now: now, calendar: calendar)
+                if paid == .onItsWay { waits = date; break }
+                if paid == .here { continue }
                 var its = ChargeName(due: date, own: UUID().uuidString, calendar: calendar)
                 let charge = same.name(id, its.second, day: its.day, joins: true)
                 if answeredHere.contains(charge) || isAnswered(key(id, date), of: id, on: date, by: answeredHere, days: days, said: said) { continue }
@@ -238,7 +245,8 @@ enum RecurringExpenses {
                 logged += 1
             }
             // Every date up to the last one is now logged or was already there.
-            if let last = dates.last { original.repeatsThrough = last }
+            let done = waits.map { date in dates.filter { $0 < date } } ?? dates
+            if let last = done.last { original.repeatsThrough = last }
         }
         if logged > 0 || changed {
             do { try context.save() } catch { context.rollback(); throw error }
@@ -600,6 +608,16 @@ enum RecurringExpenses {
                          to: AnsweredCharges.key, in: .standard)
     }
 
+    /// A charge that takes up the series gives up its name: one moved by hand goes on being that of the day it was
+    /// due, or the other iPhone's own of that day came back (2026-12-25).
+    static func noteTakenUp(_ one: Expense, as id: String) {
+        guard let row = one.fixedID, row != id else { return }
+        let stored = answers, moved = AnsweredCharges.moved(stored)
+        var days = Set(AnsweredCharges.gone(stored).filter { $0.value == row && moved.contains($0.key) }.keys)
+        if isMoved(one), let its = named(one) { days.insert("\(id)|\(its.second)") }
+        for day in days.sorted() { answer(day, row: id, gone: true, moved: true) }
+    }
+
     /// The one a series that was stopped is known by (`stopRepeating`).
     static func isStopped(_ one: Expense) -> Bool { one.isRepeat == true && one.fixedID != nil && one.fixedOf == one.fixedID }
 
@@ -634,6 +652,7 @@ enum RecurringExpenses {
     /// «Deshacer»: what was deleted is back as it was, also on another day than its own. It is no
     /// correction by hand: said as one, it won over a real one (2026-12-25). In the `settle` of its save.
     static func answer(putBack one: Expense) {
+        if one.repeatsMonthly == true { SubscriptionBook.choose(.alone, for: one.fixedID, like: one) }
         if let charge = chargeID(one) {
             let wasCorrected = one.fixedID.map(AnsweredCharges.corrected(answers).contains) == true
             rename(one)
@@ -751,6 +770,8 @@ enum RecurringExpenses {
         private let charge: String?, row: String?
         private let original: (id: String, date: Date)?
         private let corrected: Expense?
+        /// The series that goes with it, and what it said: once deleted, the row can't be asked.
+        private let ends: (id: String, said: Expense)?
         /// The day it was moved from, with the other iPhone's own still on it: that one is the charge.
         private let leftThere: [String]
 
@@ -774,12 +795,14 @@ enum RecurringExpenses {
             (charge, row) = (only, expense.fixedID)
             let date = expense.date, isLast = (expense.repeatsMonthly == true || isStopped(expense)) && !hasTwin(expense, in: context)
             original = isLast ? expense.fixedID.map { ($0, date) } : nil
+            ends = isLast && expense.repeatsMonthly == true ? expense.fixedID.flatMap { id in (try? Expense(backup: mine.backedUp)).map { (id, $0) } } : nil
         }
 
         /// In the `settle` of its save: both or none.
         func settle() {
             if let corrected { noteCorrection(corrected) }
             answer(charge, row: row, gone: true)
+            if let ends { SubscriptionBook.choose(.none, for: ends.id, like: ends.said) }
             // Deleted is deleted: not kept aside either.
             SetAside.forget(charge: charge ?? original.map { AnsweredCharges.original($0.id) }, row: row)
             for one in leftThere { answer(one, row: nil, gone: false) }
@@ -943,7 +966,27 @@ enum RecurringExpenses {
             }
             if let furthest { twins[keep].repeatsThrough = furthest }
         }
+        leaveOne(of: originals.filter { !gone.contains(ObjectIdentifier($0)) }).forEach { gone.insert(ObjectIdentifier($0)) }
         return gone
+    }
+
+    /// Of one the person chose to be written down by the app, exactly one repeats, however far apart they are: the last
+    /// one of the rule last chosen, so nothing already lived is written again. If it is the one about to go with a
+    /// backup, the series goes on from another (`ChargeWays`). Returns the ones that no longer do (2026-12-25).
+    private static func leaveOne(of originals: [Expense]) -> [Expense] {
+        let chosen = Subscription.everyone(SubscriptionBook.stored).filter { $0.way == .alone }
+        return chosen.flatMap { one -> [Expense] in
+            let its = originals.filter { $0.fixedID == one.id.uuidString }
+            let ruled = its.filter { $0.rule == one.current.repeatRule }
+            guard its.count > 1, let stays = (ruled.isEmpty ? its : ruled).max(by: { $0.date < $1.date }) else { return [] }
+            let others = its.filter { !isSame($0.date, stays.date) }
+            stays.repeatsThrough = its.compactMap(\.repeatsThrough).max()
+            for other in others {
+                stopRepeating(other)
+                other.fixedID = noLongerFirst(of: other.fixedID)
+            }
+            return others
+        }
     }
 
     /// Days apart and with nothing that tells them apart, they may be one payment, before and after a backup.
@@ -976,7 +1019,10 @@ enum RecurringExpenses {
     /// or the whole series would come back. Never the very one that was deleted, which may have been
     /// put back since, nor one paid with Wallet.
     private static func dropDeleted(_ originals: [Expense], in context: ModelContext) -> Set<ObjectIdentifier> {
-        let notes = AnsweredCharges.originals(answers), stops = AnsweredCharges.stops(answers)
+        // Of one with a way chosen, that says whether it goes on: an old «it stopped» turned off one noted by itself
+        // again, also on a single iPhone (2026-12-25).
+        let chosen = SubscriptionBook.ways
+        let notes = AnsweredCharges.originals(answers), stops = AnsweredCharges.stops(answers).filter { chosen[$0.key] == nil }
         func isOther(_ one: Expense, _ date: Date?) -> Bool {
             date.map { !isSame(one.date, $0) && abs(one.date.timeIntervalSince($0)) < 0.001 } == true
         }
@@ -999,7 +1045,8 @@ enum RecurringExpenses {
         let due = FixedPlan.saved.filter { $0.firstDate <= now }
         guard !due.isEmpty else { return (0, []) }
         var started = 0
-        let notes = AnsweredCharges.originals(answers), stops = AnsweredCharges.stops(answers)
+        let chosen = SubscriptionBook.ways
+        let notes = AnsweredCharges.originals(answers), stops = AnsweredCharges.stops(answers).filter { chosen[$0.key] == nil }
         for plan in due {
             if let stop = stops[plan.id.uuidString], abs(stop.timeIntervalSince(plan.firstDate)) < 0.001 { continue }
             // Started and deleted on the other phone before this one got to it.

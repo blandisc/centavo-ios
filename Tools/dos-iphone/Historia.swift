@@ -404,6 +404,8 @@ final class Story {
                 if phone.isOld { try context.save(); return }
                 #if SIN_APARTADO
                 try PairedSave.save(context, after: one) {}
+                #elseif CON_FORMA
+                try PairedSave.save(context, after: one) { SubscriptionBook.choose(.none, for: id, like: one); RecurringExpenses.answer(stopped: one) }
                 #else
                 try PairedSave.save(context, after: one) { RecurringExpenses.answer(stopped: one) }
                 #endif
@@ -471,7 +473,9 @@ final class Story {
         }
     }
 
-    #if SIN_AVISOS
+    #if CON_FORMA
+    private static let settings = [FixedPlan.key, FixedPlan.removedKey, AnsweredCharges.key, Subscription.key]
+    #elseif SIN_AVISOS
     private static let settings = [FixedPlan.key, FixedPlan.removedKey]
     #else
     private static let settings = [FixedPlan.key, FixedPlan.removedKey, AnsweredCharges.key]
@@ -498,7 +502,14 @@ final class Story {
             #endif
             try phone.context.save()
             let plans = FixedPlan.saved, removed = defaults.string(forKey: FixedPlan.removedKey) ?? ""
+            #if CON_FORMA
+            let subscriptions = SubscriptionBook.stored
+            #endif
             for (key, text) in settings { defaults.set(text, forKey: key) }
+            #if CON_FORMA
+            let alone = Set(new.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID) + FixedPlan.saved.map(\.id.uuidString))
+            defaults.set(SubscriptionMerge.restoring(SubscriptionBook.stored, over: subscriptions, alone: alone), forKey: Subscription.key)
+            #endif
             let list = defaults.string(forKey: FixedPlan.key) ?? ""
             let known = FixedPlan.removed(FixedPlan.joinRemoved(removed, defaults.string(forKey: FixedPlan.removedKey) ?? ""))
             let back = FixedPlan.replacing(plans, with: FixedPlan.decode(list), removed: known, anew: true)
