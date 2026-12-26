@@ -84,7 +84,8 @@ extension RecurringExpenses {
             } else {
                 guard let of = one.fixedOf else { continue }
                 if deleted.contains(id) || (gone[entry.charge] != nil && !moved.contains(entry.charge)) { continue }
-                let isHere = charges.contains(entry.charge) || (moved.contains(entry.charge) && gone[entry.charge]??.map(rows.contains) == true)
+                let mover = moved.contains(entry.charge) ? gone[entry.charge] ?? nil : nil
+                let isHere = charges.contains(entry.charge) || mover.map(rows.contains) == true
                 let isSaid = all.contains { $0.fixedOf == of && chargeID($0) == chargeID(one) && words($0) == words(one) }
                 isMissed = !rows.contains(id) && (series.contains(of) || plans.contains(of)) && (entry.byHand ? !isSaid : !isHere)
             }
