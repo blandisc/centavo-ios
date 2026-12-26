@@ -121,7 +121,7 @@ final class RepeatSwitchTests: XCTestCase {
             SubscriptionBook.save([])
             UserDefaults.standard.removeObject(forKey: Subscription.key)
             try rows().forEach(context.delete)
-            let now = at(3, 17), one = spend(3000, "Colegiatura", at(2, 10)), other = spend(3000, "Colegiatura", at(2, 10))
+            let now = at(2, 17), one = spend(3000, "Colegiatura", at(2, 10)), other = spend(3000, "Colegiatura", at(2, 10))
             try context.save()
             XCTAssertNotEqual(ChargeWays.id(from: one, in: context), ChargeWays.id(from: other, in: context))
             try choose(how, one, now)
@@ -129,7 +129,7 @@ final class RepeatSwitchTests: XCTestCase {
             XCTAssertNotEqual(ChargeWays.id(from: other, in: context), first)
             guard how == .alone else { continue }
             try choose(how, other, now)
-            _ = try RecurringExpenses.logDue(in: context, now: now)
+            _ = try RecurringExpenses.logDue(in: context, now: at(3, 17))
             XCTAssertEqual(try rows().filter { $0.isRepeat == true }.count, 2, "Una de cada una en marzo")
             try choose(nil, other, now)
             _ = try RecurringExpenses.logDue(in: context, now: at(4, 14))
@@ -147,17 +147,17 @@ final class RepeatSwitchTests: XCTestCase {
 
     /// De dos iguales, lo que se hace con uno no toca al otro: ni al cambiar cómo se anota, ni al borrar uno de sus cobros.
     func testWhatIsDoneToOneOfTwoAlikeLeavesTheOther() throws {
-        let now = at(3, 17), one = spend(3000, "Colegiatura", at(2, 10)), other = spend(3000, "Colegiatura", at(2, 10))
+        let now = at(2, 17), one = spend(3000, "Colegiatura", at(2, 10)), other = spend(3000, "Colegiatura", at(2, 10))
         try context.save()
         try choose(.alone, one, now)
         try choose(.alone, other, now)
         let its = try XCTUnwrap(other.fixedID)
-        _ = try RecurringExpenses.logDue(in: context, now: now)
-        try choose(.payment, one, now)
+        _ = try RecurringExpenses.logDue(in: context, now: at(3, 17))
+        try choose(.payment, one, at(3, 17))
         let mine = try XCTUnwrap(try rows().first { $0.fixedOf != nil && $0.fixedOf == one.fixedID && $0 !== one })
         context.delete(mine)
         try context.save()
-        try choose(.alone, one, now)
+        try choose(.alone, one, at(3, 17))
         _ = try RecurringExpenses.logDue(in: context, now: at(4, 14))
         XCTAssertEqual(try rows().filter { $0.fixedID == its || $0.fixedOf == its }.count, 3, "El otro conserva febrero, marzo y abril")
         XCTAssertEqual(other.repeatsMonthly, true)
@@ -177,17 +177,46 @@ final class RepeatSwitchTests: XCTestCase {
         XCTAssertEqual(try rows().count, 2)
     }
 
+    /// Lo que se guarda del cobro lleva cada cuándo y el nombre de hoy: si su gasto falta, sigue con eso.
+    func testWhatIsKeptOfItSaysItsDaysAndNameAsTheyAreNow() throws {
+        let now = at(3, 17), rent = spend(100, "Renta", at(3, 4))
+        try choose(.payment, rent, rule: .monthly, now)
+        try choose(.alone, rent, rule: .weeks(1), now)
+        var kept = try XCTUnwrap(Subscription.everyone(SubscriptionBook.stored).first)
+        XCTAssertEqual(kept.way, .alone)
+        XCTAssertEqual(kept.current.repeatRule, .weeks(1))
+        let water = spend(50, "Agua", at(3, 5))
+        try choose(.alone, water, now)
+        water.displayName = "Agua de la casa"
+        try choose(.alone, water, at(3, 18))
+        kept = try XCTUnwrap(Subscription.everyone(SubscriptionBook.stored).first { $0.id.uuidString == water.fixedID })
+        XCTAssertEqual(kept.name, "Agua de la casa")
+    }
+
+    /// El mismo monto, escrito o calculado, es el mismo cobro en los dos iPhone.
+    func testTheSameAmountGivesTheSameCharge() throws {
+        let exact = spend(try XCTUnwrap(Decimal(string: "129.99")), "Cine", at(2, 10))
+        try context.save()
+        let first = ChargeWays.id(from: exact, in: context)
+        context.delete(exact)
+        try context.save()
+        let worked = spend(Decimal(129.99), "Cine", at(2, 10))
+        try context.save()
+        XCTAssertEqual(ChargeWays.id(from: worked, in: context), first)
+    }
+
     /// Lo que viene en camino del otro iPhone se aparta igual en «Hoy» y en su tarjeta.
     func testOneOnItsWayIsSetApart() throws {
         let now = at(3, 17), rent = spend(100, "Renta", at(2, 25))
         try choose(.alone, rent, now)
         context.delete(rent)
         try context.save()
-        let plans = ChargeWays.plans(besides: [], now: now)
-        XCTAssertEqual(plans.map(\.merchant), ["Renta"])
-        let shot = TodayBudget.snapshot(budget: 8000, rows: [], originals: [], plans: plans, primary: "MXN", month: now, now: now,
-                                        mode: .spread, history: "", in: context)
-        XCTAssertEqual(shot.reserved, 100)
+        let inputs = MonthInputs(viewed: now, now: now, isCurrent: true, budget: "8000", plans: "", subscriptions: SubscriptionBook.stored,
+                                 currency: "MXN", mode: "", selectedDay: nil, selectedCategory: nil)
+        let shown = HomeModel().month(inputs, rows: [], originals: [], in: context)
+        XCTAssertEqual(shown.pace?.reserved, 100, "Hoy")
+        let said = try XCTUnwrap(MonthStatus.budgetSentence(in: context, budget: 8000, now: now, primary: "MXN"))
+        XCTAssertTrue(said.contains("100"), "Siri y el aviso: \(said)")
     }
 
     /// Corregir el monto aquí no deshace lo que el otro iPhone eligió; lo que se guarda de él sí se pone al día.

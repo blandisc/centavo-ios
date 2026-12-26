@@ -21,7 +21,9 @@ extension Subscription {
     ///
     /// A past charge with no payment like it is never asked about, except a recent one: marked from
     /// an expense of March, it asked for each month since.
-    public static func marking(_ payment: SubscriptionPayment, name: String, icon: String, color: Int,
+    ///
+    /// `id`: of what already repeats, or its own payments look like another's.
+    public static func marking(_ payment: SubscriptionPayment, as id: UUID? = nil, name: String, icon: String, color: Int,
                                rule: RepeatRule, due: Date? = nil, day: Int? = nil, counts: Bool = true,
                                earlier: [Earlier] = [],
                                payments: [SubscriptionPayment] = [], handled: Date? = nil, now: Date,
@@ -33,6 +35,7 @@ extension Subscription {
                           estimated: changesOften(earlier.map(\.payment.amount) + [payment.amount]), rule: rule,
                           first: first, day: asked, calendar: calendar)
         var made = Subscription(name: name, icon: icon, color: color, terms: terms)
+        if let id { made.id = id }
         made.counts = counts ? nil : false
         made.join(payment, to: own, calendar: calendar)
         for one in earlier { made.join(one.payment, to: one.due, calendar: calendar) }

@@ -209,12 +209,10 @@ enum RepeatSwitch {
         let near = rows(from: start, to: max(now, expense.date).addingTimeInterval(1), in: context)
         let all = SubscriptionBook.saved
         let look = SubscriptionWords.look(for: expense.shownName, among: all)
-        var made = Subscription.marking(SubscriptionBook.payment(expense, primary: primary), name: expense.shownName, icon: look.icon,
+        var made = Subscription.marking(SubscriptionBook.payment(expense, primary: primary), as: UUID(uuidString: id), name: expense.shownName, icon: look.icon,
                                         color: look.color, rule: rule, counts: !expense.isUncounted, earlier: earlier,
                                         payments: SubscriptionBook.payments(near, primary: primary), now: now)
         if let sent { made.remember(sent) }
-        // The same on two iPhones that turn it on without a network.
-        if let id = UUID(uuidString: id) { made.id = id }
         SubscriptionBook.add(made)
     }
 
@@ -242,12 +240,13 @@ enum RepeatSwitch {
             return .init(due: due, payment: SubscriptionBook.payment(row, primary: primary))
         } : []
         let look = SubscriptionWords.look(for: original.shownName, among: SubscriptionBook.saved)
-        var made = Subscription.marking(SubscriptionBook.payment(latest, primary: primary), name: original.shownName, icon: look.icon,
+        // The fixed expense's own id, always: it is the same charge, noted another way (`Subscription.way`).
+        let same = id.flatMap(UUID.init(uuidString:))
+        var made = Subscription.marking(SubscriptionBook.payment(latest, primary: primary), as: same, name: original.shownName, icon: look.icon,
                                         color: look.color, rule: rule, due: due(latest), day: day, counts: !original.isUncounted,
                                         earlier: earlier, payments: SubscriptionBook.payments(Array(written), primary: primary),
                                         handled: original.repeatsThrough, now: now)
-        // The fixed expense's own id, always: it is the same charge, noted another way (`Subscription.way`).
-        if let id, let same = UUID(uuidString: id) { made.id = same } else { ReminderBook.carry(from: id, to: made.id.uuidString) }
+        if same == nil { ReminderBook.carry(from: id, to: made.id.uuidString) }
         // What each charge costs from now on is the original's, whatever its copies cost then.
         made.terms[0].amount = "\(original.amount)"
         made.terms[0].estimated = false
