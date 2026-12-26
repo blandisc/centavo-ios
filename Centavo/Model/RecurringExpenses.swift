@@ -618,6 +618,11 @@ enum RecurringExpenses {
         for day in days.sorted() { answer(day, row: id, gone: true, moved: true) }
     }
 
+    static func withdrawStop(_ id: String) {
+        guard let stop = AnsweredCharges.stops(answers)[id] else { return }
+        answer(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(stop), gone: false)
+    }
+
     /// The one a series that was stopped is known by (`stopRepeating`).
     static func isStopped(_ one: Expense) -> Bool { one.isRepeat == true && one.fixedID != nil && one.fixedOf == one.fixedID }
 

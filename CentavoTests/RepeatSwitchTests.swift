@@ -11,19 +11,21 @@ final class RepeatSwitchTests: XCTestCase {
     private var context: ModelContext { container.mainContext }
     private var kept: [String: String?] = [:]
     private let calendar = Calendar.current
-    private let keys = [Subscription.key, Subscription.dismissedKey, FixedPlan.key, FixedPlan.removedKey]
+    private let keys = [Subscription.key, Subscription.dismissedKey, FixedPlan.key, FixedPlan.removedKey, AnsweredCharges.key]
 
     override func setUp() async throws {
         for key in keys {
             kept[key] = UserDefaults.standard.string(forKey: key)
             UserDefaults.standard.set("", forKey: key)
         }
+        UserDefaults.standard.removeObject(forKey: ChargeWays.key)
         container = try ModelContainer(for: Expense.self,
                                        configurations: ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none))
     }
 
     override func tearDown() async throws {
         for (key, value) in kept { UserDefaults.standard.set(value, forKey: key) }
+        UserDefaults.standard.removeObject(forKey: ChargeWays.key)
         container = nil
     }
 
@@ -67,6 +69,50 @@ final class RepeatSwitchTests: XCTestCase {
                                         dateUnchanged: dateUnchanged, in: context, primary: "MXN", now: now)
         try PairedSave.save(context, after: expense, settle: settle)
         XCTAssertNil(UserDefaults.standard.data(forKey: PairedSave.journalKey), "No queda nada pendiente")
+    }
+
+    // MARK: Una sola elección (`docs/una-decision-por-cobro.md`)
+
+    /// De ida y vuelta en un solo iPhone, el cobro que sigue se anota siempre (semilla 1436: dejaba de anotarse).
+    func testBackAndForthTheNextChargeIsAlwaysWritten() throws {
+        let now = at(3, 17)
+        let rent = spend(100, "Renta", at(3, 4))
+        try choose(.alone, rent, rule: .weeks(1), now)
+        for (how, rule) in [(HowNoted.payment, RepeatRule.weeks(1)), (.payment, .monthly), (.alone, .monthly), (.payment, .monthly), (.alone, .weeks(1))] {
+            let one = try XCTUnwrap(try rows().last { state($0, now).how != nil })
+            try choose(how, one, rule: rule, now)
+        }
+        _ = try RecurringExpenses.logDue(in: context, now: now)
+        let before = try rows().count
+        _ = try RecurringExpenses.logDue(in: context, now: at(4, 14))
+        XCTAssertGreaterThan(try rows().count, before)
+        XCTAssertEqual(try context.fetch(HomeModel.originals).count, 1)
+        XCTAssertTrue(SubscriptionBook.saved.isEmpty)
+    }
+
+    /// La elección llegó del otro iPhone y su gasto no: se ve en «Cobros», se le espera un día y luego sigue solo.
+    func testAChoiceWithNoExpenseIsShownAndGoesOnByItself() throws {
+        let now = at(3, 17), rent = spend(100, "Renta", at(3, 4))
+        try choose(.alone, rent, rule: .weeks(1), now)
+        context.delete(rent)
+        try context.save()
+        _ = try RecurringExpenses.logDue(in: context, now: now)
+        XCTAssertTrue(try rows().isEmpty, "Puede venir en camino")
+        XCTAssertEqual(ChargeWays.onTheirWay(originals: [], plans: [], now: now).map(\.merchant), ["Renta"])
+        _ = try RecurringExpenses.logDue(in: context, now: at(3, 19))
+        XCTAssertEqual(FixedPlan.saved.count, 1)
+        _ = try RecurringExpenses.logDue(in: context, now: at(3, 26))
+        XCTAssertEqual(try rows().map(\.date).map { calendar.component(.day, from: $0) }, [18, 25], "Lo de antes no se anota otra vez")
+    }
+
+    /// «Dejar de repetir» en un iPhone apaga también el gasto que el otro tenía repitiendo.
+    func testNoLongerRepeatingIsObeyedByTheExpense() throws {
+        let now = at(3, 17), rent = spend(100, "Renta", at(3, 4))
+        try choose(.alone, rent, rule: .weeks(1), now)
+        SubscriptionBook.choose(.none, for: rent.fixedID, like: rent, now: now)
+        _ = try RecurringExpenses.logDue(in: context, now: at(4, 14))
+        XCTAssertNotEqual(rent.repeatsMonthly, true)
+        XCTAssertEqual(try rows().count, 1)
     }
 
     // MARK: Encenderlo

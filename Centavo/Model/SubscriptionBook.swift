@@ -41,6 +41,8 @@ enum SubscriptionBook {
         new.choose(way, now: now)
         new.stamp(since: old, now: now)
         save(all.filter { $0.id != one.id } + [new])
+        // A version that knows of no way goes by «it stopped»: said of before, it turned this one off every day.
+        if way == .alone { RecurringExpenses.withdrawStop(one.id.uuidString) }
     }
 
     /// The same of one that may have nothing here yet: written down by the app since always, its expense says what it is.

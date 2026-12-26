@@ -1,0 +1,26 @@
+#!/bin/bash
+# Historias que alguna vez fallaron, cada una con sus opciones. Corre después de compilar con `Tools/dos-iphone.sh`.
+set -u
+BIN="${CENTAVO_DOS_IPHONE:-/tmp/dd-centavo/dos-iphone}/actual/.build/release/DosIPhone"
+export TZ=America/Mexico_City SWIFT_DETERMINISTIC_HASHING=1
+bad=0
+while read -r seed options; do
+  # shellcheck disable=SC2086
+  "$BIN" --semilla "$seed" $options > /dev/null || { echo "falla: $seed $options"; bad=1; }
+done <<'LISTA'
+45 --cambia
+636 --cambia
+744 --cambia
+972 --cambia
+7942 --cambia
+1128 --cambia --uno
+1436 --cambia --uno
+6302 --cambia --uno
+9781 --cambia --uno
+700406
+701720
+704120
+724028 --zonas
+LISTA
+[ $bad = 0 ] && echo "fijas: todas bien"
+exit $bad
