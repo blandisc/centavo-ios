@@ -13,8 +13,8 @@ private struct SaveBar: View {
     let action: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
-    /// On the iPhone Duo, closed (its column at the side) or open (a wide sheet), the words inside a
-    /// card start a little further in; the button doesn't.
+    /// On iOS 27, and on any wide sheet, the words inside a card start a little further in; the button
+    /// doesn't. It was taken for something of the iPhone Duo (2026-12-25).
     @State private var startsFurtherIn = false
 
     /// On the line of the sections' text (card 16 + row 16).
@@ -33,7 +33,8 @@ private struct SaveBar: View {
         }
         .cardMargins()
         .onGeometryChange(for: Bool.self) { proxy in
-            proxy.safeAreaInsets.trailing > 0 || proxy.size.width >= Theme.Size.wideSheet
+            if #available(iOS 27, *) { return true }
+            return proxy.safeAreaInsets.trailing > 0 || proxy.size.width >= Theme.Size.wideSheet
         } action: { startsFurtherIn = $0 }
     }
 

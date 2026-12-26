@@ -54,8 +54,12 @@ public enum SubscriptionMerge {
     }
 
     private static func merge(_ one: Item, _ other: Item) -> Item {
-        let isOnesContent = rank(one, "changed", then: text(one.filter { !state.contains($0.key) && $0.key != "marks" }))
-            >= rank(other, "changed", then: text(other.filter { !state.contains($0.key) && $0.key != "marks" }))
+        // Alike in everything else, by its marks too: each phone took its own for the newer, and they answered
+        // each other forever (2026-12-25).
+        func said(_ item: Item) -> String {
+            text(item.filter { !state.contains($0.key) && $0.key != "marks" }) + text(item["marks"] as? Item ?? [:])
+        }
+        let isOnesContent = rank(one, "changed", then: said(one)) >= rank(other, "changed", then: said(other))
         let (newer, older) = isOnesContent ? (one, other) : (other, one)
         var merged = newer.filter { !state.contains($0.key) }
         // What was said of each charge, from both; of the same one, the newer.

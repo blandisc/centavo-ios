@@ -29,6 +29,15 @@ import Testing
         return Subscription.decode(merged).sorted { $0.name < $1.name }
     }
 
+    /// Both changed how it is noted in the same second, each with its own mark: they answered each other forever.
+    @Test func theSameSecondWithAnotherMarkIsSettled() {
+        let text = { (date: String) in
+            #"[{"changed":7,"id":"6E153D4E-C363-F0C0-0000-000000000000","marks":{"2026-03-10":{"payment":{"amount":"100","date":\#(date)}}},"name":"Cine"}]"#
+        }
+        let one = SubscriptionMerge.merge(text("1.5"), text("1.7")), other = SubscriptionMerge.merge(text("1.7"), text("1.5"))
+        #expect(one == other)
+    }
+
     @Test func oneAddedOnEachPhoneBothStay() {
         #expect(both([sub("Cine")], [sub("Nube")]).map(\.name) == ["Cine", "Nube"])
     }

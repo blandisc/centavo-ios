@@ -9,9 +9,21 @@ enum Kind: String, CaseIterable {
     case plan = "anota un cobro que se repite", plain = "anota un gasto", move = "cambia de día un cobro", delete = "borra"
     case undo = "deshace el borrado", correct = "corrige el monto", backup = "hace un respaldo", restore = "restaura el respaldo"
     case stop = "deja de repetir"
+    // Solo con `--cambia`.
+    case switchHow = "cambia cómo se anota", pay = "paga con Wallet", rule = "cambia cada cuándo"
 
     var weight: Int {
-        switch self {
+        if Story.switches {
+            return switch self {
+            case .open, .switchHow: 9
+            case .wait, .up, .down: 7
+            case .keys, .pay: 5
+            case .plan: 3
+            case .plain, .rule: 2
+            default: 0
+            }
+        }
+        return switch self {
         case .open: 9
         case .wait, .up, .down: 7
         case .keys: 5
@@ -19,6 +31,7 @@ enum Kind: String, CaseIterable {
         case .correct, .plan: 3
         case .plain, .undo, .backup: 2
         case .restore, .stop: 1
+        case .switchHow, .pay, .rule: 0
         }
     }
 }
@@ -32,6 +45,9 @@ struct Failure: Hashable { let what: String, detail: String; var isAccepted = fa
 final class Story {
     static let calendar = Calendar.current
     static let hasZones = CommandLine.arguments.contains("--zonas"), hasOld = CommandLine.arguments.contains("--con-454")
+    /// Se cambia entre «Solo» y «Cuando llegue mi pago». Nadie borra ni mueve: todo lo que se vio tiene que quedar.
+    nonisolated static let switches = CommandLine.arguments.contains("--cambia")
+    private var seenRows = Set<String>()
     #if SIN_AVISOS
     static let answersKey = "cobrosQuitados"
     #else
@@ -88,21 +104,21 @@ final class Story {
     /// Con un solo iPhone no hay nada que mandar ni recibir: esos pasos son de abrir la app, dejar pasar días y cambiar cobros.
     static func steps(seed: UInt64, isAlone: Bool) -> [Step] {
         guard isAlone else { return steps(seed: seed) }
-        let instead: [Kind: Kind] = [.up: .open, .down: .wait, .keys: .move]
+        let instead: [Kind: Kind] = [.up: .open, .down: .wait, .keys: switches ? .switchHow : .move]
         return steps(seed: seed).map { Step(kind: instead[$0.kind] ?? $0.kind, phone: 0, a: $0.a, b: $0.b) }
     }
 
     static func steps(seed: UInt64) -> [Step] {
         var azar = Azar(seed: seed)
         // Una de cada tres, con muchos respaldos; otra, con mucho cambio a mano: ahí chocan.
-        let more: [Kind] = seed % 3 == 1 ? [.backup, .restore, .restore, .open, .down] : seed % 3 == 2 ? [.move, .correct, .delete, .open, .down] : []
+        let more: [Kind] = switches ? [] : seed % 3 == 1 ? [.backup, .restore, .restore, .open, .down] : seed % 3 == 2 ? [.move, .correct, .delete, .open, .down] : []
         let bag = Kind.allCases.flatMap { kind in Array(repeating: kind, count: kind.weight + 4 * more.filter { $0 == kind }.count) }
         func one(_ kind: Kind, _ phone: Int, _ b: UInt64? = nil) -> Step { Step(kind: kind, phone: phone, a: azar.next(), b: b ?? azar.next()) }
         var start = [one(.plan, 0), one(.plain, 1, 0)]
         // La mitad empieza como pasa de verdad: los dos sabían del cobro y cada quien lo anotó sin ver al otro.
         if seed % 2 == 0 {
             start += [one(.keys, 0), one(.keys, 1), one(.wait, 0), one(.open, 0), one(.open, 1)]
-            if seed % 3 == 1 { start.append(one(.backup, Int(seed / 6 % 2))) }
+            if !switches, seed % 3 == 1 { start.append(one(.backup, Int(seed / 6 % 2))) }
         }
         return start + (0..<Int.random(in: 8...34, using: &azar)).map { _ in
             Step(kind: bag.randomElement(using: &azar)!, phone: Int.random(in: 0...1, using: &azar), a: azar.next(), b: azar.next())
@@ -114,7 +130,9 @@ final class Story {
             // Cada paso con su propio azar: quitar uno no cambia los demás.
             Azar.app = Azar(seed: step.a ^ step.b ^ 0x77)
             azar = Azar(seed: step.b ^ 0x55)
+            if Self.switches { AppClock.story = now }
             let said = try perform(step)
+            phones.forEach(see)
             if tells, let said { print(String(format: "%3d. ", index + 1) + "[\(Self.show(now))] iPhone \(phones[step.phone].name) \(step.kind.rawValue)\(said)") }
             if tells, CommandLine.arguments.contains("--cada") { for phone in phones { tell(phone) } }
         }
@@ -123,6 +141,7 @@ final class Story {
         azar = Azar(seed: 0x98)
         for later in [0, 33, 2, 2] {
             now = Self.calendar.date(byAdding: .day, value: later, to: now)!
+            if Self.switches { AppClock.story = now }
             if later > 9 { for phone in phones { try open(phone) } }
             if let failure = try settle() { return failure }
         }
@@ -157,8 +176,24 @@ final class Story {
         learn(phone)
     }
 
+    /// De cada gasto, cuál es: el pago por su nombre, lo que anotó la app por su día.
+    private func label(_ one: Expense) -> String { one.rawAmount ?? "\(one.merchant) del \(Self.show(one.date))" }
+    private func see(_ phone: Phone) { if Self.switches { seenRows.formUnion(phone.all.map(label)) } }
+
+    private func checkSwitches() -> Failure? {
+        let count = Dictionary(grouping: phones[0].all, by: label).mapValues(\.count)
+        // Una copia del mismo día que el pago de verdad es ese pago: que se quite está bien.
+        let paid = Set(phones[0].all.filter(\.cameFromWallet).map { "\($0.merchant) del \(Self.show($0.date))" })
+        for one in seenRows.sorted() where count[one] == nil && !paid.contains(one) {
+            return Failure(what: one.hasPrefix("pago") ? "SE PERDIÓ un pago real" : "SE PERDIÓ un cobro", detail: one)
+        }
+        if let twice = count.filter({ $0.value > 1 }).keys.sorted().first { return Failure(what: "REPETIDO un cobro", detail: twice) }
+        return nil
+    }
+
     /// Qué cobro es cada renglón: el del día en que la app lo escribió.
     private func learn(_ phone: Phone) {
+        see(phone)
         for one in phone.all {
             guard let id = one.fixedID, charge[id] == nil, one.isRepeat == true, let of = one.fixedOf, of != id else { continue }
             #if CON_NOMBRE
@@ -230,7 +265,7 @@ final class Story {
             let hour = Self.hasZones ? [9, 0, 23][Int(step.b / 12 % 3)] : 9
             let first = Self.calendar.date(bySettingHour: hour, minute: hour == 9 ? 0 : 30, second: 0, of: day)!
             // Una de cada cuatro, igual a otra: mismo comercio y mismo monto.
-            let alike = step.b % 4 == 0
+            let alike = step.b % 4 == 0 && !Self.switches
             var plan = FixedPlan(merchant: alike ? "serie" : "serie \(names)", amount: "\(alike ? 100 : 100 * names)", currency: "MXN", rule: rule.stored, firstDate: first)
             plan.day = rule == .monthly ? Self.calendar.component(.day, from: first) : nil
             series[plan.id.uuidString] = Series(rule: rule, first: first, day: plan.day)
@@ -359,6 +394,41 @@ final class Story {
                 #endif
             }
             return " \(one.merchant)"
+        case .pay:
+            // El pago de algo que se repite, como llega de Wallet: con su día, su monto y su tarjeta.
+            guard let one = pick(phone.sorted.filter { $0.merchant.hasPrefix("serie") }) else { return nil }
+            names += 1
+            let card = "pago \(names)"
+            try phone.use {
+                context.insert(Expense(amount: one.amount, currencyMarker: "MXN", merchant: one.merchant, card: "Banco azul", date: now, rawAmount: card))
+                try context.save()
+            }
+            return " «\(card)» de \(one.merchant)"
+        case .switchHow, .rule:
+            // Lo que hace la hoja del gasto al guardar (`ExpenseEditorView.save`).
+            let said: String? = try phone.use {
+                let all = phone.sorted.map { ($0, RepeatSwitch.state(of: $0, in: context, primary: "MXN", now: now)) }
+                    .filter { $0.1.how != nil }
+                guard !all.isEmpty else { return nil }
+                let (one, state) = all[Int(step.a % UInt64(all.count))]
+                var rule = one.rule
+                if case .waiting(let id, _) = state, let its = SubscriptionBook.saved.first(where: { $0.id == id }) { rule = its.current.repeatRule }
+                let choice: RepeatSwitch.Choice = step.kind == .rule
+                    ? .init(how: state.how, rule: rule == .monthly ? .weeks(1) : .monthly)
+                    : .init(how: state.how == .alone ? .payment : .alone, rule: rule)
+                let words = RecurringExpenses.words(one), from = one.date
+                let settle = RepeatSwitch.apply(choice, to: one, from: state, dateUnchanged: true, in: context, primary: "MXN", now: now)
+                try PairedSave.save(context, after: one) {
+                    settle()
+                    RecurringExpenses.answer(original: one, gone: false, was: words)
+                    RecurringExpenses.answer(corrected: one, was: words)
+                    RecurringExpenses.answer(stopped: one)
+                    RecurringExpenses.answer(moved: one, from: from)
+                }
+                if words != RecurringExpenses.words(one) { RecurringExpenses.keep(changed: one, from: from) }
+                return " \(label(one)): \(choice.how == .alone ? "solo" : "cuando llegue mi pago"), \(choice.rule == .monthly ? "cada mes" : "cada semana")"
+            }
+            return said
         case .backup:
             let rows = phone.sorted
             backup = (rows.map(Fields.init), Dictionary(uniqueKeysWithValues: Self.settings.map { ($0, phone.setting($0)) }), Set(rows.compactMap(name)))
@@ -465,6 +535,7 @@ final class Story {
             let one = Set(seen[0]).symmetricDifference(seen[1]).sorted().first ?? "uno está dos veces en uno solo"
             return Failure(what: "QUEDAN DISTINTOS", detail: one)
         }
+        if Self.switches { return checkSwitches() }
         let rows = Dictionary(grouping: phones[0].all, by: { name($0) ?? "?" })
         var accepted: Failure?
         for (text, _) in plain.sorted(by: { $0.key < $1.key }) {

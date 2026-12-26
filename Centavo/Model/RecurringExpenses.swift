@@ -45,6 +45,17 @@ enum RecurringExpenses {
         ended.formUnion(resolveTwins(copies.filter(isStopped), in: context, aside: &aside, said: &saidBefore))
         copies.removeAll { ended.contains(ObjectIdentifier($0)) }
         if !ended.isEmpty { changed = true }
+        // One iPhone changed how it is noted, and the series now goes on from another of its charges: the other's
+        // own of that very one goes (2026-12-25).
+        for copy in copies where !copy.cameFromWallet {
+            guard let original = originals.first(where: { $0.fixedID == copy.fixedOf && $0.fixedID != nil }),
+                  second(copy) == second(original), named(copy).map({ Double($0.second) == second(original) }) != false,
+                  says(copy) == says(original), let of = copy.fixedOf else { continue }
+            aside.append(SetAside.entry(copy, charge: isStopped(copy) ? AnsweredCharges.original(of) : key(of, copy.date)))
+            context.delete(copy)
+            copies.removeAll { $0 === copy }
+            changed = true
+        }
         // A copy is known by its original and its exact day. Two of the same (another device on
         // the same iCloud logged it before `repeatsThrough` synced here) leave one.
         var logged = started

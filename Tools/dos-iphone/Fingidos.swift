@@ -1,5 +1,6 @@
 import CentavoCore
 import Foundation
+import SwiftData
 
 // Lo que la app toma del iPhone y aquí se finge, con el mismo nombre: el código de la app no cambia.
 
@@ -53,19 +54,23 @@ struct Azar: RandomNumberGenerator {
     }
 }
 
-struct UUID: Hashable, Codable, Sendable, CustomStringConvertible {
-    let uuidString: String
-    init() {
-        let text = String(Azar.app.next(), radix: 16, uppercase: true)
-        uuidString = String(repeating: "0", count: 16 - text.count) + text
+extension Azar {
+    /// Como `UUID()`, con semilla (`Tools/dos-iphone.sh` lo cambia al copiar el código).
+    static func uuid() -> UUID {
+        let n = app.next()
+        func byte(_ at: UInt64) -> UInt8 { UInt8(truncatingIfNeeded: n >> (56 - 8 * at)) }
+        return UUID(uuid: (byte(0), byte(1), byte(2), byte(3), byte(4), byte(5), byte(6), byte(7), 0, 0, 0, 0, 0, 0, 0, 0))
     }
-    init?(uuidString: String) { self.uuidString = uuidString }
-    init(from decoder: Decoder) throws { uuidString = try decoder.singleValueContainer().decode(String.self) }
-    func encode(to encoder: Encoder) throws {
-        var box = encoder.singleValueContainer()
-        try box.encode(uuidString)
+}
+
+/// La hora de la app: la de verdad, o la de la historia (`--cambia`), donde cada llamada es un poco después.
+enum AppClock {
+    nonisolated(unsafe) static var story: Date?
+    static var now: Date {
+        guard let one = story else { return .now }
+        story = one.addingTimeInterval(0.01)
+        return one
     }
-    var description: String { uuidString }
 }
 
 extension Double {
@@ -78,14 +83,14 @@ enum CloudImport { static func watch() {} }
 enum UserCatalog {
     static let categoriesKey = "a", sourcesKey = "b", defaultSourceKey = "c", hiddenCategoriesKey = "d", categoryRulesKey = "e"
     static let deletedCategoriesKey = "f", merchantRenamesKey = "g", categoryColorsKey = "h", sourceColorsKey = "i", cardRenamesKey = "j"
+    static func same(_ left: String, _ right: String) -> Bool { left.lowercased() == right.lowercased() }
 }
-enum SubscriptionBook {
-    static let unreadableKey = "k"
-    static var defaults: UserDefaults { .standard }
-    static func join(mine: String, remote: String) -> (local: String?, cloud: String?) { (remote, nil) }
-}
+enum SubscriptionWords { static func look(for name: String, among: [Subscription]) -> (icon: String, color: Int) { ("tag", 0) } }
+enum ReminderBook { static func carry(from old: String?, to new: String) {} }
+@MainActor enum HomeModel { static var originals: FetchDescriptor<Expense> { FetchDescriptor(predicate: #Predicate { $0.repeatsMonthly == true }) } }
 enum ReminderChoice {
     static let key = "l"
     static func join(_ mine: String, _ theirs: String) -> String { theirs }
 }
 func currencyStyle(_ code: String) -> Decimal.FormatStyle.Currency { .currency(code: code) }
+enum ExpenseRecorder { static let maxMerchantLength = 120 }

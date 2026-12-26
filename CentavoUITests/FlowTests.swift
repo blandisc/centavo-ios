@@ -164,6 +164,8 @@ final class FlowTests: XCTestCase {
         // the toolbar as the whole screen: only one that starts in the lower half counts).
         let bottom = [app.tabBars.firstMatch, app.toolbars.firstMatch]
             .filter { $0.exists && $0.frame.minY > window.midY }.map(\.frame.minY).min()
+            // And with no bar to tell, the «+» on it: the row stayed behind it on an iPhone 17.
+            ?? [app.buttons["Anotar gasto"].firstMatch].filter { $0.exists && $0.frame.minY > window.midY }.map(\.frame.minY).first
         for _ in 0..<8 {
             guard element.exists else { return }
             let limit = bottom ?? window.maxY

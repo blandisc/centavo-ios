@@ -11,13 +11,18 @@ while [ $# -gt 0 ]; do
 done
 DIR="${CENTAVO_DOS_IPHONE:-/tmp/dd-centavo/dos-iphone}/${REF:-actual}"
 mkdir -p "$DIR/Sources/DosIPhone"
-FILES="RecurringExpenses Expense FixedExpenses PairedSave CurrencyPreference AppClock BudgetStore ExpenseRow SetAside"
+FILES="RecurringExpenses Expense FixedExpenses PairedSave CurrencyPreference BudgetStore ExpenseRow SetAside RepeatSwitch"
 traer() { if [ -n "$REF" ]; then git show "$REF:$1"; else cat "$1"; fi; }
 poner() { local t="$DIR/.nuevo"; cat > "$t"; if ! cmp -s "$t" "$1" 2>/dev/null; then mv "$t" "$1"; else rm "$t"; fi; }
 for f in $FILES; do
-    if traer "Centavo/Model/$f.swift" > "$DIR/.trae" 2>/dev/null; then poner "$DIR/Sources/DosIPhone/$f.swift" < "$DIR/.trae"
+    if traer "Centavo/Model/$f.swift" > "$DIR/.trae" 2>/dev/null; then sed 's/UUID()/Azar.uuid()/g' "$DIR/.trae" | poner "$DIR/Sources/DosIPhone/$f.swift"
     else rm -f "$DIR/Sources/DosIPhone/$f.swift"; fi
 done
+rm -f "$DIR/Sources/DosIPhone/AppClock.swift"
+# Las suscripciones, hasta donde empieza lo que se dibuja; y lo que la hoja del gasto hace al prender «Se repite».
+{ traer Centavo/Model/SubscriptionBook.swift | sed '/For the budget: which of/,$d'; echo '}'; } | poner "$DIR/Sources/DosIPhone/SubscriptionBook.swift"
+{ printf 'import CentavoCore\nimport Foundation\nenum ExpenseEditorView {\n'; traer Centavo/Screens/ExpenseEditorView.swift | sed -n '/static func setRepeats(/,/^    }$/p'; echo '}'; } \
+    | sed 's/enum ExpenseEditorView/@MainActor enum ExpenseEditorView/' | poner "$DIR/Sources/DosIPhone/HojaDelGasto.swift"
 rm -rf "$DIR/CentavoCore.nuevo"; mkdir -p "$DIR/CentavoCore.nuevo" "$DIR/CentavoCore"
 if [ -n "$REF" ]; then git archive "$REF" Packages/CentavoCore | tar -x --strip-components 2 -C "$DIR/CentavoCore.nuevo"
 else rsync -a --exclude .build Packages/CentavoCore/ "$DIR/CentavoCore.nuevo/"; fi
@@ -26,7 +31,7 @@ for f in Tools/dos-iphone/*.swift; do poner "$DIR/Sources/DosIPhone/$(basename "
 # Las reglas de la 454, con otro nombre, para un iPhone que todavía la trae (`--con-454`).
 if [ -f "$DIR/Sources/DosIPhone/SetAside.swift" ]; then
     { git show b22080c:Centavo/Model/RecurringExpenses.swift; git show b22080c:Packages/CentavoCore/Sources/CentavoCore/FixedTwins.swift | grep -v '^import'; } \
-        | sed -e 's/RecurringExpenses/Reglas454/g' -e 's/FixedTwins/Gemelos454/g' | poner "$DIR/Sources/DosIPhone/Reglas454.swift"
+        | sed -e 's/RecurringExpenses/Reglas454/g' -e 's/FixedTwins/Gemelos454/g' -e 's/UUID()/Azar.uuid()/g' | poner "$DIR/Sources/DosIPhone/Reglas454.swift"
 else rm -f "$DIR/Sources/DosIPhone/Reglas454.swift"; fi
 FLAGS=""
 [ ! -f "$DIR/Sources/DosIPhone/Reglas454.swift" ] || FLAGS='.define("CON_454"),'

@@ -111,7 +111,19 @@ extension RecurringExpenses {
                     handed = true
                     continue
                 }
-                isMissed = there.isEmpty && !plans.contains(id)
+                if there.isEmpty {
+                    isMissed = !plans.contains(id)
+                } else {
+                    // The series goes on from another of its charges (`RepeatSwitch`), and the one of this day is
+                    // nowhere: it comes back as that charge, never as a second start (2026-12-25).
+                    let day = AnsweredCharges.id(of: id, date: one.date)
+                    isMissed = !entry.byHand && gone[day] == nil && originals[id].map { FixedTwins.areTwins($0.date, one.date) } != true
+                        && !all.contains { ($0.fixedID == id || $0.fixedOf == id) && (AnsweredCharges.id(of: id, date: $0.date) == day || named($0).map { AnsweredCharges.id(of: id, date: $0.due) } == day) }
+                    if isMissed {
+                        stopRepeating(one)
+                        one.fixedID = ChargeName(due: one.date, own: UUID().uuidString, calendar: .current).id
+                    }
+                }
             } else {
                 guard let of = one.fixedOf else { continue }
                 if deleted.contains(id) || isGone(entry) { continue }
