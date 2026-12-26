@@ -133,6 +133,11 @@ final class Story {
         return one.isRepeat == true ? nil : one.merchant
     }
 
+    /// Veía dos del mismo cobro y cambió uno: son dos cambios distintos, y quedan los dos.
+    private func touchedOne(of named: String, on phone: Phone) {
+        if phone.all.filter({ name($0) == named }).count > 1 { changedBy[named] = [0, 1] }
+    }
+
     private func perform(_ step: Step) throws -> String? {
         let phone = phones[step.phone], context = phone.context
         func pick(_ list: [Expense]) -> Expense? { list.isEmpty ? nil : list[Int(step.a % UInt64(list.count))] }
@@ -180,6 +185,7 @@ final class Story {
             let days = [-4, -3, -2, -1, 1, 2, 3, 4][Int(step.b % 8)], from = one.date
             let to = Self.calendar.date(byAdding: .day, value: days, to: from)!
             guard to <= now else { return nil }
+            touchedOne(of: named, on: phone)
             try phone.use {
                 #if SIN_AVISOS
                 one.date = to
@@ -252,6 +258,7 @@ final class Story {
         case .correct:
             guard let one = pick(phone.sorted.filter { $0.isRepeat == true || $0.repeatsMonthly == true }), let named = name(one) else { return nil }
             let amount = Decimal(1_000 + Int(step.b % 9_000))
+            touchedOne(of: named, on: phone)
             try phone.use {
                 #if SIN_AVISOS
                 one.amount = amount

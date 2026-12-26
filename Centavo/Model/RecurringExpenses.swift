@@ -12,6 +12,7 @@ enum RecurringExpenses {
         _ = try bringBack(in: context, answers: answers, now: now)
         // What goes here as a repeat is set aside once this is saved (`SetAside`).
         var aside: [SetAside.Entry] = []
+        var saidBefore: [String: Set<String>] = [:]
         let (started, startedPlans) = try start(dueBy: now, in: context, calendar: calendar)
         var originals = try context.fetch(FetchDescriptor<Expense>(
             predicate: #Predicate { $0.repeatsMonthly == true }
@@ -28,7 +29,7 @@ enum RecurringExpenses {
         let dropped = dropDeleted(originals, in: context)
         originals.removeAll { dropped.contains(ObjectIdentifier($0)) }
         if !dropped.isEmpty { changed = true }
-        let gone = resolveTwins(originals, in: context, aside: &aside)
+        let gone = resolveTwins(originals, in: context, aside: &aside, said: &saidBefore)
         if !gone.isEmpty {
             originals.removeAll { gone.contains(ObjectIdentifier($0)) }
             changed = true
@@ -39,7 +40,9 @@ enum RecurringExpenses {
         var copies = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.isRepeat == true },
                                                                 sortBy: [SortDescriptor(\.date)]))
         // Stopped here and deleted there: deleted.
-        let ended = dropDeleted(copies.filter { $0.fixedOf != nil && $0.fixedOf == $0.fixedID }, in: context)
+        var ended = dropDeleted(copies.filter(isStopped), in: context)
+        copies.removeAll { ended.contains(ObjectIdentifier($0)) }
+        ended.formUnion(resolveTwins(copies.filter(isStopped), in: context, aside: &aside, said: &saidBefore))
         copies.removeAll { ended.contains(ObjectIdentifier($0)) }
         if !ended.isEmpty { changed = true }
         // A copy is known by its original and its exact day. Two of the same (another device on
@@ -191,6 +194,9 @@ enum RecurringExpenses {
             SetAside.add(aside)
         }
         carried.forEach(noteCorrection)
+        for (id, words) in saidBefore {
+            PairedSave.write(AnsweredCharges.remembering(words, of: id, in: answers), to: AnsweredCharges.key, in: .standard)
+        }
         for one in movedOver { noteMove(one) }
         // Only once its first charge is saved does a plan leave the settings (2026-11-02, second
         // audit): before, a failed save lost the fixed expense for good.
@@ -409,20 +415,23 @@ enum RecurringExpenses {
         guard let id = original.fixedID else { return }
         guard original.repeatsMonthly == true || isStopped(original) else { return }
         noteOriginal(id, at: original.date, gone: gone, was: was == words(original) ? nil : was)
-        // Put back, or told to repeat again: no longer stopped. Only corrected, it still is.
-        if !gone, was == nil, original.repeatsMonthly == true { answer(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(original.date), gone: false) }
     }
 
     /// «Dejar de repetir»: the other iPhone's own first charge of the same plan is not to go on by itself.
-    /// In the `settle` of its save.
+    /// This very one, told to repeat again: no longer stopped. In the `settle` of its save.
     static func answer(stopped one: Expense) {
-        guard isStopped(one), let id = one.fixedID else { return }
+        guard let id = one.fixedID else { return }
+        let stop = AnsweredCharges.stops(answers)[id]
+        if one.repeatsMonthly == true, let stop, isSame(stop, one.date) {
+            answer(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(one.date), gone: false)
+        }
+        guard isStopped(one), stop.map({ isSame($0, one.date) }) != true else { return }
         PairedSave.write(AnsweredCharges.setting(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(one.date), gone: true, in: answers, now: .now),
                          to: AnsweredCharges.key, in: .standard)
     }
 
     /// The one a series that was stopped is known by (`stopRepeating`).
-    private static func isStopped(_ one: Expense) -> Bool { one.isRepeat == true && one.fixedID != nil && one.fixedOf == one.fixedID }
+    static func isStopped(_ one: Expense) -> Bool { one.isRepeat == true && one.fixedID != nil && one.fixedOf == one.fixedID }
 
     /// Moved from `before` to the day it is on: neither written down again there nor kept twice.
     /// In the `settle` of its save.
@@ -437,7 +446,7 @@ enum RecurringExpenses {
     /// over (`SetAside`). Once it is saved. `before`: the day it was on.
     static func keep(changed one: Expense, from before: Date) {
         guard !one.cameFromWallet, let id = one.fixedID, let of = one.repeatsMonthly == true ? id : one.fixedOf else { return }
-        SetAside.add([SetAside.entry(one, charge: one.repeatsMonthly == true ? AnsweredCharges.original(id) : key(of, before), byHand: true)])
+        SetAside.add([SetAside.entry(one, charge: of == id ? AnsweredCharges.original(id) : key(of, before), byHand: true)])
     }
 
     /// A charge the app wrote down was corrected by hand (`isOutdated`). `was`: its `words` before.
@@ -607,7 +616,8 @@ enum RecurringExpenses {
     /// differs then is likely an edit, and deleting either could, on another device, delete the
     /// other one too (independent review). Two that may be one payment on different days both stay: one is
     /// from before a backup, about to go by itself, and keeping it lost the series (2026-12-25). Returns the gone.
-    private static func resolveTwins(_ originals: [Expense], in context: ModelContext, aside: inout [SetAside.Entry]) -> Set<ObjectIdentifier> {
+    private static func resolveTwins(_ originals: [Expense], in context: ModelContext, aside: inout [SetAside.Entry],
+                                     said: inout [String: Set<String>]) -> Set<ObjectIdentifier> {
         var gone = Set<ObjectIdentifier>()
         func drop(_ twin: Expense) {
             if let id = twin.fixedID { aside.append(SetAside.entry(twin, charge: AnsweredCharges.original(id))) }
@@ -627,11 +637,14 @@ enum RecurringExpenses {
         }
         for twins in groups.values.map({ $0.filter { !gone.contains(ObjectIdentifier($0)) } }).flatMap(sameStart) where twins.count > 1 {
             guard let keep = FixedTwins.keeper(twins.map(\.date)) else { continue }
+            let all = Set(twins.map(words))
             // The one corrected by hand rules, whichever stays.
             if let id = twins[keep].fixedID, let note = notes[id], !note.isGone, !twins[keep].cameFromWallet,
                let corrected = twins.first(where: { isSame($0.date, note.date) }), corrected !== twins[keep] {
                 copyWords(from: corrected, to: twins[keep])
             }
+            // What the other one said is of before too, also in the charges written down with it.
+            if all.count > 1, let id = twins[keep].fixedID { said[id] = all.subtracting([words(twins[keep])]) }
             let furthest = twins.compactMap(\.repeatsThrough).max()
             for (index, twin) in twins.enumerated() where index != keep {
                 // A payment that was made is never deleted: it only stops repeating, as one more
@@ -683,14 +696,8 @@ enum RecurringExpenses {
             return isOther(one, notes[id].flatMap { $0.isGone ? $0.date : nil }) || (one.repeatsMonthly == true && isOther(one, stops[id]))
         }
         for one in gone {
-            guard let id = one.fixedID, one.repeatsMonthly == true, notes[id]?.isGone != true else { context.delete(one); continue }
-            // Told to stop on the other one: that is the one that stays, with what was corrected here. Until it
-            // gets here this one waits, repeating no more.
-            let of: String? = id
-            let all = try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.isRepeat == true && $0.fixedOf == of }))
-            guard let stays = all?.first(where: { !$0.isDeleted && isStopped($0) }) else { continue }
-            if let note = notes[id], isSame(note.date, one.date) { copyWords(from: one, to: stays) }
-            context.delete(one)
+            // Told to stop on the other one: this one stops too, and of the two one is left (`resolveTwins`).
+            if one.fixedID.map({ isOther(one, notes[$0].flatMap { $0.isGone ? $0.date : nil }) }) == true { context.delete(one) } else { stopRepeating(one) }
         }
         return Set(gone.map(ObjectIdentifier.init))
     }

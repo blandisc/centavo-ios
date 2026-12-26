@@ -51,7 +51,7 @@ enum SetAside {
         guard !new.isEmpty else { return }
         var all = entries
         for one in new {
-            let before = all.firstIndex { $0.row.fixedID == one.row.fixedID && $0.byHand == one.byHand && (one.row.isRepeat == true || $0.row.date == one.row.date) }
+            let before = all.firstIndex { $0.row.fixedID == one.row.fixedID && $0.byHand == one.byHand && ((one.row.isRepeat == true && one.row.fixedOf != one.row.fixedID) || $0.row.date == one.row.date) }
             let charge = before.map { all.remove(at: $0).charge }
             all.append(Entry(row: one.row, charge: one.byHand ? charge ?? one.charge : one.charge, byHand: one.byHand, at: one.at))
         }
@@ -70,15 +70,14 @@ extension RecurringExpenses {
         let series = Set(all.filter { $0.repeatsMonthly == true || $0.fixedOf == $0.fixedID }.compactMap(\.fixedID))
         let plans = Set(FixedPlan.saved.map(\.id.uuidString))
         let gone = AnsweredCharges.gone(answers), moved = AnsweredCharges.moved(answers), originals = AnsweredCharges.originals(answers)
-        let stops = AnsweredCharges.stops(answers)
         // Deleted by hand, whatever day it was on.
         let deleted = Set(gone.filter { !moved.contains($0.key) }.compactMap(\.value))
         var left: [SetAside.Entry] = [], back: [Expense] = [], covered = Set<String>()
         for entry in entries.sorted(by: { ($0.byHand ? 0 : 1, $0.row.fixedID ?? "") < ($1.byHand ? 0 : 1, $1.row.fixedID ?? "") }) {
             guard let id = entry.row.fixedID, let one = try? Expense(backup: entry.row) else { continue }
             let isMissed: Bool
-            if one.repeatsMonthly == true {
-                if originals[id]?.isGone == true || stops[id] != nil { continue }
+            if one.repeatsMonthly == true || isStopped(one) {
+                if originals[id]?.isGone == true { continue }
                 // Corrected on both, the last one said rules (`resolveTwins`).
                 if entry.byHand, let note = originals[id], !FixedTwins.isSame(note.date, one.date) { continue }
                 let there = all.filter { $0.fixedID == id && ($0.repeatsMonthly == true || $0.fixedOf == id) }

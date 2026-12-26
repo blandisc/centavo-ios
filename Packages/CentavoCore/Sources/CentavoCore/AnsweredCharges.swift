@@ -95,6 +95,15 @@ public enum AnsweredCharges {
         return encode(all, keepingUnreadFrom: stored)
     }
 
+    /// One more thing the original of a series said before, with nothing else about it changed.
+    public static func remembering(_ was: Set<String>, of fixedID: String, in stored: String) -> String {
+        var all = answers(stored)
+        guard var one = all[original(fixedID)], !was.isSubset(of: one.was ?? []) else { return stored }
+        one.was = words(one.was, Array(was))
+        all[one.id] = one
+        return encode(all, keepingUnreadFrom: stored)
+    }
+
     /// Of each charge, the last thing said; at the same moment, the one that keeps it.
     public static func join(_ mine: String, _ theirs: String) -> String {
         // From a version that keeps them some other way: neither is written over.
