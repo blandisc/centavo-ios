@@ -131,7 +131,7 @@ final class RepeatSwitchTests: XCTestCase {
             try choose(how, other, now)
             _ = try RecurringExpenses.logDue(in: context, now: at(3, 17))
             XCTAssertEqual(try rows().filter { $0.isRepeat == true }.count, 2, "Una de cada una en marzo")
-            try choose(nil, other, now)
+            try choose(nil, other, at(3, 17))
             _ = try RecurringExpenses.logDue(in: context, now: at(4, 14))
             XCTAssertEqual(one.repeatsMonthly, true, "Parar una no para la otra")
             XCTAssertEqual(try rows().filter { $0.isRepeat == true && $0.fixedOf == first }.count, 2)
@@ -558,6 +558,9 @@ final class RepeatSwitchTests: XCTestCase {
     func testTurnedAloneFromBeforeOneAlreadyPaidItIsNotWrittenAgain() throws {
         for skips in [false, true] {
             try rows().forEach(context.delete)
+            // Cada vuelta empieza sin el cobro de la otra: que falte su gasto no lo apaga.
+            UserDefaults.standard.set("", forKey: Subscription.key)
+            UserDefaults.standard.removeObject(forKey: ChargeWays.key)
             let id = waits(499, rule: .weeks(1), first: at(12, 2), paid: skips ? [at(12, 2)] : [at(12, 2), at(12, 16)])
             if skips { SubscriptionBook.change(id) { $0.skip(self.at(12, 16)) } }
             try turnAlone(id, from: at(12, 9), rule: .weeks(1), lastPaid: at(12, skips ? 2 : 16), now: at(12, 24))
