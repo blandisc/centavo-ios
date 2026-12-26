@@ -39,13 +39,21 @@ public enum AnsweredCharges {
     /// The expense a series starts from: what was last said of it, and the very date it has.
     public static func original(_ fixedID: String) -> String { "\(fixedID)|original" }
 
+    /// A series that was told to stop: apart from deleting its first charge, which says more.
+    public static func stopped(_ fixedID: String) -> String { "\(fixedID)|parado" }
+
     public static func stamp(_ date: Date) -> String { String(date.timeIntervalSinceReferenceDate) }
 
     /// Of each series, the date of the original last corrected or deleted by hand, and which it was.
-    public static func originals(_ stored: String) -> [String: (date: Date, isGone: Bool)] {
+    public static func originals(_ stored: String) -> [String: (date: Date, isGone: Bool)] { said("|original", stored) }
+
+    /// Of each series told to stop, the date of the original it was said on.
+    public static func stops(_ stored: String) -> [String: Date] { said("|parado", stored).filter(\.value.isGone).mapValues(\.date) }
+
+    private static func said(_ what: String, _ stored: String) -> [String: (date: Date, isGone: Bool)] {
         answers(stored).values.reduce(into: [:]) { all, one in
-            guard one.id.hasSuffix("|original"), let at = one.row.flatMap(Double.init) else { return }
-            all[String(one.id.dropLast("|original".count))] = (Date(timeIntervalSinceReferenceDate: at), one.isGone)
+            guard one.id.hasSuffix(what), let at = one.row.flatMap(Double.init) else { return }
+            all[String(one.id.dropLast(what.count))] = (Date(timeIntervalSinceReferenceDate: at), one.isGone)
         }
     }
 

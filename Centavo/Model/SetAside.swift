@@ -70,6 +70,7 @@ extension RecurringExpenses {
         let series = Set(all.filter { $0.repeatsMonthly == true || $0.fixedOf == $0.fixedID }.compactMap(\.fixedID))
         let plans = Set(FixedPlan.saved.map(\.id.uuidString))
         let gone = AnsweredCharges.gone(answers), moved = AnsweredCharges.moved(answers), originals = AnsweredCharges.originals(answers)
+        let stops = AnsweredCharges.stops(answers)
         // Deleted by hand, whatever day it was on.
         let deleted = Set(gone.filter { !moved.contains($0.key) }.compactMap(\.value))
         var left: [SetAside.Entry] = [], back: [Expense] = [], covered = Set<String>()
@@ -77,7 +78,7 @@ extension RecurringExpenses {
             guard let id = entry.row.fixedID, let one = try? Expense(backup: entry.row) else { continue }
             let isMissed: Bool
             if one.repeatsMonthly == true {
-                if originals[id]?.isGone == true { continue }
+                if originals[id]?.isGone == true || stops[id] != nil { continue }
                 let there = all.filter { $0.fixedID == id && ($0.repeatsMonthly == true || $0.fixedOf == id) }
                 let says = there.contains { words($0) == words(one) } || there.contains { FixedTwins.isSame($0.date, one.date) }
                 isMissed = there.isEmpty ? !plans.contains(id) : entry.byHand && !says && there.contains { FixedTwins.areTwins($0.date, one.date) }
