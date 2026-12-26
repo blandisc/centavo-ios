@@ -200,7 +200,7 @@ final class RepeatSwitchTests: XCTestCase {
         let first = ChargeWays.id(from: exact, in: context)
         context.delete(exact)
         try context.save()
-        let worked = spend(Decimal(129.99), "Cine", at(2, 10))
+        let worked = spend(try XCTUnwrap(Decimal(string: "129.98999999999998")), "Cine", at(2, 10))
         try context.save()
         XCTAssertEqual(ChargeWays.id(from: worked, in: context), first)
     }
