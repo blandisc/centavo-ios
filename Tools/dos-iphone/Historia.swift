@@ -199,12 +199,14 @@ final class Story {
             let rule: RepeatRule = step.a % 3 == 0 ? .monthly : .weeks(1), days = Int(step.b % 12)
             let day = Self.calendar.date(byAdding: .day, value: days, to: Self.calendar.startOfDay(for: now))!
             let first = Self.calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day)!
-            var plan = FixedPlan(merchant: "serie \(names)", amount: "\(100 * names)", currency: "MXN", rule: rule.stored, firstDate: first)
+            // Una de cada cuatro, igual a otra: mismo comercio y mismo monto.
+            let alike = step.b % 4 == 0
+            var plan = FixedPlan(merchant: alike ? "serie" : "serie \(names)", amount: "\(alike ? 100 : 100 * names)", currency: "MXN", rule: rule.stored, firstDate: first)
             plan.day = rule == .monthly ? Self.calendar.component(.day, from: first) : nil
             series[plan.id.uuidString] = Series(rule: rule, first: first, day: plan.day)
             phone.use { FixedPlan.save(FixedPlan.saved + [plan]) }
             if first <= now { try open(phone) }
-            return " «serie \(names)», \(rule == .monthly ? "cada mes" : "cada semana") desde \(Self.show(first))"
+            return " «\(plan.merchant)», \(rule == .monthly ? "cada mes" : "cada semana") desde \(Self.show(first))"
         case .move:
             guard let one = pick(phone.sorted.filter { $0.isRepeat == true && $0.fixedOf != $0.fixedID }), let named = name(one) else { return nil }
             // Con uno solo, también al día exacto del cobro de antes o del que sigue.

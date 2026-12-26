@@ -103,7 +103,9 @@ extension RecurringExpenses {
                 let mover = moved.contains(entry.charge) ? gone[entry.charge] ?? nil : nil
                 let isHere = charges.contains(entry.charge) || mover.map(rows.contains) == true
                 let isSaid = all.contains { $0.fixedOf == of && chargeID($0) == chargeID(one) && words($0) == words(one) }
-                isMissed = !rows.contains(id) && (series.contains(of) || plans.contains(of) || all.contains { $0.fixedOf == of }) && (entry.byHand ? !isSaid : !isHere)
+                // Its own row is now the one the series goes on from (`RepeatSwitch`), with an id that isn't its own.
+                let isFirst = all.contains { $0.fixedID == of && abs($0.date.timeIntervalSince(one.date)) < 1 }
+                isMissed = !rows.contains(id) && !isFirst && (series.contains(of) || plans.contains(of) || all.contains { $0.fixedOf == of }) && (entry.byHand ? !isSaid : !isHere)
             }
             var entry = entry
             guard isMissed else { entry.missedSince = nil; left.append(entry); continue }

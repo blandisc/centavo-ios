@@ -72,6 +72,7 @@ enum RecurringExpenses {
         }
         var existing = Set<String>()
         var kept: [String: Expense] = [:]
+        let firsts = AnsweredCharges.originals(answers)
         var legacy: [Expense] = []
         // Every device must keep the same one, or each keeps its own, deletes the other and
         // the charge is gone: the tie is broken by the copy's own id, which travels with it.
@@ -120,7 +121,9 @@ enum RecurringExpenses {
             }
             guard let stays = kept[same] else {
                 kept[same] = copy
-                if isAlone { legacy.append(copy) } else { existing.insert(same) }
+                // Those of a series that was deleted stand in for nothing, as those of one that was stopped: another
+                // one with the same name and amount skipped its own charge of that month (2026-12-25).
+                if !isAlone { existing.insert(same) } else if firsts[of]?.isGone != true { legacy.append(copy) }
                 continue
             }
             // Two charges, each moved here on its own iPhone: not the same one twice (2026-12-25).
@@ -479,8 +482,22 @@ enum RecurringExpenses {
         // that was there for a while was taken for this one, and one of the two went (2026-12-25).
         let charge = key(id, before), stored = answers, moved = AnsweredCharges.moved(stored)
         let due = AnsweredCharges.gone(stored).filter { $0.value != nil && $0.value == one.fixedID && moved.contains($0.key) }.keys
-        if due.isEmpty || due.contains(charge) { answer(charge, row: one.fixedID, gone: true, moved: true) }
+        if due.contains(charge) || (due.isEmpty && isDue(one, on: before)) { answer(charge, row: one.fixedID, gone: true, moved: true) }
         answer(key(id, one.date), row: one.fixedID, gone: false)
+    }
+
+    /// Whether a day is one its series falls on: the other iPhone may have moved it here, with its word still
+    /// on the way. From another time zone it is worked out some whole hours apart. Without its original
+    /// here to ask, or being the original, it is.
+    private static func isDue(_ one: Expense, on day: Date, calendar: Calendar = .current) -> Bool {
+        guard one.repeatsMonthly != true, let context = one.modelContext, let original = original(of: one, in: context) else { return true }
+        // From the month before: by months, the month of `after` counts as done.
+        let dates = RecurringSchedule.dates(rule: original.rule, anchor: original.date, day: original.repeatDay, after: day.addingTimeInterval(-40 * 86_400),
+                                            through: day.addingTimeInterval(86_400), calendar: calendar)
+        return dates.contains { date in
+            let apart = abs(second(of: date) - second(of: day))
+            return apart <= RecurringSchedule.sameChargeWindow && apart.truncatingRemainder(dividingBy: 3_600) == 0
+        }
     }
 
     /// «Deshacer»: what was deleted is back as it was, also on another day than its own. It is no
@@ -545,11 +562,12 @@ enum RecurringExpenses {
     /// The day a charge can be moved to: a second off the ones there already, also the deleted ones.
     /// On the very same moment it would be taken for that one written twice, and go.
     static func freeDate(_ date: Date, for row: Expense, in context: ModelContext, calendar: Calendar = .current) -> Date {
-        guard row.isRepeat == true, let of = row.fixedOf else { return date }
+        // The first one too: on the moment of a copy of its own, once stopped they were one (2026-12-25).
+        guard let of = row.repeatsMonthly == true ? row.fixedID : row.isRepeat == true ? row.fixedOf : nil else { return date }
         let siblings = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedOf == of }))) ?? []
         var used = Set(siblings.filter { $0 !== row }.compactMap(chargeID))
         let taken = answered
-        for (charge, gone) in taken where gone != row.fixedID { used.insert(charge) }
+        if row.repeatsMonthly != true { for (charge, gone) in taken where gone != row.fixedID { used.insert(charge) } }
         // Nor on the moment of one still to be written down: it would be taken for this one, and skipped
         // (2026-12-25). Its own, back where it was, yes.
         if let original = original(of: row, in: context) {

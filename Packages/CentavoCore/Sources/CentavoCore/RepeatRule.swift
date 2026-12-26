@@ -178,7 +178,7 @@ extension RecurringSchedule {
         }
     }
 
-    static let sameChargeWindow: TimeInterval = 3 * 60 * 60
+    public static let sameChargeWindow: TimeInterval = 3 * 60 * 60
 
     /// What to say was logged so that everything from `day` on still comes, also a charge of the
     /// first hours of that day, which `sameChargeWindow` would take for one already logged.

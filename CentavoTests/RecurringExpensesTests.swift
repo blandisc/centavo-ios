@@ -1019,4 +1019,65 @@ final class RecurringExpensesTests: XCTestCase {
         try RecurringExpenses.logDue(in: context, now: at(8, 20))
         XCTAssertEqual(try all().map(\.amount), [650])
     }
+
+    /// El otro iPhone ya lo había cambiado de día, y su aviso no ha llegado: esa parada no es un día en que tocaba.
+    func testAStopOnTheWayIsNotADayItWasDue() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+        let mine = copy(of: netflix, at(9, 27), 219, id: "a")
+        try context.save()
+        mine.date = at(9, 29)
+        RecurringExpenses.answer(moved: mine, from: at(9, 27))
+        XCTAssertTrue(AnsweredCharges.moved(PairedSave.read(AnsweredCharges.key, from: .standard)).isEmpty)
+    }
+
+    /// Dos series iguales («Colegio» el 5 y el 20) y se borra la primera: la otra no se salta su cobro.
+    func testDeletingOneOfTwoAlikeLeavesTheOtherLogging() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        var schools: [Expense] = []
+        for (id, day) in [("a", 5), ("b", 20)] {
+            let school = Expense(amount: 5_000, currencyMarker: "MXN", merchant: "Colegio", date: at(8, day))
+            (school.repeatsMonthly, school.repeatsThrough, school.repeatDay, school.fixedID) = (true, school.date, day, id)
+            context.insert(school)
+            schools.append(school)
+        }
+        try RecurringExpenses.logDue(in: context, now: at(9, 10))
+        let taken = RecurringExpenses.Deletion(schools[0], in: context)
+        context.delete(taken.expense)
+        try context.save()
+        taken.settle()
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(9, 21)), 1)
+        XCTAssertEqual(try all().map(\.date), [at(8, 20), at(9, 5), at(9, 20)])
+    }
+
+    /// El primero se cambia al día de otro ya anotado, y luego se deja de repetir: los dos se quedan.
+    func testMovingTheFirstOneOverAnotherAndStoppingKeepsBoth() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        netflix.date = RecurringExpenses.freeDate(at(9, 24), for: netflix, in: context)
+        RecurringExpenses.stopRepeating(netflix)
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().count, 2)
+    }
+
+    /// Uno corregido que ahora es el primero de la serie («Cuando llegue mi pago» y de regreso) no sale otra vez.
+    func testOneThatIsNowTheFirstIsNotBroughtBack() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+        let mine = copy(of: netflix, at(9, 24), 250, id: "a")
+        RecurringExpenses.keep(changed: mine, from: mine.date)
+        context.delete(netflix)
+        (mine.isRepeat, mine.fixedOf, mine.fixedID, mine.repeatsMonthly, mine.repeatsThrough) = (nil, nil, "netflix", true, mine.date)
+        try context.save()
+        for day in [25, 27, 29] { try RecurringExpenses.logDue(in: context, now: at(9, day)) }
+        XCTAssertEqual(try all().count, 1)
+    }
 }
