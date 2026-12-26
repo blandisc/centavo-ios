@@ -8,6 +8,8 @@ mode="${1:-all}"
 Tools/lint-design.sh --quiet
 # «Al día» in everything a person reads, never the internal name.
 python3 Tools/check-nombre.py
+# One contact address, in one line.
+python3 Tools/check-correo.py
 # What copies and compares the owner's data on the day of an install, with made-up expenses.
 python3 Tools/test-dia-de-instalar.py 2>&1 | tail -1
 if [[ "$mode" == all || "$mode" == package ]]; then

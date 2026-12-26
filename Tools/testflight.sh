@@ -14,6 +14,7 @@ fail() { echo "testflight: $1" >&2; exit 1; }
 
 # The number testers see in «Ajustes» has to lead back to one exact commit.
 [[ -z "$(git status --porcelain --untracked-files=no)$(git status --porcelain -- Centavo CentavoWidgets Packages)" ]] || fail "hay cambios sin commit; guárdalos primero."
+python3 Tools/check-correo.py --final || fail "falta poner el correo definitivo en Centavo/Model/Report.swift."
 build="$(git rev-list --count HEAD)"
 commit="$(git rev-parse --short HEAD)"
 signing=()
