@@ -1760,6 +1760,44 @@ final class FlowTests: XCTestCase {
         app.terminate()
     }
 
+    /// With the largest text, the first letter makes the save bar grow from one line to three: it stayed over
+    /// the name being typed (2026-12-25). Through «Ir al nombre» and with a tap, and with normal text too.
+    func testGuardarNoTapaElNombreDeUnCobroNuevoAlEscribirlo() {
+        let largest = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        for (size, extra) in [("grande", largest), ("normal", [])] {
+            for tapping in [false, true] {
+                let way = "letra \(size), \(tapping ? "tocando el campo" : "con «Ir al nombre»")"
+                let app = launch(extra: extra)
+                openCharges(app)
+                let add = app.buttons["agregar-cobro"]
+                for _ in 0..<8 where !isClear(add, app) { scrollForm(app) }
+                require(add, "No se puede agregar un cobro").tap()
+                let amount = require(app.textFields["fijo-monto"], "No abrió la hoja del cobro")
+                amount.tap()
+                amount.typeAmount("960")
+                let name = app.textFields["fijo-nombre"]
+                if tapping {
+                    for _ in 0..<6 where !isClear(name, app) { scrollForm(app) }
+                    require(name, "No está el nombre (\(way))").tap()
+                } else {
+                    require(app.buttons["siguiente-teclado"], "No ofrece «Ir al nombre»").tap()
+                }
+                for letters in ["D", "ominio"] {
+                    require(name, "No está el nombre (\(way))").typeText(letters)
+                    // What moves it waits for the keyboard and for the bar.
+                    sleep(2)
+                    let field = name.frame, bar = require(app.staticTexts["resumen-guardar"], "No hay resumen (\(way))").frame
+                    XCTAssertTrue(app.keyboards.firstMatch.exists, "Se guardó el teclado a media palabra (\(way))")
+                    XCTAssertGreaterThanOrEqual(field.minY, app.navigationBars.firstMatch.frame.maxY - 1, "La barra de arriba tapa el nombre (\(way), «\(letters)»)")
+                    XCTAssertLessThanOrEqual(field.maxY, bar.minY, "«Guardar» tapa el nombre (\(way), «\(letters)»)")
+                }
+                XCTAssertEqual(name.value as? String, "Dominio", "No se escribió completo (\(way))")
+                snap("nombre-del-cobro-\(size)-\(tapping ? "toque" : "paso")")
+                app.terminate()
+            }
+        }
+    }
+
     /// AV-A: uno nuevo de cada año ya viene encendido; al hacerlo mensual, no.
     func testUnCobroAnualNuevoYaVieneConAviso() {
         let app = launch()
