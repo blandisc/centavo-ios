@@ -67,7 +67,7 @@ enum RecurringExpenses {
         }
         // Also when that first one stopped since.
         let stoppedFirsts = copies.filter { $0.fixedID != nil && $0.fixedID == $0.fixedOf }
-        for copy in copies where !copy.cameFromWallet && !stoppedFirsts.contains(where: { $0 === copy }) {
+        for copy in copies where !copy.cameFromWallet {
             guard let original = originals.first(where: { $0.fixedID == copy.fixedOf && $0.fixedID != nil })
                     ?? (isStopped(copy) ? nil : stoppedFirsts.first { $0.fixedID == copy.fixedOf }),
                   isAsStarted(copy, original) || (second(copy) == second(original) && says(copy) == says(original)

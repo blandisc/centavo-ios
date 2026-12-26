@@ -11,6 +11,8 @@ done <<'LISTA'
 45 --cambia
 636 --cambia
 744 --cambia
+120 --cambia --detiene
+138 --cambia --detiene
 972 --cambia
 1128 --cambia --uno
 1436 --cambia --uno
