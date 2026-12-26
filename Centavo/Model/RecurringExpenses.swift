@@ -102,7 +102,7 @@ enum RecurringExpenses {
                 // Nor one the other phone keeps instead of the one that moved (`takeOver`).
                 let isTheirs = moved.contains(same) && copies.contains { $0.fixedID == row && !$0.cameFromWallet && rank(copy) < rank($0) }
                 if let row, let mine = copy.fixedID, mine != row, !copy.cameFromWallet, !isTheirs,
-                   isAsWritten(copy, of: original, after: before) {
+                   isAsWritten(copy, of: original, after: before) || copies.contains(where: { $0.fixedID == row && says($0) == says(copy) }) {
                     if moved.contains(same) { aside.append(SetAside.entry(copy, charge: same)) }
                     context.delete(copy)
                     changed = true
@@ -229,7 +229,8 @@ enum RecurringExpenses {
             guard movers.count == 1, let gone = movers.first, !gone.cameFromWallet, chargeID(gone) != charge, let of = gone.fixedOf else { continue }
             let original = originals.first { $0.fixedID == of } ?? copies.first { $0.fixedID == of && $0.fixedOf == of }
             guard let stays = copies.filter({ chargeID($0) == charge && !$0.cameFromWallet }).min(by: { rank($0) < rank($1) }),
-                  rank(stays) < rank(gone), stays !== original, isAsWritten(stays, of: original, after: before(of)) else { continue }
+                  rank(stays) < rank(gone), stays !== original,
+                  says(stays) == says(gone) || isAsWritten(stays, of: original, after: before(of)) else { continue }
             // At the price of before, only the day is new.
             if !isOutdated(gone, of: original, after: before(of)) { copyWords(from: gone, to: stays) }
             stays.date = gone.date
@@ -406,11 +407,10 @@ enum RecurringExpenses {
     /// In the `settle` of its save.
     static func answer(original: Expense, gone: Bool, was: String? = nil) {
         guard let id = original.fixedID else { return }
-        // Of one that was stopped, only that it was put back.
-        guard original.repeatsMonthly == true || (isStopped(original) && !gone && AnsweredCharges.originals(answers)[id]?.isGone == true) else { return }
+        guard original.repeatsMonthly == true || isStopped(original) else { return }
         noteOriginal(id, at: original.date, gone: gone, was: was == words(original) ? nil : was)
-        // Put back, or told to repeat again: no longer stopped.
-        if !gone, original.repeatsMonthly == true { answer(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(original.date), gone: false) }
+        // Put back, or told to repeat again: no longer stopped. Only corrected, it still is.
+        if !gone, was == nil, original.repeatsMonthly == true { answer(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(original.date), gone: false) }
     }
 
     /// «Dejar de repetir»: the other iPhone's own first charge of the same plan is not to go on by itself.
@@ -580,7 +580,7 @@ enum RecurringExpenses {
 
     /// Whether it says something of its own: with its series gone, only what was noted is known.
     private static func isCorrected(_ one: Expense, of original: Expense?, after before: Earlier) -> Bool {
-        original.map { says(one) != says($0) } ?? (one.fixedID.map(before.corrected.contains) == true)
+        original.map { says(one) != says($0) && !isOutdated(one, of: $0, after: before) } ?? (one.fixedID.map(before.corrected.contains) == true)
     }
 
     private static func copyWords(from gone: Expense, to stays: Expense) { Words(gone).put(in: stays) }
@@ -682,7 +682,16 @@ enum RecurringExpenses {
             guard let id = one.fixedID, !one.cameFromWallet else { return false }
             return isOther(one, notes[id].flatMap { $0.isGone ? $0.date : nil }) || (one.repeatsMonthly == true && isOther(one, stops[id]))
         }
-        gone.forEach(context.delete)
+        for one in gone {
+            guard let id = one.fixedID, one.repeatsMonthly == true, notes[id]?.isGone != true else { context.delete(one); continue }
+            // Told to stop on the other one: that is the one that stays, with what was corrected here. Until it
+            // gets here this one waits, repeating no more.
+            let of: String? = id
+            let all = try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.isRepeat == true && $0.fixedOf == of }))
+            guard let stays = all?.first(where: { !$0.isDeleted && isStopped($0) }) else { continue }
+            if let note = notes[id], isSame(note.date, one.date) { copyWords(from: one, to: stays) }
+            context.delete(one)
+        }
         return Set(gone.map(ObjectIdentifier.init))
     }
 

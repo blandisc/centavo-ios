@@ -202,6 +202,7 @@ final class Story {
                 #endif
             }
             changedBy[named, default: []].insert(step.phone)
+            mayReturn.insert(named)
             movedBy[named, default: []].append((step.phone, one.date))
             return " \(one.merchant): del \(Self.show(from)) al \(Self.show(one.date))"
         case .delete:
@@ -269,6 +270,8 @@ final class Story {
             }
             changedBy[named, default: []].insert(step.phone)
             corrections[named, default: []].append(amount)
+            // Después de borrar el suyo llegó el del otro, y lo cambió: ése se queda.
+            mayReturn.insert(named)
             return " de \(one.merchant) del \(Self.show(one.date)): \(amount)"
         case .stop:
             guard let one = pick(phone.sorted.filter { $0.repeatsMonthly == true }), let id = one.fixedID else { return nil }

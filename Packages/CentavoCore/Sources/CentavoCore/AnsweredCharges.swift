@@ -102,7 +102,11 @@ public enum AnsweredCharges {
         guard LenientList.isList(mine) else { return theirs }
         let here = answers(mine), there = answers(theirs)
         let both = here.merging(there) { a, b in
-            var last = a.at == b.at ? (a.isGone ? b : a) : (a.at > b.at ? a : b)
+            // The same one on both, or each would answer with its own for ever.
+            func isLast(_ one: Answer, _ other: Answer) -> Bool {
+                one.isGone == other.isGone ? (one.row ?? "") >= (other.row ?? "") : !one.isGone
+            }
+            var last = a.at == b.at ? (isLast(a, b) ? a : b) : (a.at > b.at ? a : b)
             last.was = words(a.was, b.was)
             return last
         }
