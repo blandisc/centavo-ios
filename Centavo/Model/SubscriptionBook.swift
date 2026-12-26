@@ -60,7 +60,11 @@ enum SubscriptionBook {
     static func choose(_ way: Subscription.Way, for plan: FixedPlan, now: Date = AppClock.now) {
         let terms = Subscription.Terms(from: Calendar.current.startOfDay(for: plan.firstDate), amount: plan.value, currency: plan.currency,
                                        rule: plan.repeatRule, first: plan.firstDate, day: plan.day)
-        let one = Subscription.everyone(stored).first { $0.id == plan.id }
+        var one = Subscription.everyone(stored).first { $0.id == plan.id }
+        if way == .alone {
+            one?.terms = [terms]
+            one?.name = plan.merchant
+        }
         put(one ?? Subscription(id: plan.id, name: plan.merchant, icon: "", color: 0, terms: terms), way, now: now)
     }
 

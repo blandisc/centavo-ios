@@ -376,11 +376,11 @@ struct NewChargeSheet: View {
             // It started: it is no longer a plan.
             if editing != nil { FixedPlan.save(others) }
             _ = try? RecurringExpenses.logDue(in: context)
-        } else if editing != nil {
-            FixedPlan.save(others + [plan])
         } else {
             FixedPlan.save(others + [plan])
         }
+        // Its price and days as they are now: one with a way chosen goes on from them if the plan goes missing.
+        if SubscriptionBook.ways[plan.id.uuidString] != nil { SubscriptionBook.choose(.alone, for: plan) }
         notice.settle(plan.id.uuidString, rule: rule, anchor: firstDate)
         dismiss()
     }
