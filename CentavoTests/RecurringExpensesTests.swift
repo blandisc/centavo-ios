@@ -18,6 +18,8 @@ final class RecurringExpensesTests: XCTestCase {
 
     override func setUpWithError() throws {
         savedPlans = FixedPlan.saved
+        // Lo que dijo otra prueba no cuenta en ésta.
+        forgetWhatWasSaid()
         FixedPlan.save([])
         let container = try ModelContainer(
             for: Expense.self,
@@ -845,7 +847,7 @@ final class RecurringExpensesTests: XCTestCase {
     func testStoppingItOnOnePhoneStopsTheOthers() throws {
         forgetWhatWasSaid()
         defer { forgetWhatWasSaid() }
-        let twins = [RecurringExpenses.original(from: planned()), RecurringExpenses.original(from: planned())]
+        let plan = planned(), twins = [RecurringExpenses.original(from: plan), RecurringExpenses.original(from: plan)]
         RecurringExpenses.stopRepeating(twins[0])
         RecurringExpenses.answer(stopped: twins[0])
         context.insert(twins[1])

@@ -24,7 +24,8 @@ final class DailyBackupTests: XCTestCase {
         expense.longitude = -100.316_113
         expense.placeName = "San Pedro"
         expense.repeatsMonthly = true
-        expense.repeatsThrough = Date(timeIntervalSinceReferenceDate: 783_000_000)
+        // Más allá de hoy: al restaurar se anota lo que ya tocaba, y esta fecha avanzaría.
+        expense.repeatsThrough = Date(timeIntervalSinceReferenceDate: 4_000_000_000)
         expense.repeatDay = 31
         expense.repeatRule = "cada-2-meses"
         expense.isRepeat = false

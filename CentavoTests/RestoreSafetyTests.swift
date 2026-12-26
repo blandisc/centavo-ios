@@ -11,7 +11,9 @@ import XCTest
 final class RestoreSafetyTests: XCTestCase {
     private let password = "prueba-clave"
     private let keys = [DailyBackup.folderKey, DailyBackup.folderNameKey, DailyBackup.asideKey,
-                        DailyBackup.restoredKey, DailyBackup.laterKey]
+                        DailyBackup.restoredKey, DailyBackup.laterKey,
+                        // Lo que dijo otra prueba no cuenta en ésta.
+                        AnsweredCharges.key, SetAside.key, RecurringExpenses.retiredKey]
     private var saved: [String: Any] = [:]
     private var folder: URL!
     private var documents: URL!
@@ -85,7 +87,10 @@ final class RestoreSafetyTests: XCTestCase {
         try context.save()
         try DailyBackup.restore(payload, into: target, money: nil)
         _ = try RecurringExpenses.logDue(in: ModelContext(target), now: at(11, 9))
-        XCTAssertEqual(try merchants(target), ["Gym"], "Se perdió la serie completa")
+        // Al restaurar se anota lo que ya tocaba hasta hoy; la serie es una.
+        let back = try ModelContext(target).fetch(FetchDescriptor<Expense>())
+        XCTAssertEqual(back.filter { $0.repeatsMonthly == true }.map(\.merchant), ["Gym"], "Se perdió la serie completa")
+        XCTAssertEqual(Set(back.map(\.date)).count, back.count, "Un cobro quedó dos veces")
     }
 
     /// The backup being restored: two expenses of another day.

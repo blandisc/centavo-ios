@@ -106,6 +106,7 @@ final class Story {
             azar = Azar(seed: step.b ^ 0x55)
             let said = try perform(step)
             if tells, let said { print(String(format: "%3d. ", index + 1) + "[\(Self.show(now))] iPhone \(phones[step.phone].name) \(step.kind.rawValue)\(said)") }
+            if tells, CommandLine.arguments.contains("--cada") { for phone in phones { tell(phone) } }
         }
         // Sin red un mes más, cada quien por su lado; luego se encuentran.
         Azar.app = Azar(seed: 0x99)
