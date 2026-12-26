@@ -48,8 +48,14 @@ enum SetAside {
 
     /// Deleted by hand. With another one alike left (`charge` is `nil`), only what is of that very row.
     static func forget(charge: String?, row: String?) {
-        let all = entries, left = all.filter { $0.charge != charge && ($0.row.isRepeat != true || $0.row.fixedID != row) }
+        let all = entries, left = all.filter { $0.charge != charge && !isSame($0, charge, row) && ($0.row.isRepeat != true || $0.row.fixedID != row) }
         if left.count != all.count { save(left) }
+    }
+
+    /// Said from another time zone.
+    private static func isSame(_ entry: Entry, _ charge: String?, _ row: String?) -> Bool {
+        guard let mine = ChargeName(entry.row.fixedID), let its = charge.flatMap(ChargeName.parts), its.of == entry.row.fixedOf else { return false }
+        return mine.isSame(day: ChargeName(row)?.day, second: its.second)
     }
 
     /// The newest of each row takes the place of the one before; its charge stays the first one it had.
@@ -78,6 +84,15 @@ extension RecurringExpenses {
         let gone = AnsweredCharges.gone(answers), moved = AnsweredCharges.moved(answers), originals = AnsweredCharges.originals(answers)
         // Deleted by hand, whatever day it was on.
         let deleted = Set(gone.filter { !moved.contains($0.key) }.compactMap(\.value))
+        // Said of this charge from another time zone.
+        func isGone(_ entry: SetAside.Entry) -> Bool {
+            if gone[entry.charge] != nil { return !moved.contains(entry.charge) }
+            guard let of = entry.row.fixedOf, let mine = ChargeName(entry.row.fixedID) else { return false }
+            return gone.contains { charge, row in
+                guard !moved.contains(charge), let its = ChargeName.parts(of: charge), its.of == of else { return false }
+                return mine.isSame(day: ChargeName(row)?.day, second: its.second)
+            }
+        }
         var handed = false
         var left: [SetAside.Entry] = [], back: [Expense] = [], covered = Set<String>()
         for entry in entries.sorted(by: { ($0.byHand ? 0 : 1, $0.row.fixedID ?? "") < ($1.byHand ? 0 : 1, $1.row.fixedID ?? "") }) {
@@ -99,10 +114,10 @@ extension RecurringExpenses {
                 isMissed = there.isEmpty && !plans.contains(id)
             } else {
                 guard let of = one.fixedOf else { continue }
-                if deleted.contains(id) || (gone[entry.charge] != nil && !moved.contains(entry.charge)) { continue }
+                if deleted.contains(id) || isGone(entry) { continue }
                 let mover = moved.contains(entry.charge) ? gone[entry.charge] ?? nil : nil
-                let isHere = charges.contains(entry.charge) || mover.map(rows.contains) == true
-                let isSaid = all.contains { $0.fixedOf == of && chargeID($0) == chargeID(one) && words($0) == words(one) }
+                let isHere = charges.contains(entry.charge) || all.contains { isOne($0, one, loosely: true) } || mover.map(rows.contains) == true
+                let isSaid = all.contains { isOne($0, one, loosely: true) && words($0) == words(one) && (named(one) == nil || abs($0.date.timeIntervalSince(one.date)) < 2) }
                 // Its own row is now the one the series goes on from (`RepeatSwitch`), with an id that isn't its own.
                 let isFirst = all.contains { $0.fixedID == of && abs($0.date.timeIntervalSince(one.date)) < 1 }
                 isMissed = !rows.contains(id) && !isFirst && (series.contains(of) || plans.contains(of) || all.contains { $0.fixedOf == of }) && (entry.byHand ? !isSaid : !isHere)
@@ -118,10 +133,15 @@ extension RecurringExpenses {
             if left.count != entries.count || left.map(\.missedSince) != entries.map(\.missedSince) { SetAside.save(left) }
             return false
         }
+        // Two iPhones may each bring back the same one: with ids of their own, one stays.
+        let corrected = AnsweredCharges.corrected(answers)
+        let noted = back.filter { one in named(one) != nil && one.fixedID.map(corrected.contains) == true }
+        back.forEach(rename)
         back.forEach(context.insert)
         do { try context.save() } catch { context.rollback(); throw error }
         // Once they are in: closed in between, they would come back twice, and one would go.
         SetAside.save(left)
+        noted.forEach(noteCorrection)
         return true
     }
 }

@@ -161,6 +161,10 @@ final class Story {
     private func learn(_ phone: Phone) {
         for one in phone.all {
             guard let id = one.fixedID, charge[id] == nil, one.isRepeat == true, let of = one.fixedOf, of != id else { continue }
+            #if CON_NOMBRE
+            // Escrito otra vez, trae el día en que tocaba.
+            if let its = ChargeName(id) { charge[id] = due(of, its.due); continue }
+            #endif
             charge[id] = due(of, one.date)
         }
     }

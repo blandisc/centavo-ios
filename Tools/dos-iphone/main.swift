@@ -50,7 +50,7 @@ func split(from: UInt64, total: UInt64) throws {
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
         process.arguments = ["--parte", "\(part)", "--partes", "\(parts)", "--desde", "\(from)", "--historias", "\(total)"]
-            + CommandLine.arguments.filter { ["--sin-apartado", "--restaurar-como-antes", "--uno"].contains($0) }
+            + CommandLine.arguments.filter { ["--sin-apartado", "--restaurar-como-antes", "--uno", "--zonas", "--con-454"].contains($0) }
         process.standardOutput = pipe
         try process.run()
         return (process, pipe)

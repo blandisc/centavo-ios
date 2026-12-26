@@ -155,13 +155,19 @@ public enum AnsweredCharges {
     /// After a backup: what it brings stays, whatever any iPhone had said before.
     public static func restoring(_ present: Set<String>, over before: String, with backup: String, now: Date) -> String {
         let old = answers(before), theirs = answers(backup)
+        // Or worked out from another time zone.
+        let days = present.compactMap(ChargeName.parts)
+        func isThere(_ id: String) -> Bool {
+            guard let its = ChargeName.parts(of: id) else { return false }
+            return days.contains { $0.of == its.of && ChargeName.isNear($0.second, its.second) }
+        }
         var all: [String: Answer] = [:]
         for id in Set(old.keys).union(theirs.keys) {
             let last = max(old[id]?.at ?? .distantPast, theirs[id]?.at ?? .distantPast)
             // One the backup knows nothing of was charged later: deleted, it stays so.
             let said = theirs[id] ?? old[id]
             // Moved since the backup, the expense on its new day is gone with it: the charge comes again.
-            let isBack = present.contains(id) || (theirs[id] == nil && said?.moved == true)
+            let isBack = present.contains(id) || isThere(id) || (theirs[id] == nil && said?.moved == true)
             let isGone = said?.isGone == true && !isBack
             // What was written by hand after the backup is gone with it.
             let isLater = theirs[id] == nil && id.hasSuffix("|corregido")

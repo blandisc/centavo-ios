@@ -24,14 +24,15 @@ else rsync -a --exclude .build Packages/CentavoCore/ "$DIR/CentavoCore.nuevo/"; 
 rsync -rc --delete --exclude .build "$DIR/CentavoCore.nuevo/" "$DIR/CentavoCore/"; rm -rf "$DIR/CentavoCore.nuevo"
 for f in Tools/dos-iphone/*.swift; do poner "$DIR/Sources/DosIPhone/$(basename "$f")" < "$f"; done
 # Las reglas de la 454, con otro nombre, para un iPhone que todavía la trae (`--con-454`).
-if [ -z "$REF" ] && [ -f "$DIR/Sources/DosIPhone/SetAside.swift" ]; then
+if [ -f "$DIR/Sources/DosIPhone/SetAside.swift" ]; then
     { git show b22080c:Centavo/Model/RecurringExpenses.swift; git show b22080c:Packages/CentavoCore/Sources/CentavoCore/FixedTwins.swift | grep -v '^import'; } \
         | sed -e 's/RecurringExpenses/Reglas454/g' -e 's/FixedTwins/Gemelos454/g' | poner "$DIR/Sources/DosIPhone/Reglas454.swift"
 else rm -f "$DIR/Sources/DosIPhone/Reglas454.swift"; fi
 FLAGS=""
 [ ! -f "$DIR/Sources/DosIPhone/Reglas454.swift" ] || FLAGS='.define("CON_454"),'
 [ -f "$DIR/CentavoCore/Sources/CentavoCore/AnsweredCharges.swift" ] || FLAGS="$FLAGS .define(\"SIN_AVISOS\"),"
-[ -f "$DIR/Sources/DosIPhone/SetAside.swift" ] || FLAGS="$FLAGS .define(\"SIN_APARTADO\")"
+[ -f "$DIR/Sources/DosIPhone/SetAside.swift" ] || FLAGS="$FLAGS .define(\"SIN_APARTADO\"),"
+[ ! -f "$DIR/CentavoCore/Sources/CentavoCore/ChargeName.swift" ] || FLAGS="$FLAGS .define(\"CON_NOMBRE\"),"
 poner "$DIR/Package.swift" <<P
 // swift-tools-version: 6.0
 import PackageDescription

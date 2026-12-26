@@ -220,7 +220,7 @@ enum RepeatSwitch {
         let keepsDay = dateUnchanged && original.rule == rule
         let day = rule.kind == .months ? (keepsDay ? original.repeatDay : nil)
             ?? Calendar.current.component(.day, from: original.date) : nil
-        func due(_ row: Expense) -> Date { Subscription.dueDay(near: row.date, rule: rule, anchor: original.date, day: day) }
+        func due(_ row: Expense) -> Date { Subscription.dueDay(near: RecurringExpenses.named(row)?.due ?? row.date, rule: rule, anchor: original.date, day: day) }
         let id = original.fixedID
         let copies = id == nil ? [] : (try? context.fetch(FetchDescriptor<Expense>(
             predicate: #Predicate { $0.isRepeat == true && $0.fixedOf == id }, sortBy: [SortDescriptor(\.date)]))) ?? []
@@ -451,6 +451,7 @@ enum RepeatSwitch {
         let row = Expense(amount: amount, currencyMarker: currency, merchant: String(one.name.prefix(ExpenseRecorder.maxMerchantLength)),
                           date: date, category: SubscriptionBook.category)
         if one.counts == false { row.markUncounted(.reimbursed) }
+        row.fixedID = ChargeName(due: morning(of: day), own: UUID().uuidString, calendar: .current).id
         context.insert(row)
         return row
     }
@@ -470,7 +471,13 @@ enum RepeatSwitch {
         row.isRepeat = true
         row.repeatsMonthly = nil
         row.fixedOf = id
-        row.fixedID = isLast ? id : UUID().uuidString
+        // One that says the day it was due on goes on saying it.
+        row.fixedID = isLast ? id : ChargeName(row.fixedID)?.id ?? UUID().uuidString
+    }
+
+    /// The one a series that stopped is known by: the same on every iPhone, or each would choose its own.
+    private static func firstOne(_ rows: [Expense]) -> Expense? {
+        rows.min { ($0.date, $0.fixedID ?? "") < ($1.date, $1.fixedID ?? "") }
     }
 
     /// «Esta vez no se cobró», by day.
@@ -592,7 +599,7 @@ enum RepeatSwitch {
             if of != nil, copy.fixedID == of {
                 // Its other charges are still those of something that stopped (`FixedCopies.stoppedIDs`).
                 let rest = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedOf == of }))
-                rest.first { $0 !== copy }?.fixedID = of
+                firstOne(rest.filter { $0 !== copy })?.fixedID = of
             }
             context.delete(copy)
             try saveOrBack {
@@ -603,7 +610,7 @@ enum RepeatSwitch {
             return
         }
         let rule = original.rule
-        let due = Subscription.dueDay(near: copy.date, rule: rule, anchor: original.date, day: original.repeatDay)
+        let due = Subscription.dueDay(near: RecurringExpenses.named(copy)?.due ?? copy.date, rule: rule, anchor: original.date, day: original.repeatDay)
         if !isFirst { context.delete(copy) }
         var made = waiting(from: original, rule: rule, dateUnchanged: true, in: context, primary: primary, now: now)
         made.join(paid, to: due)
@@ -616,7 +623,7 @@ enum RepeatSwitch {
             // Its copies are still those of something that stopped (`FixedCopies.stoppedIDs`).
             let id = original.fixedID
             let copies = id == nil ? [] : try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedOf == id }))
-            copies.first?.fixedID = id
+            firstOne(copies)?.fixedID = id
             context.delete(original)
         } else {
             RecurringExpenses.stopRepeating(original)
