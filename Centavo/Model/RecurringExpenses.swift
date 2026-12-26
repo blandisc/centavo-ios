@@ -475,8 +475,27 @@ enum RecurringExpenses {
     static func answer(moved one: Expense, from before: Date) {
         guard second(of: before) != second(one) else { return }
         guard let id = one.repeatsMonthly == true ? one.fixedID : one.isRepeat == true ? one.fixedOf : nil else { return }
-        answer(key(id, before), row: one.fixedID, gone: true, moved: true)
+        // A charge is the day it was due on, never one it stopped at on the way: said of that one too, another
+        // that was there for a while was taken for this one, and one of the two went (2026-12-25).
+        let charge = key(id, before), stored = answers, moved = AnsweredCharges.moved(stored)
+        let due = AnsweredCharges.gone(stored).filter { $0.value != nil && $0.value == one.fixedID && moved.contains($0.key) }.keys
+        if due.isEmpty || due.contains(charge) { answer(charge, row: one.fixedID, gone: true, moved: true) }
         answer(key(id, one.date), row: one.fixedID, gone: false)
+    }
+
+    /// «Deshacer»: what was deleted is back as it was, also on another day than its own. It is no
+    /// correction by hand: said as one, it won over a real one (2026-12-25). In the `settle` of its save.
+    static func answer(putBack one: Expense) {
+        if let charge = chargeID(one) {
+            answer(charge, row: one.fixedID, gone: false)
+            let stored = answers, moved = AnsweredCharges.moved(stored)
+            for (due, row) in AnsweredCharges.gone(stored) where row != nil && row == one.fixedID && due != charge && !moved.contains(due) {
+                answer(due, row: row, gone: true, moved: true)
+            }
+        }
+        guard one.repeatsMonthly == true || isStopped(one), let id = one.fixedID,
+              AnsweredCharges.originals(answers)[id]?.isGone == true else { return }
+        noteOriginal(id, at: one.date, gone: false)
     }
 
     /// Changed by hand on this iPhone: if the other took it for a repeat meanwhile, the change is handed
@@ -573,9 +592,13 @@ enum RecurringExpenses {
             // one is the charge. Said to be deleted, it went too (2026-12-25).
             if let charge = only, moved.contains(charge), let mover = AnsweredCharges.gone(stored)[charge] ?? nil, mover != mine.fixedID,
                isHere(mover, in: context) { only = nil }
-            (charge, row) = (only, expense.fixedID)
-            let from = AnsweredCharges.gone(stored).filter { moved.contains($0.key) && $0.value != nil && $0.value == mine.fixedID }.keys
+            let from = AnsweredCharges.gone(stored).filter { moved.contains($0.key) && $0.value != nil && $0.value == mine.fixedID }.keys.sorted()
             leftThere = from.isEmpty ? [] : from.filter { isThere($0, besides: mine, in: context) }
+            // What is deleted is the charge of the day it was due on, never of the one it was moved to: said of
+            // that one, it took the other iPhone's, that had followed it there (2026-12-25). With the other's
+            // own still on its day, no charge is deleted: one of two is.
+            if only != nil, let due = from.first { only = leftThere.isEmpty ? due : nil }
+            (charge, row) = (only, expense.fixedID)
             let date = expense.date, isLast = (expense.repeatsMonthly == true || isStopped(expense)) && !hasTwin(expense, in: context)
             original = isLast ? expense.fixedID.map { ($0, date) } : nil
         }

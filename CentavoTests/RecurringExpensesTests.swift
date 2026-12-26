@@ -957,4 +957,66 @@ final class RecurringExpensesTests: XCTestCase {
         try RecurringExpenses.logDue(in: context, now: at(9, 30))
         XCTAssertEqual(try all().count, 2)
     }
+
+    /// Cambiado de día dos veces: solo se anota el día en que tocaba, no la parada de en medio.
+    func testOnlyTheDayItWasDueIsNoted() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+        let mine = copy(of: netflix, at(9, 24), 219, id: "a")
+        try context.save()
+        for day in [at(9, 26), at(9, 28)] {
+            let before = mine.date
+            mine.date = day
+            RecurringExpenses.answer(moved: mine, from: before)
+        }
+        let said = PairedSave.read(AnsweredCharges.key, from: .standard)
+        XCTAssertEqual(AnsweredCharges.moved(said), [AnsweredCharges.id(of: "netflix", date: at(9, 24))])
+    }
+
+    /// Se borra el que se cambió de día. Con el del otro iPhone en el día en que tocaba, no se borra ese cobro;
+    /// sin él, sí, y es el del día en que tocaba. Con «Deshacer» queda como estaba.
+    func testDeletingAMovedOneIsOfTheDayItWasDue() throws {
+        for hasTheOthers in [true, false] {
+            forgetWhatWasSaid()
+            defer { forgetWhatWasSaid() }
+            try all().forEach(context.delete)
+            let netflix = addNetflix()
+            (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+            let mine = copy(of: netflix, at(9, 24), 219, id: "b")
+            mine.date = at(9, 27)
+            RecurringExpenses.answer(moved: mine, from: at(9, 24))
+            if hasTheOthers { _ = copy(of: netflix, at(9, 24), 219, id: "a") }
+            try context.save()
+            let taken = RecurringExpenses.Deletion(mine, in: context), date = mine.date
+            context.delete(taken.expense)
+            try context.save()
+            taken.settle()
+            let due = AnsweredCharges.id(of: "netflix", date: at(9, 24))
+            XCTAssertEqual(Set(AnsweredCharges.gone(PairedSave.read(AnsweredCharges.key, from: .standard)).keys), hasTheOthers ? [] : [due])
+            guard !hasTheOthers else { continue }
+            let back = copy(of: netflix, date, 219, id: "b")
+            RecurringExpenses.answer(putBack: back)
+            try context.save()
+            XCTAssertEqual(AnsweredCharges.moved(PairedSave.read(AnsweredCharges.key, from: .standard)), [due])
+            try RecurringExpenses.logDue(in: context, now: at(9, 30))
+            XCTAssertEqual(try all().map(\.date), [at(8, 24), date])
+        }
+    }
+
+    /// «Deshacer» no es corregir a mano: lo corregido en el otro del mismo cobro se queda.
+    func testPuttingOneBackDoesNotWinOverACorrection() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let plan = planned(), twins = [RecurringExpenses.original(from: plan), RecurringExpenses.original(from: plan)]
+        twins.forEach(context.insert)
+        let said = RecurringExpenses.words(twins[0])
+        twins[0].amount = 650
+        RecurringExpenses.answer(original: twins[0], gone: false, was: said)
+        RecurringExpenses.answer(putBack: twins[1])
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(8, 20))
+        XCTAssertEqual(try all().map(\.amount), [650])
+    }
 }

@@ -37,6 +37,8 @@ struct Change {
     let record: Int
     /// `nil`: se borró.
     var fields: [Int: AnyHashable?]?
+    /// De qué iPhone y en qué orden llegó a iCloud.
+    var from = "", order = 0
 }
 
 @MainActor
@@ -62,6 +64,8 @@ final class Phone {
     private var keys: [String: String] = [:]
     private var dirty: Set<String> = []
     private var seen: [String: Int] = [:]
+    /// Lo último que este iPhone subió de cada campo: lo suyo no le regresa, y lo que el otro subió antes no lo pisa.
+    private var sent: [Int: [Int: Int]] = [:]
 
     init(_ name: String, container: ModelContainer, cloud: Cloud) {
         (self.name, self.cloud) = (name, cloud)
@@ -117,6 +121,9 @@ final class Phone {
         for change in outbox.prefix(count) {
             guard !cloud.gone.contains(change.record) else { continue }
             if change.fields == nil { cloud.gone.insert(change.record) }
+            var change = change
+            (change.from, change.order) = (name, cloud.log.count)
+            for field in change.fields?.keys.map({ $0 }) ?? [] { sent[change.record, default: [:]][field] = change.order }
             cloud.log.append(change)
         }
         outbox.removeFirst(min(count, outbox.count))
@@ -124,7 +131,7 @@ final class Phone {
 
     /// Lo que hay en iCloud viene en camino. En desorden entre gastos distintos, nunca dentro del mismo.
     func receive(_ azar: inout Azar) {
-        for change in cloud.log[read...] {
+        for change in cloud.log[read...] where change.from != name {
             let last = inbox.lastIndex { $0.record == change.record } ?? -1
             inbox.insert(change, at: Int.random(in: (last + 1)...inbox.count, using: &azar))
         }
@@ -158,7 +165,7 @@ final class Phone {
             rows[change.record] = one
         }
         guard let one = rows[change.record] else { return }
-        for (index, value) in fields where !pending.contains(index) {
+        for (index, value) in fields where !pending.contains(index) && sent[change.record]?[index] ?? -1 < change.order {
             if let date = value as? Date {
                 Fields.paths[index].2(one, Date(timeIntervalSince1970: date.timeIntervalSince1970))
             } else {

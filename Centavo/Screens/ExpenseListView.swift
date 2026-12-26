@@ -2080,8 +2080,7 @@ private extension ExpenseListView {
             context.insert(expense)
             return persist(after: expense, settle: {
                 if let charge = deleted.charge { SubscriptionBook.restore(charge) }
-                RecurringExpenses.answer(RecurringExpenses.chargeID(expense), row: expense.fixedID, gone: false)
-                RecurringExpenses.answer(original: expense, gone: false)
+                RecurringExpenses.answer(putBack: expense)
             },
                            retry: { restore(deleted) })
         }

@@ -275,6 +275,8 @@ final class Story {
                 context.insert(one)
                 #if SIN_AVISOS
                 try PairedSave.save(context, after: one) {}
+                #elseif !SIN_APARTADO
+                try PairedSave.save(context, after: one) { RecurringExpenses.answer(putBack: one) }
                 #else
                 try PairedSave.save(context, after: one) {
                     RecurringExpenses.answer(RecurringExpenses.chargeID(one), row: one.fixedID, gone: false)
