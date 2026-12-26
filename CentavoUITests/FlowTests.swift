@@ -987,7 +987,7 @@ final class FlowTests: XCTestCase {
             let app = launch(demo: true, budget: true, extra: ["-centavo-cobros"]
                              + (size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? []))
             func reach(_ element: XCUIElement, _ message: String) -> XCUIElement {
-                for _ in 0..<12 where !element.isHittable { surface(app).swipeUp(velocity: .slow) }
+                for _ in 0..<12 where !isClear(element, app) { surface(app).swipeUp(velocity: .slow) }
                 return require(element, message)
             }
             reach(app.buttons["Calendario"], "No está el calendario (\(name))").tap()
@@ -1772,6 +1772,8 @@ final class FlowTests: XCTestCase {
         app.textFields["fijo-nombre"].typeText("Dominio")
         snap("aviso-anual-teclado")
         let year = app.segmentedControls["frecuencia"].buttons["Año"]
+        // With the keyboard up it is under «Guardar»: the tap saved, or the drag pulled the sheet down (2026-12-25).
+        if app.keyboards.firstMatch.exists { scrollForm(app) }
         bringClear(year, app)
         require(year, "No ofrece «Año»").tap()
         let toggle = app.switches["avisarme-antes"]
@@ -1967,6 +1969,8 @@ final class FlowTests: XCTestCase {
         app.textFields["fijo-nombre"].typeText("Limpieza")
         let week = app.segmentedControls["frecuencia"].buttons["Semana"]
         // In short, held drags: a fling on the closed Duo went past it.
+        // The keyboard first, as in the yearly one: under «Guardar» the drag pulled the sheet down.
+        if app.keyboards.firstMatch.exists { scrollForm(app) }
         bringClear(week, app)
         week.tap()
         XCTAssertTrue(week.isSelected, "No quedó «Semana»")
@@ -2547,7 +2551,12 @@ final class FlowTests: XCTestCase {
         let top = app.navigationBars.firstMatch
         if top.exists, element.frame.midY <= top.frame.maxY { return false }
         let bar = app.staticTexts["resumen-guardar"]
-        guard bar.exists else { return true }
+        guard bar.exists else {
+            // Nor under the bar of «+»: on iOS 27 what is behind it calls itself hittable, and the tap does nothing (2026-12-25).
+            let plus = app.buttons["Anotar gasto"].firstMatch
+            guard plus.exists, plus.isHittable, plus.frame.minY > app.windows.firstMatch.frame.midY else { return true }
+            return element.frame.midY < plus.frame.minY - 16
+        }
         return element.frame.midY < bar.frame.minY - 12
     }
 
