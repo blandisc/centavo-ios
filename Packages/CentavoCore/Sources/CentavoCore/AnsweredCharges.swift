@@ -72,6 +72,14 @@ public enum AnsweredCharges {
         Set(answers(stored).keys.filter { $0.hasSuffix("|corregido") }.map { String($0.dropLast("|corregido".count)) })
     }
 
+    /// Of each charge corrected by hand, what was last written on it.
+    public static func correctedWords(_ stored: String) -> [String: String] {
+        answers(stored).values.reduce(into: [:]) { all, one in
+            guard one.id.hasSuffix("|corregido"), let said = one.row else { return }
+            all[String(one.id.dropLast("|corregido".count))] = said
+        }
+    }
+
     /// Whether the charge of a day was taken away. Near enough too: from another time zone it is
     /// worked out an hour or two apart.
     public static func isGone(of: String, date: Date, in gone: some Sequence<String>) -> Bool {
@@ -134,7 +142,9 @@ public enum AnsweredCharges {
             // Moved since the backup, the expense on its new day is gone with it: the charge comes again.
             let isBack = present.contains(id) || (theirs[id] == nil && said?.moved == true)
             let isGone = said?.isGone == true && !isBack
-            all[id] = Answer(id: id, row: said?.row, at: max(now, last.addingTimeInterval(1)), isGone: isGone, moved: isGone ? said?.moved : nil,
+            // What was written by hand after the backup is gone with it.
+            let isLater = theirs[id] == nil && id.hasSuffix("|corregido")
+            all[id] = Answer(id: id, row: isLater ? nil : said?.row, at: max(now, last.addingTimeInterval(1)), isGone: isGone, moved: isGone ? said?.moved : nil,
                              was: words(old[id]?.was, theirs[id]?.was))
         }
         return encode(all, keepingUnreadFrom: backup)

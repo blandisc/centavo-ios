@@ -55,6 +55,7 @@ enum RecurringExpenses {
         // anything here changes one (`isOutdated`).
         let was = AnsweredCharges.earlierWords(answers)
         var corrected = AnsweredCharges.corrected(answers)
+        let written = AnsweredCharges.correctedWords(answers)
         var carried: [Expense] = []
         let charges = Dictionary(grouping: copies.filter { $0.fixedOf != nil }, by: { $0.fixedOf ?? "" }).mapValues { $0.map(Said.init) }
         let movedOver = takeOver(&copies, moved: moved, taken: &taken, originals: originals) {
@@ -96,7 +97,9 @@ enum RecurringExpenses {
                 original = originals.first { $0.fixedID == id }
             }
             // One from Wallet is a payment that was made: never deleted as a repeat.
-            let same = key(of, copy.date), before = Earlier(words: was[of] ?? [], charges: charges[of] ?? [], corrected: corrected)
+            let same = key(of, copy.date)
+            let before = Earlier(words: was[of] ?? [], charges: charges[of] ?? [], corrected: corrected, written: written)
+            if bringBackCorrection(copy, of: original, after: before) { changed = true }
             // Moved, and the one that moved is not here (the other phone took it for a repeat, or it is
             // still on its way): this is the only one there is.
             if let row = taken[same], !moved.contains(same) || row.map(rows.contains) == true {
@@ -343,8 +346,9 @@ enum RecurringExpenses {
     private struct Earlier {
         let words: Set<String>
         let charges: [Said]
-        /// The ones corrected by hand, by their own id.
+        /// The ones corrected by hand, by their own id, and what was written on them.
         let corrected: Set<String>
+        var written: [String: String] = [:]
     }
 
     /// What a charge says, in one text, to know later what its original said (`answer(original:)`).
@@ -415,6 +419,11 @@ enum RecurringExpenses {
         guard let id = original.fixedID else { return }
         guard original.repeatsMonthly == true || isStopped(original) else { return }
         noteOriginal(id, at: original.date, gone: gone, was: was == words(original) ? nil : was)
+        // What it says now too: written over by the other iPhone, its charges with this price are of before
+        // (2026-12-25, a charge deleted by hand came back).
+        if was != nil, was != words(original) {
+            PairedSave.write(AnsweredCharges.remembering([words(original)], of: id, in: answers), to: AnsweredCharges.key, in: .standard)
+        }
     }
 
     /// «Dejar de repetir»: the other iPhone's own first charge of the same plan is not to go on by itself.
@@ -456,6 +465,21 @@ enum RecurringExpenses {
         noteCorrection(copy)
     }
 
+    /// Changed along with others («también en los demás»): what was written by hand on it says this too.
+    static func answer(changedAlong copy: Expense) {
+        guard chargeID(copy) != nil, let row = copy.fixedID, AnsweredCharges.corrected(answers).contains(row) else { return }
+        noteCorrection(copy)
+    }
+
+    /// The other iPhone, that had yet to hear of a correction, wrote the series' new price over it: what was
+    /// written by hand rules, whichever got here first (2026-12-25).
+    private static func bringBackCorrection(_ copy: Expense, of original: Expense?, after before: Earlier) -> Bool {
+        guard !copy.cameFromWallet, let written = copy.fixedID.flatMap({ before.written[$0] }), words(copy) != written,
+              original.map(words) == words(copy) || before.words.contains(words(copy)), let said = Words(written, of: copy) else { return false }
+        said.put(in: copy)
+        return true
+    }
+
     /// From a row's menu, where nothing else changes: whichever of the two it is.
     static func answer(changed one: Expense, was: String) {
         guard was != words(one) else { return }
@@ -464,8 +488,8 @@ enum RecurringExpenses {
     }
 
     private static func noteCorrection(_ copy: Expense) {
-        guard let row = copy.fixedID, !AnsweredCharges.corrected(answers).contains(row) else { return }
-        PairedSave.write(AnsweredCharges.setting(AnsweredCharges.correction(row), gone: false, in: answers, now: .now),
+        guard let row = copy.fixedID, AnsweredCharges.correctedWords(answers)[row] != words(copy) else { return }
+        PairedSave.write(AnsweredCharges.setting(AnsweredCharges.correction(row), row: words(copy), gone: false, in: answers, now: .now),
                          to: AnsweredCharges.key, in: .standard)
     }
 
@@ -517,6 +541,8 @@ enum RecurringExpenses {
         func settle() {
             if let corrected { noteCorrection(corrected) }
             answer(charge, row: row, gone: true)
+            // Deleted is deleted: not kept aside either.
+            SetAside.forget(charge: charge ?? original.map { AnsweredCharges.original($0.id) }, row: row)
             for one in leftThere { answer(one, row: nil, gone: false) }
             if let original { noteOriginal(original.id, at: original.date, gone: true) }
         }
@@ -600,6 +626,15 @@ enum RecurringExpenses {
             (amount, currencyMarker, merchant, displayName, card) = (one.amount, one.currencyMarker, one.merchant, one.displayName, one.card)
             (category, categorySource) = (one.category, one.categorySource)
             (countedAmount, uncountedReason) = (one.countedAmount, one.uncountedReason)
+        }
+
+        /// From its `words`. `nil` if they aren't.
+        init?(_ text: String, of one: Expense) {
+            let said = text.components(separatedBy: "\u{1F}").map { $0 == "\u{1E}" ? nil : $0 }
+            guard said.count == 8, let amount = said[0].flatMap({ Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }), let merchant = said[2] else { return nil }
+            (self.amount, currencyMarker, self.merchant, displayName, card) = (amount, said[1], merchant, said[3], said[4])
+            (category, categorySource) = (said[5], said[5] == one.category ? one.categorySource : said[5] == nil ? Expense.clearedCategory : nil)
+            (countedAmount, uncountedReason) = (said[6].flatMap { Decimal(string: $0, locale: Locale(identifier: "en_US_POSIX")) }, said[7])
         }
 
         func put(in one: Expense) {

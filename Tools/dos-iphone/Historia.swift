@@ -415,6 +415,11 @@ final class Story {
                                        detail: what, isAccepted: true)
                     continue
                 }
+                // Los dos empezaron la serie y sacaron la misma fracción de segundo (1 de cada 800): no se distinguen.
+                if count > 1, let all = rows[named], all.allSatisfy({ $0.repeatsMonthly == true && FixedTwins.isSame($0.date, all[0].date) }) {
+                    accepted = Failure(what: "aparte: repetido, la misma fracción de segundo", detail: what, isAccepted: true)
+                    continue
+                }
                 if count > 1 { return Failure(what: "REPETIDO un cobro", detail: what) }
                 if count == 1, deleted.contains(named), !mayReturn.contains(named), changedBy[named]?.count != 2 {
                     if restoredEarly { accepted = Failure(what: "aparte: volvió, se restauró sin haber recibido todo", detail: what, isAccepted: true); continue }

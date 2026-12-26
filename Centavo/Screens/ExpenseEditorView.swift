@@ -1795,6 +1795,7 @@ struct ExpenseEditorView: View {
                 settle()
                 RecurringExpenses.answer(original: expense, gone: false, was: said)
                 RecurringExpenses.answer(corrected: expense, was: said)
+                for other in others { RecurringExpenses.answer(changedAlong: other.expense) }
                 RecurringExpenses.answer(stopped: expense)
                 RecurringExpenses.answer(moved: expense, from: oldDate)
             }

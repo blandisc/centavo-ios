@@ -46,6 +46,12 @@ enum SetAside {
         Entry(row: one.backedUp, charge: charge, byHand: byHand, at: .now)
     }
 
+    /// Deleted by hand. With another one alike left (`charge` is `nil`), only what is of that very row.
+    static func forget(charge: String?, row: String?) {
+        let all = entries, left = all.filter { $0.charge != charge && ($0.row.isRepeat != true || $0.row.fixedID != row) }
+        if left.count != all.count { save(left) }
+    }
+
     /// The newest of each row takes the place of the one before; its charge stays the first one it had.
     static func add(_ new: [Entry]) {
         guard !new.isEmpty else { return }
