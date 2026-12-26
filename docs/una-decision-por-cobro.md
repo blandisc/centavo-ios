@@ -1,73 +1,67 @@
 # Una sola decisión por cobro (S1)
 
-25 dic 2026. Diseño, antes del código. Corrige que un cobro deje de repetirse, o se repita de dos maneras, al ir y venir entre «Solo» y «Cuando llegue mi pago».
+25 dic 2026, segunda versión: la primera la rompió un revisor independiente. Corrige que un cobro deje de repetirse, o se repita de dos maneras, al ir y venir entre «Solo» y «Cuando llegue mi pago».
 
 ## Por qué falla hoy
 - «Solo» vive en el gasto (iCloud, campo por campo). «Cuando llegue mi pago» vive en los ajustes (otro camino, y lo borrado gana siempre).
-- Cada camino elige a su ganador sin preguntarle al otro. Pueden ganar los dos «no» o los dos «sí».
-- Con un solo iPhone: queda un aviso viejo de «se detuvo», y el cobro que vuelve a «Solo» se toma por el de otro iPhone.
+- Cada camino elige a su ganador sin preguntarle al otro: pueden ganar los dos «no» o los dos «sí».
+- Con un solo iPhone queda un aviso viejo de «se detuvo», y el cobro que vuelve a «Solo» se toma por el de otro iPhone.
 
 ## Qué se guarda
-Una lista nueva en los ajustes que se sincronizan, `formasDeCobro`. El modelo guardado de los gastos no cambia. Un renglón por serie:
+Nada nuevo aparte. La **ficha** del cobro ya existe en los ajustes (`suscripciones`): nombre, comercios, monto, regla, días, qué cobros se pagaron, ícono y color. Se le agregan dos datos opcionales:
+- `forma`: `pago`, `solo` o `ninguna`.
+- `elegida`: cuándo se eligió. Es la hora del iPhone, o un segundo después de la última elección que ya conocía, la que sea mayor.
 
-| Dato | Para qué |
-|---|---|
-| `serie` | El identificador de siempre. No cambia al ir y venir. |
-| `forma` | `solo`, `pago` o `ninguna` (la persona la quitó). |
-| `cuando` | Fecha de la elección: la hora del iPhone, o un segundo después de la última que ya conocía, la que sea mayor. |
-| `ficha` | Lo necesario para armar cualquiera de las dos: nombre, comercios, monto, moneda, regla, primer día, día del mes, si cuenta, categoría, ícono y color. |
-
-Tamaño: iCloud da 1 MB para todos los ajustes. Un renglón mide menos de 1 KB y hay uno por serie, no por cambio. Los `ninguna` guardan solo `serie`, `forma` y `cuando`.
+La ficha usa **siempre el identificador de la serie** y no se vuelve a borrar nunca. Pasar a «Solo» no la borra: le cambia la forma. Elección y espera son el mismo renglón del mismo texto, así que no puede llegar una sin la otra. El modelo guardado de los gastos no cambia.
 
 ## Quién decide
-1. Solo la persona escribe una decisión: al crear, cambiar de forma, dejar de repetir, borrar la serie o deshacer. La app nunca, salvo los dos casos de abajo (454 y respaldo).
-2. Entre dos decisiones gana la de `cuando` mayor. Si empatan, gana `pago`, luego `solo`, luego `ninguna`; si aún empatan, la ficha mayor en orden de texto. Es la misma en los dos iPhone.
-3. Se guarda junto con el gasto: las dos cosas o ninguna (`PairedSave`).
+1. Solo la persona: al elegir la forma, dejar de repetir, borrar la serie, deshacer o restaurar. Cada una escribe `forma` y `elegida`, junto con el gasto: las dos cosas o ninguna (`PairedSave`).
+2. Entre dos elecciones gana la `elegida` mayor. Si empatan: `pago`, luego `solo`, luego `ninguna`.
+3. La forma se resuelve aparte del contenido. Corregir el nombre o el monto en un iPhone no cambia la forma que se eligió en el otro, ni al revés. El contenido se junta como hoy: gana lo último corregido, y los cobros pagados se suman.
 
 ## Quién obedece
-Un solo paso, al abrir y al llegar algo de iCloud, antes de anotar lo que ya toca. Lee la decisión y deja lo demás igual a ella:
-- **`pago`:** queda una espera viva, con un identificador calculado de `serie` y `cuando`, igual en los dos. Las otras esperas de la serie se quitan. Los gastos de la serie dejan de repetirse y se quedan como historial. Se quita el plan.
-- **`solo`:** se quitan todas las esperas. Repite un solo gasto: el que ya repite; si hay varios, el que escoge la regla de hoy; si no hay ninguno, el último de la serie.
-- **`ninguna`:** no queda espera, plan ni gasto que repita. El historial se queda.
-- Con decisión, los avisos de «se detuvo» no cuentan. Se siguen escribiendo para un iPhone con la 454.
-- Este paso nunca borra un gasto. Solo cambia si repite.
-- Hacerlo dos veces da lo mismo que una.
-
-**Si falta algo.** La decisión puede llegar antes que sus gastos. Con `solo` y ningún gasto de la serie, Cobros muestra la serie con su ficha. Si pasado un día completo sigue sin llegar, se arma el plan desde la ficha, empezando en el primer día todavía sin anotar. Si el gasto llega después, el plan se quita.
-
-El plan que arma la app lleva un identificador nuevo, calculado de `serie` y `cuando`: lo que una vez se quitó de los planes no vuelve con el mismo.
-
-**Nunca en silencio.** Una serie con decisión `solo` o `pago` siempre aparece en Cobros, aunque lo demás falle.
+- **La espera** existe si y solo si `forma` es `pago`. No se crea ni se quita: se lee de la ficha. La marca de «borrada» que entiende la 454 no cuenta si hay `forma`.
+- **El gasto que repite** es una copia de la elección. Al abrir, y antes de anotar nada:
+  - `pago` o `ninguna`: ningún gasto de la serie repite y no hay plan. Los gastos se quedan como historial.
+  - `solo`: repite uno. El que ya repite; si hay varios, el que escoge la regla de hoy.
+  - Los avisos de «se detuvo» no cuentan si hay `forma`.
+- **`solo` y ninguno repite.** Puede que el gasto venga en camino. Cobros muestra la serie con su ficha, y no se anota nada todavía. El plazo es de un día completo contado desde que *este* iPhone lo notó. Si sigue igual, vuelve a repetir el último gasto de la serie; si no hay gastos, se arma un plan. Los dos empiezan en el **siguiente** cobro después de ese momento: nunca anotan hacia atrás.
+- **Un día ya cubierto no se anota.** Si la ficha dice que ese cobro se pagó, y el pago está entre los gastos, la app no escribe otro.
+- Este paso nunca borra un gasto, y hacerlo dos veces da lo mismo que una.
 
 ## Los cobros que ya existen
-- Sin decisión, siguen con las reglas de hoy. No se escribe nada al actualizar.
-- La primera vez que la persona los cambia, nace su decisión.
-- La 417 y la 454 ya traen el cambio de forma y no guardan la decisión. Al actualizar no se convierte nada: lo que haya sigue igual hasta el siguiente cambio.
+- Una ficha o un gasto sin `forma` sigue con las reglas de hoy. Al actualizar no se convierte nada.
+- La primera elección le pone `forma`. Si la ficha vieja tenía otro identificador, la nueva nace con el de la serie y la vieja queda en `ninguna`.
+- Si el mismo gasto se vuelve serie en los dos iPhone a la vez, el identificador sale del propio gasto (fecha, comercio y monto), y es el mismo.
 - Un cobro que ya dejó de repetirse por esta falla no se revive: no se distingue de uno que la persona detuvo.
 
 ## Con un iPhone que sigue en la 454
-Ese iPhone no lee ni borra la decisión.
-- Si en él se cambia una serie con decisión, el actualizado lo acepta como elección nueva solo cuando hay prueba completa y con fecha posterior: una espera viva nueva, o la espera quitada y un gasto que repite. Escribe entonces la decisión con esa fecha.
-- Si la prueba no es completa, manda la decisión que ya había y el cambio de la 454 se regresa. Es un riesgo que se acepta por escrito: hay que actualizar los dos.
+- La 454 no lee `forma`, pero la conserva. Ve borrada la ficha que pasó a `solo`, y no la vuelve a ver si regresa a `pago`.
+- El actualizado no intenta adivinar lo que se hizo en la 454: manda la última elección hecha en un iPhone actualizado. No escribe de regreso solo para corregir a la otra, así que no se pelean.
+- Riesgo aceptado: un cambio de forma hecho en la 454 puede deshacerse o verse doble. Hay que actualizar los dos iPhone.
 
 ## Con el reloj mal puesto
-- Si un iPhone ya conocía la otra decisión, la suya queda después, aunque su reloj vaya atrasado.
-- Si ninguno conocía la del otro, gana el reloj más adelantado. Puede ganar la elección equivocada, pero siempre queda una, y la persona la corrige con un toque.
-- Un reloj muy adelantado no bloquea nada: el siguiente cambio queda un segundo después.
+- Si un iPhone ya conocía la otra elección, la suya queda después aunque su reloj vaya atrasado. Vale también al restaurar.
+- Si ninguno conocía la del otro, gana el reloj más adelantado. Puede ganar la equivocada, pero queda una y se corrige con un toque.
 
 ## Al restaurar un respaldo
-- Lo que trae el respaldo manda: cada decisión suya se escribe otra vez con la fecha de la restauración.
-- Una serie del respaldo sin decisión, que aquí sí la tenía, recibe una nueva según como viene en el respaldo.
-- Una serie que no está en el respaldo queda en `ninguna`.
-- Las esperas restauradas cambian de identificador; la decisión apunta al nuevo.
+- Cada ficha que trae `forma`, aquí o en el respaldo, conserva su identificador. Queda como venía en el respaldo, con una `elegida` nueva.
+- Una serie con `forma` que no está en el respaldo queda en `ninguna`.
+- Si el otro iPhone eligió algo sin red después de la restauración, gana lo suyo.
 
-## Lo que siempre debe cumplirse
-1. Cada serie con decisión `solo` o `pago` tiene exactamente una forma. Con `ninguna`, cero.
+## Lo que no cambia
+- Si la app anotó un cobro y además llegó el pago de Wallet, se sigue preguntando si es el mismo. No se borra solo.
+- Dos series creadas por separado para el mismo servicio siguen siendo dos.
+
+## Lo que siempre debe cumplirse, cuando ya llegó todo
+1. Cada serie en `solo` o `pago` tiene exactamente una forma. En `ninguna`, cero.
 2. Los dos iPhone terminan iguales.
 3. Ningún gasto ya anotado se pierde ni se repite por cambiar de forma.
-4. La forma final es la de la decisión que gana.
+4. La forma final es la de la elección que gana.
+
+Mientras algo viene en camino puede faltar el gasto que repite, pero la serie siempre se ve en Cobros.
 
 ## Cómo se prueba
-- Todas las combinaciones de hasta cinco pasos (crear, a «Solo», a «Cuando llegue mi pago», llega un pago, borrar, sincronizar), con uno y dos iPhone.
-- Las semillas 45 y 1436 quedan como pruebas fijas.
+- Todas las combinaciones de hasta cinco pasos (crear, a «Solo», a «Cuando llegue mi pago», llega un pago, borrar, sincronizar), con uno y dos iPhone. Ajustes y gastos se entregan por separado.
+- Las semillas 45 y 1436 quedan como pruebas fijas. También: iPhone nuevo con los ajustes antes que los gastos, corregir en uno y cambiar la forma en el otro, borrar en uno y cambiar en el otro.
 - Examen grande con semillas nuevas. Puerta: un iPhone, cero de todo; dos iPhone, cero perdidos, cero series muertas y cero con dos formas.
