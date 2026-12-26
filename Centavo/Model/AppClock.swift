@@ -13,6 +13,11 @@ enum AppClock {
         guard arguments.contains("-centavo-demo") || arguments.contains("-centavo-demo-large") else { return .zero }
         let calendar = Calendar.current
         let real = Date.now
+        // The pictures of the page and the store: one same day in all of them, whenever they are taken.
+        if arguments.contains("-centavo-portada"),
+           let cover = calendar.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 9, minute: 41)) {
+            return cover.timeIntervalSince(real)
+        }
         guard calendar.component(.day, from: real) < demoDay,
               let later = calendar.date(bySetting: .day, value: demoDay, of: real) else { return .zero }
         // `bySetting` may jump to a later month; the same month, same time of day, is wanted.

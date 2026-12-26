@@ -751,4 +751,165 @@ final class RecurringExpensesTests: XCTestCase {
         try RecurringExpenses.logDue(in: context, now: at(9, 30))
         XCTAssertEqual(try all().map(\.date), [at(8, 21), at(8, 24)])
     }
+
+    // MARK: Lo que se quita por repetido se puede recuperar (25 dic)
+
+    /// Lo que este iPhone recuerda de otras pruebas, o de antes, no cuenta en éstas.
+    private func forgetWhatWasSaid() {
+        for key in [AnsweredCharges.key, SetAside.key, RecurringExpenses.retiredKey] { UserDefaults.standard.removeObject(forKey: key) }
+    }
+
+    private func hours(_ count: Double, after date: Date) -> Date { date.addingTimeInterval(count * 3600) }
+
+    /// Cada iPhone anotó el suyo; aquí se quitó uno, y luego el otro se fue: regresa el de aquí, pasado un día.
+    func testTheOneTakenAwayComesBackIfNoneIsLeft() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+        let stays = copy(of: netflix, at(9, 24), 219, id: "a")
+        _ = copy(of: netflix, at(9, 24), 219, id: "b")
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().compactMap(\.fixedID), ["netflix", "a"])
+        context.delete(stays)
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().count, 1, "Puede ser que lo borraran allá: se espera un día")
+        try RecurringExpenses.logDue(in: context, now: hours(25, after: at(9, 30)))
+        XCTAssertEqual(try all().compactMap(\.fixedID), ["netflix", "b"])
+        // Borrado a mano ahora, no regresa nunca.
+        let back = try XCTUnwrap(all().last), taken = RecurringExpenses.Deletion(back, in: context)
+        context.delete(back)
+        try context.save()
+        taken.settle()
+        for day in [1, 2, 3, 20] { try RecurringExpenses.logDue(in: context, now: hours(Double(24 * day), after: at(10, 1))) }
+        XCTAssertEqual(try all().map(\.date), [at(8, 24)])
+    }
+
+    /// Si lo borraron a mano en el otro, no regresa; tampoco si el aviso llega cuando ya había regresado.
+    func testTheOneDeletedByHandOnTheOtherPhoneStaysDeleted() throws {
+        for isLate in [false, true] {
+            forgetWhatWasSaid()
+            defer { forgetWhatWasSaid() }
+            try all().forEach(context.delete)
+            let netflix = addNetflix()
+            (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+            let stays = copy(of: netflix, at(9, 24), 219, id: "a")
+            _ = copy(of: netflix, at(9, 24), 219, id: "b")
+            try context.save()
+            try RecurringExpenses.logDue(in: context, now: at(9, 30))
+            let charge = RecurringExpenses.chargeID(stays)
+            context.delete(stays)
+            try context.save()
+            if !isLate { RecurringExpenses.answer(charge, row: "a", gone: true) }
+            for hour in [0.0, 25, 50] { try RecurringExpenses.logDue(in: context, now: hours(hour, after: at(9, 30))) }
+            XCTAssertEqual(try all().count, isLate ? 2 : 1)
+            RecurringExpenses.answer(charge, row: "a", gone: true)
+            for hour in [75.0, 100, 125] { try RecurringExpenses.logDue(in: context, now: hours(hour, after: at(9, 30))) }
+            XCTAssertEqual(try all().count, 1)
+        }
+    }
+
+    /// Lo escrito a mano gana sobre el precio nuevo de la serie, sin importar qué llegó primero.
+    func testWhatWasWrittenByHandRulesOverTheSeriesPrice() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+        let mine = copy(of: netflix, at(9, 24), 219, id: "a"), said = RecurringExpenses.words(mine)
+        mine.amount = 712
+        try context.save()
+        RecurringExpenses.answer(corrected: mine, was: said)
+        // El otro iPhone sube el precio de la serie, y lo pone también en ésta.
+        (netflix.amount, mine.amount) = (249, 249)
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().map(\.amount), [249, 712])
+    }
+
+    /// Se borró el primero de la serie: los que cada iPhone anotó de los demás cobros quedan una vez.
+    func testTheTwinsOfADeletedSeriesAreLeftOnce() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        netflix.fixedID = "netflix"
+        for id in ["b", "a"] { _ = copy(of: netflix, at(9, 24), 219, id: id) }
+        context.delete(netflix)
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().compactMap(\.fixedID), ["a"])
+    }
+
+    /// «Dejar de repetir» en uno para también el del otro, que empezó la misma serie por su lado.
+    func testStoppingItOnOnePhoneStopsTheOthers() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let twins = [RecurringExpenses.original(from: planned()), RecurringExpenses.original(from: planned())]
+        RecurringExpenses.stopRepeating(twins[0])
+        RecurringExpenses.answer(stopped: twins[0])
+        context.insert(twins[1])
+        try context.save()
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(11, 30)), 0)
+        context.insert(twins[0])
+        try context.save()
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(11, 30)), 0)
+        XCTAssertEqual(try all().count, 1)
+        XCTAssertNil(try all().first?.repeatsMonthly)
+    }
+
+    /// Restaurar deja en su lugar lo que ya está aquí, con lo que dice el respaldo, y quita lo demás.
+    func testRestoringKeepsTheRowsThatAreAlreadyHere() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        netflix.fixedID = "netflix"
+        let coffee = Expense(amount: 50, currencyMarker: "MXN", merchant: "Café", date: at(8, 25))
+        let later = Expense(amount: 90, currencyMarker: "MXN", merchant: "Taxi", date: at(8, 26))
+        [coffee, later].forEach(context.insert)
+        try context.save()
+        let new = [try Expense(backup: netflix.backedUp), try Expense(backup: coffee.backedUp)]
+        netflix.amount = 300
+        RecurringExpenses.replace(try all(), with: new, in: context)
+        try context.save()
+        let left = try all()
+        XCTAssertEqual(left.map(\.amount), [219, 50])
+        XCTAssertTrue(left[0] === netflix && left[1] === coffee)
+    }
+
+    /// Cambiado al día en que toca el siguiente, todavía sin anotar: el siguiente se anota igual.
+    func testMovingOneToTheDayOfTheNextDoesNotSkipIt() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        _ = addNetflix()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        let moved = try XCTUnwrap(all().last), before = moved.date
+        moved.date = RecurringExpenses.freeDate(at(10, 24), for: moved, in: context)
+        XCTAssertTrue(calendar.isDate(moved.date, inSameDayAs: at(10, 24)))
+        try context.save()
+        RecurringExpenses.answer(moved: moved, from: before)
+        XCTAssertEqual(try RecurringExpenses.logDue(in: context, now: at(10, 30)), 1)
+        XCTAssertEqual(try all().filter { calendar.isDate($0.date, inSameDayAs: at(10, 24)) }.count, 2)
+        // De regreso a su día, es el suyo otra vez.
+        let back = RecurringExpenses.freeDate(before, for: moved, in: context)
+        XCTAssertEqual(back, before)
+    }
+
+    /// Dos correcciones a mano seguidas y el cobro pasó a otro renglón: manda la última.
+    func testTheLastOfTwoCorrectionsRules() throws {
+        forgetWhatWasSaid()
+        defer { forgetWhatWasSaid() }
+        let netflix = addNetflix()
+        (netflix.fixedID, netflix.repeatsThrough) = ("netflix", at(9, 24))
+        let mine = copy(of: netflix, at(9, 24), 219, id: "a")
+        for amount in [628, 186] as [Decimal] {
+            let said = RecurringExpenses.words(mine)
+            mine.amount = amount
+            RecurringExpenses.answer(corrected: mine, was: said)
+        }
+        mine.amount = 628
+        try context.save()
+        try RecurringExpenses.logDue(in: context, now: at(9, 30))
+        XCTAssertEqual(try all().last?.amount, 186)
+    }
 }

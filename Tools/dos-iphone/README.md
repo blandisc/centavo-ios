@@ -9,4 +9,8 @@ simulador. Lo único fingido son iCloud, los ajustes y el azar, para poder repet
     Tools/dos-iphone.sh --ref b22080c      # el de otra versión
     Tools/dos-iphone.sh --semilla 812      # una sola, contada paso por paso y reducida a lo indispensable
 
-Sale con error si algo se pierde, se repite o no queda igual.
+    Tools/dos-iphone.sh --desde 20001 --procesos 2   # otras historias, con menos carga
+    Tools/dos-iphone.sh --semilla 812 --detalle      # además, lo que cada iPhone guarda aparte
+
+Sale con error si algo se pierde, se repite, regresa o no queda igual. Lo que se acepta a propósito («Datos a salvo», en
+DECISIONS) se cuenta como «aparte». «Con choque» son las historias en las que la app quitó algo por su cuenta.

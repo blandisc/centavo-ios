@@ -37,6 +37,9 @@
 - Las dos fechas que siguen de un cobro caben en un renglón.
 - **El lugar de cada gasto:** si falta el permiso de ubicación, Al día lo pide al abrirse y lo dice; «Guardar dónde pagas» ya no se ve encendido sin funcionar. También acepta una ubicación menos exacta en vez de quedarse sin ninguna. Los que ya estaban sin lugar se quedan así: no se inventa ninguno. La pregunta sale una sola vez cada que abres la app: si se cerraba sin respuesta, volvía a salir sin parar y la app se atoraba.
 - Con dos iPhone, un cobro que se anota solo y borraste o cambiaste de día ya no regresa desde el otro.
+- Con dos iPhone, un cobro ya no se pierde al restaurar un respaldo, ni cuando cada uno lo anotó por su lado. Lo que corriges a mano se queda aunque en el otro cambie el precio.
+- Si cambias un cobro al día en que toca el siguiente, los dos se quedan: antes el siguiente podía no anotarse.
+- Abrir «Tu mes en calendario» desde «Todo lo que hace Al día» siempre deja el calendario a la vista.
 - Un cobro de fin de mes ya no se salta un mes si viajas a otro huso horario.
 - Con dos iPhone en el mismo iCloud, corregir un cobro que se anotó solo ya no se pierde al juntarse con el del otro.
 - Importar un CSV mientras iCloud baja tus gastos ya no los duplica sin avisar: Al día pregunta antes.

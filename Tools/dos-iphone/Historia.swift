@@ -110,10 +110,23 @@ final class Story {
 
     // MARK: Lo que hace cada quien
 
+    /// Los primeros de cada serie que cada iPhone escribió por su lado.
+    private var started: [String: [Date]] = [:]
+
+    /// Los dos empezaron la serie y sacaron la misma fracción de segundo (1 de cada 800): no se distinguen.
+    private func drewTheSame(_ named: String) -> Bool {
+        guard named.hasSuffix("|original"), let all = started[String(named.dropLast("|original".count))], all.count > 1 else { return false }
+        return all.allSatisfy { abs($0.timeIntervalSince(all[0])) < 0.000_000_3 }
+    }
+
     private func open(_ phone: Phone) throws {
         let gone = phone.outbox.filter { $0.fields == nil }.count
         defer { clashes += max(0, phone.outbox.filter { $0.fields == nil }.count - gone) }
+        let before = Set(phone.all.map(ObjectIdentifier.init))
         try phone.use { _ = try RecurringExpenses.logDue(in: phone.context, now: now, calendar: Self.calendar) }
+        for one in phone.all where one.repeatsMonthly == true && !before.contains(ObjectIdentifier(one)) {
+            if let id = one.fixedID { started[id, default: []].append(one.date) }
+        }
         learn(phone)
     }
 
@@ -383,10 +396,11 @@ final class Story {
                 try phone.download(.max, &azar)
                 phone.syncKeys()
                 try open(phone)
-                if tells, CommandLine.arguments.contains("--detalle") { print("— vuelta \(round), \(Self.show(now))"); tell(phone) }
+                if tells, CommandLine.arguments.contains("--detalle") { print("— vuelta \(round), \(Self.show(now))"); tell(phone); phone.tellWhatIsLeft() }
             }
             if phones.allSatisfy(\.isQuiet) { return nil }
         }
+        if tells { for phone in phones { print("— \(phone.name)"); phone.tellWhatIsLeft() } }
         return Failure(what: "NUNCA SE ESTABILIZAN", detail: "20 vueltas y siguen cambiando")
     }
 
@@ -415,9 +429,8 @@ final class Story {
                                        detail: what, isAccepted: true)
                     continue
                 }
-                // Los dos empezaron la serie y sacaron la misma fracción de segundo (1 de cada 800): no se distinguen.
-                if count > 1, let all = rows[named], named.hasSuffix("|original"), all.allSatisfy({ FixedTwins.isSame($0.date, all[0].date) }) {
-                    accepted = Failure(what: "aparte: repetido, la misma fracción de segundo", detail: what, isAccepted: true)
+                if count > 1 || (count == 1 && deleted.contains(named) && !mayReturn.contains(named)), drewTheSame(named) {
+                    accepted = Failure(what: "aparte: repetido o vuelto, la misma fracción de segundo", detail: what, isAccepted: true)
                     continue
                 }
                 if count > 1 { return Failure(what: "REPETIDO un cobro", detail: what) }
@@ -437,7 +450,7 @@ final class Story {
         print("\niPhone \(phone.name) al final:")
         for one in phone.sorted {
             let apart = String(format: "%.7f", one.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1))
-            let how = one.repeatsMonthly == true ? "se repite (\(apart))" : one.isRepeat == true ? "cobro \(one.fixedID?.prefix(5) ?? "")" : ""
+            let how = one.repeatsMonthly == true ? "se repite (\(apart))" : one.isRepeat == true ? "cobro \(one.fixedID?.prefix(5) ?? "")" + (one.fixedOf == one.fixedID ? " parado (\(apart))" : "") : ""
             print("  \(Self.show(one.date))  \(one.merchant)  \(one.amount)  \(how)")
         }
         #if !SIN_APARTADO

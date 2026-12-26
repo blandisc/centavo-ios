@@ -12,8 +12,9 @@ final class NewsFlowTests: XCTestCase {
             + ["-centavo-demo", "-monthlyBudget", "8000"] + (still ? ["-centavo-sin-animaciones"] : []) + extra
         app.launch()
         // The permission a freshly installed app may be asking for: under it, what is new waits.
-        let permission = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons.firstMatch
-        if permission.exists { permission.tap() }
+        // Allowed, the last button: refused here, it stays refused for every test after these (2026-12-25).
+        let permission = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
+        if permission.exists { permission.buttons.element(boundBy: permission.buttons.count - 1).tap() }
         return app
     }
 
@@ -136,8 +137,11 @@ final class NewsFlowTests: XCTestCase {
         let calendar = app.buttons["Calendario"].firstMatch
         XCTAssertTrue(calendar.waitForExistence(timeout: 10), "No hay calendario")
         let inView = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true AND isSelected == true"), object: calendar)
-        XCTAssertEqual(XCTWaiter().wait(for: [inView], timeout: 5), .completed, "El calendario quedó fuera de la vista")
+        let result = XCTWaiter().wait(for: [inView], timeout: 5)
+        sleep(1)
         snap("novedades-calendario")
+        XCTAssertEqual(result, .completed, "El calendario quedó fuera de la vista")
+        XCTAssertTrue(calendar.isHittable, "El calendario se fue de la vista al terminar de abrirse")
     }
 
     /// Sin nada nuevo no aparece.

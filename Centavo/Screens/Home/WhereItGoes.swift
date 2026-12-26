@@ -678,6 +678,16 @@ private struct MosaicTile: View {
 
     private var hasSeveralWords: Bool { line.name.contains(" ") }
 
+    private var figureAndShare: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xs) {
+            Text(amount).font(.ticket(.bodyStrong))
+            Text(line.percent).font(.ticket(.micro)).opacity(Theme.Opacity.onTileSecondary)
+        }
+        .monospacedDigit()
+        .lineLimit(1)
+        .fixedSize()
+    }
+
     var body: some View {
         ViewThatFits(in: [.horizontal, .vertical]) {
             // Icon and name on top, amount and share below.
@@ -696,7 +706,15 @@ private struct MosaicTile: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
 
-            // A block a little too low for the share: the amount still says more than an empty
+            // A block a little too low for three lines: the share next to the amount (2026-12-25).
+            VStack(alignment: .leading, spacing: Theme.Space.tileLine) {
+                nameRow
+                Spacer(minLength: Theme.Space.xxs)
+                figureAndShare
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+
+            // Too narrow for that too: the amount still says more than an empty
             // block with a name (2026-12-23).
             VStack(alignment: .leading, spacing: Theme.Space.tileLine) {
                 nameRow

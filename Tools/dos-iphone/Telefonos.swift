@@ -192,6 +192,13 @@ final class Phone {
             && !cloud.keys.contains { $0.value.version > seen[$0.key] ?? 0 }
     }
 
+    /// Lo que no lo deja quieto, para seguir una historia (`--semilla`).
+    func tellWhatIsLeft() {
+        for one in outbox { print("  por subir \(one.record): \((one.fields ?? [:]).map { "\(Fields.paths[$0.key].0)=\($0.value.map { "\($0)" } ?? "·")" }.sorted())") }
+        for key in dirty.sorted() { print("  ajuste \(key): \(keys[key] ?? "")") }
+        print("  por bajar \(inbox.count), ajustes por leer \(cloud.keys.filter { $0.value.version > seen[$0.key] ?? 0 }.map { "\($0.key): \($0.value.value)" })")
+    }
+
     /// Ya bajó todo y ya subió lo suyo.
     var isCaughtUp: Bool { outbox.isEmpty && inbox.isEmpty && read == cloud.log.count }
 

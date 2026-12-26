@@ -78,6 +78,7 @@ extension RecurringExpenses {
         let gone = AnsweredCharges.gone(answers), moved = AnsweredCharges.moved(answers), originals = AnsweredCharges.originals(answers)
         // Deleted by hand, whatever day it was on.
         let deleted = Set(gone.filter { !moved.contains($0.key) }.compactMap(\.value))
+        var handed = false
         var left: [SetAside.Entry] = [], back: [Expense] = [], covered = Set<String>()
         for entry in entries.sorted(by: { ($0.byHand ? 0 : 1, $0.row.fixedID ?? "") < ($1.byHand ? 0 : 1, $1.row.fixedID ?? "") }) {
             guard let id = entry.row.fixedID, let one = try? Expense(backup: entry.row) else { continue }
@@ -88,7 +89,14 @@ extension RecurringExpenses {
                 if entry.byHand, let note = originals[id], !FixedTwins.isSame(note.date, one.date) { continue }
                 let there = all.filter { $0.fixedID == id && ($0.repeatsMonthly == true || $0.fixedOf == id) }
                 let says = there.contains { words($0) == words(one) } || there.contains { FixedTwins.isSame($0.date, one.date) }
-                isMissed = there.isEmpty ? !plans.contains(id) : entry.byHand && !says && there.contains { FixedTwins.areTwins($0.date, one.date) }
+                // The other iPhone's own is the one that stays: it says what was written by hand, and goes on or
+                // stays stopped as it is (2026-12-25, one that was stopped came back repeating).
+                if entry.byHand, !says, let stays = there.first(where: { FixedTwins.areTwins($0.date, one.date) }) {
+                    if !stays.cameFromWallet { handOver(one, to: stays) }
+                    handed = true
+                    continue
+                }
+                isMissed = there.isEmpty && !plans.contains(id)
             } else {
                 guard let of = one.fixedOf else { continue }
                 if deleted.contains(id) || (gone[entry.charge] != nil && !moved.contains(entry.charge)) { continue }
@@ -104,7 +112,7 @@ extension RecurringExpenses {
             guard now.timeIntervalSince(since) >= SetAside.patience, covered.insert(entry.charge).inserted else { left.append(entry); continue }
             back.append(one)
         }
-        guard !back.isEmpty else {
+        guard !back.isEmpty || handed else {
             if left.count != entries.count || left.map(\.missedSince) != entries.map(\.missedSince) { SetAside.save(left) }
             return false
         }

@@ -90,4 +90,31 @@ import Testing
         #expect(!AnsweredCharges.isGone(of: "a", date: now.addingTimeInterval(86_400), in: [id]))
         #expect(!AnsweredCharges.isGone(of: "b", date: now, in: [id]))
     }
+
+    /// Dicho en el mismo momento en los dos, los dos se quedan con lo mismo.
+    @Test func atTheSameMomentBothKeepTheSame() {
+        let mine = AnsweredCharges.setting("a|original", row: "1", gone: false, in: "", now: now)
+        let theirs = AnsweredCharges.setting("a|original", row: "2", gone: false, in: "", now: now)
+        for both in [AnsweredCharges.join(mine, theirs), AnsweredCharges.join(theirs, mine)] {
+            #expect(AnsweredCharges.originals(both)["a"]?.date == Date(timeIntervalSinceReferenceDate: 2))
+        }
+    }
+
+    /// Lo escrito a mano después del respaldo se va con él; lo de antes, se queda.
+    @Test func aBackupTakesBackWhatWasWrittenLater() {
+        let written = AnsweredCharges.setting(AnsweredCharges.correction("r"), row: "712", gone: false, in: "", now: now)
+        #expect(AnsweredCharges.correctedWords(written) == ["r": "712"])
+        #expect(AnsweredCharges.correctedWords(AnsweredCharges.restoring([], over: written, with: "", now: now)).isEmpty)
+        #expect(AnsweredCharges.correctedWords(AnsweredCharges.restoring([], over: "", with: written, now: now)) == ["r": "712"])
+    }
+
+    /// Recordar otro precio de antes no cambia quién dijo lo último.
+    @Test func rememberingAnEarlierPriceChangesNothingElse() {
+        let before = AnsweredCharges.setting("a|original", row: "1", gone: false, was: "100", in: "", now: now)
+        let after = AnsweredCharges.remembering(["200"], of: "a", in: before)
+        #expect(AnsweredCharges.earlierWords(after) == ["a": ["100", "200"]])
+        let later = AnsweredCharges.setting("a|original", row: "2", gone: false, in: before, now: now.addingTimeInterval(5))
+        #expect(AnsweredCharges.originals(AnsweredCharges.join(after, later))["a"]?.date == Date(timeIntervalSinceReferenceDate: 2))
+        #expect(AnsweredCharges.remembering(["200"], of: "b", in: before) == before)
+    }
 }

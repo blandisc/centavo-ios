@@ -80,6 +80,14 @@ public enum AnsweredCharges {
         }
     }
 
+    /// And what was written on it by hand before that.
+    public static func correctedBefore(_ stored: String) -> [String: Set<String>] {
+        answers(stored).values.reduce(into: [:]) { all, one in
+            guard one.id.hasSuffix("|corregido"), let was = one.was else { return }
+            all[String(one.id.dropLast("|corregido".count))] = Set(was)
+        }
+    }
+
     /// Whether the charge of a day was taken away. Near enough too: from another time zone it is
     /// worked out an hour or two apart.
     public static func isGone(of: String, date: Date, in gone: some Sequence<String>) -> Bool {
@@ -97,7 +105,8 @@ public enum AnsweredCharges {
         all[id] = Answer(id: id, row: row, at: at, isGone: isGone, moved: isGone && moved ? true : nil,
                          was: words(all[id]?.was, was.map { [$0] }))
         // Deleted after it was moved, the day it was first on is over too; put back, it is moved again.
-        for (other, was) in all where other != id && row != nil && was.row == row && was.isGone && !moved && (was.moved == true) == isGone {
+        // Only days: what is said of a series as a whole (`stopped`) has a date for its row.
+        for (other, was) in all where other != id && row != nil && isDay(other) && was.row == row && was.isGone && !moved && (was.moved == true) == isGone {
             all[other] = Answer(id: other, row: row, at: max(now, was.at.addingTimeInterval(1)), isGone: true, moved: isGone ? nil : true)
         }
         return encode(all, keepingUnreadFrom: stored)
@@ -105,8 +114,13 @@ public enum AnsweredCharges {
 
     /// One more thing the original of a series said before, with nothing else about it changed.
     public static func remembering(_ was: Set<String>, of fixedID: String, in stored: String) -> String {
+        remembering(was, note: original(fixedID), in: stored)
+    }
+
+    /// The same, of any note: a correction that went over to another row takes along what it said before.
+    public static func remembering(_ was: Set<String>, note: String, in stored: String) -> String {
         var all = answers(stored)
-        guard var one = all[original(fixedID)], !was.isSubset(of: one.was ?? []) else { return stored }
+        guard var one = all[note], !was.isSubset(of: one.was ?? []) else { return stored }
         one.was = words(one.was, Array(was))
         all[one.id] = one
         return encode(all, keepingUnreadFrom: stored)
@@ -121,7 +135,9 @@ public enum AnsweredCharges {
         let both = here.merging(there) { a, b in
             // The same one on both, or each would answer with its own for ever.
             func isLast(_ one: Answer, _ other: Answer) -> Bool {
-                one.isGone == other.isGone ? (one.row ?? "") >= (other.row ?? "") : !one.isGone
+                guard one.isGone == other.isGone else { return !one.isGone }
+                guard one.row == other.row else { return (one.row ?? "") > (other.row ?? "") }
+                return one.moved == true || other.moved != true
             }
             var last = a.at == b.at ? (isLast(a, b) ? a : b) : (a.at > b.at ? a : b)
             last.was = words(a.was, b.was)
@@ -149,6 +165,8 @@ public enum AnsweredCharges {
         }
         return encode(all, keepingUnreadFrom: backup)
     }
+
+    private static func isDay(_ id: String) -> Bool { id.lastIndex(of: "|").map { Int(id[id.index(after: $0)...]) != nil } == true }
 
     /// In order, so that two iPhones write the same.
     private static func words(_ one: [String]?, _ other: [String]?) -> [String]? {

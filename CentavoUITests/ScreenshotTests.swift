@@ -133,6 +133,8 @@ final class ScreenshotTests: XCTestCase {
             func isClear() -> Bool { near.waitForExistence(timeout: 1) && near.isHittable && near.frame.maxY < floor }
             for _ in 0..<8 where !isClear() { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(isClear(), "No está junto a los pagos pendientes (\(name))")
+            // Still: a tap on a list that is slowing down only stops it.
+            sleep(1)
             snap("33-reportar-pendientes-\(name)")
             near.tap()
             XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "Sin correo, no dice a dónde escribir (\(name))")

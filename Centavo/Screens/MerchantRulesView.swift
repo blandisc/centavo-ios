@@ -468,7 +468,7 @@ struct MerchantRuleSheet: View {
         if !pending.isEmpty {
             for item in pending { MerchantBackfill.apply(item.change, to: item.expense) }
             do {
-                try context.save()
+                try PairedSave.save(context) { pending.forEach { RecurringExpenses.answer(changedAlong: $0.expense) } }
             } catch {
                 context.rollback()
                 saveFailed = true
