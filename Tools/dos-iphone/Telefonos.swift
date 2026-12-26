@@ -54,6 +54,10 @@ final class Cloud {
 final class Phone {
     let name: String
     let context: ModelContext
+    /// Con la 454 instalada (`--con-454`): sin notas de lo que se borra o se mueve, ni nada apartado.
+    let isOld: Bool
+    /// Donde anda su dueño (`--zonas`).
+    let calendar: Calendar
     unowned let cloud: Cloud
     var rows: [Int: Expense] = [:]
     var known: [Int: Fields] = [:]
@@ -67,14 +71,18 @@ final class Phone {
     /// Lo último que este iPhone subió de cada campo: lo suyo no le regresa, y lo que el otro subió antes no lo pisa.
     private var sent: [Int: [Int: Int]] = [:]
 
-    init(_ name: String, container: ModelContainer, cloud: Cloud) {
-        (self.name, self.cloud) = (name, cloud)
+    init(_ name: String, container: ModelContainer, cloud: Cloud, zone: String = "America/Mexico_City", isOld: Bool = false) {
+        (self.name, self.cloud, self.isOld) = (name, cloud, isOld)
+        var calendar = Calendar.current
+        calendar.timeZone = TimeZone(identifier: zone)!
+        self.calendar = calendar
         context = ModelContext(container)
         context.autosaveEnabled = false
     }
 
     /// Lo que pasa en este iPhone, con sus ajustes; lo que cambió queda por subir.
     func use<T>(_ body: () throws -> T) rethrows -> T {
+        NSTimeZone.default = calendar.timeZone
         UserDefaults.standard.values = defaults
         let store = NSUbiquitousKeyValueStore.default
         (store.values, store.dirty) = (keys, dirty)
@@ -185,7 +193,7 @@ final class Phone {
             }
             store.dirty = []
             var news: [String] = []
-            for (key, one) in cloud.keys where one.version > seen[key] ?? 0 {
+            for (key, one) in cloud.keys where one.version > seen[key] ?? 0 && !(isOld && key == Story.answersKey) {
                 store.values[key] = one.value
                 seen[key] = one.version
                 news.append(key)
@@ -196,7 +204,7 @@ final class Phone {
 
     var isQuiet: Bool {
         outbox.isEmpty && inbox.isEmpty && read == cloud.log.count && dirty.isEmpty
-            && !cloud.keys.contains { $0.value.version > seen[$0.key] ?? 0 }
+            && !cloud.keys.contains { $0.value.version > seen[$0.key] ?? 0 && !(isOld && $0.key == Story.answersKey) }
     }
 
     /// Lo que no lo deja quieto, para seguir una historia (`--semilla`).

@@ -31,6 +31,12 @@ struct Failure: Hashable { let what: String, detail: String; var isAccepted = fa
 @MainActor
 final class Story {
     static let calendar = Calendar.current
+    static let hasZones = CommandLine.arguments.contains("--zonas"), hasOld = CommandLine.arguments.contains("--con-454")
+    #if SIN_AVISOS
+    static let answersKey = "cobrosQuitados"
+    #else
+    static let answersKey = AnsweredCharges.key
+    #endif
     private var azar: Azar
     private let cloud = Cloud()
     private let phones: [Phone]
@@ -50,7 +56,7 @@ final class Story {
     /// Los que alguien borró alguna vez: pueden no estar. Los que volvieron después (deshacer, respaldo) pueden estar.
     private var deleted = Set<String>(), mayReturn = Set<String>()
     private var plain: [String: Bool] = [:]
-    private var changedBy: [String: Set<Int>] = [:]
+    private var changedBy: [String: Set<Int>] = [:], deletedBy: [String: Set<Int>] = [:]
     private var movedBy: [String: [(Int, Date)]] = [:], corrections: [String: [Decimal]] = [:]
     /// En un solo iPhone nunca se ven dos del mismo cobro.
     private var sawTwo: String?
@@ -68,7 +74,11 @@ final class Story {
         azar = Azar(seed: seed ^ 0xABCD)
         Azar.app = Azar(seed: seed)
         self.tells = tells
-        phones = ["A", "B"].prefix(containers.count).enumerated().map { [cloud] in Phone($1, container: containers[$0], cloud: cloud) }
+        // El segundo anda de viaje (`--zonas`) o sigue en la 454 (`--con-454`).
+        let zones = Self.hasZones ? ["America/Tijuana", "America/New_York", "Europe/Madrid", "Asia/Tokyo"] : ["America/Mexico_City"]
+        phones = ["A", "B"].prefix(containers.count).enumerated().map { [cloud] in
+            Phone($1, container: containers[$0], cloud: cloud, zone: $0 == 0 ? "America/Mexico_City" : zones[Int(seed / 7 % UInt64(zones.count))], isOld: $0 == 1 && Self.hasOld)
+        }
         for phone in phones {
             phone.all.forEach(phone.context.delete)
             try phone.context.save()
@@ -135,7 +145,12 @@ final class Story {
         let gone = phone.outbox.filter { $0.fields == nil }.count
         defer { clashes += max(0, phone.outbox.filter { $0.fields == nil }.count - gone) }
         let before = Set(phone.all.map(ObjectIdentifier.init))
-        try phone.use { _ = try RecurringExpenses.logDue(in: phone.context, now: now, calendar: Self.calendar) }
+        try phone.use {
+            #if CON_454
+            if phone.isOld { _ = try Reglas454.logDue(in: phone.context, now: now, calendar: phone.calendar); return }
+            #endif
+            _ = try RecurringExpenses.logDue(in: phone.context, now: now, calendar: phone.calendar)
+        }
         for one in phone.all where one.repeatsMonthly == true && !before.contains(ObjectIdentifier(one)) {
             if let id = one.fixedID { started[id, default: []].append(one.date) }
         }
@@ -146,8 +161,17 @@ final class Story {
     private func learn(_ phone: Phone) {
         for one in phone.all {
             guard let id = one.fixedID, charge[id] == nil, one.isRepeat == true, let of = one.fixedOf, of != id else { continue }
-            charge[id] = Self.key(of, one.date)
+            charge[id] = due(of, one.date)
         }
+    }
+
+    /// El cobro de ese día según la serie, aunque desde otra zona horaria se calcule a otra hora.
+    private func due(_ of: String, _ date: Date) -> String {
+        guard Self.hasZones, let its = series[of] else { return Self.key(of, date) }
+        let day: TimeInterval = 86_400
+        let all = [its.first] + RecurringSchedule.dates(rule: its.rule, anchor: its.first, day: its.day, after: its.first, through: date.addingTimeInterval(3 * day), calendar: Self.calendar)
+        guard let near = all.min(by: { abs($0.timeIntervalSince(date)) < abs($1.timeIntervalSince(date)) }), abs(near.timeIntervalSince(date)) < 1.2 * day else { return Self.key(of, date) }
+        return Self.key(of, near)
     }
 
     private static func key(_ of: String, _ date: Date) -> String { "\(of)|\(Int(date.timeIntervalSinceReferenceDate.rounded(.down)))" }
@@ -198,7 +222,9 @@ final class Story {
             names += 1
             let rule: RepeatRule = step.a % 3 == 0 ? .monthly : .weeks(1), days = Int(step.b % 12)
             let day = Self.calendar.date(byAdding: .day, value: days, to: Self.calendar.startOfDay(for: now))!
-            let first = Self.calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day)!
+            // Cerca de medianoche, en otra zona es otro día.
+            let hour = Self.hasZones ? [9, 0, 23][Int(step.b / 12 % 3)] : 9
+            let first = Self.calendar.date(bySettingHour: hour, minute: hour == 9 ? 0 : 30, second: 0, of: day)!
             // Una de cada cuatro, igual a otra: mismo comercio y mismo monto.
             let alike = step.b % 4 == 0
             var plan = FixedPlan(merchant: alike ? "serie" : "serie \(names)", amount: "\(alike ? 100 : 100 * names)", currency: "MXN", rule: rule.stored, firstDate: first)
@@ -216,6 +242,7 @@ final class Story {
             guard to <= now else { return nil }
             touchedOne(of: named, on: phone)
             try phone.use {
+                if phone.isOld { one.date = to; try context.save(); return }
                 #if SIN_AVISOS
                 one.date = to
                 try PairedSave.save(context, after: one) {}
@@ -247,7 +274,7 @@ final class Story {
             #if SIN_AVISOS
             let one = picked
             #else
-            let taken = phone.use { RecurringExpenses.Deletion(picked, in: context) }, one = taken.expense
+            let taken = phone.isOld ? nil : phone.use { RecurringExpenses.Deletion(picked, in: context) }, one = taken?.expense ?? picked
             #endif
             let wasOriginal = one.repeatsMonthly == true
             undoable[step.phone] = (Fields(one), named, wasOriginal)
@@ -258,6 +285,7 @@ final class Story {
             movedBy[named]?.removeAll { $0.0 == step.phone }
             corrections[named] = nil
             if alike == 1 { deleted.insert(named) }
+            deletedBy[named, default: []].insert(step.phone)
             if alike == 1, wasOriginal, let id = one.fixedID { series[id]?.isOver = true }
             try phone.use {
                 let gone = PairedSave.Row(one)
@@ -265,7 +293,7 @@ final class Story {
                 #if SIN_AVISOS
                 try PairedSave.save(context, gone: gone) {}
                 #else
-                try PairedSave.save(context, gone: gone) { taken.settle() }
+                try PairedSave.save(context, gone: gone) { taken?.settle() }
                 #endif
             }
             return said
@@ -275,6 +303,7 @@ final class Story {
             if let named { mayReturn.insert(named); changedBy[named, default: []].insert(step.phone); undoneBy[named, default: []].insert(step.phone) }
             try phone.use {
                 context.insert(one)
+                if phone.isOld { try context.save(); return }
                 #if SIN_AVISOS
                 try PairedSave.save(context, after: one) {}
                 #elseif !SIN_APARTADO
@@ -292,6 +321,7 @@ final class Story {
             let amount = Decimal(1_000 + Int(step.b % 9_000))
             touchedOne(of: named, on: phone)
             try phone.use {
+                if phone.isOld { one.amount = amount; try context.save(); return }
                 #if SIN_AVISOS
                 one.amount = amount
                 try PairedSave.save(context, after: one) {}
@@ -317,6 +347,7 @@ final class Story {
             series[id]?.isOver = true
             try phone.use {
                 RecurringExpenses.stopRepeating(one)
+                if phone.isOld { try context.save(); return }
                 #if SIN_APARTADO
                 try PairedSave.save(context, after: one) {}
                 #else
@@ -329,7 +360,7 @@ final class Story {
             backup = (rows.map(Fields.init), Dictionary(uniqueKeysWithValues: Self.settings.map { ($0, phone.setting($0)) }), Set(rows.compactMap(name)))
             return " (\(rows.count) gastos)"
         case .restore:
-            guard let backup, restores < 3 else { return nil }
+            guard let backup, restores < 3, !phone.isOld else { return nil }
             restores += 1
             // «Deshacer» dura unos segundos en Hoy: después de restaurar ya no está.
             undoable[step.phone] = nil
@@ -431,13 +462,18 @@ final class Story {
             return Failure(what: "QUEDAN DISTINTOS", detail: one)
         }
         let rows = Dictionary(grouping: phones[0].all, by: { name($0) ?? "?" })
+        var accepted: Failure?
         for (text, _) in plain.sorted(by: { $0.key < $1.key }) {
             let count = rows[text]?.count ?? 0
+            // Se veía dos veces (se restauró en los dos) y la persona quitó uno en cada iPhone: dos borrados a mano.
+            if count == 0, !deleted.contains(text), deletedBy[text]?.count == 2 {
+                accepted = Failure(what: "aparte: borrado a mano en los dos", detail: text, isAccepted: true)
+                continue
+            }
             if count == 0, !deleted.contains(text) { return Failure(what: "SE PERDIÓ un gasto", detail: text) }
             if count > 1, undoneBy[text]?.count != 2, !restoredEarly { return Failure(what: "REPETIDO un gasto", detail: text) }
         }
         if let sawTwo { return Failure(what: "REPETIDO un cobro", detail: sawTwo) }
-        var accepted: Failure?
         for (id, one) in series.sorted(by: { $0.key < $1.key }) {
             let dates = RecurringSchedule.dates(rule: one.rule, anchor: one.first, day: one.day, after: one.first, through: now, calendar: Self.calendar)
             let title = rows[id + "|original"]?.first?.merchant ?? id
