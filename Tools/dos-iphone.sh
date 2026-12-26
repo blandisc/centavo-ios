@@ -11,17 +11,21 @@ while [ $# -gt 0 ]; do
 done
 DIR="${CENTAVO_DOS_IPHONE:-/tmp/dd-centavo/dos-iphone}/${REF:-actual}"
 mkdir -p "$DIR/Sources/DosIPhone"
-FILES="RecurringExpenses Expense FixedExpenses PairedSave CurrencyPreference AppClock BudgetStore"
+FILES="RecurringExpenses Expense FixedExpenses PairedSave CurrencyPreference AppClock BudgetStore ExpenseRow SetAside"
 traer() { if [ -n "$REF" ]; then git show "$REF:$1"; else cat "$1"; fi; }
 poner() { local t="$DIR/.nuevo"; cat > "$t"; if ! cmp -s "$t" "$1" 2>/dev/null; then mv "$t" "$1"; else rm "$t"; fi; }
-for f in $FILES; do traer "Centavo/Model/$f.swift" | poner "$DIR/Sources/DosIPhone/$f.swift"; done
+for f in $FILES; do
+    if traer "Centavo/Model/$f.swift" > "$DIR/.trae" 2>/dev/null; then poner "$DIR/Sources/DosIPhone/$f.swift" < "$DIR/.trae"
+    else rm -f "$DIR/Sources/DosIPhone/$f.swift"; fi
+done
 rm -rf "$DIR/CentavoCore.nuevo"; mkdir -p "$DIR/CentavoCore.nuevo" "$DIR/CentavoCore"
 if [ -n "$REF" ]; then git archive "$REF" Packages/CentavoCore | tar -x --strip-components 2 -C "$DIR/CentavoCore.nuevo"
 else rsync -a --exclude .build Packages/CentavoCore/ "$DIR/CentavoCore.nuevo/"; fi
 rsync -rc --delete --exclude .build "$DIR/CentavoCore.nuevo/" "$DIR/CentavoCore/"; rm -rf "$DIR/CentavoCore.nuevo"
 for f in Tools/dos-iphone/*.swift; do poner "$DIR/Sources/DosIPhone/$(basename "$f")" < "$f"; done
 FLAGS=""
-[ -f "$DIR/CentavoCore/Sources/CentavoCore/AnsweredCharges.swift" ] || FLAGS='.define("SIN_AVISOS")'
+[ -f "$DIR/CentavoCore/Sources/CentavoCore/AnsweredCharges.swift" ] || FLAGS='.define("SIN_AVISOS"),'
+[ -f "$DIR/Sources/DosIPhone/SetAside.swift" ] || FLAGS="$FLAGS .define(\"SIN_APARTADO\")"
 poner "$DIR/Package.swift" <<P
 // swift-tools-version: 6.0
 import PackageDescription

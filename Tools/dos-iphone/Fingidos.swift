@@ -10,7 +10,11 @@ final class UserDefaults: @unchecked Sendable {
     func string(forKey key: String) -> String? { values[key] as? String }
     func data(forKey key: String) -> Data? { values[key] as? Data }
     func dictionary(forKey key: String) -> [String: Any]? { values[key] as? [String: Any] }
-    func set(_ value: Any?, forKey key: String) { values[key] = value }
+    func set(_ value: Any?, forKey key: String) {
+        // `--sin-apartado`: para medir qué hace el apartado, sin él.
+        if key == "respaldo.cobrosApartados", CommandLine.arguments.contains("--sin-apartado") { return }
+        values[key] = value
+    }
     func removeObject(forKey key: String) { values[key] = nil }
 }
 
@@ -68,6 +72,7 @@ extension Double {
     static func random(in range: ClosedRange<Double>) -> Double { Double.random(in: range, using: &Azar.app) }
 }
 
+enum DailyBackup { enum Failure: Error { case unreadable(BackupError) } }
 enum CloudImport { static func watch() {} }
 @MainActor enum ChargeNotices { static func refresh() {} }
 enum UserCatalog {

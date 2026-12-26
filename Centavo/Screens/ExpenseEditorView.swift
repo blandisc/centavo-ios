@@ -1229,7 +1229,7 @@ struct ExpenseEditorView: View {
         if let original {
             // The original keeps counting as the fixed charge it was (`RecurringExpenses.stopRepeating`).
             RecurringExpenses.stopRepeating(original)
-            guard persist(retry: stopRepeating) else { return }
+            guard persist(after: original, settle: { RecurringExpenses.answer(stopped: original) }, retry: stopRepeating) else { return }
         } else if let followingPlan {
             FixedPlan.save(FixedPlan.saved.filter { $0.id != followingPlan.id })
         } else {
@@ -1778,9 +1778,7 @@ struct ExpenseEditorView: View {
             expense.category = categoryName.isEmpty ? nil : categoryName
             let oldDate = expense.date
             let dateUnchanged = oldDate == date
-            let written = RecurringExpenses.chargeID(expense)
             expense.date = dateUnchanged ? date : RecurringExpenses.freeDate(date, for: expense, in: context)
-            let moved = RecurringExpenses.chargeID(expense)
             let counted = !expense.isUncounted
             setCounts(expense)
             let settle = RepeatSwitch.apply(repeatChoice, to: expense, from: repeatState, dateUnchanged: dateUnchanged,
@@ -1797,11 +1795,11 @@ struct ExpenseEditorView: View {
                 settle()
                 RecurringExpenses.answer(original: expense, gone: false, was: said)
                 RecurringExpenses.answer(corrected: expense, was: said)
-                guard moved != written else { return }
-                RecurringExpenses.answer(written, row: expense.fixedID, gone: true, moved: true)
-                RecurringExpenses.answer(moved, row: expense.fixedID, gone: false)
+                RecurringExpenses.answer(stopped: expense)
+                RecurringExpenses.answer(moved: expense, from: oldDate)
             }
             guard persist(after: expense, settle: settleAll, retry: save) else { return }
+            if said != RecurringExpenses.words(expense) || oldDate != expense.date { RecurringExpenses.keep(changed: expense, from: oldDate) }
             // Its «Sin lugar» is found by its date: it moves with it.
             PlaceNote.move(from: oldDate, to: expense.date)
             // Only once it is saved: what Wallet sends as the old name comes in with this one

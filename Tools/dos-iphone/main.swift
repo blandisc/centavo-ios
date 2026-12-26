@@ -36,7 +36,9 @@ func main() throws {
     guard let part = option("--parte") else { return try split(from: from, total: total) }
     let parts = option("--partes") ?? 1
     for seed in from..<(from + total) where seed % parts == part {
-        if let failure = try fails(seed, Story.steps(seed: seed)) { print("\(failure.what)\t\(seed)\t\(failure.detail)") }
+        let story = try Story(seed: seed, containers: containers, tells: false), failure = try story.run(Story.steps(seed: seed))
+        if story.clashes > 0 { print("choca\t\(seed)\t") }
+        if let failure { print("\(failure.what)\t\(seed)\t\(failure.detail)") }
     }
 }
 
@@ -47,6 +49,7 @@ func split(from: UInt64, total: UInt64) throws {
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
         process.arguments = ["--parte", "\(part)", "--partes", "\(parts)", "--desde", "\(from)", "--historias", "\(total)"]
+            + CommandLine.arguments.filter { ["--sin-apartado", "--restaurar-como-antes"].contains($0) }
         process.standardOutput = pipe
         try process.run()
         return (process, pipe)
@@ -62,8 +65,9 @@ func split(from: UInt64, total: UInt64) throws {
             if one.count == 3, let seed = Int(one[1]) { found[String(one[0]), default: []].append((seed, String(one[2]))) }
         }
     }
+    let clashed = found.removeValue(forKey: "choca")?.count ?? 0
     let bad = found.values.map(\.count).reduce(0, +)
-    print("dos-iphone: \(total) historias en \(Int(Date().timeIntervalSince(start))) s, \(bad) mal")
+    print("dos-iphone: \(total) historias en \(Int(Date().timeIntervalSince(start))) s, \(clashed) con choque, \(bad) mal")
     for (what, all) in found.sorted(by: { $0.value.count > $1.value.count }) {
         let few = all.sorted { $0.seed < $1.seed }.prefix(4).map { "\($0.seed)" }.joined(separator: ", ")
         print("  \(what): \(all.count) (semillas \(few))")

@@ -1150,8 +1150,7 @@ enum DailyBackup {
         do {
             let old = try context.fetch(FetchDescriptor<Expense>())
             RecurringExpenses.noteRestored(old, by: expenses)
-            old.forEach(context.delete)
-            expenses.forEach(context.insert)
+            RecurringExpenses.replace(old, with: expenses, in: context)
             try context.save()
         } catch {
             context.rollback()
@@ -1163,8 +1162,10 @@ enum DailyBackup {
             throw error
         }
         Settings.restore(payload.settings, fixed: Set(expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID)),
-                         charges: Set(expenses.compactMap(RecurringExpenses.chargeID)
-                             + expenses.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID).map(AnsweredCharges.original)))
+                         charges: Set(expenses.flatMap(RecurringExpenses.charges)))
+        // At once, not when the app is next opened: meanwhile the other iPhone took for written down the
+        // charges it still saw from before (2026-12-25, independent review).
+        _ = try? RecurringExpenses.logDue(in: ModelContext(container))
         // «Aparte» compared the data that was just replaced (2026-11-11): the next backup says.
         UserDefaults.standard.removeObject(forKey: asideKey)
         WidgetBridge.refreshAfterIntent()
@@ -1197,58 +1198,6 @@ enum DailyBackup {
             }
         }
         return moved
-    }
-}
-
-extension Expense {
-    var backedUp: BackupExpense {
-        var row = BackupExpense(amount: amount, date: date, merchant: merchant)
-        row.currencyMarker = currencyMarker
-        row.card = card
-        row.category = category
-        row.rawAmount = rawAmount
-        row.rawNotice = rawNotice
-        row.latitude = latitude
-        row.longitude = longitude
-        row.placeName = placeName
-        row.repeatsMonthly = repeatsMonthly
-        row.repeatsThrough = repeatsThrough
-        row.repeatDay = repeatDay
-        row.repeatRule = repeatRule
-        row.isRepeat = isRepeat
-        row.fixedID = fixedID
-        row.fixedOf = fixedOf
-        row.maybeRepeated = maybeRepeated
-        row.displayName = displayName
-        row.categorySource = categorySource
-        row.countedAmount = countedAmount.map(BackupNumber.text)
-        row.uncountedReason = uncountedReason
-        return row
-    }
-
-    /// A damaged amount stops the whole restore instead of becoming $0.
-    convenience init(backup row: BackupExpense) throws {
-        guard let amount = row.amountValue, let counted = row.countedValue else {
-            throw DailyBackup.Failure.unreadable(.damaged)
-        }
-        self.init(amount: amount, currencyMarker: row.currencyMarker, merchant: row.merchant, card: row.card,
-                  date: row.date, category: row.category, rawAmount: row.rawAmount)
-        rawNotice = row.rawNotice
-        latitude = row.latitude
-        longitude = row.longitude
-        placeName = row.placeName
-        repeatsMonthly = row.repeatsMonthly
-        repeatsThrough = row.repeatsThrough
-        repeatDay = row.repeatDay
-        repeatRule = row.repeatRule
-        isRepeat = row.isRepeat
-        fixedID = row.fixedID
-        fixedOf = row.fixedOf
-        maybeRepeated = row.maybeRepeated
-        displayName = row.displayName
-        categorySource = row.categorySource
-        countedAmount = counted
-        uncountedReason = row.uncountedReason
     }
 }
 

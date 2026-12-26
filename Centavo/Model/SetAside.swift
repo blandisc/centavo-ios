@@ -1,0 +1,108 @@
+import CentavoCore
+import Foundation
+import SwiftData
+
+/// What this iPhone took away as a repeat, and what was changed on it by hand, whole (2026-12-25).
+///
+/// Two iPhones on one account each write the same charge down, and one of the two goes. Which one
+/// is agreed; but the one that stays may go too, on the other iPhone, before the news arrives:
+/// deleted as well, moved, or replaced by a backup. Then nobody had it. So nothing the app takes
+/// away by itself is ever really gone: if its charge is left with none, and no one deleted it by
+/// hand, it comes back. Only on this iPhone: each one keeps what it took away.
+///
+/// Deleting by hand leaves word of it (`AnsweredCharges`), saved with the deletion, but it travels by
+/// another road and may arrive later. So it isn't brought back at once: it has to be missed for a whole
+/// day. And if the word comes even later, the one that came back goes again.
+enum SetAside {
+    /// With the backup's own («respaldo.»): it belongs to this iPhone, and doesn't travel.
+    static let key = "respaldo.cobrosApartados"
+    private static let keepsFor: TimeInterval = 30 * 86_400
+    static let most = 200
+    /// How long it has to be missed before it comes back.
+    static let patience: TimeInterval = 86_400
+
+    struct Entry: Codable {
+        let row: BackupExpense
+        /// The charge it was, by its first day (`AnsweredCharges.id`).
+        let charge: String
+        /// Changed by hand here: it comes back also with another of its charge there, to hand the change over.
+        let byHand: Bool
+        let at: Date
+        /// Since when its charge has none here.
+        var missedSince: Date?
+    }
+
+    static var entries: [Entry] {
+        guard let data = UserDefaults.standard.data(forKey: key), let all = try? JSONDecoder().decode([Entry].self, from: data) else { return [] }
+        return Array(all.filter { abs($0.at.timeIntervalSinceNow) < keepsFor }.suffix(most))
+    }
+
+    static func save(_ entries: [Entry]) {
+        guard !entries.isEmpty, let data = try? JSONEncoder().encode(entries.suffix(most)) else { return UserDefaults.standard.removeObject(forKey: key) }
+        UserDefaults.standard.set(data, forKey: key)
+    }
+
+    static func entry(_ one: Expense, charge: String, byHand: Bool = false) -> Entry {
+        Entry(row: one.backedUp, charge: charge, byHand: byHand, at: .now)
+    }
+
+    /// The newest of each row takes the place of the one before; its charge stays the first one it had.
+    static func add(_ new: [Entry]) {
+        guard !new.isEmpty else { return }
+        var all = entries
+        for one in new {
+            let before = all.firstIndex { $0.row.fixedID == one.row.fixedID && $0.byHand == one.byHand && (one.row.isRepeat == true || $0.row.date == one.row.date) }
+            let charge = before.map { all.remove(at: $0).charge }
+            all.append(Entry(row: one.row, charge: one.byHand ? charge ?? one.charge : one.charge, byHand: one.byHand, at: one.at))
+        }
+        save(all)
+    }
+}
+
+extension RecurringExpenses {
+    /// Before anything else is looked at: what was set aside and is missed (`SetAside`). Each comes back
+    /// once; the ones that come back and are not needed go again as any other repeat, and are set aside again.
+    static func bringBack(in context: ModelContext, answers: String, now: Date) throws -> Bool {
+        let entries = SetAside.entries
+        guard !entries.isEmpty else { return false }
+        let all = try context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true || $0.isRepeat == true }))
+        let rows = Set(all.compactMap(\.fixedID)), charges = Set(all.compactMap(chargeID))
+        let series = Set(all.filter { $0.repeatsMonthly == true || $0.fixedOf == $0.fixedID }.compactMap(\.fixedID))
+        let plans = Set(FixedPlan.saved.map(\.id.uuidString))
+        let gone = AnsweredCharges.gone(answers), moved = AnsweredCharges.moved(answers), originals = AnsweredCharges.originals(answers)
+        // Deleted by hand, whatever day it was on.
+        let deleted = Set(gone.filter { !moved.contains($0.key) }.compactMap(\.value))
+        var left: [SetAside.Entry] = [], back: [Expense] = [], covered = Set<String>()
+        for entry in entries.sorted(by: { ($0.byHand ? 0 : 1, $0.row.fixedID ?? "") < ($1.byHand ? 0 : 1, $1.row.fixedID ?? "") }) {
+            guard let id = entry.row.fixedID, let one = try? Expense(backup: entry.row) else { continue }
+            let isMissed: Bool
+            if one.repeatsMonthly == true {
+                if originals[id]?.isGone == true { continue }
+                let there = all.filter { $0.fixedID == id && ($0.repeatsMonthly == true || $0.fixedOf == id) }
+                let says = there.contains { words($0) == words(one) } || there.contains { FixedTwins.isSame($0.date, one.date) }
+                isMissed = there.isEmpty ? !plans.contains(id) : entry.byHand && !says && there.contains { FixedTwins.areTwins($0.date, one.date) }
+            } else {
+                guard let of = one.fixedOf else { continue }
+                if deleted.contains(id) || (gone[entry.charge] != nil && !moved.contains(entry.charge)) { continue }
+                let isHere = charges.contains(entry.charge) || (moved.contains(entry.charge) && gone[entry.charge]??.map(rows.contains) == true)
+                let isSaid = all.contains { $0.fixedOf == of && chargeID($0) == chargeID(one) && words($0) == words(one) }
+                isMissed = !rows.contains(id) && (series.contains(of) || plans.contains(of)) && (entry.byHand ? !isSaid : !isHere)
+            }
+            var entry = entry
+            guard isMissed else { entry.missedSince = nil; left.append(entry); continue }
+            let since = min(entry.missedSince ?? now, now)
+            entry.missedSince = since
+            guard now.timeIntervalSince(since) >= SetAside.patience, covered.insert(entry.charge).inserted else { left.append(entry); continue }
+            back.append(one)
+        }
+        guard !back.isEmpty else {
+            if left.count != entries.count || left.map(\.missedSince) != entries.map(\.missedSince) { SetAside.save(left) }
+            return false
+        }
+        back.forEach(context.insert)
+        do { try context.save() } catch { context.rollback(); throw error }
+        // Once they are in: closed in between, they would come back twice, and one would go.
+        SetAside.save(left)
+        return true
+    }
+}

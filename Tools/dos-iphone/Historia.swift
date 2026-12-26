@@ -47,7 +47,10 @@ final class Story {
     private var deleted = Set<String>(), mayReturn = Set<String>()
     private var plain: [String: Bool] = [:]
     private var movedBy: [String: [(Int, Date)]] = [:], corrections: [String: [Decimal]] = [:]
-    private var restored = false
+    private var restores = 0, restoredEarly = false
+    private var restored: Bool { restores > 0 }
+    /// Cuántas veces la app quitó un renglón por su cuenta: hubo choque.
+    private(set) var clashes = 0
     /// Borrado en los dos y deshecho en los dos: vuelven los dos, y se acepta (antes repetido que perdido).
     private var undoneBy: [String: Set<Int>] = [:]
     private var names = 0
@@ -67,7 +70,9 @@ final class Story {
 
     static func steps(seed: UInt64) -> [Step] {
         var azar = Azar(seed: seed)
-        let bag = Kind.allCases.flatMap { Array(repeating: $0, count: $0.weight) }
+        // Una de cada tres, con muchos respaldos; otra, con mucho cambio a mano: ahí chocan.
+        let more: [Kind] = seed % 3 == 1 ? [.backup, .restore, .restore, .open, .down] : seed % 3 == 2 ? [.move, .correct, .delete, .open, .down] : []
+        let bag = Kind.allCases.flatMap { kind in Array(repeating: kind, count: kind.weight + 4 * more.filter { $0 == kind }.count) }
         let start = [Step(kind: .plan, phone: 0, a: azar.next(), b: azar.next()), Step(kind: .plain, phone: 1, a: azar.next(), b: 0)]
         return start + (0..<Int.random(in: 8...34, using: &azar)).map { _ in
             Step(kind: bag.randomElement(using: &azar)!, phone: Int.random(in: 0...1, using: &azar), a: azar.next(), b: azar.next())
@@ -85,9 +90,9 @@ final class Story {
         // Sin red un mes más, cada quien por su lado; luego se encuentran.
         Azar.app = Azar(seed: 0x99)
         azar = Azar(seed: 0x98)
-        for later in [0, 33] {
+        for later in [0, 33, 2, 2] {
             now = Self.calendar.date(byAdding: .day, value: later, to: now)!
-            if later > 0 { for phone in phones { try open(phone) } }
+            if later > 9 { for phone in phones { try open(phone) } }
             if let failure = try settle() { return failure }
         }
         if tells { for phone in phones { tell(phone) } }
@@ -97,6 +102,8 @@ final class Story {
     // MARK: Lo que hace cada quien
 
     private func open(_ phone: Phone) throws {
+        let gone = phone.outbox.filter { $0.fields == nil }.count
+        defer { clashes += max(0, phone.outbox.filter { $0.fields == nil }.count - gone) }
         try phone.use { _ = try RecurringExpenses.logDue(in: phone.context, now: now, calendar: Self.calendar) }
         learn(phone)
     }
@@ -169,6 +176,7 @@ final class Story {
                 one.date = to
                 try PairedSave.save(context, after: one) {}
                 #else
+                #if SIN_APARTADO
                 let written = RecurringExpenses.chargeID(one)
                 one.date = RecurringExpenses.freeDate(to, for: one, in: context)
                 let moved = RecurringExpenses.chargeID(one)
@@ -177,6 +185,11 @@ final class Story {
                     RecurringExpenses.answer(written, row: one.fixedID, gone: true, moved: true)
                     RecurringExpenses.answer(moved, row: one.fixedID, gone: false)
                 }
+                #else
+                one.date = RecurringExpenses.freeDate(to, for: one, in: context)
+                try PairedSave.save(context, after: one) { RecurringExpenses.answer(moved: one, from: from) }
+                RecurringExpenses.keep(changed: one, from: from)
+                #endif
                 #endif
             }
             movedBy[named, default: []].append((step.phone, one.date))
@@ -236,6 +249,9 @@ final class Story {
                     RecurringExpenses.answer(original: one, gone: false, was: said)
                     RecurringExpenses.answer(corrected: one, was: said)
                 }
+                #if !SIN_APARTADO
+                RecurringExpenses.keep(changed: one, from: one.date)
+                #endif
                 #endif
             }
             corrections[named, default: []].append(amount)
@@ -245,7 +261,11 @@ final class Story {
             series[id]?.isOver = true
             try phone.use {
                 RecurringExpenses.stopRepeating(one)
+                #if SIN_APARTADO
                 try PairedSave.save(context, after: one) {}
+                #else
+                try PairedSave.save(context, after: one) { RecurringExpenses.answer(stopped: one) }
+                #endif
             }
             return " \(one.merchant)"
         case .backup:
@@ -253,15 +273,21 @@ final class Story {
             backup = (rows.map(Fields.init), Dictionary(uniqueKeysWithValues: Self.settings.map { ($0, phone.setting($0)) }), Set(rows.compactMap(name)))
             return " (\(rows.count) gastos)"
         case .restore:
-            guard let backup, !restored else { return nil }
-            restored = true
+            guard let backup, restores < 3 else { return nil }
+            restores += 1
+            // Sin haber recibido todo, lo del respaldo puede quedar junto a lo que venía: la app avisa antes.
+            if !phones.allSatisfy(\.isCaughtUp) { restoredEarly = true }
             try restore(backup.rows, backup.settings, in: phone)
+            #if !SIN_APARTADO
+            try open(phone)
+            #endif
             for (text, _) in plain where !backup.charges.contains(text) { deleted.insert(text); mayReturn.insert(text) }
             mayReturn.formUnion(deleted)
             let plans = Set(FixedPlan.decode(backup.settings[FixedPlan.key] ?? "").map(\.id.uuidString))
             for id in series.keys where !backup.charges.contains(id + "|original") && !plans.contains(id) {
                 series[id]?.isOver = true
                 deleted.insert(id + "|original")
+                mayReturn.insert(id + "|original")
             }
             return " (\(backup.rows.count) gastos)"
         }
@@ -281,8 +307,17 @@ final class Story {
             RecurringExpenses.noteRestored(old, by: new)
             let answered = defaults.string(forKey: AnsweredCharges.key) ?? ""
             #endif
+            #if SIN_APARTADO
             old.forEach(phone.context.delete)
             new.forEach(phone.context.insert)
+            #else
+            if CommandLine.arguments.contains("--restaurar-como-antes") {
+                old.forEach(phone.context.delete)
+                new.forEach(phone.context.insert)
+            } else {
+                RecurringExpenses.replace(old, with: new, in: phone.context)
+            }
+            #endif
             try phone.context.save()
             let plans = FixedPlan.saved, removed = defaults.string(forKey: FixedPlan.removedKey) ?? ""
             for (key, text) in settings { defaults.set(text, forKey: key) }
@@ -292,8 +327,12 @@ final class Story {
             if !back.list.isEmpty { defaults.set(FixedPlan.encode(back.list, keepingUnreadFrom: list), forKey: FixedPlan.key) }
             if !back.removed.isEmpty { defaults.set(FixedPlan.encode(removed: back.removed), forKey: FixedPlan.removedKey) }
             #if !SIN_AVISOS
+            #if SIN_APARTADO
             let charges = Set(new.compactMap(RecurringExpenses.chargeID)
                 + new.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID).map(AnsweredCharges.original))
+            #else
+            let charges = Set(new.flatMap(RecurringExpenses.charges))
+            #endif
             let present = charges.union(FixedPlan.saved.map { AnsweredCharges.original($0.id.uuidString) })
             let taken = AnsweredCharges.restoring(present, over: answered, with: defaults.string(forKey: AnsweredCharges.key) ?? "", now: .now)
             if taken != "[]" { defaults.set(taken, forKey: AnsweredCharges.key) }
@@ -307,8 +346,6 @@ final class Story {
     /// Los dos con red y abriendo la app, hasta que nada cambie.
     private func settle() throws -> Failure? {
         for round in 0..<14 {
-            let before = phones.map(\.outbox.count)
-            _ = before
             for phone in round % 2 == 0 ? phones : phones.reversed() {
                 phone.syncKeys()
                 phone.upload(.max)
@@ -322,15 +359,15 @@ final class Story {
 
     private func check() -> Failure? {
         let seen = phones.map { phone in phone.sorted.map { Fields($0).values.map { $0.map { "\($0)" } ?? "·" }.joined(separator: " ") } }
-        if seen[0] != seen[1] {
-            let one = Set(seen[0]).symmetricDifference(seen[1]).sorted().first ?? ""
+        if seen[0].sorted() != seen[1].sorted() {
+            let one = Set(seen[0]).symmetricDifference(seen[1]).sorted().first ?? "uno está dos veces en uno solo"
             return Failure(what: "QUEDAN DISTINTOS", detail: one)
         }
         let rows = Dictionary(grouping: phones[0].all, by: { name($0) ?? "?" })
         for (text, _) in plain.sorted(by: { $0.key < $1.key }) {
             let count = rows[text]?.count ?? 0
             if count == 0, !deleted.contains(text) { return Failure(what: "SE PERDIÓ un gasto", detail: text) }
-            if count > 1, undoneBy[text]?.count != 2 { return Failure(what: "REPETIDO un gasto", detail: text) }
+            if count > 1, undoneBy[text]?.count != 2, !restoredEarly { return Failure(what: "REPETIDO un gasto", detail: text) }
         }
         for (id, one) in series.sorted(by: { $0.key < $1.key }) {
             let dates = RecurringSchedule.dates(rule: one.rule, anchor: one.first, day: one.day, after: one.first, through: now, calendar: Self.calendar)
@@ -339,7 +376,7 @@ final class Story {
                 let count = rows[named]?.count ?? 0, what = "\(title) del \(Self.show(date))"
                 if count == 0, !deleted.contains(named), !one.isOver, date <= now { return Failure(what: "SE PERDIÓ un cobro", detail: what) }
                 let moves = movedBy[named] ?? []
-                if count > 1 { return Failure(what: Set(moves.map(\.0)).count > 1 ? "REPETIDO, movido en los dos" : "REPETIDO un cobro", detail: what) }
+                if count > 1, !restoredEarly, undoneBy[named]?.count != 2 { return Failure(what: Set(moves.map(\.0)).count > 1 ? "REPETIDO, movido en los dos" : "REPETIDO un cobro", detail: what) }
                 if count == 1, deleted.contains(named), !mayReturn.contains(named), moves.isEmpty, corrections[named] == nil {
                     return Failure(what: "VOLVIÓ uno borrado", detail: what)
                 }

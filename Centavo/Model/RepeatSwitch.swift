@@ -559,7 +559,9 @@ enum RepeatSwitch {
                 payment.uncountedReason = copy.uncountedReason
             }
         }
-        // The other phone's copy of the same charge goes too, when it gets here.
+        // Read before anything goes, and with it the other phone's own of the same charge.
+        inherit()
+        RecurringExpenses.dropTwins(of: copy, in: context)
         let gone = PairedSave.Row(copy), taken = RecurringExpenses.Deletion(copy, in: context)
         func saveOrBack(_ settle: @MainActor () -> Void = {}) throws {
             do {
@@ -575,7 +577,6 @@ enum RepeatSwitch {
         // It already waits (another of its charges was answered before): only the payment changes.
         switch state(of: copy, in: context, primary: primary, now: now) {
         case .waiting(let id, let due), .ended(let id, let due):
-            inherit()
             context.delete(copy)
             try saveOrBack { SubscriptionBook.change(id) { $0.join(paid, to: due) } }
             return
@@ -583,7 +584,6 @@ enum RepeatSwitch {
         }
         let isFirst = copy.repeatsMonthly == true
         guard let original = isFirst ? copy : RecurringExpenses.original(of: copy, in: context) else {
-            inherit()
             // What it was a charge of may go on, still to start: from now on that waits. Else it no
             // longer repeats, and one of the two is enough.
             let plan = FixedPlan.saved.first { $0.id.uuidString == copy.fixedOf }
@@ -604,7 +604,6 @@ enum RepeatSwitch {
         }
         let rule = original.rule
         let due = Subscription.dueDay(near: copy.date, rule: rule, anchor: original.date, day: original.repeatDay)
-        inherit()
         if !isFirst { context.delete(copy) }
         var made = waiting(from: original, rule: rule, dateUnchanged: true, in: context, primary: primary, now: now)
         made.join(paid, to: due)
@@ -622,6 +621,9 @@ enum RepeatSwitch {
         } else {
             RecurringExpenses.stopRepeating(original)
         }
-        try saveOrBack { SubscriptionBook.add(made) }
+        try saveOrBack {
+            SubscriptionBook.add(made)
+            if !isFirst { RecurringExpenses.answer(stopped: original) }
+        }
     }
 }

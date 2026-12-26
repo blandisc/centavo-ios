@@ -524,7 +524,7 @@ struct ChargesView: View {
         case .alone(let item):
             if let original = item.original {
                 RecurringExpenses.stopRepeating(original)
-                do { try context.save() } catch {
+                do { try PairedSave.save(context, after: original) { RecurringExpenses.answer(stopped: original) } } catch {
                     context.rollback()
                     saveProblem = SaveProblem(title: "No se dejó de repetir", retry: { stop(row) })
                 }

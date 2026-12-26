@@ -187,5 +187,8 @@ final class Phone {
             && !cloud.keys.contains { $0.value.version > seen[$0.key] ?? 0 }
     }
 
+    /// Ya bajó todo y ya subió lo suyo.
+    var isCaughtUp: Bool { outbox.isEmpty && inbox.isEmpty && read == cloud.log.count }
+
     func setting(_ key: String) -> String { defaults[key] as? String ?? "" }
 }

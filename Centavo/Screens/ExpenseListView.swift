@@ -1779,7 +1779,8 @@ private extension ExpenseListView {
             let said = RecurringExpenses.words(expense)
             edit(expense)
             // As from its sheet: «No cuenta» on the row of a charge was undone by the other iPhone's.
-            _ = persist(settle: { RecurringExpenses.answer(changed: expense, was: said) }, retry: { applyChange(edit, to: expense) })
+            guard persist(settle: { RecurringExpenses.answer(changed: expense, was: said) }, retry: { applyChange(edit, to: expense) }) else { return }
+            if said != RecurringExpenses.words(expense) { RecurringExpenses.keep(changed: expense, from: expense.date) }
         }
     }
 
@@ -1977,7 +1978,8 @@ private extension ExpenseListView {
             expense.categorySource = picked == nil ? Expense.clearedCategory : nil
             expense.category = picked
             UserCatalog.learnCategory(picked, for: expense.merchant)
-            _ = persist(settle: { RecurringExpenses.answer(changed: expense, was: said) }, retry: { setCategory(name, of: expense) })
+            guard persist(settle: { RecurringExpenses.answer(changed: expense, was: said) }, retry: { setCategory(name, of: expense) }) else { return }
+            if said != RecurringExpenses.words(expense) { RecurringExpenses.keep(changed: expense, from: expense.date) }
         }
     }
 
