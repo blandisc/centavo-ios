@@ -1265,3 +1265,11 @@ El dueño: «ya tiene que llevar la pantalla con las novedades… para que si le
 - **Sale sola una vez, solo con lo nuevo,** y nunca a quien la instala por primera vez, encima de otra cosa, con un pago pendiente ni a quien llegó por un enlace, un aviso o Siri. Tres como máximo; lo demás está en «Ver todo».
 - **Se recuerda qué novedades se contaron, no solo la versión:** quien se saltó dos las ve juntas. Lo que la persona ya usa no se le anuncia.
 - **La demostración siempre dice «Ejemplo»** y va en un boleto punteado: no puede parecer que cambió su dinero. «Pruébalo» solo abre; no crea ni guarda nada.
+
+## 2026-12-25 — Cómo se anota un cobro es una sola elección, con su fecha
+
+- **Qué pasaba.** «Solo» vivía en el gasto y «Cuando llegue mi pago» en los ajustes. Llegan por caminos distintos, y al ir y venir un cobro quedaba sin anotarse o de las dos maneras, también con un solo iPhone.
+- **Regla:** cada cobro vivo tiene exactamente una forma, la última que eligió la persona, y los dos iPhone la obedecen. Si falta el gasto que la lleva, «Cobros» lo muestra y al día siguiente sigue solo; nunca se apaga en silencio.
+- Elegida por la Torre de control (regla 12) entre cuatro caminos. El detalle, en `docs/una-decision-por-cobro.md`; el código, en `ChargeWays`.
+- **Riesgo aceptado:** con un iPhone en la 454 y otro actualizado, un cambio hecho en la 454 puede deshacerse o verse doble. Se actualizan los dos.
+- **Prueba:** `Tools/dos-iphone.sh --cambia`, `--cortas` y `Tools/dos-iphone/fijas.sh`.

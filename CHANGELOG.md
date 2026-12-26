@@ -36,6 +36,7 @@
 - Una fecha que no es de este año dice su año, en los cobros, sus avisos y tus gastos. Antes, el próximo cobro anual y el ya pagado se leían igual.
 - Las dos fechas que siguen de un cobro caben en un renglón.
 - **El lugar de cada gasto:** si falta el permiso de ubicación, Al día lo pide al abrirse y lo dice; «Guardar dónde pagas» ya no se ve encendido sin funcionar. También acepta una ubicación menos exacta en vez de quedarse sin ninguna. Los que ya estaban sin lugar se quedan así: no se inventa ninguno. La pregunta sale una sola vez cada que abres la app: si se cerraba sin respuesta, volvía a salir sin parar y la app se atoraba.
+- Cambiar un cobro entre «Solo» y «Cuando llegue mi pago», las veces que quieras, ya no lo deja sin anotarse ni lo anota de las dos maneras. Vale también con dos iPhone.
 - Con dos iPhone, un cobro que se anota solo y borraste o cambiaste de día ya no regresa desde el otro.
 - Con dos iPhone, un cobro ya no se pierde al restaurar un respaldo, ni cuando cada uno lo anotó por su lado. Lo que corriges a mano se queda aunque en el otro cambie el precio.
 - Si cambias un cobro al día en que toca el siguiente, los dos se quedan: antes el siguiente podía no anotarse. Tampoco se pierde ninguno si lo cambias varias veces, o si cambias el primero de la serie.
