@@ -243,7 +243,7 @@ enum RecurringExpenses {
             copies.removeAll { $0 === gone }
             let its = taken.filter { moved.contains($0.key) && $0.value == row }.keys.sorted()
             for one in its { taken[one] = .some(stays.fixedID) }
-            done.append(MovedOver(stays: stays, gone: gone, row: stays.fixedID, charges: its, isCorrected: isCorrected(gone, of: original, after: before(of))))
+            done.append(MovedOver(stays: stays, gone: gone, row: stays.fixedID, charges: its, isCorrected: isNoted(gone, before(of))))
         }
         return done
     }
@@ -573,24 +573,22 @@ enum RecurringExpenses {
     /// Only when the other is as the app wrote it: with both changed, the one that stays rules.
     /// One with the price of before (`isOutdated`) is not corrected: the new price on the original,
     /// written down here, came back to the old one from the phone that had yet to hear of it.
-    /// Whether what stays says now something of its own.
+    /// Whether what stays is now the one corrected by hand.
     private static func carryCorrection(from gone: Expense, to stays: Expense, of original: Expense?, after before: Earlier) -> Bool {
         guard !stays.cameFromWallet, says(gone) != says(stays) else { return false }
-        func isNoted(_ one: Expense) -> Bool { one.fixedID.map(before.corrected.contains) == true }
         // Of two, the one said to be corrected by hand rules, whatever the other says.
-        if !isNoted(gone) || isNoted(stays) {
+        if !isNoted(gone, before) || isNoted(stays, before) {
             guard isAsWritten(stays, of: original, after: before), !isOutdated(gone, of: original, after: before) else { return false }
             // With no original to compare with, only over a price known to be of before.
             if original == nil, !isOutdated(stays, of: nil, after: before) { return false }
         }
         copyWords(from: gone, to: stays)
-        return isCorrected(gone, of: original, after: before)
+        return isNoted(gone, before)
     }
 
-    /// Whether it says something of its own: with its series gone, only what was noted is known.
-    private static func isCorrected(_ one: Expense, of original: Expense?, after before: Earlier) -> Bool {
-        original.map { says(one) != says($0) && !isOutdated(one, of: $0, after: before) } ?? (one.fixedID.map(before.corrected.contains) == true)
-    }
+    /// Corrected by hand, as said by whoever did it: the price of a series that this iPhone hasn't heard of
+    /// yet looks the same, and taken for one it won over a real correction.
+    private static func isNoted(_ one: Expense, _ before: Earlier) -> Bool { one.fixedID.map(before.corrected.contains) == true }
 
     private static func copyWords(from gone: Expense, to stays: Expense) { Words(gone).put(in: stays) }
 
