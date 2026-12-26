@@ -162,11 +162,16 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     /// Whether it waits for its payment.
     public var isWaiting: Bool { way.map { $0 == .payment } ?? (deleted != true) }
 
+    /// With the same date, a version from before `way` keeps the text without it, and this one put it back, forever.
+    /// A thousandth more and it keeps this one, which still loses to anything corrected (2026-12-25).
+    static let hair: TimeInterval = 0.001
+
     /// What the person chose. Always after the last choice known here, whatever the clock. A version from before this
     /// reads `deleted`, which is for good there: it is never taken back, only not listened to.
     public mutating func choose(_ way: Way, now: Date) {
         self.way = way
         chosen = max(now, (chosen ?? .distantPast).addingTimeInterval(1))
+        changed = (changed ?? Date(timeIntervalSinceReferenceDate: 0)).addingTimeInterval(Self.hair)
         if way != .payment { deleted = true }
     }
 
@@ -212,7 +217,7 @@ public struct Subscription: Codable, Hashable, Identifiable, Sendable {
     public mutating func stamp(since old: Subscription?, now: Date) {
         // Another way is no other price nor name: told by its own date, it doesn't win over a correction.
         var twin = self
-        (twin.way, twin.chosen, twin.deleted) = (old?.way, old?.chosen, old?.deleted)
+        (twin.way, twin.chosen, twin.deleted, twin.changed) = (old?.way, old?.chosen, old?.deleted, old?.changed)
         guard twin != old || (way == nil && self != old) else { return }
         let moment = max(now, (old?.changed ?? .distantPast).addingTimeInterval(1))
         changed = moment

@@ -11,6 +11,8 @@ enum Kind: String, CaseIterable {
     case stop = "deja de repetir"
     // Solo con `--cambia`.
     case switchHow = "cambia cómo se anota", pay = "paga con Wallet", rule = "cambia cada cuándo"
+    // Solo con `--cortas`: cada elección por su nombre, y borrar el gasto que lleva la serie.
+    case toSolo = "elige «Solo»", toPayment = "elige «Cuando llegue mi pago»", deleteIts = "borra el que lleva la serie", rows = "sincroniza gastos"
 
     var weight: Int {
         if Story.switches {
@@ -31,7 +33,7 @@ enum Kind: String, CaseIterable {
         case .correct, .plan: 3
         case .plain, .undo, .backup: 2
         case .restore, .stop: 1
-        case .switchHow, .pay, .rule: 0
+        default: 0
         }
     }
 }
@@ -46,7 +48,11 @@ final class Story {
     static let calendar = Calendar.current
     static let hasZones = CommandLine.arguments.contains("--zonas"), hasOld = CommandLine.arguments.contains("--con-454")
     /// Se cambia entre «Solo» y «Cuando llegue mi pago». Nadie borra ni mueve: todo lo que se vio tiene que quedar.
-    nonisolated static let switches = CommandLine.arguments.contains("--cambia")
+    nonisolated static let switches = CommandLine.arguments.contains("--cambia") || isShort
+    /// Todas las combinaciones cortas, una por número (`--cortas <pasos>`), y no al azar.
+    nonisolated static let isShort = CommandLine.arguments.contains("--cortas")
+    /// Los que se borraron a mano, y las series que se fueron con ellos.
+    private var deletedRows = Set<String>(), endedSeries = Set<String>()
     private var seenRows = Set<String>()
     #if SIN_AVISOS
     static let answersKey = "cobrosQuitados"
@@ -106,6 +112,39 @@ final class Story {
         guard isAlone else { return steps(seed: seed) }
         let instead: [Kind: Kind] = [.up: .open, .down: .wait, .keys: switches ? .switchHow : .move]
         return steps(seed: seed).map { Step(kind: instead[$0.kind] ?? $0.kind, phone: 0, a: $0.a, b: $0.b) }
+    }
+
+    private static func canSwitch(_ how: RepeatSwitch.How?, to kind: Kind) -> Bool {
+        switch kind {
+        case .toSolo: how == .payment
+        case .toPayment: how == .alone
+        default: how != nil
+        }
+    }
+
+    /// Lo que se puede hacer en cada paso de una historia corta, después de crear el cobro.
+    static func choices(isAlone: Bool) -> [(Kind, Int)] {
+        let acts: [Kind] = [.toSolo, .toPayment, .pay, .deleteIts]
+        return isAlone ? (acts + [.wait]).map { ($0, 0) } : [0, 1].flatMap { phone in (acts + [.rows, .keys]).map { ($0, phone) } }
+    }
+
+    /// La número `index` de las de `length` pasos. La mitad empieza con el cobro ya en los dos iPhone.
+    static func short(_ index: UInt64, length: Int, isAlone: Bool) -> [Step] {
+        let all = choices(isAlone: isAlone), base = UInt64(all.count)
+        func one(_ kind: Kind, _ phone: Int, _ a: UInt64 = 1, _ b: UInt64) -> Step { Step(kind: kind, phone: phone, a: a, b: b) }
+        // Cada semana, desde hoy: ya anotó el primero.
+        var steps = [one(.plan, 0, 1, 12 * 97 + 12 * index)], rest = isAlone ? index : index / 2
+        if !isAlone, index % 2 == 1 { steps += [one(.rows, 0, 1, index), one(.keys, 0, 1, index), one(.keys, 1, 1, index), one(.rows, 1, 1, index)] }
+        for place in 0..<length {
+            let (kind, phone) = all[Int(rest % base)]
+            steps.append(one(kind, phone, kind == .wait ? 6 : UInt64.max, index &* 31 &+ UInt64(place)))
+            rest /= base
+        }
+        return steps
+    }
+
+    static func shortCount(length: Int, isAlone: Bool) -> UInt64 {
+        (0..<length).reduce(isAlone ? 1 : 2) { all, _ in all * UInt64(choices(isAlone: isAlone).count) }
     }
 
     static func steps(seed: UInt64) -> [Step] {
@@ -184,7 +223,7 @@ final class Story {
         let count = Dictionary(grouping: phones[0].all, by: label).mapValues(\.count)
         // Una copia del mismo día que el pago de verdad es ese pago: que se quite está bien.
         let paid = Set(phones[0].all.filter(\.cameFromWallet).map { "\($0.merchant) del \(Self.show($0.date))" })
-        for one in seenRows.sorted() where count[one] == nil && !paid.contains(one) {
+        for one in seenRows.sorted() where count[one] == nil && !paid.contains(one) && !deletedRows.contains(one) {
             return Failure(what: one.hasPrefix("pago") ? "SE PERDIÓ un pago real" : "SE PERDIÓ un cobro", detail: one)
         }
         if let twice = count.filter({ $0.value > 1 }).keys.sorted().first {
@@ -198,7 +237,7 @@ final class Story {
         let waiting = Subscription.decode(phones[0].setting(Subscription.key)).map(\.name)
         for name in Set(seenRows.compactMap { $0.components(separatedBy: " del ").first }).sorted() where name.hasPrefix("serie") {
             let ways = (alone + waiting).filter { $0 == name }.count
-            if ways == 0 { return Failure(what: "DEJÓ DE REPETIRSE", detail: name) }
+            if ways == 0, !endedSeries.contains(name) { return Failure(what: "DEJÓ DE REPETIRSE", detail: name) }
             if ways > 1 { return Failure(what: "SE REPITE DE DOS MANERAS", detail: name) }
         }
         return nil
@@ -421,13 +460,36 @@ final class Story {
                 try context.save()
             }
             return " «\(card)» de \(one.merchant)"
-        case .switchHow, .rule:
+        case .rows:
+            phone.upload(.max)
+            try phone.download(.max, &azar)
+            try open(phone)
+            return ""
+        case .deleteIts:
+            guard let one = phone.sorted.last(where: { $0.repeatsMonthly == true }) ?? phone.sorted.last(where: { $0.merchant.hasPrefix("serie") }) else { return nil }
+            let said = " \(label(one))", name = one.merchant
+            try phone.use {
+                // Lo que hace la lista al borrar (`ExpenseListView.delete`).
+                let waiting = RepeatSwitch.onlyPaid(by: one, in: context, primary: "MXN", now: now)
+                if waiting != nil || one.repeatsMonthly == true { endedSeries.insert(name) }
+                deletedRows.insert(label(one))
+                let taken = RecurringExpenses.Deletion(one, in: context), its = taken.expense
+                deletedRows.insert(label(its))
+                let gone = PairedSave.Row(its)
+                context.delete(its)
+                try PairedSave.save(context, gone: gone) {
+                    taken.settle()
+                    if let waiting { SubscriptionBook.remove(waiting.id) }
+                }
+            }
+            return said
+        case .switchHow, .rule, .toSolo, .toPayment:
             // Lo que hace la hoja del gasto al guardar (`ExpenseEditorView.save`).
             let said: String? = try phone.use {
                 let all = phone.sorted.map { ($0, RepeatSwitch.state(of: $0, in: context, primary: "MXN", now: now)) }
-                    .filter { $0.1.how != nil }
+                    .filter { one in Self.canSwitch(one.1.how, to: step.kind) }
                 guard !all.isEmpty else { return nil }
-                let (one, state) = all[Int(step.a % UInt64(all.count))]
+                let (one, state) = all[step.a == .max ? all.count - 1 : Int(step.a % UInt64(all.count))]
                 var rule = one.rule
                 if case .waiting(let id, _) = state, let its = SubscriptionBook.saved.first(where: { $0.id == id }) { rule = its.current.repeatRule }
                 let choice: RepeatSwitch.Choice = step.kind == .rule

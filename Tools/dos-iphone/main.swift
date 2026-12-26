@@ -15,8 +15,12 @@ func main() throws {
     func fails(_ seed: UInt64, _ steps: [Step], tells: Bool = false) throws -> Failure? {
         try Story(seed: seed, containers: containers, tells: tells).run(steps)
     }
+    let length = option("--cortas").map(Int.init)
+    func steps(_ seed: UInt64) -> [Step] {
+        length.map { Story.short(seed, length: $0, isAlone: isAlone) } ?? Story.steps(seed: seed, isAlone: isAlone)
+    }
     if let seed = option("--semilla") {
-        var steps = Story.steps(seed: seed, isAlone: isAlone)
+        var steps = steps(seed)
         guard let first = try fails(seed, steps) else { return print("La \(seed) sale bien.") }
         // Quita pasos mientras siga fallando de lo mismo.
         var shrank = true
@@ -33,11 +37,12 @@ func main() throws {
         exit(1)
     }
     // Repartidas entre procesos: cada uno lleva las suyas.
-    let from = option("--desde") ?? 1, total = option("--historias") ?? 4_000
+    let from = option("--desde") ?? (length == nil ? 1 : 0)
+    let total = option("--historias") ?? length.map { Story.shortCount(length: $0, isAlone: isAlone) } ?? 4_000
     guard let part = option("--parte") else { return try split(from: from, total: total) }
     let parts = option("--partes") ?? 1
     for seed in from..<(from + total) where seed % parts == part {
-        let story = try Story(seed: seed, containers: containers, tells: false), failure = try story.run(Story.steps(seed: seed, isAlone: isAlone))
+        let story = try Story(seed: seed, containers: containers, tells: false), failure = try story.run(steps(seed))
         if story.clashes > 0 { print("choca\t\(seed)\t") }
         if let failure { print("\(failure.what)\t\(seed)\t\(failure.detail)") }
     }
@@ -50,6 +55,7 @@ func split(from: UInt64, total: UInt64) throws {
         let process = Process(), pipe = Pipe()
         process.executableURL = URL(fileURLWithPath: CommandLine.arguments[0])
         process.arguments = ["--parte", "\(part)", "--partes", "\(parts)", "--desde", "\(from)", "--historias", "\(total)"]
+            + (option("--cortas").map { ["--cortas", "\($0)"] } ?? [])
             + CommandLine.arguments.filter { ["--sin-apartado", "--restaurar-como-antes", "--uno", "--zonas", "--con-454", "--cambia"].contains($0) }
         process.standardOutput = pipe
         try process.run()

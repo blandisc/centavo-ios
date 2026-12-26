@@ -82,6 +82,13 @@ public enum SubscriptionMerge {
         // The last way chosen, whatever else was changed where. A phone from before this drops it: never the winner.
         let isOnesWay = wayRank(one) >= wayRank(other)
         for key in ["way", "chosen"] { merged[key] = (isOnesWay ? one : other)[key] }
+        // The other one is as new or newer, and may have lost the way in a version that knows of none: newer than it,
+        // that version keeps both, instead of the two writing over each other forever (2026-12-25).
+        let without = isOnesWay ? other : one, with = isOnesWay ? one : other
+        let theirs = rank(without, "changed", then: "").0
+        if merged["way"] != nil, wayRank(without) != wayRank(with), theirs >= rank(with, "changed", then: "").0 {
+            merged["changed"] = theirs + Subscription.hair
+        }
         return merged
     }
 
