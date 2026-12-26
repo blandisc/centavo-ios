@@ -1,0 +1,36 @@
+#!/bin/bash
+# Historias al azar de dos iPhone con la misma cuenta, sin simulador. Ver Tools/dos-iphone/README.md.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+REF="" ARGS=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --ref) REF="$2"; shift 2 ;;
+        *) ARGS+=("$1"); shift ;;
+    esac
+done
+DIR="${CENTAVO_DOS_IPHONE:-/tmp/dd-centavo/dos-iphone}/${REF:-actual}"
+mkdir -p "$DIR/Sources/DosIPhone"
+FILES="RecurringExpenses Expense FixedExpenses PairedSave CurrencyPreference AppClock BudgetStore"
+traer() { if [ -n "$REF" ]; then git show "$REF:$1"; else cat "$1"; fi; }
+poner() { local t="$DIR/.nuevo"; cat > "$t"; if ! cmp -s "$t" "$1" 2>/dev/null; then mv "$t" "$1"; else rm "$t"; fi; }
+for f in $FILES; do traer "Centavo/Model/$f.swift" | poner "$DIR/Sources/DosIPhone/$f.swift"; done
+rm -rf "$DIR/CentavoCore.nuevo"; mkdir -p "$DIR/CentavoCore.nuevo" "$DIR/CentavoCore"
+if [ -n "$REF" ]; then git archive "$REF" Packages/CentavoCore | tar -x --strip-components 2 -C "$DIR/CentavoCore.nuevo"
+else rsync -a --exclude .build Packages/CentavoCore/ "$DIR/CentavoCore.nuevo/"; fi
+rsync -rc --delete --exclude .build "$DIR/CentavoCore.nuevo/" "$DIR/CentavoCore/"; rm -rf "$DIR/CentavoCore.nuevo"
+for f in Tools/dos-iphone/*.swift; do poner "$DIR/Sources/DosIPhone/$(basename "$f")" < "$f"; done
+FLAGS=""
+[ -f "$DIR/CentavoCore/Sources/CentavoCore/AnsweredCharges.swift" ] || FLAGS='.define("SIN_AVISOS")'
+poner "$DIR/Package.swift" <<P
+// swift-tools-version: 6.0
+import PackageDescription
+let package = Package(name: "DosIPhone", platforms: [.macOS("26.0")], dependencies: [.package(path: "CentavoCore")], targets: [
+    .executableTarget(name: "DosIPhone", dependencies: ["CentavoCore"], swiftSettings: [.swiftLanguageMode(.v5), $FLAGS])
+])
+P
+swift build --package-path "$DIR" -c release 2>&1 | { grep -E "error|warning: unre|Compiling|Build" || true; } | tail -"${CENTAVO_LINEAS:-15}"
+BIN="$DIR/.build/release/DosIPhone"
+[ -x "$BIN" ] || { echo "dos-iphone: no compiló"; exit 1; }
+export TZ=America/Mexico_City SWIFT_DETERMINISTIC_HASHING=1
+exec "$BIN" ${ARGS[@]+"${ARGS[@]}"}
