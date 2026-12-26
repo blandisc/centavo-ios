@@ -73,7 +73,13 @@ final class Story {
         // Una de cada tres, con muchos respaldos; otra, con mucho cambio a mano: ahí chocan.
         let more: [Kind] = seed % 3 == 1 ? [.backup, .restore, .restore, .open, .down] : seed % 3 == 2 ? [.move, .correct, .delete, .open, .down] : []
         let bag = Kind.allCases.flatMap { kind in Array(repeating: kind, count: kind.weight + 4 * more.filter { $0 == kind }.count) }
-        let start = [Step(kind: .plan, phone: 0, a: azar.next(), b: azar.next()), Step(kind: .plain, phone: 1, a: azar.next(), b: 0)]
+        func one(_ kind: Kind, _ phone: Int, _ b: UInt64? = nil) -> Step { Step(kind: kind, phone: phone, a: azar.next(), b: b ?? azar.next()) }
+        var start = [one(.plan, 0), one(.plain, 1, 0)]
+        // La mitad empieza como pasa de verdad: los dos sabían del cobro y cada quien lo anotó sin ver al otro.
+        if seed % 2 == 0 {
+            start += [one(.keys, 0), one(.keys, 1), one(.wait, 0), one(.open, 0), one(.open, 1)]
+            if seed % 3 == 1 { start.append(one(.backup, Int(seed / 6 % 2))) }
+        }
         return start + (0..<Int.random(in: 8...34, using: &azar)).map { _ in
             Step(kind: bag.randomElement(using: &azar)!, phone: Int.random(in: 0...1, using: &azar), a: azar.next(), b: azar.next())
         }
@@ -345,16 +351,23 @@ final class Story {
 
     /// Los dos con red y abriendo la app, hasta que nada cambie.
     private func settle() throws -> Failure? {
-        for round in 0..<14 {
+        for round in 0..<20 {
             for phone in round % 2 == 0 ? phones : phones.reversed() {
-                phone.syncKeys()
+                // iCloud entrega por partes, y la app se puede abrir entre una y otra. Los ajustes van por su lado.
+                if Bool.random(using: &azar) { phone.syncKeys() }
                 phone.upload(.max)
+                phone.receive(&azar)
+                while !phone.inbox.isEmpty, round < 8 {
+                    try phone.download(Int.random(in: 1...3, using: &azar), &azar)
+                    if Int.random(in: 0..<3, using: &azar) == 0 { try open(phone) }
+                }
                 try phone.download(.max, &azar)
+                phone.syncKeys()
                 try open(phone)
             }
             if phones.allSatisfy(\.isQuiet) { return nil }
         }
-        return Failure(what: "NUNCA SE ESTABILIZAN", detail: "14 vueltas y siguen cambiando")
+        return Failure(what: "NUNCA SE ESTABILIZAN", detail: "20 vueltas y siguen cambiando")
     }
 
     private func check() -> Failure? {

@@ -122,13 +122,18 @@ final class Phone {
         outbox.removeFirst(min(count, outbox.count))
     }
 
-    /// Llega hasta `count` cambios. En desorden entre gastos distintos, nunca dentro del mismo.
-    func download(_ count: Int, _ azar: inout Azar) throws {
+    /// Lo que hay en iCloud viene en camino. En desorden entre gastos distintos, nunca dentro del mismo.
+    func receive(_ azar: inout Azar) {
         for change in cloud.log[read...] {
             let last = inbox.lastIndex { $0.record == change.record } ?? -1
             inbox.insert(change, at: Int.random(in: (last + 1)...inbox.count, using: &azar))
         }
         read = cloud.log.count
+    }
+
+    /// Llega hasta `count` cambios.
+    func download(_ count: Int, _ azar: inout Azar) throws {
+        receive(&azar)
         for change in inbox.prefix(count) { apply(change) }
         inbox.removeFirst(min(count, inbox.count))
         try context.save()
