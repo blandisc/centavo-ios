@@ -1020,7 +1020,7 @@ enum DailyBackup {
                 // It brings back as fixed one that now waits for its payment (it kept the id): the
                 // two would be set apart. As it was in the backup, it stays.
                 for one in SubscriptionBook.saved where alone.contains(one.id.uuidString) && one.way == nil { SubscriptionBook.remove(one.id) }
-                if LenientList.isList(subscriptions), !subscriptions.isEmpty {
+                if LenientList.isList(subscriptions), Subscription.everyone(subscriptions).contains(where: { alone.contains($0.id.uuidString) }) {
                     defaults.set(SubscriptionMerge.restoring("", over: SubscriptionBook.stored, alone: alone, staying: true), forKey: Subscription.key)
                 }
             }
