@@ -114,7 +114,7 @@ final class Story {
         return steps(seed: seed).map { Step(kind: instead[$0.kind] ?? $0.kind, phone: 0, a: $0.a, b: $0.b) }
     }
 
-    private static func canSwitch(_ how: RepeatSwitch.How?, to kind: Kind) -> Bool {
+    private static func canSwitch(_ how: HowNoted?, to kind: Kind) -> Bool {
         switch kind {
         case .toSolo: how == .payment
         case .toPayment: how == .alone
