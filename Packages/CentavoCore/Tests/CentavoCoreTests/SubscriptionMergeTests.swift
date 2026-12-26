@@ -90,6 +90,28 @@ import Testing
         #expect(ways(SubscriptionMerge.restoring("", over: Subscription.encode([alone, waiting]), staying: true, now: at(20))) == [nil, Subscription.Way.none])
     }
 
+    /// Con un iPhone en una versión posterior, esta no borra lo que no entiende: ni un dato nuevo de un cobro que
+    /// aquí se cambia, ni una manera nueva de anotarlo, ni un cobro que no sabe leer.
+    @Test func whatALaterVersionWroteStays() throws {
+        let one = edited(sub("Renta"), at(5)) { $0.choose(.payment, now: at(5)) }
+        let known = Subscription.encode([one]).dropFirst().dropLast()
+        let later = known.replacingOccurrences(of: "\"name\"", with: "\"nota\":\"casa\",\"name\"")
+        let other = known.replacingOccurrences(of: one.id.uuidString, with: UUID().uuidString)
+            .replacingOccurrences(of: "\"way\":\"payment\"", with: "\"way\":\"calendario\"")
+        let stored = "[\(later),\(other),{\"id\":\"X\",\"clase\":7}]"
+        var mine = try #require(Subscription.everyone(stored).first { $0.id == one.id })
+        let old = mine
+        mine.choose(.alone, now: at(8))
+        mine.stamp(since: old, now: at(8))
+        let saved = Subscription.encode(Subscription.everyone(stored).filter { $0.id != one.id } + [mine], keepingUnreadFrom: stored)
+        for text in [saved, SubscriptionMerge.merge(saved, stored), SubscriptionMerge.merge(stored, saved)] {
+            #expect(text.contains("\"nota\":\"casa\""), "Un dato nuevo")
+            #expect(text.contains("calendario"), "Una manera nueva")
+            #expect(text.contains("\"clase\":7"), "Uno que no se sabe leer")
+            #expect(text.contains("\"way\":\"alone\""))
+        }
+    }
+
     /// Cambiarlo a «Solo» en un iPhone no le quita el símbolo que eligió en el otro.
     @Test func theSymbolStaysWhenTheOtherSaysNone() {
         var one = sub("Cine")

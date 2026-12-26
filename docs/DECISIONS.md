@@ -1277,4 +1277,5 @@ El dueño: «ya tiene que llevar la pantalla con las novedades… para que si le
 - **Si se corrige el monto en un iPhone mientras el otro, sin red, cambia cómo se anota ese mismo cobro,** se quedan los dos: no se sabe cuál es el bueno y es mejor verlo repetido que perderlo.
 - **Riesgo aceptado con la 454:** «Dejar de repetir» en el iPhone nuevo puede perder contra un «Solo» dicho después en el que sigue en la 454.
 - **Riesgo aceptado:** con un iPhone en la 454 y otro actualizado, un cambio hecho en la 454 puede deshacerse o verse doble. Se actualizan los dos.
-- **Prueba:** `Tools/dos-iphone.sh --cambia`, `--cortas` y `Tools/dos-iphone/fijas.sh`.
+- **Con una versión posterior en el otro iPhone,** esta conserva lo que no entiende: un dato nuevo, una manera nueva de anotarlo o un cobro que no sabe leer.
+- **Prueba:** `Tools/dos-iphone.sh --cambia`, `--iguales`, `--cortas` y `Tools/dos-iphone/fijas.sh`.
