@@ -405,19 +405,24 @@ enum RecurringExpenses {
     /// the same one, which rules is known by it (`resolveTwins`). `was`: its `words` before the correction.
     /// In the `settle` of its save.
     static func answer(original: Expense, gone: Bool, was: String? = nil) {
-        guard original.repeatsMonthly == true, let id = original.fixedID else { return }
+        guard let id = original.fixedID else { return }
+        // Of one that was stopped, only that it was put back.
+        guard original.repeatsMonthly == true || (isStopped(original) && !gone && AnsweredCharges.originals(answers)[id]?.isGone == true) else { return }
         noteOriginal(id, at: original.date, gone: gone, was: was == words(original) ? nil : was)
         // Put back, or told to repeat again: no longer stopped.
-        if !gone { answer(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(original.date), gone: false) }
+        if !gone, original.repeatsMonthly == true { answer(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(original.date), gone: false) }
     }
 
     /// «Dejar de repetir»: the other iPhone's own first charge of the same plan is not to go on by itself.
     /// In the `settle` of its save.
     static func answer(stopped one: Expense) {
-        guard one.isRepeat == true, let id = one.fixedID, id == one.fixedOf else { return }
+        guard isStopped(one), let id = one.fixedID else { return }
         PairedSave.write(AnsweredCharges.setting(AnsweredCharges.stopped(id), row: AnsweredCharges.stamp(one.date), gone: true, in: answers, now: .now),
                          to: AnsweredCharges.key, in: .standard)
     }
+
+    /// The one a series that was stopped is known by (`stopRepeating`).
+    private static func isStopped(_ one: Expense) -> Bool { one.isRepeat == true && one.fixedID != nil && one.fixedOf == one.fixedID }
 
     /// Moved from `before` to the day it is on: neither written down again there nor kept twice.
     /// In the `settle` of its save.
@@ -495,7 +500,7 @@ enum RecurringExpenses {
             let mine = expense, stored = answers, moved = AnsweredCharges.moved(stored)
             let from = AnsweredCharges.gone(stored).filter { moved.contains($0.key) && $0.value != nil && $0.value == mine.fixedID }.keys
             leftThere = from.isEmpty ? [] : from.filter { isThere($0, besides: mine, in: context) }
-            let date = expense.date, isLast = expense.repeatsMonthly == true && !hasTwin(expense, in: context)
+            let date = expense.date, isLast = (expense.repeatsMonthly == true || isStopped(expense)) && !hasTwin(expense, in: context)
             original = isLast ? expense.fixedID.map { ($0, date) } : nil
         }
 

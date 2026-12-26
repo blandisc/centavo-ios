@@ -23,7 +23,9 @@ enum Kind: String, CaseIterable {
     }
 }
 
-struct Failure: Hashable { let what: String, detail: String }
+/// `isAccepted`: los dos cambiaron el mismo cobro sin saber del otro. Queda repetido a propósito: antes repetido que
+/// perdido. Se cuenta aparte.
+struct Failure: Hashable { let what: String, detail: String; var isAccepted = false }
 
 /// Una historia de dos iPhone y lo que tenía que quedar al final.
 @MainActor
@@ -46,6 +48,7 @@ final class Story {
     /// Los que alguien borró alguna vez: pueden no estar. Los que volvieron después (deshacer, respaldo) pueden estar.
     private var deleted = Set<String>(), mayReturn = Set<String>()
     private var plain: [String: Bool] = [:]
+    private var changedBy: [String: Set<Int>] = [:]
     private var movedBy: [String: [(Int, Date)]] = [:], corrections: [String: [Decimal]] = [:]
     private var restores = 0, restoredEarly = false
     private var restored: Bool { restores > 0 }
@@ -198,6 +201,7 @@ final class Story {
                 #endif
                 #endif
             }
+            changedBy[named, default: []].insert(step.phone)
             movedBy[named, default: []].append((step.phone, one.date))
             return " \(one.merchant): del \(Self.show(from)) al \(Self.show(one.date))"
         case .delete:
@@ -213,6 +217,9 @@ final class Story {
             undoable[step.phone] = (Fields(one), named, wasOriginal)
             // Se ven dos del mismo cobro y se quita uno: el otro se tiene que quedar.
             let alike = phone.all.filter { name($0) == named }.count
+            changedBy[named, default: []].insert(step.phone)
+            // El que se movió es el que se quitó: el otro se queda en su día.
+            movedBy[named]?.removeAll { $0.0 == step.phone }
             if alike == 1 { deleted.insert(named) }
             if alike == 1, wasOriginal, let id = one.fixedID { series[id]?.isOver = true }
             try phone.use {
@@ -228,7 +235,7 @@ final class Story {
         case .undo:
             guard let (fields, named, _) = undoable.removeValue(forKey: step.phone) else { return nil }
             let one = fields.make()
-            if let named { mayReturn.insert(named); undoneBy[named, default: []].insert(step.phone) }
+            if let named { mayReturn.insert(named); changedBy[named, default: []].insert(step.phone); undoneBy[named, default: []].insert(step.phone) }
             try phone.use {
                 context.insert(one)
                 #if SIN_AVISOS
@@ -260,6 +267,7 @@ final class Story {
                 #endif
                 #endif
             }
+            changedBy[named, default: []].insert(step.phone)
             corrections[named, default: []].append(amount)
             return " de \(one.merchant) del \(Self.show(one.date)): \(amount)"
         case .stop:
@@ -364,6 +372,7 @@ final class Story {
                 try phone.download(.max, &azar)
                 phone.syncKeys()
                 try open(phone)
+                if tells, CommandLine.arguments.contains("--detalle") { print("— vuelta \(round), \(Self.show(now))"); tell(phone) }
             }
             if phones.allSatisfy(\.isQuiet) { return nil }
         }
@@ -382,6 +391,7 @@ final class Story {
             if count == 0, !deleted.contains(text) { return Failure(what: "SE PERDIÓ un gasto", detail: text) }
             if count > 1, undoneBy[text]?.count != 2, !restoredEarly { return Failure(what: "REPETIDO un gasto", detail: text) }
         }
+        var accepted: Failure?
         for (id, one) in series.sorted(by: { $0.key < $1.key }) {
             let dates = RecurringSchedule.dates(rule: one.rule, anchor: one.first, day: one.day, after: one.first, through: now, calendar: Self.calendar)
             let title = rows[id + "|original"]?.first?.merchant ?? id
@@ -389,16 +399,22 @@ final class Story {
                 let count = rows[named]?.count ?? 0, what = "\(title) del \(Self.show(date))"
                 if count == 0, !deleted.contains(named), !one.isOver, date <= now { return Failure(what: "SE PERDIÓ un cobro", detail: what) }
                 let moves = movedBy[named] ?? []
-                if count > 1, !restoredEarly, undoneBy[named]?.count != 2 { return Failure(what: Set(moves.map(\.0)).count > 1 ? "REPETIDO, movido en los dos" : "REPETIDO un cobro", detail: what) }
-                if count == 1, deleted.contains(named), !mayReturn.contains(named), moves.isEmpty, corrections[named] == nil {
+                if count > 1, restoredEarly || changedBy[named]?.count == 2 {
+                    accepted = Failure(what: restoredEarly ? "aparte: repetido, se restauró sin haber recibido todo" : "aparte: repetido, cambiado distinto en los dos",
+                                       detail: what, isAccepted: true)
+                    continue
+                }
+                if count > 1 { return Failure(what: "REPETIDO un cobro", detail: what) }
+                if count == 1, deleted.contains(named), !mayReturn.contains(named), changedBy[named]?.count != 2 {
+                    if restoredEarly { accepted = Failure(what: "aparte: volvió, se restauró sin haber recibido todo", detail: what, isAccepted: true); continue }
                     return Failure(what: "VOLVIÓ uno borrado", detail: what)
                 }
-                guard let row = rows[named]?.first, !restored, !deleted.contains(named) else { continue }
+                guard let row = rows[named]?.first, !restored, changedBy[named]?.count == 1, !deleted.contains(named) else { continue }
                 if moves.count == 1, abs(row.date.timeIntervalSince(moves[0].1)) > 90 { return Failure(what: "VOLVIÓ a su día uno movido", detail: what) }
                 if let said = corrections[named], said.count == 1, row.amount != said[0] { return Failure(what: "SE PERDIÓ una corrección", detail: what) }
             }
         }
-        return nil
+        return accepted
     }
 
     private func tell(_ phone: Phone) {

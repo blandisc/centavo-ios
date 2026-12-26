@@ -66,8 +66,9 @@ func split(from: UInt64, total: UInt64) throws {
         }
     }
     let clashed = found.removeValue(forKey: "choca")?.count ?? 0
-    let bad = found.values.map(\.count).reduce(0, +)
-    print("dos-iphone: \(total) historias en \(Int(Date().timeIntervalSince(start))) s, \(clashed) con choque, \(bad) mal")
+    let apart = found.filter { $0.key.hasPrefix("aparte") }.values.map(\.count).reduce(0, +)
+    let bad = found.values.map(\.count).reduce(0, +) - apart
+    print("dos-iphone: \(total) historias en \(Int(Date().timeIntervalSince(start))) s, \(clashed) con choque, \(bad) mal, \(apart) aparte")
     for (what, all) in found.sorted(by: { $0.value.count > $1.value.count }) {
         let few = all.sorted { $0.seed < $1.seed }.prefix(4).map { "\($0.seed)" }.joined(separator: ", ")
         print("  \(what): \(all.count) (semillas \(few))")

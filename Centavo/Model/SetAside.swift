@@ -79,6 +79,8 @@ extension RecurringExpenses {
             let isMissed: Bool
             if one.repeatsMonthly == true {
                 if originals[id]?.isGone == true || stops[id] != nil { continue }
+                // Corrected on both, the last one said rules (`resolveTwins`).
+                if entry.byHand, let note = originals[id], !FixedTwins.isSame(note.date, one.date) { continue }
                 let there = all.filter { $0.fixedID == id && ($0.repeatsMonthly == true || $0.fixedOf == id) }
                 let says = there.contains { words($0) == words(one) } || there.contains { FixedTwins.isSame($0.date, one.date) }
                 isMissed = there.isEmpty ? !plans.contains(id) : entry.byHand && !says && there.contains { FixedTwins.areTwins($0.date, one.date) }
@@ -88,7 +90,7 @@ extension RecurringExpenses {
                 let mover = moved.contains(entry.charge) ? gone[entry.charge] ?? nil : nil
                 let isHere = charges.contains(entry.charge) || mover.map(rows.contains) == true
                 let isSaid = all.contains { $0.fixedOf == of && chargeID($0) == chargeID(one) && words($0) == words(one) }
-                isMissed = !rows.contains(id) && (series.contains(of) || plans.contains(of)) && (entry.byHand ? !isSaid : !isHere)
+                isMissed = !rows.contains(id) && (series.contains(of) || plans.contains(of) || all.contains { $0.fixedOf == of }) && (entry.byHand ? !isSaid : !isHere)
             }
             var entry = entry
             guard isMissed else { entry.missedSince = nil; left.append(entry); continue }
