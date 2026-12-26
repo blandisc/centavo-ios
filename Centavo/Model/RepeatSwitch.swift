@@ -358,14 +358,14 @@ enum RepeatSwitch {
             let of: String? = old
             for copy in (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedOf == of }))) ?? [] {
                 copy.fixedOf = newID
-                if copy.fixedID == old { copy.fixedID = UUID().uuidString }
+                if copy.fixedID == old { copy.fixedID = RecurringExpenses.noLongerFirst(of: newID) }
             }
         }
         for (_, row) in paid where row !== original {
             // The other iPhone's own of the first one may still repeat here: two of them, and each took the other for its copy.
             if row.repeatsMonthly == true {
                 RecurringExpenses.stopRepeating(row)
-                row.fixedID = nil
+                row.fixedID = RecurringExpenses.noLongerFirst(of: newID)
             }
             row.isRepeat = true
             row.fixedOf = newID

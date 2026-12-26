@@ -1724,6 +1724,11 @@ struct ExpenseEditorView: View {
             let isDayEnd = !Calendar.current.isDate(last, inSameDayAs: last.addingTimeInterval(1))
             expense.repeatsThrough = last.addingTimeInterval(isDayEnd ? -1 : 1)
         }
+        if expense.repeatsMonthly != true, expense.fixedOf != nil {
+            // It was a charge of another that stopped: from now on it is a first one, of its own.
+            (expense.isRepeat, expense.fixedOf) = (nil, nil)
+            if ChargeName(expense.fixedID) != nil { expense.fixedID = UUID().uuidString }
+        }
         expense.repeatsMonthly = true
         expense.repeatRule = rule.stored
         // The day of the month matters only to what repeats by months.

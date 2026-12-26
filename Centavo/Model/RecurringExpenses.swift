@@ -18,6 +18,13 @@ enum RecurringExpenses {
             predicate: #Predicate { $0.repeatsMonthly == true }
         ))
         var changed = false
+        // iCloud mixes what two iPhones said of one row, field by field: noted by itself again on one, and as a
+        // charge of the other one's first on the other. It repeats, so it is the first of that series (2026-12-25).
+        for original in originals {
+            guard let of = original.fixedOf ?? seriesOnceIts(original.fixedID) else { continue }
+            (original.fixedID, original.fixedOf, original.isRepeat) = (of, nil, nil)
+            changed = true
+        }
         // Each original gets its own id the first time, so two that look the same («Colegio»,
         // $5,000 twice) each log their copy.
         for original in originals where original.fixedID == nil {
@@ -903,7 +910,7 @@ enum RecurringExpenses {
                 // Nor one of another day: two iPhones went on from a different payment of the same thing (2026-12-25).
                 if twin.cameFromWallet || !FixedTwins.areTwins(twin.date, twins[keep].date) {
                     stopRepeating(twin)
-                    twin.fixedID = UUID().uuidString
+                    twin.fixedID = noLongerFirst(of: twin.fixedID)
                 } else {
                     drop(twin)
                 }
@@ -916,9 +923,14 @@ enum RecurringExpenses {
 
     /// Days apart and with nothing that tells them apart, they may be one payment, before and after a backup.
     /// Another payment of the series says something else, or came about a month away.
+    /// So does another charge of its own rule: two iPhones that each changed how it is noted went on from different
+    /// ones, and both kept writing (2026-12-25).
     private static func mayBeOne(_ one: Expense, _ other: Expense) -> Bool {
-        one.rawAmount == other.rawAmount && one.rawNotice == other.rawNotice
-            && abs(one.date.timeIntervalSince(other.date)) < 20 * 86_400
+        let (first, last) = one.date < other.date ? (one, other) : (other, one)
+        return one.rawAmount == other.rawAmount && one.rawNotice == other.rawNotice
+            && last.date.timeIntervalSince(first.date) < 20 * 86_400
+            && !RecurringSchedule.dates(rule: first.rule, anchor: first.date, day: first.repeatDay, after: first.date.addingTimeInterval(3_600),
+                                        through: last.date.addingTimeInterval(1)).contains { abs($0.timeIntervalSince(last.date)) < 2 }
     }
 
     /// The ones to leave one of, together.
@@ -1036,6 +1048,17 @@ enum RecurringExpenses {
     }
 
     // MARK: Stopping and finding the original
+
+    /// `id` is given up by the first of a series that goes on from another of its charges: the new one says which
+    /// series it was, so if iCloud leaves it on the row that does repeat, it is known whose first it is.
+    static func noLongerFirst(of id: String?) -> String {
+        [id, UUID().uuidString].compactMap { $0 }.joined(separator: "~")
+    }
+
+    private static func seriesOnceIts(_ id: String?) -> String? {
+        guard let id, let end = id.firstIndex(of: "~") else { return nil }
+        return String(id[..<end])
+    }
 
     /// «Dejar de repetir»: what's to come stops, and the original keeps counting as the fixed
     /// charge it was (2026-11-02, second audit: rent of $8,000 turned into everyday spending on
