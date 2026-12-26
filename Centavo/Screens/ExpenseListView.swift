@@ -1848,12 +1848,12 @@ private extension ExpenseListView {
             searchOpen = false
             (model.searchText, model.query) = ("", "")
             goToMonth(0)
-            model.topsAsked += 1
+            // The calendar first, while the sheet still covers it, and going up last: opened once at the top,
+            // iOS 26 kept the place of the rows below as it grew, and left it out of sight (2026-12-25).
+            model.carousel.go(to: CarouselMotion.pageCount - 1, reduceMotion: true)
             Task {
-                // At the top first, and only then to the calendar: with both at once, iOS 26 kept the place
-                // of the rows below while the calendar grew, and left it out of sight (2026-12-25).
                 try? await Task.sleep(for: Theme.Motion.News.handoff)
-                model.carousel.go(to: CarouselMotion.pageCount - 1, reduceMotion: reduceMotion)
+                model.topsAsked += 1
             }
         // They open where they are read (`NewsLine`); from the sheet, the mail and the page do too.
         case .backup, .privacy, .report: break

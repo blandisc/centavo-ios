@@ -27,6 +27,7 @@ final class DailyBackupTests: XCTestCase {
         // Más allá de hoy: al restaurar se anota lo que ya tocaba, y esta fecha avanzaría.
         expense.repeatsThrough = Date(timeIntervalSinceReferenceDate: 4_000_000_000)
         expense.repeatDay = 31
+        expense.fixedID = "la-serie"
         expense.repeatRule = "cada-2-meses"
         expense.isRepeat = false
         expense.displayName = "Taquería El Güero"
