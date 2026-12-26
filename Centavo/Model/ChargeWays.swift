@@ -51,7 +51,7 @@ enum ChargeWays {
             guard now.timeIntervalSince(since) >= patience else { waits[id] = min(since, now); continue }
             if try takeUp(one, since: since, in: context, calendar: calendar) { changed = true; continue }
             // Turned into a charge on both iPhones, after correcting it on one: it goes on as the other's.
-            if originals.contains(where: { one.recognizes($0.merchant) }) || left.contains(where: { one.recognizes($0.merchant) }) { continue }
+            if isAnother(one, originals: originals, plans: left) { continue }
             if let plan = plan(for: one, after: since, calendar: calendar) { new.append(plan) }
         }
         note(waits)
@@ -75,6 +75,16 @@ enum ChargeWays {
         return true
     }
 
+    /// Turned on with one price here and another there, one expense left two choices, and it repeats by one of them:
+    /// the other is no charge. Two alike cost the same, and there each one is its own (2026-12-26).
+    private static func isAnother(_ one: Subscription, originals: [Expense], plans: [FixedPlan]) -> Bool {
+        let terms = one.current
+        func isIt(_ merchant: String, _ amount: Decimal, _ first: Date) -> Bool {
+            amount != terms.value && Calendar.current.isDate(first, inSameDayAs: terms.first) && one.recognizes(merchant)
+        }
+        return originals.contains { isIt($0.merchant, $0.amount, $0.date) } || plans.contains { isIt($0.merchant, $0.value, $0.firstDate) }
+    }
+
     /// With no expense of it left, from its next day on.
     private static func plan(for one: Subscription, after since: Date, calendar: Calendar) -> FixedPlan? {
         let terms = one.current, rule = terms.repeatRule
@@ -91,7 +101,7 @@ enum ChargeWays {
     static func onTheirWay(originals: [Expense], plans: [FixedPlan], now: Date) -> [FixedPlan] {
         let here = Set(originals.compactMap(\.fixedID) + plans.map(\.id.uuidString))
         return Subscription.everyone(SubscriptionBook.stored)
-            .filter { $0.way == .alone && !here.contains($0.id.uuidString) }
+            .filter { $0.way == .alone && !here.contains($0.id.uuidString) && !isAnother($0, originals: originals, plans: plans) }
             .compactMap { plan(for: $0, after: now, calendar: .current) }
     }
 
@@ -130,26 +140,34 @@ enum ChargeWays {
 
     /// The id of a series that begins on an expense: the same on two iPhones that turn it on without a network.
     ///
-    /// Two expenses alike in everything (two children, the same school) are two charges: the second takes another
-    /// number, or only one of them was noted each month and stopping one stopped both (2026-12-26, independent review).
+    /// Two expenses alike in everything (two children, the same school) are two charges: with one id for both, only one
+    /// was noted each month and stopping one stopped both (2026-12-26, independent review). One being written now is
+    /// nobody else's, and of two of the same thousandth nothing says which one the other iPhone turned on: each takes its own.
     static func id(from expense: Expense, in context: ModelContext) -> String {
-        let all = Subscription.everyone(SubscriptionBook.stored)
+        if expense.persistentModelID.storeIdentifier == nil { return UUID().uuidString }
         // Of one that stopped, it goes on being that one.
         if let own = expense.fixedID, RecurringExpenses.isStopped(expense) || expense.fixedOf == nil, let id = UUID(uuidString: own),
-           !all.contains(where: { $0.id == id && $0.isWaiting }) { return own }
-        let second = expense.date.timeIntervalSinceReferenceDate.rounded(.down), amount = PairedSave.Row.text(expense.amount)
+           !SubscriptionBook.saved.contains(where: { $0.id == id }) { return own }
+        func thousandth(_ date: Date) -> Int { Int((date.timeIntervalSinceReferenceDate * 1_000).rounded(.down)) }
+        let second = expense.date.timeIntervalSinceReferenceDate.rounded(.down)
+        let amount = PairedSave.Row.text(expense.amount)
         let from = Date(timeIntervalSinceReferenceDate: second - 1), to = Date(timeIntervalSinceReferenceDate: second + 2)
         let near = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.date > from && $0.date < to }))) ?? []
-        let alike = near.filter {
+        let isAlone = !near.contains {
             $0 !== expense && $0.merchant == expense.merchant && PairedSave.Row.text($0.amount) == amount
-                && $0.date.timeIntervalSinceReferenceDate.rounded(.down) == second
+                && thousandth($0.date) == thousandth(expense.date)
         }
-        let used = Set(alike.compactMap(\.fixedID)), living = Set(all.filter { $0.way == .alone || $0.isWaiting }.map(\.id.uuidString))
-        let text = "\(Int(second))|\(expense.merchant)|\(amount)"
-        let names = (1...alike.count + 1).map { StableID.uuid(of: $0 == 1 ? text : "\(text)|\($0)").uuidString }
-        // One that is living with nobody alike here is this very one, turned on there: its news came first.
-        return names.enumerated().first { place, name in
-            !used.contains(name) && (!living.contains(name) || alike.count <= place)
-        }?.element ?? UUID().uuidString
+        let id = StableID.uuid(of: "\(thousandth(expense.date))|\(expense.merchant)|\(amount)").uuidString
+        let same: String? = id
+        let holders = (try? context.fetch(FetchDescriptor<Expense>(predicate: #Predicate { $0.fixedID == same || $0.fixedOf == same }))) ?? []
+        return isAlone && !holders.contains { $0 !== expense } ? id : UUID().uuidString
+    }
+
+    /// The moment of an expense written by hand. One picked in the calendar is on the exact minute: written on each
+    /// iPhone, two alike were told apart by nothing. In the middle of a thousandth, which iCloud's rounding never crosses.
+    static func moment(_ date: Date) -> Date {
+        let second = date.timeIntervalSinceReferenceDate.rounded(.down)
+        guard date.timeIntervalSinceReferenceDate - second < 0.000_001 else { return date }
+        return Date(timeIntervalSinceReferenceDate: second + (Double(Int.random(in: 0..<1_000)) + 0.5) / 1_000)
     }
 }

@@ -90,6 +90,35 @@ import Testing
         #expect(ways(SubscriptionMerge.restoring("", over: Subscription.encode([alone, waiting]), staying: true, now: at(20))) == [nil, Subscription.Way.none])
     }
 
+    /// Cambiarlo a «Solo» en un iPhone no le quita el símbolo que eligió en el otro.
+    @Test func theSymbolStaysWhenTheOtherSaysNone() {
+        var one = sub("Cine")
+        (one.icon, one.color) = ("film", 3)
+        let result = both([one], [edited(one, at(11)) { ($0.icon, $0.color) = ("", 0) }])
+        #expect(result.map(\.icon) == ["film"])
+        #expect(result.map(\.color) == [3])
+    }
+
+    /// Dos pagos iguales en todo: cada cobro reconoce el suyo, y nunca toma el del otro, ni cuando el suyo ya no está.
+    @Test func ofTwoAlikeEachKeepsItsOwnPayment() {
+        let one = UUID(), other = UUID()
+        func paid(_ index: Int, _ id: UUID) -> SubscriptionPayment {
+            .init(index: index, date: at(2), amount: 100, currency: "MXN", merchant: "Cine", isFixed: true, series: id.uuidString, isKept: true)
+        }
+        var mine = sub("Cine"), its = sub("Cine")
+        (mine.id, its.id) = (one, other)
+        let due = mine.dues(in: DateInterval(start: at(1), end: at(3)))[0].date
+        mine.join(paid(1, one), to: due)
+        its.join(paid(0, other), to: due)
+        func found(_ all: [Subscription], _ payments: [SubscriptionPayment]) -> [UUID: Int] {
+            let window = DateInterval(start: at(1), end: at(3))
+            return SubscriptionCharges.resolve(all, payments: payments, covering: window, in: window, now: at(3))
+                .reduce(into: [:]) { $0[$1.subscription] = $1.payment?.index }
+        }
+        #expect(found([mine, its], [paid(0, other), paid(1, one)]) == [one: 1, other: 0])
+        #expect(found([mine], [paid(0, other)]).isEmpty)
+    }
+
     @Test func whatWasSaidOfEachChargeStaysFromBoth() {
         let one = sub("Cine")
         let payment = SubscriptionPayment(index: 0, date: at(2), amount: 100, currency: "MXN", merchant: "CINE")

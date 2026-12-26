@@ -75,6 +75,10 @@ public enum SubscriptionMerge {
         let isOnesContent = rank(one, "changed", then: said(one)) >= rank(other, "changed", then: said(other))
         let (newer, older) = isOnesContent ? (one, other) : (other, one)
         var merged = newer.filter { !state.contains($0.key) }
+        // Noted by itself, it says no symbol: the one it has waiting for its payment stays.
+        if merged["icon"] as? String == "", let icon = older["icon"] as? String, !icon.isEmpty {
+            (merged["icon"], merged["color"]) = (icon, older["color"])
+        }
         // What was said of each charge, from both; of the same one, the newer.
         let marks = (older["marks"] as? Item ?? [:]).merging(newer["marks"] as? Item ?? [:]) { _, new in new }
         merged["marks"] = marks

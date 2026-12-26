@@ -339,6 +339,13 @@ struct NewChargeSheet: View {
             saveWaiting(amount)
             return
         }
+        // Its expense, about to get here from the other iPhone, would bring back what is changed now.
+        if let editing, !FixedPlan.saved.contains(where: { $0.id == editing.id }) {
+            problem = SaveProblem(title: "No se guardó el cobro",
+                                  detail: String(localized: "Este cobro todavía viene de tu otro iPhone. Podrás cambiarlo en cuanto llegue."),
+                                  retry: nil)
+            return
+        }
         let categoryName = category.trimmingCharacters(in: .whitespaces)
         let cardName = card.trimmingCharacters(in: .whitespaces)
         var plan = FixedPlan(

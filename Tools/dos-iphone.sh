@@ -15,7 +15,7 @@ FILES="RecurringExpenses Expense FixedExpenses PairedSave CurrencyPreference Bud
 traer() { if [ -n "$REF" ]; then git show "$REF:$1"; else cat "$1"; fi; }
 poner() { local t="$DIR/.nuevo"; cat > "$t"; if ! cmp -s "$t" "$1" 2>/dev/null; then mv "$t" "$1"; else rm "$t"; fi; }
 for f in $FILES; do
-    if traer "Centavo/Model/$f.swift" > "$DIR/.trae" 2>/dev/null; then sed 's/UUID()/Azar.uuid()/g' "$DIR/.trae" | poner "$DIR/Sources/DosIPhone/$f.swift"
+    if traer "Centavo/Model/$f.swift" > "$DIR/.trae" 2>/dev/null; then sed -E -e 's/UUID\(\)/Azar.uuid()/g' -e 's/random\(in: ([A-Za-z0-9_.<]+)\)/random(in: \1, using: \&Azar.app)/g' "$DIR/.trae" | poner "$DIR/Sources/DosIPhone/$f.swift"
     else rm -f "$DIR/Sources/DosIPhone/$f.swift"; fi
 done
 rm -f "$DIR/Sources/DosIPhone/AppClock.swift"

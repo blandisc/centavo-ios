@@ -390,9 +390,13 @@ public struct SubscriptionPayment: Hashable, Sendable {
     /// Written down by the app, or the one it copies. It is a subscription's only when it was said
     /// so (`Mark`): never recognized by itself, or it would hide a charge still to come.
     public let isFixed: Bool
+    /// The id of what it is a charge of, if the app wrote it down or keeps it as one.
+    public let series: String?
+    /// That one goes on: its charge never pays another's, however alike.
+    public let isKept: Bool
 
     public init(index: Int, date: Date, amount: Decimal, currency: String, merchant: String, isSubscription: Bool = false,
-                isFixed: Bool = false) {
+                isFixed: Bool = false, series: String? = nil, isKept: Bool = false) {
         self.index = index
         self.date = date
         self.amount = amount
@@ -400,5 +404,7 @@ public struct SubscriptionPayment: Hashable, Sendable {
         self.merchant = merchant
         self.isSubscription = isSubscription
         self.isFixed = isFixed
+        self.series = series
+        self.isKept = isKept
     }
 }

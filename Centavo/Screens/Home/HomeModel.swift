@@ -154,7 +154,8 @@ final class HomeModel {
         let paid = SubscriptionBook.budgetPart(subscriptions, rows: rows, primary: primary, month: inputs.viewed,
                                                now: inputs.now, in: context).paid
         let pace = TodayBudget.pace(budget: BudgetStore.amount(from: inputs.budget), rows: rows,
-                                    originals: originals, plans: FixedPlan.decode(inputs.plans),
+                                    originals: originals,
+                                    plans: withOnTheirWay(FixedPlan.decode(inputs.plans), originals: originals, now: inputs.now),
                                     primary: primary, month: inputs.viewed, now: inputs.now,
                                     mode: AllowanceMode(stored: inputs.mode), history: inputs.history,
                                     subscriptions: subscriptions, in: context)

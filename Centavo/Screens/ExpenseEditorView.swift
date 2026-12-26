@@ -1830,7 +1830,7 @@ struct ExpenseEditorView: View {
                 currencyMarker: currency,
                 merchant: name,
                 card: cardName.isEmpty ? nil : cardName,
-                date: date,
+                date: ChargeWays.moment(date),
                 category: categoryName.isEmpty ? nil : categoryName
             )
             // A place picked from the suggestions reads as it did before.

@@ -147,7 +147,9 @@ enum RepeatSwitch {
             if state == .alone, how != nil { return { SubscriptionBook.describe(id, like: expense, now: now) } }
             return { SubscriptionBook.choose(how == nil ? .none : .alone, for: id, like: expense, now: now) }
         case (.off, .payment):
-            return { wait(for: expense, rule: choice.rule, takesEarlier: choice.takesEarlier, sent: sent, in: context,
+            // Before it is saved: one being written now takes an id of its own.
+            let id = ChargeWays.id(from: expense, in: context)
+            return { wait(for: expense, as: id, rule: choice.rule, takesEarlier: choice.takesEarlier, sent: sent, in: context,
                           primary: primary, now: now) }
         case (.alone, .payment):
             let made = waiting(from: expense, rule: choice.rule, dateUnchanged: dateUnchanged, in: context, primary: primary, now: now)
@@ -200,14 +202,13 @@ enum RepeatSwitch {
     }
 
     /// An expense starts one that waits for its next payment.
-    private static func wait(for expense: Expense, rule: RepeatRule, takesEarlier: Bool, sent: String?, in context: ModelContext,
+    private static func wait(for expense: Expense, as id: String, rule: RepeatRule, takesEarlier: Bool, sent: String?, in context: ModelContext,
                              primary: String, now: Date) {
         let earlier = takesEarlier ? earlier(of: expense, rule: rule, sent: sent, in: context, primary: primary) : []
         let start = Calendar.current.date(byAdding: .month, value: -1, to: earlier.first?.due ?? expense.date) ?? expense.date
         let near = rows(from: start, to: max(now, expense.date).addingTimeInterval(1), in: context)
         let all = SubscriptionBook.saved
         let look = SubscriptionWords.look(for: expense.shownName, among: all)
-        let id = ChargeWays.id(from: expense, in: context)
         var made = Subscription.marking(SubscriptionBook.payment(expense, primary: primary), name: expense.shownName, icon: look.icon,
                                         color: look.color, rule: rule, counts: !expense.isUncounted, earlier: earlier,
                                         payments: SubscriptionBook.payments(near, primary: primary), now: now)

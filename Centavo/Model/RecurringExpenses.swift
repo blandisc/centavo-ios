@@ -964,7 +964,7 @@ enum RecurringExpenses {
                 // Nor one of another day: two iPhones went on from a different payment of the same thing (2026-12-25).
                 if twin.cameFromWallet || !FixedTwins.areTwins(twin.date, twins[keep].date) {
                     stopRepeating(twin)
-                    twin.fixedID = noLongerFirst(of: twin.fixedID)
+                    twin.fixedID = asCharge(twin)
                 } else {
                     drop(twin)
                 }
@@ -989,7 +989,7 @@ enum RecurringExpenses {
             stays.repeatsThrough = its.compactMap(\.repeatsThrough).max()
             for other in others {
                 stopRepeating(other)
-                other.fixedID = noLongerFirst(of: other.fixedID)
+                other.fixedID = asCharge(other)
             }
             return others
         }
@@ -1133,9 +1133,19 @@ enum RecurringExpenses {
         [id, UUID().uuidString].compactMap { $0 }.joined(separator: "~")
     }
 
+    /// The same of one that started a series by itself while its first expense was on its way: it is the charge of that
+    /// day, and with the other iPhone's own of it only one stays (2026-12-26).
+    private static func asCharge(_ one: Expense) -> String {
+        let nine = Calendar.current.date(bySettingHour: 9, minute: 0, second: 0, of: one.date) ?? one.date
+        guard !one.cameFromWallet, let of = one.fixedID, tieBreakRange.contains(one.date.timeIntervalSince(nine)) else {
+            return noLongerFirst(of: one.fixedID)
+        }
+        return ChargeName(due: one.date, own: "\(UUID().uuidString)~\(of)", calendar: .current).id
+    }
+
     private static func seriesOnceIts(_ id: String?) -> String? {
         guard let id, let end = id.firstIndex(of: "~") else { return nil }
-        return String(id[..<end])
+        return ChargeName(id) == nil ? String(id[..<end]) : String(id[id.index(after: end)...])
     }
 
     /// «Dejar de repetir»: what's to come stops, and the original keeps counting as the fixed

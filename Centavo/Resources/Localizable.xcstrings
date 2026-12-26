@@ -6149,6 +6149,18 @@
         }
       }
     },
+    "Este cobro todavía viene de tu otro iPhone. Podrás cambiarlo en cuanto llegue." : {
+      "comment" : "Fixed expense sheet: alert detail",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This charge is still on its way from your other iPhone. You can change it as soon as it gets here."
+          }
+        }
+      }
+    },
     "Este es el paso que nadie adivina: hay que tocar la burbuja una segunda vez para elegir qué dato del pago va en cada lugar." : {
       "comment" : "Setup guide (Connect Wallet), iOS 26 step-by-step: note.",
       "extractionState" : "manual",

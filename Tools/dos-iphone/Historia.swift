@@ -15,6 +15,8 @@ enum Kind: String, CaseIterable {
     case toSolo = "elige «Solo»", toPayment = "elige «Cuando llegue mi pago»", deleteIts = "borra el que lleva la serie", rows = "sincroniza gastos"
     // Con `--detiene` y con `--cortas`.
     case halt = "toca «Dejar de repetir»", fix = "corrige el monto en la hoja"
+    // Con `--iguales`: dos cobros iguales en todo, de un mes pasado.
+    case twins = "anota dos cobros iguales"
 
     var weight: Int {
         if Story.switches {
@@ -25,6 +27,7 @@ enum Kind: String, CaseIterable {
             case .plan: 3
             case .plain, .rule: 2
             case .halt, .fix: Story.stops ? 3 : 0
+            case .deleteIts: Story.twins ? 2 : 0
             default: 0
             }
         }
@@ -51,11 +54,18 @@ final class Story {
     static let calendar = Calendar.current
     static let hasZones = CommandLine.arguments.contains("--zonas"), hasOld = CommandLine.arguments.contains("--con-454")
     /// Se cambia entre «Solo» y «Cuando llegue mi pago». Nadie borra ni mueve: todo lo que se vio tiene que quedar.
-    nonisolated static let switches = CommandLine.arguments.contains("--cambia") || isShort
+    nonisolated static let switches = CommandLine.arguments.contains("--cambia") || isShort || twins
+    /// Empieza con dos cobros iguales en todo: mismo comercio, monto, día y periodo, en un iPhone o uno en cada uno.
+    nonisolated static let twins = CommandLine.arguments.contains("--iguales")
+    private static let twin = "serie igual"
+    /// Lo último que se dijo de cada uno, por su identificador. `nil`: se borró, y puede seguir o no.
+    private var twinLives: [String: Bool?] = [:]
+    /// De qué series se vio cada cobro igual, y cuántos se borraron a mano.
+    private var twinSeries: [String: Set<String>] = [:], twinDeleted: [String: Int] = [:]
     /// Todas las combinaciones cortas, una por número (`--cortas <pasos>`), y no al azar.
     nonisolated static let isShort = CommandLine.arguments.contains("--cortas")
     /// También se deja de repetir y se corrige desde la hoja. Aparte, para que las historias fijas de `--cambia` sigan siendo las mismas.
-    nonisolated static let stops = CommandLine.arguments.contains("--detiene") || isShort
+    nonisolated static let stops = CommandLine.arguments.contains("--detiene") || isShort || twins
     /// Lo último que se dijo de cada serie, en cualquiera de los dos: que ya no se repite, o cómo se anota.
     private var isHalted: [String: Bool] = [:]
     /// Los que se borraron a mano, y las series que se fueron con ellos.
@@ -141,7 +151,7 @@ final class Story {
         let all = choices(isAlone: isAlone, length: length), base = UInt64(all.count)
         func one(_ kind: Kind, _ phone: Int, _ a: UInt64 = 1, _ b: UInt64) -> Step { Step(kind: kind, phone: phone, a: a, b: b) }
         // Cada semana, desde hoy: ya anotó el primero.
-        var steps = [one(.plan, 0, 1, 12 * 97 + 12 * index)], rest = isAlone ? index : index / 2
+        var steps = [twins ? one(.twins, 0, index &* 0x9E37_79B9 >> 7, index &* 0xBF58_476D >> 5) : one(.plan, 0, 1, 12 * 97 + 12 * index)], rest = isAlone ? index : index / 2
         if !isAlone, index % 2 == 1 { steps += [one(.rows, 0, 1, index), one(.keys, 0, 1, index), one(.keys, 1, 1, index), one(.rows, 1, 1, index)] }
         for place in 0..<length {
             let (kind, phone) = all[Int(rest % base)]
@@ -161,7 +171,7 @@ final class Story {
         let more: [Kind] = switches ? [] : seed % 3 == 1 ? [.backup, .restore, .restore, .open, .down] : seed % 3 == 2 ? [.move, .correct, .delete, .open, .down] : []
         let bag = Kind.allCases.flatMap { kind in Array(repeating: kind, count: kind.weight + 4 * more.filter { $0 == kind }.count) }
         func one(_ kind: Kind, _ phone: Int, _ b: UInt64? = nil) -> Step { Step(kind: kind, phone: phone, a: azar.next(), b: b ?? azar.next()) }
-        var start = [one(.plan, 0), one(.plain, 1, 0)]
+        var start = [one(twins ? .twins : .plan, 0), one(.plain, 1, 0)]
         // La mitad empieza como pasa de verdad: los dos sabían del cobro y cada quien lo anotó sin ver al otro.
         if seed % 2 == 0 {
             start += [one(.keys, 0), one(.keys, 1), one(.wait, 0), one(.open, 0), one(.open, 1)]
@@ -227,7 +237,63 @@ final class Story {
 
     /// De cada gasto, cuál es: el pago por su nombre, lo que anotó la app por su día.
     private func label(_ one: Expense) -> String { one.rawAmount ?? "\(one.merchant) del \(Self.show(one.date))" }
-    private func see(_ phone: Phone) { if Self.switches { seenRows.formUnion(phone.all.map(label)) } }
+    private func see(_ phone: Phone) {
+        guard Self.switches else { return }
+        seenRows.formUnion(phone.all.map(label))
+        for one in phone.all where one.merchant == Self.twin && one.isRepeat == true && one.fixedOf != one.fixedID {
+            if let of = one.fixedOf { twinSeries[label(one), default: []].insert(of) }
+        }
+    }
+
+    /// De dos iguales, cada uno sigue o para por lo suyo, y de los dos queda cada cobro.
+    private func checkTwins() -> Failure? {
+        let rows = phones[0].all.filter { $0.merchant == Self.twin }
+        let originals = rows.filter { $0.repeatsMonthly == true }.compactMap(\.fixedID)
+        let plans = FixedPlan.decode(phones[0].setting(FixedPlan.key)).filter { $0.merchant == Self.twin }.map(\.id.uuidString)
+        let waiting = Subscription.decode(phones[0].setting(Subscription.key)).filter { $0.name == Self.twin && !$0.isCancelled(now: now) }.map(\.id.uuidString)
+        let ways = originals + plans + waiting
+        if let other = ways.first(where: { twinLives[$0] == nil }) { return Failure(what: "IGUALES: aparece otro cobro", detail: other) }
+        if twinLives["faltó"] != nil { return Failure(what: "IGUALES: los dos quedaron en uno", detail: "\(twinLives.count - 1)") }
+        for (id, lives) in twinLives.sorted(by: { $0.key < $1.key }) {
+            let count = ways.filter { $0 == id }.count
+            if count > 1 { return Failure(what: "IGUALES: uno de dos maneras", detail: id) }
+            if lives == true, count == 0 { return Failure(what: "IGUALES: uno dejó de repetirse", detail: id) }
+            if lives == false, count == 1 { return Failure(what: "IGUALES: sigue el que se detuvo", detail: id) }
+        }
+        let count = Dictionary(grouping: rows, by: label).mapValues(\.count)
+        let paid = Set(rows.filter(\.cameFromWallet).map { Self.show($0.date) })
+        for (one, of) in twinSeries.merging([Self.twin + " del " + Self.show(Self.twinDay(now: Self.start)): ["1", "2"]], uniquingKeysWith: { $0.count > $1.count ? $0 : $1 }) {
+            let has = count[one] ?? 0, need = of.count - (twinDeleted[one] ?? 0)
+            if has < need, !paid.contains(where: { one.hasSuffix(" " + $0) }) { return Failure(what: "IGUALES: SE PERDIÓ uno de los dos", detail: "\(one): \(has) de \(need)") }
+            if has > max(2, of.count) { return Failure(what: "IGUALES: repetido", detail: "\(one): \(has)") }
+        }
+        let copies = Dictionary(grouping: rows.filter { $0.isRepeat == true && $0.fixedOf != $0.fixedID }) { "\($0.fixedOf ?? "") \(label($0))" }
+        return copies.filter { $0.value.count > 1 }.keys.sorted().first.map { Failure(what: "IGUALES: repetido", detail: $0) }
+    }
+
+    private static let start = calendar.date(from: DateComponents(year: 2026, month: 3, day: 2, hour: 10))!
+    private static func twinDay(now: Date) -> Date { calendar.date(from: DateComponents(year: 2026, month: 2, day: 10, hour: 12))! }
+
+    /// Lo que hace la hoja del gasto al prender «Se repite» en uno que no se repetía.
+    private func turnOn(_ one: Expense, _ how: HowNoted, _ rule: RepeatRule, on phone: Phone) throws {
+        let context = phone.context
+        try phone.use {
+            let settle = RepeatSwitch.apply(.init(how: how, rule: rule), to: one, from: .off, dateUnchanged: true, in: context, primary: "MXN", now: now)
+            try PairedSave.save(context, after: one) { settle() }
+            // De dos pagos idénticos, cualquiera es el de cualquiera de los dos cobros: se siguen por el cobro.
+            let ids = SubscriptionBook.saved.filter { $0.name == Self.twin }.map(\.id.uuidString)
+                + phone.all.filter { $0.merchant == Self.twin && $0.repeatsMonthly == true }.compactMap(\.fixedID)
+            for id in ids where twinLives[id] == nil { twinLives[id] = true }
+        }
+    }
+
+    private static func series(_ one: Expense, _ state: RepeatSwitch.State) -> String? {
+        switch state {
+        case .alone: one.fixedID
+        case .waiting(let id, _), .ended(let id, _): id.uuidString
+        case .off: nil
+        }
+    }
 
     private func checkSwitches() -> Failure? {
         let count = Dictionary(grouping: phones[0].all, by: label).mapValues(\.count)
@@ -236,7 +302,8 @@ final class Story {
         for one in seenRows.sorted() where count[one] == nil && !paid.contains(one) && !deletedRows.contains(one) {
             return Failure(what: one.hasPrefix("pago") ? "SE PERDIÓ un pago real" : "SE PERDIÓ un cobro", detail: one)
         }
-        if let twice = count.filter({ $0.value > 1 }).keys.sorted().first {
+        if Self.twins, !twinLives.isEmpty, let failure = checkTwins() { return failure }
+        if let twice = count.filter({ $0.value > 1 && !$0.key.hasPrefix(Self.twin + " ") }).keys.sorted().first {
             // La misma fracción de segundo en los dos: no se distinguen (1 de cada 800).
             let ones = phones[0].all.filter { label($0) == twice && $0.repeatsMonthly == true || isStopped($0) && label($0) == twice }.map(\.date).sorted()
             let isSame = zip(ones, ones.dropFirst()).contains { FixedTwins.isSame($0, $1) }
@@ -245,7 +312,7 @@ final class Story {
         // Nadie dejó de repetir nada: cada serie sigue, y de una sola manera.
         let alone = phones[0].all.filter { $0.repeatsMonthly == true }.map(\.merchant) + FixedPlan.decode(phones[0].setting(FixedPlan.key)).map(\.merchant)
         let waiting = Subscription.decode(phones[0].setting(Subscription.key)).filter { !$0.isCancelled(now: now) }.map(\.name)
-        for name in Set(seenRows.compactMap { $0.components(separatedBy: " del ").first }).sorted() where name.hasPrefix("serie") {
+        for name in Set(seenRows.compactMap { $0.components(separatedBy: " del ").first }).sorted() where name.hasPrefix("serie") && name != Self.twin {
             let ways = (alone + waiting).filter { $0 == name }.count
             if isHalted[name] == true {
                 if ways > 0 { return Failure(what: "SIGUE lo que se detuvo", detail: name) }
@@ -340,6 +407,29 @@ final class Story {
             phone.use { FixedPlan.save(FixedPlan.saved + [plan]) }
             if first <= now { try open(phone) }
             return " «\(plan.merchant)», \(rule == .monthly ? "cada mes" : "cada semana") desde \(Self.show(first))"
+        case .twins:
+            guard twinLives.isEmpty else { return nil }
+            // Los dos en el primero, o uno en cada iPhone; encendidos al anotarlos, después, o ya sincronizados.
+            let isEach = !isAlone && step.b % 2 == 0, homes = [phones[0], isEach ? phones[1] : phones[0]]
+            let when = step.a % 3, rule: RepeatRule = step.a / 3 % 2 == 0 ? .monthly : .weeks(1)
+            let hows: [HowNoted] = [step.b / 2 % 2 == 0 ? .alone : .payment, step.b / 4 % 2 == 0 ? .alone : .payment]
+            var made: [Expense] = []
+            for (place, home) in homes.enumerated() {
+                let one = Expense(amount: 3_000, currencyMarker: "MXN", merchant: Self.twin, date: home.use { ChargeWays.moment(Self.twinDay(now: now)) })
+                home.context.insert(one)
+                made.append(one)
+                if when == 0 { try turnOn(one, hows[place], rule, on: home) } else { try home.context.save() }
+            }
+            if when == 2, !isAlone {
+                for phone in phones { phone.upload(.max) }
+                for phone in phones { try phone.download(.max, &azar) }
+            }
+            if when > 0 { for (place, home) in homes.enumerated() { try turnOn(made[place], hows[place], rule, on: home) } }
+            // Anotados en cada iPhone en la misma milésima y prendidos antes de sincronizar: 1 de cada 1,000.
+            if when == 1, isEach, twinLives.count == 1 { return " (misma milésima)" }
+            for home in phones { try open(home) }
+if twinLives.count != 2 { twinLives["faltó"] = true }
+            return ": \(isEach ? "uno en cada iPhone" : "los dos en A"), \(["al anotarlos", "después", "ya sincronizados"][Int(when)]), \(hows.map { $0 == .alone ? "solo" : "pago" })"
         case .move:
             guard let one = pick(phone.sorted.filter { $0.isRepeat == true && $0.fixedOf != $0.fixedID }), let named = name(one) else { return nil }
             // Con uno solo, también al día exacto del cobro de antes o del que sigue.
@@ -480,12 +570,17 @@ final class Story {
             try open(phone)
             return ""
         case .deleteIts:
-            guard let one = phone.sorted.last(where: { $0.repeatsMonthly == true }) ?? phone.sorted.last(where: { $0.merchant.hasPrefix("serie") }) else { return nil }
+            let its = phone.sorted.filter { $0.merchant == Self.twin && $0.rawAmount == nil }
+            guard let one = Self.twins && !its.isEmpty && step.a != .max ? pick(its) : phone.sorted.last(where: { $0.repeatsMonthly == true }) ?? phone.sorted.last(where: { $0.merchant.hasPrefix("serie") }) else { return nil }
             let said = " \(label(one))", name = one.merchant
             try phone.use {
                 // Lo que hace la lista al borrar (`ExpenseListView.delete`).
                 let waiting = RepeatSwitch.onlyPaid(by: one, in: context, primary: "MXN", now: now)
                 if waiting != nil || one.repeatsMonthly == true { endedSeries.insert(name) }
+                if name == Self.twin {
+                    twinDeleted[label(one), default: 0] += 1
+                    if let id = waiting?.id.uuidString ?? (one.repeatsMonthly == true ? one.fixedID : nil) { twinLives[id] = .some(nil) }
+                }
                 deletedRows.insert(label(one))
                 let taken = RecurringExpenses.Deletion(one, in: context), its = taken.expense
                 deletedRows.insert(label(its))
@@ -512,7 +607,7 @@ final class Story {
                 case .fix: .init(how: state.how, rule: rule)
                 default: .init(how: state.how == .alone ? .payment : .alone, rule: rule)
                 }
-                let words = RecurringExpenses.words(one), from = one.date
+                let words = RecurringExpenses.words(one), from = one.date, old = Self.series(one, state)
                 if step.kind == .fix { one.amount = Decimal(1_000 + Int(step.b % 9_000)) }
                 if step.kind != .fix, step.kind != .rule { isHalted[one.merchant] = step.kind == .halt }
                 let settle = RepeatSwitch.apply(choice, to: one, from: state, dateUnchanged: true, in: context, primary: "MXN", now: now)
@@ -524,6 +619,9 @@ final class Story {
                     RecurringExpenses.answer(moved: one, from: from)
                 }
                 if words != RecurringExpenses.words(one) { RecurringExpenses.keep(changed: one, from: from) }
+                if one.merchant == Self.twin, step.kind != .fix, step.kind != .rule {
+                    if let old { twinLives[old] = step.kind != .halt }
+                }
                 return " \(label(one)): \(choice.how.map { $0 == .alone ? "solo" : "cuando llegue mi pago" } ?? "ya no"), \(choice.rule == .monthly ? "cada mes" : "cada semana")"
             }
             return said

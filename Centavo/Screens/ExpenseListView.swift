@@ -194,7 +194,7 @@ struct ExpenseListView: View {
         let old = primaryCurrency
         if code != old, BudgetStore.amount(from: storedBudget) != nil {
             let originals = (try? context.fetch(HomeModel.originals)) ?? []
-            let items = FixedOutlook.items(originals: originals, plans: FixedPlan.decode(storedPlans), now: now)
+            let items = FixedOutlook.items(originals: originals, plans: ChargeWays.plans(besides: originals, now: now), now: now)
             fixedLeftBehind = items.filter { CurrencyResolver.isoCode(for: $0.currency, primary: old) == old }.count
             previousCurrency = old
             currencyChanged = true
@@ -396,10 +396,11 @@ struct ExpenseListView: View {
             .sheet(isPresented: $showingBudget) {
                 BudgetSheet(stored: $storedBudget, storedMode: $storedMode, currency: primaryCurrency) { budget, mode in
                     // This month, asked of the store: only its rows and the fixed expenses.
-                    TodayBudget.pace(budget: budget,
+                    let originals = (try? context.fetch(HomeModel.originals)) ?? []
+                    return TodayBudget.pace(budget: budget,
                                      rows: (try? context.fetch(HomeModel.monthRows(of: now))) ?? [],
-                                     originals: (try? context.fetch(HomeModel.originals)) ?? [],
-                                     plans: FixedPlan.decode(storedPlans),
+                                     originals: originals,
+                                     plans: ChargeWays.plans(besides: originals, now: now),
                                      primary: primaryCurrency, month: now, now: now, mode: mode,
                                      history: storedHistory, in: context)
                 }

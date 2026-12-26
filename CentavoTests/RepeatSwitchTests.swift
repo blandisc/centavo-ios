@@ -122,7 +122,8 @@ final class RepeatSwitchTests: XCTestCase {
             UserDefaults.standard.removeObject(forKey: Subscription.key)
             try rows().forEach(context.delete)
             let now = at(3, 17), one = spend(3000, "Colegiatura", at(2, 10)), other = spend(3000, "Colegiatura", at(2, 10))
-            XCTAssertEqual(ChargeWays.id(from: one, in: context), ChargeWays.id(from: other, in: context), "Sin encender ninguno")
+            try context.save()
+            XCTAssertNotEqual(ChargeWays.id(from: one, in: context), ChargeWays.id(from: other, in: context))
             try choose(how, one, now)
             let first = how == .alone ? try XCTUnwrap(one.fixedID) : try XCTUnwrap(SubscriptionBook.saved.first).id.uuidString
             XCTAssertNotEqual(ChargeWays.id(from: other, in: context), first)
@@ -137,9 +138,56 @@ final class RepeatSwitchTests: XCTestCase {
         }
         context.rollback()
         try rows().forEach(context.delete)
-        let alone = spend(90, "Cine", at(2, 10)), id = ChargeWays.id(from: alone, in: context)
+        let alone = spend(90, "Cine", at(2, 10))
+        try context.save()
+        let id = ChargeWays.id(from: alone, in: context)
         SubscriptionBook.choose(.alone, for: id, like: alone, now: at(3, 1))
         XCTAssertEqual(ChargeWays.id(from: alone, in: context), id, "Encendido en el otro iPhone, es el mismo")
+    }
+
+    /// De dos iguales, lo que se hace con uno no toca al otro: ni al cambiar cómo se anota, ni al borrar uno de sus cobros.
+    func testWhatIsDoneToOneOfTwoAlikeLeavesTheOther() throws {
+        let now = at(3, 17), one = spend(3000, "Colegiatura", at(2, 10)), other = spend(3000, "Colegiatura", at(2, 10))
+        try context.save()
+        try choose(.alone, one, now)
+        try choose(.alone, other, now)
+        let its = try XCTUnwrap(other.fixedID)
+        _ = try RecurringExpenses.logDue(in: context, now: now)
+        try choose(.payment, one, now)
+        let mine = try XCTUnwrap(try rows().first { $0.fixedOf != nil && $0.fixedOf == one.fixedID && $0 !== one })
+        context.delete(mine)
+        try context.save()
+        try choose(.alone, one, now)
+        _ = try RecurringExpenses.logDue(in: context, now: at(4, 14))
+        XCTAssertEqual(try rows().filter { $0.fixedID == its || $0.fixedOf == its }.count, 3, "El otro conserva febrero, marzo y abril")
+        XCTAssertEqual(other.repeatsMonthly, true)
+    }
+
+    /// Visto en la 454 (26 dic 2026): cada semana, con uno sin pagar; se cambia a cada mes y luego a «Solo», y el
+    /// gasto del día 1 salía dos veces.
+    func testFromWeeksToMonthsAndByItselfWritesNothingTwice() throws {
+        let rent = spend(100, "Renta", at(12, 1, hour: 12))
+        try choose(.payment, rent, rule: .weeks(1), at(12, 1, hour: 13))
+        _ = try RecurringExpenses.logDue(in: context, now: at(12, 9))
+        try choose(.payment, rent, rule: .monthly, at(12, 9))
+        try choose(.alone, rent, rule: .monthly, at(12, 9, hour: 10))
+        _ = try RecurringExpenses.logDue(in: context, now: at(12, 9, hour: 11))
+        XCTAssertEqual(try rows().count, 1)
+        _ = try RecurringExpenses.logDue(in: context, now: at(1, 2, year: 2027))
+        XCTAssertEqual(try rows().count, 2)
+    }
+
+    /// Lo que viene en camino del otro iPhone se aparta igual en «Hoy» y en su tarjeta.
+    func testOneOnItsWayIsSetApart() throws {
+        let now = at(3, 17), rent = spend(100, "Renta", at(2, 25))
+        try choose(.alone, rent, now)
+        context.delete(rent)
+        try context.save()
+        let plans = ChargeWays.plans(besides: [], now: now)
+        XCTAssertEqual(plans.map(\.merchant), ["Renta"])
+        let shot = TodayBudget.snapshot(budget: 8000, rows: [], originals: [], plans: plans, primary: "MXN", month: now, now: now,
+                                        mode: .spread, history: "", in: context)
+        XCTAssertEqual(shot.reserved, 100)
     }
 
     /// Corregir el monto aquí no deshace lo que el otro iPhone eligió; lo que se guarda de él sí se pone al día.

@@ -52,10 +52,12 @@ enum SubscriptionBook {
         guard let id = id.flatMap(UUID.init(uuidString:)) else { return }
         if var one = Subscription.everyone(stored).first(where: { $0.id == id }) {
             // Written down by itself, it goes by its expense: its price there is the last one.
-            if way == .alone { (one.terms, one.name) = ([terms(of: expense)], expense.shownName) }
+            if way == .alone { (one.terms, one.name, one.counts) = ([terms(of: expense)], expense.shownName, expense.isUncounted ? false : nil) }
             return put(one, way, now: now)
         }
-        put(Subscription(id: id, name: expense.shownName, merchants: [expense.merchant], icon: "", color: 0, terms: terms(of: expense)), way, now: now)
+        var one = Subscription(id: id, name: expense.shownName, merchants: [expense.merchant], icon: "", color: 0, terms: terms(of: expense))
+        one.counts = expense.isUncounted ? false : nil
+        put(one, way, now: now)
     }
 
     /// The same of one still to start.
@@ -66,24 +68,27 @@ enum SubscriptionBook {
             one?.terms = [terms]
             one?.name = plan.merchant
         }
-        put(one ?? Subscription(id: plan.id, name: plan.merchant, icon: "", color: 0, terms: terms), way, now: now)
+        var new = one ?? Subscription(id: plan.id, name: plan.merchant, icon: "", color: 0, terms: terms)
+        new.counts = plan.counts
+        put(new, way, now: now)
     }
 
     /// One the app writes down, corrected: its price, days and name as they are now, for the day its expense goes
     /// missing. It chooses nothing: correcting it here took back what was chosen for it on the other iPhone (2026-12-26).
     static func describe(_ id: String?, like expense: Expense, now: Date = AppClock.now) {
-        describe(id.flatMap(UUID.init(uuidString:)), name: expense.shownName, terms: terms(of: expense), now: now)
+        describe(id.flatMap(UUID.init(uuidString:)), name: expense.shownName, terms: terms(of: expense),
+                 counts: expense.isUncounted ? false : nil, now: now)
     }
 
     static func describe(_ plan: FixedPlan, now: Date = AppClock.now) {
-        describe(plan.id, name: plan.merchant, terms: terms(of: plan), now: now)
+        describe(plan.id, name: plan.merchant, terms: terms(of: plan), counts: plan.counts, now: now)
     }
 
-    private static func describe(_ id: UUID?, name: String, terms: Subscription.Terms, now: Date) {
+    private static func describe(_ id: UUID?, name: String, terms: Subscription.Terms, counts: Bool?, now: Date) {
         let all = Subscription.everyone(stored)
         guard let old = all.first(where: { $0.id == id }), old.way == .alone else { return }
         var new = old
-        (new.name, new.terms) = (name, [terms])
+        (new.name, new.terms, new.counts) = (name, [terms], counts)
         guard new != old else { return }
         new.stamp(since: old, now: now)
         save(all.filter { $0.id != old.id } + [new])
@@ -157,14 +162,16 @@ enum SubscriptionBook {
     /// charge only when it was said so. Left out altogether, one that was both stayed unpaid and was
     /// set apart a second time (2026-12-24).
     static func payments(_ rows: [Expense], primary: String) -> [SubscriptionPayment] {
-        rows.enumerated().map { payment($1, index: $0, primary: primary) }
+        let live = Set(ways.filter { $0.value != .none }.keys)
+        return rows.enumerated().map { payment($1, index: $0, primary: primary, live: live) }
     }
 
-    static func payment(_ row: Expense, index: Int = 0, primary: String) -> SubscriptionPayment {
-        SubscriptionPayment(index: index, date: row.date, amount: row.amount,
+    static func payment(_ row: Expense, index: Int = 0, primary: String, live: Set<String> = []) -> SubscriptionPayment {
+        let series = row.fixedOf ?? row.fixedID
+        return SubscriptionPayment(index: index, date: row.date, amount: row.amount,
                             currency: CurrencyResolver.isoCode(for: row.currencyMarker, primary: primary) ?? primary,
                             merchant: row.merchant, isSubscription: UserCatalog.same(row.category ?? "", category),
-                            isFixed: row.isFixed)
+                            isFixed: row.isFixed, series: series, isKept: series.map(live.contains) == true)
     }
 
     /// The app's own category, as stored.
