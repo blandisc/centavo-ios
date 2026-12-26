@@ -8,13 +8,19 @@ import XCTest
 final class NewsTests: XCTestCase {
     private var defaults: UserDefaults!
     private let suite = "pruebas-de-novedades"
+    private var place: () -> ModelContext? = { nil }
 
     override func setUp() async throws {
         defaults = UserDefaults(suiteName: suite)
         defaults.removePersistentDomain(forName: suite)
+        place = NewsCharges.place
+        NewsCharges.place = { nil }
     }
 
-    override func tearDown() async throws { defaults.removePersistentDomain(forName: suite) }
+    override func tearDown() async throws {
+        defaults.removePersistentDomain(forName: suite)
+        NewsCharges.place = place
+    }
 
     private var everyItem: [NewsItem] { NewsBook.told + NewsBook.everything.flatMap(\.items) }
 

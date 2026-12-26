@@ -125,8 +125,11 @@ enum NewsBook {
 /// payment, the ones Al día writes down and the ones still to start.
 @MainActor
 enum NewsCharges {
+    /// Where they are looked for. The tests look in an empty one: the simulator's keeps the last run's.
+    static var place: () -> ModelContext? = { (try? Store.container)?.mainContext }
+
     /// One to open. `nil`: there is none.
-    static func first(in context: ModelContext? = (try? Store.container)?.mainContext, now: Date = AppClock.now) -> SubscriptionRoute? {
+    static func first(in context: ModelContext? = place(), now: Date = AppClock.now) -> SubscriptionRoute? {
         if let one = SubscriptionBook.saved.first(where: { !$0.isCancelled(now: now) }) { return .detail(one.id) }
         let originals = FetchDescriptor<Expense>(predicate: #Predicate { $0.repeatsMonthly == true })
         if let one = (try? context?.fetch(originals))?.first(where: { $0.amount > 0 }) { return .expense(one.persistentModelID) }
