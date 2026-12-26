@@ -78,6 +78,11 @@ enum RecurringExpenses {
         var corrected = AnsweredCharges.corrected(answers)
         let written = AnsweredCharges.correctedWords(answers), writtenBefore = AnsweredCharges.correctedBefore(answers)
         var carried: [(stays: Expense, before: Set<String>)] = []
+        for one in bringLateCorrections(to: copies, written: written, before: writtenBefore) {
+            carried.append((one, []))
+            if let row = one.fixedID { corrected.insert(row) }
+            changed = true
+        }
         let charges = Dictionary(grouping: copies.filter { $0.fixedOf != nil }, by: { $0.fixedOf ?? "" }).mapValues { $0.map(Said.init) }
         let movedOver = takeOver(&copies, moved: moved, taken: &taken, originals: originals, same: same) {
             Earlier(words: was[$0] ?? [], charges: charges[$0] ?? [], corrected: corrected)
@@ -710,6 +715,26 @@ enum RecurringExpenses {
         var free = date
         while used.contains(key(of, free)) { free += step }
         return free
+    }
+
+    /// Back from what was set aside, with what was written on it by hand: of two, it still rules.
+    static func noteCorrected(original one: Expense) {
+        if let id = one.fixedID { noteOriginal(id, at: one.date, gone: false) }
+    }
+
+    /// Corrected twice on the other iPhone, and the first one got here alone: its row went as a repeat, what it said
+    /// went over to the one that stays, and only then came word of the second (2026-12-25).
+    private static func bringLateCorrections(to copies: [Expense], written: [String: String], before: [String: Set<String>]) -> [Expense] {
+        guard !written.isEmpty else { return [] }
+        let here = Set(copies.compactMap(\.fixedID))
+        return SetAside.entries.compactMap { entry in
+            guard !entry.byHand, let id = entry.row.fixedID, !here.contains(id), let last = written[id], let gone = try? Expense(backup: entry.row),
+                  words(gone) != last, before[id]?.contains(words(gone)) == true,
+                  let stays = copies.first(where: { !$0.cameFromWallet && isOne($0, gone) && words($0) == words(gone) }),
+                  let said = Words(last, of: stays) else { return nil }
+            said.put(in: stays)
+            return stays
+        }
     }
 
     private static func noteOriginal(_ id: String, at date: Date, gone: Bool, was: String? = nil) {

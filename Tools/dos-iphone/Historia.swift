@@ -187,9 +187,24 @@ final class Story {
         for one in seenRows.sorted() where count[one] == nil && !paid.contains(one) {
             return Failure(what: one.hasPrefix("pago") ? "SE PERDIÓ un pago real" : "SE PERDIÓ un cobro", detail: one)
         }
-        if let twice = count.filter({ $0.value > 1 }).keys.sorted().first { return Failure(what: "REPETIDO un cobro", detail: twice) }
+        if let twice = count.filter({ $0.value > 1 }).keys.sorted().first {
+            // La misma fracción de segundo en los dos: no se distinguen (1 de cada 800).
+            let ones = phones[0].all.filter { label($0) == twice && $0.repeatsMonthly == true || isStopped($0) && label($0) == twice }.map(\.date).sorted()
+            let isSame = zip(ones, ones.dropFirst()).contains { FixedTwins.isSame($0, $1) }
+            return Failure(what: isSame ? "aparte: repetido, la misma fracción de segundo" : "REPETIDO un cobro", detail: twice, isAccepted: isSame)
+        }
+        // Nadie dejó de repetir nada: cada serie sigue, y de una sola manera.
+        let alone = phones[0].all.filter { $0.repeatsMonthly == true }.map(\.merchant) + FixedPlan.decode(phones[0].setting(FixedPlan.key)).map(\.merchant)
+        let waiting = Subscription.decode(phones[0].setting(Subscription.key)).map(\.name)
+        for name in Set(seenRows.compactMap { $0.components(separatedBy: " del ").first }).sorted() where name.hasPrefix("serie") {
+            let ways = (alone + waiting).filter { $0 == name }.count
+            if ways == 0 { return Failure(what: "DEJÓ DE REPETIRSE", detail: name) }
+            if ways > 1 { return Failure(what: "SE REPITE DE DOS MANERAS", detail: name) }
+        }
         return nil
     }
+
+    private func isStopped(_ one: Expense) -> Bool { one.isRepeat == true && one.fixedID != nil && one.fixedID == one.fixedOf }
 
     /// Qué cobro es cada renglón: el del día en que la app lo escribió.
     private func learn(_ phone: Phone) {

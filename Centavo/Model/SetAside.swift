@@ -132,7 +132,7 @@ extension RecurringExpenses {
                 let isSaid = all.contains { isOne($0, one, loosely: true) && words($0) == words(one) && (named(one) == nil || abs($0.date.timeIntervalSince(one.date)) < 2) }
                 // Its own row is now the one the series goes on from (`RepeatSwitch`), with an id that isn't its own.
                 let isFirst = all.contains { $0.fixedID == of && abs($0.date.timeIntervalSince(one.date)) < 1 }
-                isMissed = !rows.contains(id) && !isFirst && (series.contains(of) || plans.contains(of) || all.contains { $0.fixedOf == of }) && (entry.byHand ? !isSaid : !isHere)
+                isMissed = !rows.contains(id) && !isFirst && (originals[of]?.isGone != true || series.contains(of) || plans.contains(of) || all.contains { $0.fixedOf == of }) && (entry.byHand ? !isSaid : !isHere)
             }
             var entry = entry
             guard isMissed else { entry.missedSince = nil; left.append(entry); continue }
@@ -149,11 +149,20 @@ extension RecurringExpenses {
         let corrected = AnsweredCharges.corrected(answers)
         let noted = back.filter { one in named(one) != nil && one.fixedID.map(corrected.contains) == true }
         back.forEach(rename)
+        // The first of a series too, with its own hair of a second: at the same exact moment nobody can tell which
+        // of the two stays, and both did (2026-12-25).
+        let firsts = back.filter { !$0.cameFromWallet && ($0.repeatsMonthly == true || isStopped($0)) }
+        for one in firsts {
+            one.date.addTimeInterval(Double.random(in: tieBreakRange))
+            if let through = one.repeatsThrough { one.repeatsThrough = max(through, one.date) }
+        }
         back.forEach(context.insert)
         do { try context.save() } catch { context.rollback(); throw error }
         // Once they are in: closed in between, they would come back twice, and one would go.
         SetAside.save(left)
         noted.forEach(noteCorrection)
+        let changedHere = Set(entries.filter(\.byHand).compactMap(\.row.fixedID))
+        for one in firsts where one.fixedID.map(changedHere.contains) == true { noteCorrected(original: one) }
         return true
     }
 }
