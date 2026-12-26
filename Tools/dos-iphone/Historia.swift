@@ -124,7 +124,7 @@ final class Story {
 
     /// Lo que se puede hacer en cada paso de una historia corta, después de crear el cobro.
     static func choices(isAlone: Bool) -> [(Kind, Int)] {
-        let acts: [Kind] = [.toSolo, .toPayment, .pay, .deleteIts]
+        let acts: [Kind] = [.toSolo, .toPayment, .rule, .pay, .deleteIts]
         return isAlone ? (acts + [.wait]).map { ($0, 0) } : [0, 1].flatMap { phone in (acts + [.rows, .keys]).map { ($0, phone) } }
     }
 

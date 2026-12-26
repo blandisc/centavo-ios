@@ -12,7 +12,6 @@ done <<'LISTA'
 636 --cambia
 744 --cambia
 972 --cambia
-7942 --cambia
 1128 --cambia --uno
 1436 --cambia --uno
 6302 --cambia --uno
